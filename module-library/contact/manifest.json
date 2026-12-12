@@ -4,6 +4,7 @@
   "version": "1.1.0",
   "description": "Professionally composed contact page with multiple layouts, business contact details, location image slots, validation, and owner inquiry inbox.",
   "category": "communication",
+  "moduleType": "basic",
   "required": false,
   "dependencies": ["base"],
   "layouts": [

@@ -1,0 +1,64 @@
+{
+  "id": "events",
+  "name": "Events & RSVP",
+  "version": "1.0.0",
+  "description": "Event listings with capacity tracking, live seat availability, visitor RSVP registration, and owner attendee management.",
+  "category": "events",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "event-grid",
+      "name": "Event Card Grid",
+      "description": "Multi-column event cards with image slots, date badges, remaining seats, and RSVP form.",
+      "default": true
+    },
+    {
+      "id": "featured-agenda",
+      "name": "Featured Event + Agenda",
+      "description": "Highlights the next upcoming event in a split hero above the remaining schedule.",
+      "default": false
+    },
+    {
+      "id": "compact-schedule",
+      "name": "Compact Schedule List",
+      "description": "Clean chronological list focused on dates, locations, seat counts, and quick RSVP.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "eventImage": {
+      "label": "Event Banner Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x563",
+      "required": false
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "events.json"
+  },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["event-grid", "featured-agenda", "compact-schedule"], "default": "event-grid", "label": "Layout" }
+  },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow Label", "required": false },
+    "heading": { "type": "text", "label": "Page Heading", "required": true },
+    "description": { "type": "textarea", "label": "Intro Description", "required": false },
+    "events": { "type": "list", "label": "Events", "reorderable": false, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

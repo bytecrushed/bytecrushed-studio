@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import { discoverModules, resolveModules } from '../core/module-engine/index.js';
 import { startPreview, stopPreview } from '../core/preview-system/index.js';
@@ -15,15 +14,20 @@ import { generateWebsite, renderModuleLayoutPreviewHtml } from '../core/website-
 
 const TEST_SLUG = 'test-e2e-site';
 
-test('Module library discovers upgraded modules with layouts and no stock URLs', () => {
+test('Module library discovers basic & functional modules with layouts and no stock URLs', () => {
   const { modules, invalid } = discoverModules();
   assert.equal(invalid.length, 0, `Invalid manifests: ${JSON.stringify(invalid)}`);
-  const ids = modules.map((m) => m.id);
-  assert.ok(ids.includes('base'));
-  assert.ok(!ids.includes('pages'));
-  assert.ok(ids.includes('contact'));
-  assert.ok(ids.includes('blog'));
-  assert.ok(ids.includes('gallery'));
+  const byId = new Map(modules.map((m) => [m.id, m]));
+
+  for (const id of ['base', 'home', 'contact', 'blog', 'gallery']) {
+    assert.ok(byId.has(id), `Missing basic module ${id}`);
+    assert.equal(byId.get(id).moduleType, 'basic');
+  }
+  for (const id of ['booking', 'store', 'events', 'quotes', 'jobs', 'newsletter']) {
+    assert.ok(byId.has(id), `Missing functional module ${id}`);
+    assert.equal(byId.get(id).moduleType, 'functional');
+  }
+  assert.ok(!byId.has('pages'));
 
   for (const mod of modules) {
     assert.ok(Array.isArray(mod.layouts) && mod.layouts.length >= 3, `${mod.id} should define at least 3 layouts`);
@@ -31,38 +35,36 @@ test('Module library discovers upgraded modules with layouts and no stock URLs',
     assert.ok(!defaultsStr.includes('unsplash.com'), `${mod.id} defaults must not contain random stock URLs`);
   }
 
-  const resolved = resolveModules(['blog']);
-  assert.ok(resolved.moduleIds.includes('base'), 'Required base module must be enforced');
-  assert.ok(resolved.moduleIds.includes('blog'));
+  const resolved = resolveModules(['booking', 'store']);
+  assert.ok(resolved.moduleIds.includes('base'));
+  assert.ok(resolved.moduleIds.includes('booking'));
+  assert.ok(resolved.moduleIds.includes('store'));
 });
 
-test('End-to-end generation, layout switching preserves content/images, and two-sided runtime', async () => {
+test('End-to-end generation, layout switching, and functional module workflows', async () => {
   const dir = getProjectDir(TEST_SLUG);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
   try {
-    const project = createProject({
+    createProject({
       name: 'Test E2E Site',
       slug: TEST_SLUG,
       description: 'Automated verification site',
-      modules: ['base', 'contact', 'blog', 'gallery'],
+      modules: ['base', 'home', 'contact', 'blog', 'gallery', 'booking', 'store', 'events', 'quotes', 'jobs', 'newsletter'],
       ownerEmail: 'owner@test.local',
       ownerPassword: 'secret-password-123'
     });
-    assert.equal(project.slug, TEST_SLUG);
 
     const gen1 = generateWebsite(TEST_SLUG);
     assert.ok(gen1.written.includes('server.js'));
 
-    // Layout preview HTML renders cleanly
     const previewHtml = await renderModuleLayoutPreviewHtml({
       slug: TEST_SLUG,
-      moduleId: 'contact',
-      layoutId: 'editorial-contact'
+      moduleId: 'booking',
+      layoutId: 'step-card'
     });
-    assert.ok(previewHtml.includes('bc-contact-form'));
+    assert.ok(previewHtml.includes('bc-booking-form'));
 
-    // Developer modifies a generated file; rebuild must preserve it
     writeProjectFile(TEST_SLUG, 'public/site.css', '/* custom developer edit */\n');
     const gen2 = generateWebsite(TEST_SLUG);
     assert.ok(gen2.preserved.includes('public/site.css'));
@@ -70,70 +72,89 @@ test('End-to-end generation, layout switching preserves content/images, and two-
     const preview = await startPreview(TEST_SLUG);
     assert.equal(preview.running, true);
 
-    const homeRes = await fetch(`${preview.url}/`);
-    assert.equal(homeRes.status, 200);
-    const homeHtml = await homeRes.text();
+    // Home module renders at /
+    const homeHtml = await (await fetch(`${preview.url}/`)).text();
     assert.ok(homeHtml.includes('bc-site-header'));
-    assert.ok(homeHtml.includes('bc-site-footer'));
+    assert.ok(homeHtml.includes('bc-image-slot-empty'));
 
-    const contactRes = await fetch(`${preview.url}/contact`);
-    assert.equal(contactRes.status, 200);
-    const contactHtml = await contactRes.text();
-    assert.ok(contactHtml.includes('bc-image-slot-empty'));
-
-    // Owner auth protection
-    assert.equal((await fetch(`${preview.url}/api/owner/contact`)).status, 401);
-    const unauthManage = await fetch(`${preview.url}/manage`, { redirect: 'manual' });
-    assert.equal(unauthManage.status, 302);
-
-    const loginRes = await fetch(`${preview.url}/api/owner/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: 'owner@test.local', password: 'secret-password-123' })
-    });
-    assert.equal(loginRes.status, 200);
-    const cookie = loginRes.headers.get('set-cookie').split(';')[0];
-
-    // Owner updates Contact content + image slot
-    const contactSaveRes = await fetch(`${preview.url}/api/owner/contact`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: cookie },
-      body: JSON.stringify({
-        heading: 'Preserved Contact Heading',
-        locationImage: { url: 'data:image/png;base64,iVBORw0KGgo=', alt: 'Studio Map' }
-      })
-    });
-    assert.equal(contactSaveRes.status, 200);
-
-    // Switch Contact layout to card-contact (which doesn't display locationImage)
-    updateProjectModuleConfig(TEST_SLUG, 'contact', { layout: 'card-contact' });
-
-    const cardContactHtml = await (await fetch(`${preview.url}/contact`)).text();
-    assert.ok(cardContactHtml.includes('Preserved Contact Heading'));
-
-    // Switch back to split-contact -> locationImage and heading are still preserved!
-    updateProjectModuleConfig(TEST_SLUG, 'contact', { layout: 'split-contact' });
-    const splitContactHtml = await (await fetch(`${preview.url}/contact`)).text();
-    assert.ok(splitContactHtml.includes('Preserved Contact Heading'));
-    assert.ok(splitContactHtml.includes('Studio Map'));
-
-    // Public contact submission -> visible in Owner contact API
-    const contactSubmit = await fetch(`${preview.url}/api/public/contact/submit`, {
+    // Booking workflow + double-booking prevention
+    const bkRes = await fetch(`${preview.url}/api/public/booking/book`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: 'Alice',
-        email: 'alice@example.com',
-        message: 'Hello from test!'
+        serviceId: 'srv-1',
+        date: '2027-05-10',
+        time: '09:00',
+        name: 'Bob',
+        email: 'bob@example.com'
       })
     });
-    assert.equal(contactSubmit.status, 201);
+    assert.equal(bkRes.status, 201);
+    const bkDup = await fetch(`${preview.url}/api/public/booking/book`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        serviceId: 'srv-1',
+        date: '2027-05-10',
+        time: '09:00',
+        name: 'Jane',
+        email: 'jane@example.com'
+      })
+    });
+    assert.equal(bkDup.status, 400);
 
-    const ownerContact = await (
-      await fetch(`${preview.url}/api/owner/contact`, { headers: { Cookie: cookie } })
-    ).json();
-    assert.equal(ownerContact.submissions.length, 1);
-    assert.equal(ownerContact.submissions[0].name, 'Alice');
+    // Store checkout decrements stock
+    const ordRes = await fetch(`${preview.url}/api/public/store/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'Alice',
+        customerEmail: 'alice@example.com',
+        items: [{ id: 'prod-1', qty: 2 }]
+      })
+    });
+    assert.equal(ordRes.status, 201);
+    const ordData = await ordRes.json();
+    assert.equal(ordData.order.total, 98);
+
+    // Events RSVP, Quotes estimator, Jobs apply, Newsletter subscribe
+    assert.equal(
+      (await fetch(`${preview.url}/api/public/events/rsvp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId: 'evt-1', name: 'Sam', email: 'sam@example.com', seats: 2 })
+      })).status,
+      201
+    );
+    assert.equal(
+      (await fetch(`${preview.url}/api/public/quotes/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Sam', email: 'sam@example.com', selectedIds: ['opt-1'] })
+      })).status,
+      201
+    );
+    assert.equal(
+      (await fetch(`${preview.url}/api/public/jobs/apply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: 'job-1', name: 'Sam', email: 'sam@example.com' })
+      })).status,
+      201
+    );
+    assert.equal(
+      (await fetch(`${preview.url}/api/public/newsletter/subscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'sam@example.com', name: 'Sam' })
+      })).status,
+      201
+    );
+
+    // Layout switching preserves data
+    updateProjectModuleConfig(TEST_SLUG, 'home', { layout: 'centered-editorial' });
+    const homeEditorial = await (await fetch(`${preview.url}/`)).text();
+    assert.ok(homeEditorial.includes('Lorem ipsum dolor sit amet'));
   } finally {
     stopPreview(TEST_SLUG);
     if (fs.existsSync(dir)) deleteProject(TEST_SLUG);

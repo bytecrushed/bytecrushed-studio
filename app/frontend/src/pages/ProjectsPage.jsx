@@ -205,7 +205,13 @@ export function ProjectsPage({
                         />
                         <span>{m.name}</span>
                       </span>
-                      {m.required && <Badge variant="secondary">Required</Badge>}
+                      {m.required ? (
+                        <Badge variant="secondary">Required</Badge>
+                      ) : (
+                        <Badge variant={m.moduleType === 'functional' ? 'default' : 'outline'} className="text-[10px]">
+                          {m.moduleType === 'functional' ? 'Functional' : 'Basic'}
+                        </Badge>
+                      )}
                     </label>
                   );
                 })}

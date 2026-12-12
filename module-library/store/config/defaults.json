@@ -1,0 +1,28 @@
+{
+  "storeEyebrow": "Catalogue",
+  "storeTitle": "Lorem Ipsum Store",
+  "storeDescription": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "products": [
+    {
+      "id": "prod-1",
+      "name": "Lorem Starter Kit",
+      "slug": "lorem-starter-kit",
+      "price": 49,
+      "stock": 12,
+      "category": "Essentials",
+      "description": "Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.",
+      "productImage": { "url": "", "alt": "" }
+    },
+    {
+      "id": "prod-2",
+      "name": "Ipsum Pro Edition",
+      "slug": "ipsum-pro-edition",
+      "price": 129,
+      "stock": 8,
+      "category": "Pro",
+      "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
+      "productImage": { "url": "", "alt": "" }
+    }
+  ],
+  "orders": []
+}

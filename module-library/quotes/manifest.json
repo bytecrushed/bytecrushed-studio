@@ -1,0 +1,55 @@
+{
+  "id": "quotes",
+  "name": "Interactive Quote Builder",
+  "version": "1.0.0",
+  "description": "Dynamic price estimator and quote request workflow with configurable options and owner request pipeline.",
+  "category": "sales",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "split-estimator",
+      "name": "Split Estimator",
+      "description": "Two-column composition pairing scope options on the left with a live estimate summary & request card on the right.",
+      "default": true
+    },
+    {
+      "id": "centered-calculator",
+      "name": "Centered Calculator",
+      "description": "Single-column editorial calculator with stacked option cards and sticky summary.",
+      "default": false
+    },
+    {
+      "id": "card-options",
+      "name": "Card Grid Options",
+      "description": "Selectable option cards in a multi-column grid above the estimate submission form.",
+      "default": false
+    }
+  ],
+  "imageSlots": {},
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "quotes.json"
+  },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["split-estimator", "centered-calculator", "card-options"], "default": "split-estimator", "label": "Layout" }
+  },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow Label", "required": false },
+    "heading": { "type": "text", "label": "Page Heading", "required": true },
+    "description": { "type": "textarea", "label": "Intro Description", "required": false },
+    "options": { "type": "list", "label": "Estimator Options", "reorderable": true, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

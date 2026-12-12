@@ -1,0 +1,18 @@
+{
+  "eyebrow": "Careers",
+  "heading": "Lorem ipsum dolor sit amet.",
+  "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Explore our open positions below.",
+  "teamImage": { "url": "", "alt": "" },
+  "jobs": [
+    {
+      "id": "job-1",
+      "title": "Lorem Product Designer",
+      "department": "Design",
+      "location": "Remote",
+      "type": "Full-time",
+      "description": "Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "open": true
+    }
+  ],
+  "applications": []
+}

@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "eyebrow": "Scheduling",
+    "heading": "Lorem ipsum dolor sit amet.",
+    "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Select a session type and choose an available time slot.",
+    "bookingImage": { "url": "", "alt": "" },
+    "timeSlots": ["09:00", "10:30", "12:00", "14:00", "15:30", "17:00"],
+    "services": [
+      { "id": "srv-1", "name": "Lorem Consultation", "duration": "30 min", "price": "$75" },
+      { "id": "srv-2", "name": "Ipsum Deep Dive", "duration": "60 min", "price": "$140" }
+    ]
+  },
+  "bookings": []
+}

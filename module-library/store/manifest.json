@@ -1,0 +1,64 @@
+{
+  "id": "store",
+  "name": "E-Commerce Store",
+  "version": "1.0.0",
+  "description": "Full product catalogue, inventory stock tracking, shopping basket, checkout, and owner order management.",
+  "category": "commerce",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "product-grid",
+      "name": "Product Grid",
+      "description": "Balanced multi-column product cards with stock badges, image slots, and slide-down basket checkout.",
+      "default": true
+    },
+    {
+      "id": "editorial-lookbook",
+      "name": "Editorial Lookbook",
+      "description": "Featured product showcase above a structured product grid.",
+      "default": false
+    },
+    {
+      "id": "catalogue-list",
+      "name": "Compact Catalogue",
+      "description": "Horizontal catalogue rows optimized for quick browsing and ordering.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "productImage": {
+      "label": "Product Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "800x600",
+      "required": false
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "store.json"
+  },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["product-grid", "editorial-lookbook", "catalogue-list"], "default": "product-grid", "label": "Layout" }
+  },
+  "editableContent": {
+    "storeEyebrow": { "type": "text", "label": "Store Eyebrow", "required": false },
+    "storeTitle": { "type": "text", "label": "Store Heading", "required": true },
+    "storeDescription": { "type": "textarea", "label": "Store Intro", "required": false },
+    "products": { "type": "list", "label": "Products", "reorderable": false, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

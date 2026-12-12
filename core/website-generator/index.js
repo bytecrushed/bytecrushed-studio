@@ -1024,9 +1024,16 @@ export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, lay
     bodyHtml = `${header}<main class="bc-main"><section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Layout Preview</span><h1 class="bc-h1">${escapeHtmlServer(layoutId)} Base Layout</h1><p class="bc-lead">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div></section></main>${footer}`;
   } else if (pubMod.render) {
     const samplePath =
+      moduleId === 'home' ? '/' :
       moduleId === 'contact' ? '/contact' :
       moduleId === 'blog' ? '/blog' :
-      moduleId === 'gallery' ? '/gallery' : '/';
+      moduleId === 'gallery' ? '/gallery' :
+      moduleId === 'booking' ? '/book' :
+      moduleId === 'store' ? '/shop' :
+      moduleId === 'events' ? '/events' :
+      moduleId === 'quotes' ? '/quotes' :
+      moduleId === 'jobs' ? '/careers' :
+      moduleId === 'newsletter' ? '/newsletter' : '/';
     const rendered = await pubMod.render({ pathname: samplePath, reqUrl: new URL(`http://localhost${samplePath}`), ctx });
     bodyHtml = `<main class="bc-main">${typeof rendered === 'string' ? rendered : rendered.html}</main>`;
   }

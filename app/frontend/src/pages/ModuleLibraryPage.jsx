@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 export function ModuleLibraryPage({ modules, activeProject, onInstallModule }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [moduleType, setModuleType] = useState('all');
   const [inspecting, setInspecting] = useState(null);
 
   const categories = ['all', ...new Set(modules.map((m) => m.category))];
@@ -17,7 +18,8 @@ export function ModuleLibraryPage({ modules, activeProject, onInstallModule }) {
       m.name.toLowerCase().includes(query.toLowerCase()) ||
       m.description.toLowerCase().includes(query.toLowerCase());
     const matchesCat = category === 'all' || m.category === category;
-    return matchesQuery && matchesCat;
+    const matchesType = moduleType === 'all' || (m.moduleType || 'basic') === moduleType;
+    return matchesQuery && matchesCat && matchesType;
   });
 
   return (
@@ -26,7 +28,7 @@ export function ModuleLibraryPage({ modules, activeProject, onInstallModule }) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Module Library</h1>
           <p className="text-sm text-muted-foreground">
-            Automatically discovered two-sided modules from <code>module-library/</code>.
+            Basic modules are included free; Functional modules provide interactive workflows for client builds.
           </p>
         </div>
         <div className="relative w-64">
@@ -40,30 +42,52 @@ export function ModuleLibraryPage({ modules, activeProject, onInstallModule }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {categories.map((cat) => (
-          <Button
-            key={cat}
-            size="sm"
-            variant={category === cat ? 'default' : 'outline'}
-            onClick={() => setCategory(cat)}
-            className="capitalize"
-          >
-            {cat}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => (
+            <Button
+              key={cat}
+              size="sm"
+              variant={category === cat ? 'default' : 'outline'}
+              onClick={() => setCategory(cat)}
+              className="capitalize"
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          {[
+            { id: 'all', label: 'All Types' },
+            { id: 'basic', label: 'Basic (Free)' },
+            { id: 'functional', label: 'Functional (Paid)' }
+          ].map((t) => (
+            <Button
+              key={t.id}
+              size="sm"
+              variant={moduleType === t.id ? 'default' : 'outline'}
+              onClick={() => setModuleType(t.id)}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((mod) => {
           const isInstalled = Boolean(activeProject?.modules?.[mod.id]);
+          const isFunctional = mod.moduleType === 'functional';
           return (
             <Card key={mod.id} className="flex flex-col">
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
                   <CardTitle className="text-lg">{mod.name}</CardTitle>
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     {mod.required && <Badge>Required</Badge>}
+                    <Badge variant={isFunctional ? 'default' : 'outline'}>
+                      {isFunctional ? 'Functional (Paid)' : 'Basic (Free)'}
+                    </Badge>
                     <Badge variant="secondary">{mod.category}</Badge>
                   </div>
                 </div>

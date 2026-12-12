@@ -1,0 +1,17 @@
+{
+  "settings": {
+    "eyebrow": "Updates",
+    "heading": "Lorem ipsum dolor sit amet.",
+    "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Subscribe for occasional dispatches.",
+    "buttonLabel": "Subscribe"
+  },
+  "subscribers": [],
+  "dispatches": [
+    {
+      "id": "disp-1",
+      "subject": "Lorem Ipsum Dispatch #1",
+      "body": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
+      "publishedAt": "2026-12-11T00:00:00.000Z"
+    }
+  ]
+}

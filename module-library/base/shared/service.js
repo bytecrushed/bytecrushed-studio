@@ -44,6 +44,12 @@ export function getEffectiveNavigation(ctx) {
       mod.id === 'blog' ? { label: 'Blog', href: '/blog' } :
       mod.id === 'gallery' ? { label: 'Gallery', href: '/gallery' } :
       mod.id === 'contact' ? { label: 'Contact', href: '/contact' } :
+      mod.id === 'booking' ? { label: 'Book', href: '/book' } :
+      mod.id === 'store' ? { label: 'Shop', href: '/shop' } :
+      mod.id === 'events' ? { label: 'Events', href: '/events' } :
+      mod.id === 'quotes' ? { label: 'Quotes', href: '/quotes' } :
+      mod.id === 'jobs' ? { label: 'Careers', href: '/careers' } :
+      mod.id === 'newsletter' ? { label: 'Updates', href: '/newsletter' } :
       null;
     if (modNav && !existingHrefs.has(modNav.href)) {
       items.push({ id: `mod-${mod.id}`, label: modNav.label, href: modNav.href, children: [] });

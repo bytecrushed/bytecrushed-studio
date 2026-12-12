@@ -1,0 +1,64 @@
+{
+  "id": "booking",
+  "name": "Appointments & Booking",
+  "version": "1.0.0",
+  "description": "Interactive appointment scheduling with real-time slot availability, double-booking prevention, and owner booking management.",
+  "category": "scheduling",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "split-scheduler",
+      "name": "Split Scheduler",
+      "description": "Two-column layout pairing appointment info and studio image slot with an interactive date/time booking panel.",
+      "default": true
+    },
+    {
+      "id": "step-card",
+      "name": "Focused Booking Card",
+      "description": "Centered editorial header above a structured appointment selection and time-slot card.",
+      "default": false
+    },
+    {
+      "id": "minimal-book",
+      "name": "Minimal Quick-Book",
+      "description": "Streamlined single-column booking flow with compact service cards.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "bookingImage": {
+      "label": "Booking Showcase Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x625",
+      "required": false
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "booking.json"
+  },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["split-scheduler", "step-card", "minimal-book"], "default": "split-scheduler", "label": "Layout" }
+  },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow Label", "required": false },
+    "heading": { "type": "text", "label": "Page Heading", "required": true },
+    "description": { "type": "textarea", "label": "Intro Description", "required": false },
+    "services": { "type": "list", "label": "Appointment Types", "reorderable": true, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

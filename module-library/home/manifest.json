@@ -1,0 +1,77 @@
+{
+  "id": "home",
+  "name": "Home Showcase",
+  "version": "1.0.0",
+  "description": "Structured homepage module with hero, about story, services/highlights grid, and dedicated image slots across three layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "split-agency",
+      "name": "Split Agency",
+      "description": "Two-column split hero with feature image slot, 3-column highlights grid, and split about section.",
+      "default": true
+    },
+    {
+      "id": "centered-editorial",
+      "name": "Centered Editorial",
+      "description": "Centered typographic hero above a wide visual banner, editorial about prose, and structured highlights.",
+      "default": false
+    },
+    {
+      "id": "layered-showcase",
+      "name": "Layered Showcase",
+      "description": "Compact hero banner paired with elevated card highlights and a two-column story band.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "heroImage": {
+      "label": "Hero Feature Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x750",
+      "required": false
+    },
+    "aboutImage": {
+      "label": "About Section Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "900x675",
+      "required": false
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "home.json"
+  },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["split-agency", "centered-editorial", "layered-showcase"], "default": "split-agency", "label": "Layout" }
+  },
+  "editableContent": {
+    "heroEyebrow": { "type": "text", "label": "Hero Eyebrow", "required": false },
+    "heroHeading": { "type": "text", "label": "Hero Heading", "required": true },
+    "heroSubtitle": { "type": "textarea", "label": "Hero Subtitle", "required": false },
+    "primaryCtaLabel": { "type": "text", "label": "Primary CTA Label", "required": false },
+    "primaryCtaHref": { "type": "text", "label": "Primary CTA Link", "required": false },
+    "aboutHeading": { "type": "text", "label": "About Heading", "required": false },
+    "aboutBody": { "type": "textarea", "label": "About Body", "required": false },
+    "highlightsHeading": { "type": "text", "label": "Highlights Heading", "required": false },
+    "highlights": { "type": "list", "label": "Highlights / Services", "reorderable": true, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

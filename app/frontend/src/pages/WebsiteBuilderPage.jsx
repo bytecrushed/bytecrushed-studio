@@ -204,6 +204,9 @@ export function WebsiteBuilderPage({
                     <div className="flex flex-wrap items-center gap-2 font-medium text-sm">
                       <span>{mod.name}</span>
                       {mod.required && <Badge>Required</Badge>}
+                      <Badge variant={mod.moduleType === 'functional' ? 'default' : 'outline'} className="text-[10px]">
+                        {mod.moduleType === 'functional' ? 'Functional' : 'Basic'}
+                      </Badge>
                       {installed && !mod.required && <Badge variant="secondary">Installed</Badge>}
                       {installed && activeLayoutObj && (
                         <Badge variant="outline" className="text-[11px]">

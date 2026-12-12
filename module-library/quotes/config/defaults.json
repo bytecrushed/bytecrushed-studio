@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "eyebrow": "Estimator",
+    "heading": "Lorem ipsum dolor sit amet.",
+    "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Select your requirements for an instant estimate.",
+    "baseFee": 250,
+    "options": [
+      { "id": "opt-1", "label": "Lorem Discovery Phase", "price": 300, "description": "Consectetur adipiscing elit." },
+      { "id": "opt-2", "label": "Ipsum Custom Integration", "price": 650, "description": "Sed do eiusmod tempor incididunt." },
+      { "id": "opt-3", "label": "Dolor Priority Support", "price": 200, "description": "Ut enim ad minim veniam." }
+    ]
+  },
+  "requests": []
+}

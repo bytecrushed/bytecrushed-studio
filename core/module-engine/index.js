@@ -106,6 +106,7 @@ export function discoverModules() {
       const defaultConfig = readJson(path.join(moduleDir, 'config', 'defaults.json'), {});
       modules.push({
         ...manifest,
+        moduleType: manifest.moduleType === 'functional' ? 'functional' : 'basic',
         defaultConfig,
         allFiles: listFilesRecursive(moduleDir)
       });

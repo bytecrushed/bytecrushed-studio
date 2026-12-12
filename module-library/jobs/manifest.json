@@ -1,0 +1,64 @@
+{
+  "id": "jobs",
+  "name": "Careers & Applicant Tracking",
+  "version": "1.0.0",
+  "description": "Open job listings, interactive application submission, and owner applicant pipeline tracking.",
+  "category": "hr",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "role-cards",
+      "name": "Role Cards Grid",
+      "description": "Multi-column role cards with department badges, locations, and modal application.",
+      "default": true
+    },
+    {
+      "id": "department-list",
+      "name": "Structured Role List",
+      "description": "Editorial row-based job board organized for fast scanning and applying.",
+      "default": false
+    },
+    {
+      "id": "split-careers",
+      "name": "Split Careers",
+      "description": "Left-hand culture intro & image slot paired with open positions on the right.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "teamImage": {
+      "label": "Team / Workplace Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x625",
+      "required": false
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "jobs.json"
+  },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["role-cards", "department-list", "split-careers"], "default": "role-cards", "label": "Layout" }
+  },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow Label", "required": false },
+    "heading": { "type": "text", "label": "Page Heading", "required": true },
+    "description": { "type": "textarea", "label": "Intro Description", "required": false },
+    "jobs": { "type": "list", "label": "Job Postings", "reorderable": false, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}
