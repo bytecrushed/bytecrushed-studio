@@ -8,8 +8,8 @@ if ! command -v pacman >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "[1/5] Installing system dependencies (nodejs, npm, git, curl)..."
-sudo pacman -Sy --needed --noconfirm nodejs npm git curl
+echo "[1/5] Updating system and installing dependencies (nodejs, npm, git, curl)..."
+sudo pacman -Syu --needed --noconfirm nodejs npm git curl
 
 NODE_MAJOR=$(node -v | sed 's/^v//' | cut -d. -f1)
 if [ "$NODE_MAJOR" -lt 20 ]; then
