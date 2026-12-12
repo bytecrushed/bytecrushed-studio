@@ -30,6 +30,21 @@ import {
   upsertTheme
 } from '../../core/theme-engine/index.js';
 import { generateWebsite, renderModuleLayoutPreviewHtml } from '../../core/website-generator/index.js';
+import {
+  createBackup,
+  deleteServer,
+  deployProject,
+  getGeneratedHostingConfigs,
+  getHostingLogs,
+  getProjectHosting,
+  listBackups,
+  listServers,
+  restoreBackup,
+  rollbackProject,
+  saveServer,
+  testServerConnection,
+  updateProjectHosting
+} from '../../core/hosting-manager/index.js';
 
 export function createApiRouter() {
   const router = express.Router();
@@ -225,6 +240,103 @@ export function createApiRouter() {
     const theme = getTheme(req.query.themeId || config.activeThemeId);
     res.setHeader('Content-Type', 'text/css; charset=utf-8');
     res.send(generateCssFromTheme(theme));
+  });
+
+  // Hosting & Deployment
+  router.get('/hosting/servers', (_req, res) => {
+    res.json({ servers: listServers() });
+  });
+
+  router.post('/hosting/servers', (req, res) => {
+    try {
+      res.json({ server: saveServer(req.body) });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.delete('/hosting/servers/:id', (req, res) => {
+    try {
+      res.json(deleteServer(req.params.id));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.post('/hosting/servers/:id/test', async (req, res) => {
+    try {
+      res.json(await testServerConnection(req.params.id));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.get('/projects/:slug/hosting', (req, res) => {
+    try {
+      res.json(getProjectHosting(req.params.slug));
+    } catch (err) {
+      res.status(404).json({ error: err.message });
+    }
+  });
+
+  router.patch('/projects/:slug/hosting', (req, res) => {
+    try {
+      res.json(updateProjectHosting(req.params.slug, req.body));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.get('/projects/:slug/hosting/configs', (req, res) => {
+    try {
+      res.json(getGeneratedHostingConfigs(req.params.slug));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.post('/projects/:slug/hosting/deploy', async (req, res) => {
+    try {
+      res.json({ deployment: await deployProject(req.params.slug) });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.post('/projects/:slug/hosting/rollback', async (req, res) => {
+    try {
+      res.json(await rollbackProject(req.params.slug, req.body?.releaseId));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.get('/projects/:slug/hosting/backups', (req, res) => {
+    res.json({ backups: listBackups(req.params.slug) });
+  });
+
+  router.post('/projects/:slug/hosting/backups', async (req, res) => {
+    try {
+      res.status(201).json({ backup: await createBackup(req.params.slug) });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.post('/projects/:slug/hosting/backups/restore', async (req, res) => {
+    try {
+      res.json(await restoreBackup(req.params.slug, req.body?.fileName));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.get('/projects/:slug/hosting/logs', async (req, res) => {
+    try {
+      res.json(await getHostingLogs(req.params.slug));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
   });
 
   return router;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StudioLayout } from '@/layouts/StudioLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DeveloperAccessPage } from '@/pages/DeveloperAccessPage';
+import { HostingPage } from '@/pages/HostingPage';
 import { ModuleLibraryPage } from '@/pages/ModuleLibraryPage';
 import { PreviewPage } from '@/pages/PreviewPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
@@ -186,6 +187,10 @@ export function App() {
 
       {activeTab === 'preview' && (
         <PreviewPage activeProject={activeProject} onNavigate={setActiveTab} />
+      )}
+
+      {activeTab === 'hosting' && (
+        <HostingPage activeProject={activeProject} onNavigate={setActiveTab} />
       )}
 
       {activeTab === 'developer' && (

@@ -5,3 +5,6 @@ dist/
 .env
 app/frontend/dist/
 projects/*/node_modules/
+projects/*/releases/
+projects/*/current
+backups/

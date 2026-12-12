@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Moon,
   Palette,
+  Server,
   Sun
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { id: 'builder', label: 'Website Builder', icon: Hammer },
   { id: 'themes', label: 'Theme Editor', icon: Palette },
   { id: 'preview', label: 'Preview', icon: Eye },
+  { id: 'hosting', label: 'Hosting & Deploy', icon: Server },
   { id: 'developer', label: 'Developer Access', icon: Code2 }
 ];
 

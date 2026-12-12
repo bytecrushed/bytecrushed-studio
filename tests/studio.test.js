@@ -12,6 +12,16 @@ import {
   writeProjectFile
 } from '../core/project-manager/index.js';
 import { generateWebsite, renderModuleLayoutPreviewHtml } from '../core/website-generator/index.js';
+import {
+  createBackup,
+  deployProject,
+  getGeneratedHostingConfigs,
+  listBackups,
+  listServers,
+  restoreBackup,
+  rollbackProject,
+  updateProjectHosting
+} from '../core/hosting-manager/index.js';
 
 const TEST_SLUG = 'test-e2e-site';
 
@@ -171,8 +181,30 @@ test('End-to-end section composition, SQLite login module, and functional workfl
     updateProjectModuleConfig(TEST_SLUG, 'pricing', { layout: 'comparison-rows' });
     const pricingHtml = await (await fetch(`${preview.url}/pricing`)).text();
     assert.ok(pricingHtml.includes('Professional'));
+
+    // Hosting: Nginx, systemd, deploy, rollback, backup & restore
+    assert.ok(listServers().some((s) => s.id === 'local'));
+    updateProjectHosting(TEST_SLUG, { domain: 'client.example.com', port: 4321, sslEnabled: true, sslEmail: 'ops@example.com' });
+    const hConfigs = getGeneratedHostingConfigs(TEST_SLUG);
+    assert.ok(hConfigs.nginx.includes('server_name client.example.com;'));
+    assert.ok(hConfigs.nginx.includes('proxy_pass http://127.0.0.1:4321;'));
+    assert.ok(hConfigs.systemd.includes('Environment=PORT=4321'));
+
+    const rel1 = await deployProject(TEST_SLUG);
+    await new Promise((r) => setTimeout(r, 15));
+    const rel2 = await deployProject(TEST_SLUG);
+    assert.notEqual(rel1.releaseId, rel2.releaseId);
+    const rb = await rollbackProject(TEST_SLUG, rel1.releaseId);
+    assert.equal(rb.rolledBackTo, rel1.releaseId);
+
+    const bkp = await createBackup(TEST_SLUG);
+    assert.ok(listBackups(TEST_SLUG).some((b) => b.fileName === bkp.fileName));
+    const restored = await restoreBackup(TEST_SLUG, bkp.fileName);
+    assert.equal(restored.restored, bkp.fileName);
   } finally {
     stopPreview(TEST_SLUG);
     if (fs.existsSync(dir)) deleteProject(TEST_SLUG);
+    const bkpDir = path.join(process.cwd(), 'backups', TEST_SLUG);
+    if (fs.existsSync(bkpDir)) fs.rmSync(bkpDir, { recursive: true, force: true });
   }
 });
