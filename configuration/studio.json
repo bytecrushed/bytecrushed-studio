@@ -1,0 +1,18 @@
+{
+  "name": "ByteCrushed Studio",
+  "version": "1.0.0",
+  "port": 4100,
+  "previewPortRange": {
+    "start": 4200,
+    "end": 4299
+  },
+  "directories": {
+    "projects": "projects",
+    "moduleLibrary": "module-library",
+    "configuration": "configuration"
+  },
+  "defaults": {
+    "requiredModules": ["base"],
+    "defaultOptionalModules": ["pages"]
+  }
+}

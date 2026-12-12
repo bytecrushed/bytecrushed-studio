@@ -1,0 +1,32 @@
+{
+  "id": "gallery",
+  "name": "Image Gallery",
+  "version": "1.0.0",
+  "description": "Responsive image gallery with collections, lightbox modal viewer, and owner image & caption management.",
+  "category": "media",
+  "required": false,
+  "dependencies": ["base"],
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "gallery.json"
+  },
+  "configSchema": {
+    "columns": { "type": "number", "default": 3, "label": "Grid Columns" }
+  },
+  "editableContent": {
+    "galleryTitle": { "type": "text", "label": "Gallery Heading", "required": true },
+    "galleryDescription": { "type": "textarea", "label": "Gallery Intro", "required": false },
+    "images": { "type": "list", "label": "Gallery Images", "reorderable": true, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

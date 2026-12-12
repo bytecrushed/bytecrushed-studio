@@ -1,0 +1,47 @@
+{
+  "id": "base",
+  "name": "Base Website Foundation",
+  "version": "1.0.0",
+  "description": "Core website foundation containing the responsive Header, Navigation, Footer, Branding, and layout shell that all other modules integrate into.",
+  "category": "foundation",
+  "required": true,
+  "dependencies": [],
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "base.json"
+  },
+  "configSchema": {
+    "stickyHeader": { "type": "boolean", "default": true, "label": "Sticky Header" },
+    "showCta": { "type": "boolean", "default": true, "label": "Show Header CTA Button" },
+    "showSocials": { "type": "boolean", "default": true, "label": "Show Footer Social Links" }
+  },
+  "editableContent": {
+    "header": {
+      "brandName": { "type": "text", "label": "Brand Name", "required": true },
+      "logoUrl": { "type": "image", "label": "Logo Image URL", "required": false },
+      "ctaLabel": { "type": "text", "label": "CTA Button Label", "required": false },
+      "ctaHref": { "type": "text", "label": "CTA Button Link", "required": false },
+      "navItems": { "type": "list", "label": "Navigation Items", "reorderable": true, "addRemove": true }
+    },
+    "footer": {
+      "brandDescription": { "type": "textarea", "label": "Footer Description", "required": false },
+      "copyrightText": { "type": "text", "label": "Copyright Text", "required": true },
+      "contactEmail": { "type": "text", "label": "Contact Email", "required": false },
+      "contactPhone": { "type": "text", "label": "Contact Phone", "required": false },
+      "address": { "type": "text", "label": "Address", "required": false },
+      "links": { "type": "list", "label": "Footer Links", "reorderable": true, "addRemove": true },
+      "socialLinks": { "type": "list", "label": "Social Links", "reorderable": true, "addRemove": true }
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

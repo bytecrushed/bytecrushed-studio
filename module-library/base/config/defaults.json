@@ -1,0 +1,31 @@
+{
+  "header": {
+    "brandName": "My Business",
+    "logoUrl": "",
+    "sticky": true,
+    "showCta": true,
+    "ctaLabel": "Get in Touch",
+    "ctaHref": "/contact",
+    "navItems": [
+      { "id": "home", "label": "Home", "href": "/", "children": [] },
+      { "id": "about", "label": "About", "href": "/about", "children": [] }
+    ]
+  },
+  "footer": {
+    "brandDescription": "Quality products and services tailored to your needs.",
+    "copyrightText": "© 2026 All rights reserved.",
+    "contactEmail": "hello@example.com",
+    "contactPhone": "+1 (555) 010-2000",
+    "address": "123 Main Street, Suite 100",
+    "showSocials": true,
+    "links": [
+      { "label": "Home", "href": "/" },
+      { "label": "About", "href": "/about" },
+      { "label": "Contact", "href": "/contact" }
+    ],
+    "socialLinks": [
+      { "platform": "LinkedIn", "href": "https://linkedin.com" },
+      { "platform": "X / Twitter", "href": "https://x.com" }
+    ]
+  }
+}

@@ -1,0 +1,154 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { getStudioConfig, logError, logInfo } from '../configuration/index.js';
+import { getProjectDir } from '../project-manager/index.js';
+import { generateWebsite } from '../website-generator/index.js';
+
+const runningPreviews = new Map(); // slug -> { slug, port, url, process, startedAt, logs }
+
+function findAvailablePort() {
+  const config = getStudioConfig();
+  const start = config.previewPortRange?.start || 4200;
+  const end = config.previewPortRange?.end || 4299;
+  const used = new Set(Array.from(runningPreviews.values()).map((p) => p.port));
+
+  for (let port = start; port <= end; port++) {
+    if (!used.has(port)) return port;
+  }
+  throw new Error('No available preview ports in configured range');
+}
+
+async function waitForHealth(url, timeoutMs = 5000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`${url}/health`);
+      if (res.ok) return true;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return false;
+}
+
+export async function startPreview(slug) {
+  const existing = runningPreviews.get(slug);
+  if (existing && !existing.process.killed) {
+    return {
+      slug: existing.slug,
+      port: existing.port,
+      url: existing.url,
+      ownerUrl: `${existing.url}/manage`,
+      startedAt: existing.startedAt,
+      running: true
+    };
+  }
+
+  const projectDir = getProjectDir(slug);
+  if (!fs.existsSync(path.join(projectDir, 'project.json'))) {
+    throw new Error(`Project "${slug}" not found`);
+  }
+
+  // Ensure website is generated before starting preview
+  if (!fs.existsSync(path.join(projectDir, 'server.js'))) {
+    generateWebsite(slug);
+  }
+
+  const port = findAvailablePort();
+  const url = `http://localhost:${port}`;
+  const logs = [];
+
+  const child = spawn('node', ['server.js'], {
+    cwd: projectDir,
+    env: { ...process.env, PORT: String(port) },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  child.stdout.on('data', (chunk) => {
+    logs.push(chunk.toString());
+    if (logs.length > 100) logs.shift();
+  });
+
+  child.stderr.on('data', (chunk) => {
+    const text = chunk.toString();
+    logs.push(text);
+    if (logs.length > 100) logs.shift();
+    logError(`[Preview:${slug}] ${text.trim()}`);
+  });
+
+  child.on('exit', (code) => {
+    logInfo(`Preview server for "${slug}" exited with code ${code}`);
+    runningPreviews.delete(slug);
+  });
+
+  const entry = {
+    slug,
+    port,
+    url,
+    process: child,
+    startedAt: new Date().toISOString(),
+    logs
+  };
+  runningPreviews.set(slug, entry);
+
+  const healthy = await waitForHealth(url);
+  if (!healthy) {
+    stopPreview(slug);
+    throw new Error(`Preview server for "${slug}" failed to become healthy. Logs: ${logs.join('')}`);
+  }
+
+  logInfo(`Started preview for "${slug}" at ${url}`);
+  return {
+    slug,
+    port,
+    url,
+    ownerUrl: `${url}/manage`,
+    startedAt: entry.startedAt,
+    running: true
+  };
+}
+
+export function stopPreview(slug) {
+  const entry = runningPreviews.get(slug);
+  if (!entry) return { slug, stopped: false };
+  try {
+    entry.process.kill('SIGTERM');
+  } catch {
+    // ignore
+  }
+  runningPreviews.delete(slug);
+  return { slug, stopped: true };
+}
+
+export function getPreviewStatus(slug) {
+  const entry = runningPreviews.get(slug);
+  if (!entry) return { slug, running: false };
+  return {
+    slug,
+    running: true,
+    port: entry.port,
+    url: entry.url,
+    ownerUrl: `${entry.url}/manage`,
+    startedAt: entry.startedAt,
+    logs: entry.logs.slice(-20)
+  };
+}
+
+export function listRunningPreviews() {
+  return Array.from(runningPreviews.values()).map((entry) => ({
+    slug: entry.slug,
+    running: true,
+    port: entry.port,
+    url: entry.url,
+    ownerUrl: `${entry.url}/manage`,
+    startedAt: entry.startedAt
+  }));
+}
+
+export function stopAllPreviews() {
+  for (const slug of runningPreviews.keys()) {
+    stopPreview(slug);
+  }
+}

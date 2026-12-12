@@ -1,0 +1,32 @@
+{
+  "id": "blog",
+  "name": "Blog & Articles",
+  "version": "1.0.0",
+  "description": "Full blog publishing module with article listings, categories, tags, individual post pages, and owner article editor.",
+  "category": "content",
+  "required": false,
+  "dependencies": ["base"],
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "blog.json"
+  },
+  "configSchema": {
+    "postsPerPage": { "type": "number", "default": 10, "label": "Posts Per Page" }
+  },
+  "editableContent": {
+    "blogTitle": { "type": "text", "label": "Blog Heading", "required": true },
+    "blogDescription": { "type": "textarea", "label": "Blog Intro", "required": false },
+    "posts": { "type": "list", "label": "Blog Articles", "reorderable": false, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}
