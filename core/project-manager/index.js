@@ -76,7 +76,7 @@ export function createProject({
   name,
   slug,
   description = '',
-  modules = ['base', 'pages'],
+  modules = ['base'],
   themeId = 'bytecrushed-default',
   ownerEmail = 'owner@bytecrushed.local',
   ownerPassword = 'changeme123'

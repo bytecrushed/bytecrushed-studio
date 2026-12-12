@@ -1024,7 +1024,6 @@ export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, lay
     bodyHtml = `${header}<main class="bc-main"><section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Layout Preview</span><h1 class="bc-h1">${escapeHtmlServer(layoutId)} Base Layout</h1><p class="bc-lead">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div></section></main>${footer}`;
   } else if (pubMod.render) {
     const samplePath =
-      moduleId === 'pages' ? '/' :
       moduleId === 'contact' ? '/contact' :
       moduleId === 'blog' ? '/blog' :
       moduleId === 'gallery' ? '/gallery' : '/';

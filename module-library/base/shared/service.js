@@ -38,22 +38,8 @@ export function getEffectiveNavigation(ctx) {
   const items = [...(header?.navItems || [])];
   const existingHrefs = new Set(items.map((i) => i.href));
 
-  if (ctx.getModule('pages')) {
-    const pagesData = ctx.readModuleData('pages', { pages: [] });
-    const navPages = (pagesData.pages || [])
-      .filter((p) => p.published !== false && p.showInNav)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-
-    for (const page of navPages) {
-      if (!existingHrefs.has(page.slug)) {
-        items.push({ id: `page-${page.id}`, label: page.title, href: page.slug, children: [] });
-        existingHrefs.add(page.slug);
-      }
-    }
-  }
-
   for (const mod of ctx.modules || []) {
-    if (mod.id === 'base' || mod.id === 'pages') continue;
+    if (mod.id === 'base') continue;
     const modNav =
       mod.id === 'blog' ? { label: 'Blog', href: '/blog' } :
       mod.id === 'gallery' ? { label: 'Gallery', href: '/gallery' } :

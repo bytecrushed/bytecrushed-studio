@@ -20,7 +20,7 @@ test('Module library discovers upgraded modules with layouts and no stock URLs',
   assert.equal(invalid.length, 0, `Invalid manifests: ${JSON.stringify(invalid)}`);
   const ids = modules.map((m) => m.id);
   assert.ok(ids.includes('base'));
-  assert.ok(ids.includes('pages'));
+  assert.ok(!ids.includes('pages'));
   assert.ok(ids.includes('contact'));
   assert.ok(ids.includes('blog'));
   assert.ok(ids.includes('gallery'));
@@ -45,7 +45,7 @@ test('End-to-end generation, layout switching preserves content/images, and two-
       name: 'Test E2E Site',
       slug: TEST_SLUG,
       description: 'Automated verification site',
-      modules: ['base', 'pages', 'contact', 'blog', 'gallery'],
+      modules: ['base', 'contact', 'blog', 'gallery'],
       ownerEmail: 'owner@test.local',
       ownerPassword: 'secret-password-123'
     });
@@ -75,10 +75,14 @@ test('End-to-end generation, layout switching preserves content/images, and two-
     const homeHtml = await homeRes.text();
     assert.ok(homeHtml.includes('bc-site-header'));
     assert.ok(homeHtml.includes('bc-site-footer'));
-    assert.ok(homeHtml.includes('bc-image-slot-empty'));
+
+    const contactRes = await fetch(`${preview.url}/contact`);
+    assert.equal(contactRes.status, 200);
+    const contactHtml = await contactRes.text();
+    assert.ok(contactHtml.includes('bc-image-slot-empty'));
 
     // Owner auth protection
-    assert.equal((await fetch(`${preview.url}/api/owner/pages`)).status, 401);
+    assert.equal((await fetch(`${preview.url}/api/owner/contact`)).status, 401);
     const unauthManage = await fetch(`${preview.url}/manage`, { redirect: 'manual' });
     assert.equal(unauthManage.status, 302);
 

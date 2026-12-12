@@ -22,7 +22,7 @@ export function ProjectsPage({
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [selectedModules, setSelectedModules] = useState(['base', 'pages']);
+  const [selectedModules, setSelectedModules] = useState(['base']);
   const [themeId, setThemeId] = useState('bytecrushed-default');
   const [ownerEmail, setOwnerEmail] = useState('owner@bytecrushed.local');
   const [ownerPassword, setOwnerPassword] = useState('changeme123');

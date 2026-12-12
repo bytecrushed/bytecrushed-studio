@@ -41,8 +41,8 @@ export function getStudioConfig() {
     port: 4100,
     previewPortRange: { start: 4200, end: 4299 },
     defaults: {
-      requiredModules: ['header', 'footer'],
-      defaultOptionalModules: ['pages']
+      requiredModules: ['base'],
+      defaultOptionalModules: []
     }
   });
 }

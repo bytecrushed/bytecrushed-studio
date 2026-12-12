@@ -10,7 +10,7 @@ ByteCrushed Studio is a private, internal website development, assembly, managem
 ## Unified Base + Integrated Module Architecture
 
 - **`base` (Required)**: Provides the global website shell, responsive Header, Navigation, Branding, and Footer (`module-library/base/`).
-- **Optional Modules (`pages`, `contact`, `blog`, `gallery`)**: Declare `"dependencies": ["base"]` and integrate directly into `base` for navigation, public route matching, and owner portal registration.
+- **Optional Modules (`contact`, `blog`, `gallery`)**: Declare `"dependencies": ["base"]` and integrate directly into `base` for navigation, public route matching, and owner portal registration.
 
 ### Module Structure
 
