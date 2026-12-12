@@ -1,10 +1,10 @@
 {
   "header": {
-    "brandName": "My Business",
-    "logoUrl": "",
+    "brandName": "Lorem Studio",
+    "brandLogo": { "url": "", "alt": "" },
     "sticky": true,
     "showCta": true,
-    "ctaLabel": "Get in Touch",
+    "ctaLabel": "Get Started",
     "ctaHref": "/contact",
     "navItems": [
       { "id": "home", "label": "Home", "href": "/", "children": [] },
@@ -12,11 +12,11 @@
     ]
   },
   "footer": {
-    "brandDescription": "Quality products and services tailored to your needs.",
-    "copyrightText": "© 2026 All rights reserved.",
+    "brandDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "copyrightText": "© 2026 Lorem Studio. All rights reserved.",
     "contactEmail": "hello@example.com",
     "contactPhone": "+1 (555) 010-2000",
-    "address": "123 Main Street, Suite 100",
+    "address": "123 Lorem Street, Suite 400",
     "showSocials": true,
     "links": [
       { "label": "Home", "href": "/" },

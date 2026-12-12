@@ -1,9 +1,17 @@
 {
   "settings": {
-    "heading": "Contact Us",
-    "description": "Have a question or want to work together? Send us a message below.",
+    "eyebrow": "Get in Touch",
+    "heading": "Lorem ipsum dolor sit amet, consectetur adipiscing.",
+    "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
+    "contactEmail": "hello@example.com",
+    "contactPhone": "+1 (555) 010-2000",
+    "address": "123 Lorem Street, Suite 400",
+    "openingHours": "Mon – Fri, 9:00 AM – 6:00 PM",
+    "submitButtonLabel": "Send Inquiry",
     "recipientEmail": "hello@example.com",
-    "successMessage": "Thank you! Your message has been received.",
+    "successMessage": "Thank you. Your inquiry has been received.",
+    "locationImage": { "url": "", "alt": "" },
+    "supportingImage": { "url": "", "alt": "" },
     "fields": [
       { "name": "name", "label": "Full Name", "type": "text", "required": true },
       { "name": "email", "label": "Email Address", "type": "email", "required": true },

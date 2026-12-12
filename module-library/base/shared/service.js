@@ -1,17 +1,17 @@
 export function getBaseData(ctx) {
-  const siteTitle = ctx.project?.siteSettings?.siteTitle || ctx.project?.name || 'Website';
+  const siteTitle = ctx.project?.siteSettings?.siteTitle || ctx.project?.name || 'Lorem Studio';
   const defaults = {
     header: {
       brandName: siteTitle,
-      logoUrl: '',
+      brandLogo: { url: '', alt: '' },
       sticky: true,
       showCta: true,
-      ctaLabel: 'Contact Us',
+      ctaLabel: 'Get Started',
       ctaHref: '/contact',
       navItems: []
     },
     footer: {
-      brandDescription: '',
+      brandDescription: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
       copyrightText: `© ${new Date().getFullYear()} ${siteTitle}. All rights reserved.`,
       contactEmail: '',
       contactPhone: '',
@@ -33,10 +33,6 @@ export function saveBaseData(ctx, payload) {
   return ctx.writeModuleData('base', next);
 }
 
-/**
- * Integrates navigation items from Base config with routes registered by
- * installed modules (Pages, Blog, Gallery, Contact, etc.).
- */
 export function getEffectiveNavigation(ctx) {
   const { header } = getBaseData(ctx);
   const items = [...(header?.navItems || [])];
@@ -58,12 +54,11 @@ export function getEffectiveNavigation(ctx) {
 
   for (const mod of ctx.modules || []) {
     if (mod.id === 'base' || mod.id === 'pages') continue;
-    const modNav = mod.manifest?.navigation || (
+    const modNav =
       mod.id === 'blog' ? { label: 'Blog', href: '/blog' } :
       mod.id === 'gallery' ? { label: 'Gallery', href: '/gallery' } :
       mod.id === 'contact' ? { label: 'Contact', href: '/contact' } :
-      null
-    );
+      null;
     if (modNav && !existingHrefs.has(modNav.href)) {
       items.push({ id: `mod-${mod.id}`, label: modNav.label, href: modNav.href, children: [] });
       existingHrefs.add(modNav.href);

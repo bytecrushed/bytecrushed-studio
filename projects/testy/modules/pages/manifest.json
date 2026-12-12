@@ -1,0 +1,30 @@
+{
+  "id": "pages",
+  "name": "Pages",
+  "version": "1.0.0",
+  "description": "Dynamic website pages with configurable layouts, custom URLs, visibility controls, and automatic navigation integration.",
+  "category": "content",
+  "required": false,
+  "dependencies": ["base"],
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "pages.json"
+  },
+  "configSchema": {
+    "defaultLayout": { "type": "select", "options": ["default", "hero"], "default": "hero" }
+  },
+  "editableContent": {
+    "pages": { "type": "list", "label": "Website Pages", "reorderable": true, "addRemove": true }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

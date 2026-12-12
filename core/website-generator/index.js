@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
+  MODULE_LIBRARY_DIR,
   ensureDir,
   logInfo,
   readJson,
@@ -228,6 +230,28 @@ function createModuleContext(project, modules) {
     },
     getModule(moduleId) {
       return modules.find((m) => m.id === moduleId) || null;
+    },
+    getModuleLayout(moduleId) {
+      const mod = modules.find((m) => m.id === moduleId);
+      const configured = mod?.registration?.config?.layout;
+      if (configured) return configured;
+      const defaultLayout = (mod?.manifest?.layouts || []).find((l) => l.default);
+      return defaultLayout?.id || mod?.manifest?.layouts?.[0]?.id || 'default';
+    },
+    renderImageSlot(slotValue, slotDef = {}, className = '') {
+      const ratio = slotDef.aspectRatio || '16 / 9';
+      const fit = slotDef.objectFit || 'cover';
+      const pos = slotDef.objectPosition || 'center';
+      const url = slotValue?.url || '';
+      const alt = slotValue?.alt || slotDef.label || '';
+      if (url) {
+        return \`<div class="bc-image-slot \${escapeHtml(className)}" style="aspect-ratio:\${escapeHtml(ratio)};">
+          <img src="\${escapeHtml(url)}" alt="\${escapeHtml(alt)}" style="width:100%; height:100%; object-fit:\${escapeHtml(fit)}; object-position:\${escapeHtml(pos)}; display:block;" />
+        </div>\`;
+      }
+      return \`<div class="bc-image-slot bc-image-slot-empty \${escapeHtml(className)}" style="aspect-ratio:\${escapeHtml(ratio)};" aria-hidden="true">
+        <div class="bc-image-slot-ornament"></div>
+      </div>\`;
     },
     escapeHtml
   };
@@ -631,53 +655,108 @@ server.listen(PORT, () => {
 
 function buildSiteCss() {
   return `*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body.bc-body {
   margin: 0;
-  font-family: var(--font-sans, system-ui, sans-serif);
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  line-height: 1.6;
+  line-height: 1.65;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
 }
 .bc-main { flex: 1; }
-.bc-container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
-.bc-section { padding: 3rem 0; }
-.bc-hero { padding: 4.5rem 0; background: hsl(var(--muted) / 0.5); border-bottom: 1px solid hsl(var(--border)); }
-.bc-hero h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; margin: 0 0 1rem; letter-spacing: -0.02em; }
-.bc-hero-sub { font-size: 1.15rem; color: hsl(var(--muted-foreground)); max-width: 640px; margin: 0 0 1.5rem; }
-.bc-hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+.bc-container { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+.bc-section { padding: 4.5rem 0; }
+.bc-section-muted { background: hsl(var(--muted) / 0.35); border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); }
+.bc-eyebrow {
+  display: inline-block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: hsl(var(--primary)); margin-bottom: 0.75rem;
+}
+.bc-display {
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem); line-height: 1.1;
+  letter-spacing: -0.025em; font-weight: 700; margin: 0 0 1.25rem;
+}
+.bc-h1 { font-size: clamp(1.85rem, 3.2vw, 2.75rem); line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; margin: 0 0 1rem; }
+.bc-h2 { font-size: clamp(1.35rem, 2.2vw, 1.85rem); line-height: 1.25; letter-spacing: -0.015em; font-weight: 600; margin: 0 0 0.75rem; }
+.bc-lead { font-size: 1.125rem; color: hsl(var(--muted-foreground)); line-height: 1.65; margin: 0 0 1.75rem; max-width: 62ch; }
+.bc-prose { max-width: 68ch; font-size: 1.025rem; line-height: 1.75; color: hsl(var(--foreground) / 0.9); }
+.bc-prose p { margin: 0 0 1.25rem; }
+.bc-hero { padding: 5.5rem 0; background: linear-gradient(180deg, hsl(var(--muted) / 0.45) 0%, hsl(var(--background)) 100%); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-actions { display: flex; gap: 0.85rem; flex-wrap: wrap; align-items: center; }
+.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.75rem; }
+.bc-split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3.5rem; align-items: center; }
 .bc-card {
   background: hsl(var(--card));
   color: hsl(var(--card-foreground));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius, 0.5rem);
-  padding: 1.5rem;
+  padding: 1.75rem;
   box-shadow: var(--shadow-sm);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.bc-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: hsl(var(--primary) / 0.4);
 }
 .bc-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  padding: 0.6rem 1.15rem; font-size: 0.925rem; font-weight: 500;
+  padding: 0.65rem 1.35rem; font-size: 0.925rem; font-weight: 500;
   border-radius: var(--radius, 0.5rem); border: 1px solid transparent;
-  cursor: pointer; text-decoration: none; transition: opacity 0.15s, background 0.15s;
+  cursor: pointer; text-decoration: none;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
 }
+.bc-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 .bc-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.bc-btn-primary:hover { opacity: 0.9; }
+.bc-btn-primary:hover { opacity: 0.92; }
 .bc-btn-outline { background: transparent; border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
 .bc-btn-outline:hover { background: hsl(var(--accent)); }
 .bc-input, .bc-textarea, .bc-select {
-  width: 100%; padding: 0.55rem 0.75rem; font-size: 0.95rem; font-family: inherit;
+  width: 100%; padding: 0.65rem 0.85rem; font-size: 0.95rem; font-family: inherit;
   background: hsl(var(--background)); color: hsl(var(--foreground));
   border: 1px solid hsl(var(--input)); border-radius: var(--radius, 0.5rem);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.bc-label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; font-weight: 500; margin-bottom: 1rem; }
+.bc-input:focus, .bc-textarea:focus, .bc-select:focus {
+  outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.15);
+}
+.bc-label { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.875rem; font-weight: 500; margin-bottom: 1.15rem; }
 .bc-badge {
-  display: inline-block; padding: 0.2rem 0.6rem; font-size: 0.75rem; font-weight: 500;
+  display: inline-flex; align-items: center; padding: 0.22rem 0.65rem; font-size: 0.75rem; font-weight: 500;
   border-radius: 9999px; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground));
 }
 .bc-muted { color: hsl(var(--muted-foreground)); }
+.bc-image-slot {
+  position: relative; width: 100%; overflow: hidden;
+  border-radius: var(--radius, 0.5rem);
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.4);
+}
+.bc-image-slot-empty {
+  background: linear-gradient(135deg, hsl(var(--muted) / 0.7) 0%, hsl(var(--muted) / 0.25) 100%);
+  display: flex; align-items: center; justify-content: center;
+}
+.bc-image-slot-ornament {
+  width: 48px; height: 48px; border-radius: 9999px;
+  border: 1px dashed hsl(var(--border));
+  background: hsl(var(--background) / 0.5);
+  position: relative;
+}
+.bc-image-slot-ornament::after {
+  content: ''; position: absolute; inset: 14px; border-radius: 4px;
+  border: 1px solid hsl(var(--muted-foreground) / 0.25);
+}
+@media (max-width: 900px) {
+  .bc-split { grid-template-columns: 1fr; gap: 2rem; }
+  .bc-section { padding: 3rem 0; }
+  .bc-hero { padding: 3.5rem 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
 `;
 }
 
@@ -871,3 +950,96 @@ export function generateWebsite(slug, options = {}) {
 
   return report;
 }
+
+function escapeHtmlServer(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, layoutId }) {
+  const projectDir = slug ? getProjectDir(slug) : null;
+  const project = projectDir ? readJson(path.join(projectDir, 'project.json'), null) : null;
+  const modDir =
+    projectDir && fs.existsSync(path.join(projectDir, 'modules', moduleId, 'manifest.json'))
+      ? path.join(projectDir, 'modules', moduleId)
+      : path.join(MODULE_LIBRARY_DIR, moduleId);
+
+  const manifest = readJson(path.join(modDir, 'manifest.json'));
+  if (!manifest) throw new Error(`Module "${moduleId}" not found`);
+
+  const theme = getTheme(project?.themeId || 'bytecrushed-default');
+  const themeCss = generateCssFromTheme(theme);
+  const siteCss = buildSiteCss();
+
+  const ctx = {
+    project: project || { name: 'Preview Site', siteSettings: { siteTitle: 'Preview Site' }, themeMode: 'light' },
+    modules: [],
+    dataDir: projectDir ? path.join(projectDir, 'data') : '',
+    readModuleData(id, fallback = {}) {
+      if (projectDir) {
+        const dataPath = path.join(projectDir, 'data', `${id}.json`);
+        if (fs.existsSync(dataPath)) return readJson(dataPath, fallback);
+      }
+      const defPath = path.join(MODULE_LIBRARY_DIR, id, 'config', 'defaults.json');
+      return readJson(defPath, fallback);
+    },
+    writeModuleData(_id, data) {
+      return data;
+    },
+    getModule(id) {
+      if (id === moduleId) return { id, manifest };
+      return null;
+    },
+    getModuleLayout() {
+      return layoutId || (manifest.layouts || []).find((l) => l.default)?.id || 'default';
+    },
+    renderImageSlot(slotValue, slotDef = {}, className = '') {
+      const ratio = slotDef.aspectRatio || '16 / 9';
+      const fit = slotDef.objectFit || 'cover';
+      const pos = slotDef.objectPosition || 'center';
+      const url = slotValue?.url || '';
+      const alt = slotValue?.alt || slotDef.label || '';
+      if (url) {
+        return `<div class="bc-image-slot ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};">
+          <img src="${escapeHtmlServer(url)}" alt="${escapeHtmlServer(alt)}" style="width:100%; height:100%; object-fit:${escapeHtmlServer(fit)}; object-position:${escapeHtmlServer(pos)}; display:block;" />
+        </div>`;
+      }
+      return `<div class="bc-image-slot bc-image-slot-empty ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};" aria-hidden="true">
+        <div class="bc-image-slot-ornament"></div>
+      </div>`;
+    },
+    escapeHtml: escapeHtmlServer
+  };
+
+  const pubMod = await import(`${pathToFileURL(path.join(modDir, manifest.entryPoints.public)).href}?t=${Date.now()}`);
+  let bodyHtml = '';
+
+  if (moduleId === 'base') {
+    const header = pubMod.renderHeader ? await pubMod.renderHeader({ pathname: '/', ctx }) : '';
+    const footer = pubMod.renderFooter ? await pubMod.renderFooter({ ctx }) : '';
+    bodyHtml = `${header}<main class="bc-main"><section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Layout Preview</span><h1 class="bc-h1">${escapeHtmlServer(layoutId)} Base Layout</h1><p class="bc-lead">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div></section></main>${footer}`;
+  } else if (pubMod.render) {
+    const samplePath =
+      moduleId === 'pages' ? '/' :
+      moduleId === 'contact' ? '/contact' :
+      moduleId === 'blog' ? '/blog' :
+      moduleId === 'gallery' ? '/gallery' : '/';
+    const rendered = await pubMod.render({ pathname: samplePath, reqUrl: new URL(`http://localhost${samplePath}`), ctx });
+    bodyHtml = `<main class="bc-main">${typeof rendered === 'string' ? rendered : rendered.html}</main>`;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="en" class="${project?.themeMode === 'dark' ? 'dark' : ''}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>${themeCss}\n${siteCss}</style>
+</head>
+<body class="bc-body">${bodyHtml}</body>
+</html>`;
+}
+

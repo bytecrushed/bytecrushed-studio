@@ -1,11 +1,41 @@
 {
   "id": "gallery",
   "name": "Image Gallery",
-  "version": "1.0.0",
-  "description": "Responsive image gallery with collections, lightbox modal viewer, and owner image & caption management.",
+  "version": "1.1.0",
+  "description": "Responsive image gallery with uniform grid, editorial showcase, and masonry layouts, collection filtering, lightbox modal, and owner image slot management.",
   "category": "media",
   "required": false,
   "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "uniform-grid",
+      "name": "Uniform Grid",
+      "description": "Balanced multi-column grid with collection filter pills and consistent 4:3 image frames.",
+      "default": true
+    },
+    {
+      "id": "editorial-gallery",
+      "name": "Editorial Showcase",
+      "description": "Asymmetric featured showcase highlighting the primary image slot above supporting frames.",
+      "default": false
+    },
+    {
+      "id": "masonry-gallery",
+      "name": "Masonry Columns",
+      "description": "Multi-column editorial masonry flow with clean captions and lightbox presentation.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "galleryItem": {
+      "label": "Gallery Image Slot",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x750",
+      "required": false
+    }
+  },
   "entryPoints": {
     "public": "public/index.js",
     "owner": "owner/index.js"
@@ -15,12 +45,14 @@
     "dataFile": "gallery.json"
   },
   "configSchema": {
+    "layout": { "type": "select", "options": ["uniform-grid", "editorial-gallery", "masonry-gallery"], "default": "uniform-grid", "label": "Layout" },
     "columns": { "type": "number", "default": 3, "label": "Grid Columns" }
   },
   "editableContent": {
+    "galleryEyebrow": { "type": "text", "label": "Gallery Eyebrow", "required": false },
     "galleryTitle": { "type": "text", "label": "Gallery Heading", "required": true },
     "galleryDescription": { "type": "textarea", "label": "Gallery Intro", "required": false },
-    "images": { "type": "list", "label": "Gallery Images", "reorderable": true, "addRemove": true }
+    "images": { "type": "list", "label": "Gallery Image Slots", "reorderable": true, "addRemove": true }
   },
   "files": [
     "manifest.json",

@@ -88,6 +88,11 @@ export function App() {
     await refreshAll();
   };
 
+  const handleUpdateModuleConfig = async (slug, moduleId, config) => {
+    await api.updateModuleConfig(slug, moduleId, config);
+    await refreshAll();
+  };
+
   const handleGenerate = async (slug, opts) => {
     const res = await api.generateWebsite(slug, opts);
     await refreshAll();
@@ -165,6 +170,7 @@ export function App() {
           onUpdateProject={handleUpdateProject}
           onInstallModule={handleInstallModule}
           onRemoveModule={handleRemoveModule}
+          onUpdateModuleConfig={handleUpdateModuleConfig}
           onGenerate={handleGenerate}
           onNavigate={setActiveTab}
         />

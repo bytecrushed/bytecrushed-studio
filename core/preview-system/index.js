@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { getStudioConfig, logError, logInfo } from '../configuration/index.js';
 import { getProjectDir } from '../project-manager/index.js';
@@ -7,14 +8,23 @@ import { generateWebsite } from '../website-generator/index.js';
 
 const runningPreviews = new Map(); // slug -> { slug, port, url, process, startedAt, logs }
 
-function findAvailablePort() {
+function isPortFree(port) {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.once('error', () => resolve(false));
+    srv.once('listening', () => srv.close(() => resolve(true)));
+    srv.listen(port);
+  });
+}
+
+async function findAvailablePort() {
   const config = getStudioConfig();
   const start = config.previewPortRange?.start || 4200;
   const end = config.previewPortRange?.end || 4299;
   const used = new Set(Array.from(runningPreviews.values()).map((p) => p.port));
 
   for (let port = start; port <= end; port++) {
-    if (!used.has(port)) return port;
+    if (!used.has(port) && (await isPortFree(port))) return port;
   }
   throw new Error('No available preview ports in configured range');
 }
@@ -56,7 +66,7 @@ export async function startPreview(slug) {
     generateWebsite(slug);
   }
 
-  const port = findAvailablePort();
+  const port = await findAvailablePort();
   const url = `http://localhost:${port}`;
   const logs = [];
 

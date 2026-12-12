@@ -29,7 +29,7 @@ import {
   setActiveTheme,
   upsertTheme
 } from '../../core/theme-engine/index.js';
-import { generateWebsite } from '../../core/website-generator/index.js';
+import { generateWebsite, renderModuleLayoutPreviewHtml } from '../../core/website-generator/index.js';
 
 export function createApiRouter() {
   const router = express.Router();
@@ -121,6 +121,20 @@ export function createApiRouter() {
       res.json({ project });
     } catch (err) {
       res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.get('/projects/:slug/modules/:moduleId/layout-preview', async (req, res) => {
+    try {
+      const html = await renderModuleLayoutPreviewHtml({
+        slug: req.params.slug,
+        moduleId: req.params.moduleId,
+        layoutId: req.query.layout ? String(req.query.layout) : undefined
+      });
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
+    } catch (err) {
+      res.status(400).send(`<pre>${err.message}</pre>`);
     }
   });
 

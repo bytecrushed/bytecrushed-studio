@@ -1,11 +1,41 @@
 {
   "id": "blog",
   "name": "Blog & Articles",
-  "version": "1.0.0",
-  "description": "Full blog publishing module with article listings, categories, tags, individual post pages, and owner article editor.",
+  "version": "1.1.0",
+  "description": "Editorial blog publishing module with magazine, card grid, and minimal list layouts, cover image slots, categories, tags, and owner article editor.",
   "category": "content",
   "required": false,
   "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "editorial-magazine",
+      "name": "Editorial Magazine",
+      "description": "Featured lead article split hero above a multi-column article grid.",
+      "default": true
+    },
+    {
+      "id": "card-grid",
+      "name": "Card Grid",
+      "description": "Balanced multi-column card grid with consistent cover image slots and metadata.",
+      "default": false
+    },
+    {
+      "id": "minimal-list",
+      "name": "Minimal Article List",
+      "description": "Typography-first editorial list focused on headlines, dates, and excerpts.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "coverImage": {
+      "label": "Article Cover Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false
+    }
+  },
   "entryPoints": {
     "public": "public/index.js",
     "owner": "owner/index.js"
@@ -15,9 +45,11 @@
     "dataFile": "blog.json"
   },
   "configSchema": {
+    "layout": { "type": "select", "options": ["editorial-magazine", "card-grid", "minimal-list"], "default": "editorial-magazine", "label": "Layout" },
     "postsPerPage": { "type": "number", "default": 10, "label": "Posts Per Page" }
   },
   "editableContent": {
+    "blogEyebrow": { "type": "text", "label": "Blog Eyebrow", "required": false },
     "blogTitle": { "type": "text", "label": "Blog Heading", "required": true },
     "blogDescription": { "type": "textarea", "label": "Blog Intro", "required": false },
     "posts": { "type": "list", "label": "Blog Articles", "reorderable": false, "addRemove": true }

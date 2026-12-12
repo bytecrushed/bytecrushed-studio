@@ -1,11 +1,41 @@
 {
   "id": "base",
   "name": "Base Website Foundation",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Core website foundation containing the responsive Header, Navigation, Footer, Branding, and layout shell that all other modules integrate into.",
   "category": "foundation",
   "required": true,
   "dependencies": [],
+  "layouts": [
+    {
+      "id": "split-classic",
+      "name": "Split Classic",
+      "description": "Balanced horizontal header with left brand, right navigation + CTA, and a 4-column structured footer.",
+      "default": true
+    },
+    {
+      "id": "centered-editorial",
+      "name": "Centered Editorial",
+      "description": "Centered brand header with balanced navigation bar and a large-brand editorial footer.",
+      "default": false
+    },
+    {
+      "id": "minimal-bar",
+      "name": "Minimal Bar",
+      "description": "Streamlined single-row navigation bar and compact 2-row footer for modern SaaS and portfolios.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "brandLogo": {
+      "label": "Brand Logo",
+      "aspectRatio": "3 / 1",
+      "objectFit": "contain",
+      "objectPosition": "left center",
+      "recommendedSize": "240x80",
+      "required": false
+    }
+  },
   "entryPoints": {
     "public": "public/index.js",
     "owner": "owner/index.js"
@@ -15,6 +45,7 @@
     "dataFile": "base.json"
   },
   "configSchema": {
+    "layout": { "type": "select", "options": ["split-classic", "centered-editorial", "minimal-bar"], "default": "split-classic", "label": "Layout" },
     "stickyHeader": { "type": "boolean", "default": true, "label": "Sticky Header" },
     "showCta": { "type": "boolean", "default": true, "label": "Show Header CTA Button" },
     "showSocials": { "type": "boolean", "default": true, "label": "Show Footer Social Links" }
@@ -22,7 +53,7 @@
   "editableContent": {
     "header": {
       "brandName": { "type": "text", "label": "Brand Name", "required": true },
-      "logoUrl": { "type": "image", "label": "Logo Image URL", "required": false },
+      "brandLogo": { "type": "image", "label": "Brand Logo", "required": false },
       "ctaLabel": { "type": "text", "label": "CTA Button Label", "required": false },
       "ctaHref": { "type": "text", "label": "CTA Button Link", "required": false },
       "navItems": { "type": "list", "label": "Navigation Items", "reorderable": true, "addRemove": true }

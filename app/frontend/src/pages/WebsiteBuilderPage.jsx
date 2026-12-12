@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, Hammer, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Eye, Hammer, LayoutTemplate, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -13,6 +14,7 @@ export function WebsiteBuilderPage({
   onUpdateProject,
   onInstallModule,
   onRemoveModule,
+  onUpdateModuleConfig,
   onGenerate,
   onNavigate
 }) {
@@ -22,6 +24,10 @@ export function WebsiteBuilderPage({
   const [themeMode, setThemeMode] = useState('light');
   const [genReport, setGenReport] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // Layout Picker & Live Preview state
+  const [layoutModalMod, setLayoutModalMod] = useState(null);
+  const [previewLayoutId, setPreviewLayoutId] = useState('');
 
   useEffect(() => {
     if (activeProject) {
@@ -71,13 +77,31 @@ export function WebsiteBuilderPage({
     }
   };
 
+  const openLayoutPicker = (mod) => {
+    const installedCfg = activeProject.modules?.[mod.id]?.config || {};
+    const defaultLayout = (mod.layouts || []).find((l) => l.default)?.id || mod.layouts?.[0]?.id || '';
+    setPreviewLayoutId(installedCfg.layout || defaultLayout);
+    setLayoutModalMod(mod);
+  };
+
+  const handleApplyLayout = async () => {
+    if (!layoutModalMod || !previewLayoutId) return;
+    setBusy(true);
+    try {
+      await onUpdateModuleConfig(activeProject.slug, layoutModalMod.id, { layout: previewLayoutId });
+      setLayoutModalMod(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Website Builder — {activeProject.name}</h1>
           <p className="text-sm text-muted-foreground">
-            Configure modules, apply themes, and assemble both Public and Owner interfaces.
+            Configure modules, preview & switch layouts without losing content, and assemble both Public and Owner interfaces.
           </p>
         </div>
         <div className="flex gap-2">
@@ -169,28 +193,40 @@ export function WebsiteBuilderPage({
           </CardHeader>
           <CardContent className="space-y-3">
             {modules.map((mod) => {
-              const installed = Boolean(activeProject.modules?.[mod.id]);
+              const reg = activeProject.modules?.[mod.id];
+              const installed = Boolean(reg);
+              const activeLayoutId = reg?.config?.layout || (mod.layouts || []).find((l) => l.default)?.id;
+              const activeLayoutObj = (mod.layouts || []).find((l) => l.id === activeLayoutId);
+
               return (
-                <div key={mod.id} className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <div className="flex items-center gap-2 font-medium text-sm">
+                <div key={mod.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 font-medium text-sm">
                       <span>{mod.name}</span>
                       {mod.required && <Badge>Required</Badge>}
                       {installed && !mod.required && <Badge variant="secondary">Installed</Badge>}
+                      {installed && activeLayoutObj && (
+                        <Badge variant="outline" className="text-[11px]">
+                          Layout: {activeLayoutObj.name}
+                        </Badge>
+                      )}
                     </div>
-                    <p className="text-xs text-muted-foreground">{mod.description}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{mod.description}</p>
                   </div>
-                  <div>
-                    {mod.required ? (
-                      <Badge variant="outline">Core</Badge>
-                    ) : installed ? (
+                  <div className="flex items-center gap-1.5">
+                    {installed && (mod.layouts || []).length > 0 && (
+                      <Button size="sm" variant="outline" onClick={() => openLayoutPicker(mod)}>
+                        <LayoutTemplate className="h-3.5 w-3.5" /> Layouts
+                      </Button>
+                    )}
+                    {mod.required ? null : installed ? (
                       <Button
                         size="sm"
                         variant="ghost"
                         className="text-destructive"
                         onClick={() => onRemoveModule(activeProject.slug, mod.id)}
                       >
-                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     ) : (
                       <Button
@@ -208,6 +244,64 @@ export function WebsiteBuilderPage({
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={Boolean(layoutModalMod)} onOpenChange={() => setLayoutModalMod(null)}>
+        <DialogContent className="max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Choose Layout — {layoutModalMod?.name}</DialogTitle>
+            <DialogDescription>
+              Preview alternative presentations. Switching layouts preserves all existing text content, image slots, and settings.
+            </DialogDescription>
+          </DialogHeader>
+
+          {layoutModalMod && (
+            <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+              <div className="space-y-2">
+                {(layoutModalMod.layouts || []).map((l) => {
+                  const isSelected = previewLayoutId === l.id;
+                  const isApplied =
+                    (activeProject.modules?.[layoutModalMod.id]?.config?.layout ||
+                      (layoutModalMod.layouts || []).find((d) => d.default)?.id) === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setPreviewLayoutId(l.id)}
+                      className={`w-full rounded-md border p-3 text-left transition-colors ${
+                        isSelected ? 'border-primary bg-primary/5' : 'hover:bg-accent'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-sm font-medium">
+                        <span>{l.name}</span>
+                        {isApplied && (
+                          <Badge variant="secondary" className="text-[10px]">
+                            <Check className="mr-1 h-3 w-3" /> Active
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{l.description}</p>
+                    </button>
+                  );
+                })}
+                <div className="pt-2">
+                  <Button className="w-full" disabled={busy} onClick={handleApplyLayout}>
+                    Apply Selected Layout
+                  </Button>
+                </div>
+              </div>
+
+              <div className="h-[460px] overflow-hidden rounded-md border bg-muted/30">
+                <iframe
+                  key={`${layoutModalMod.id}-${previewLayoutId}`}
+                  src={`/api/projects/${encodeURIComponent(activeProject.slug)}/modules/${encodeURIComponent(layoutModalMod.id)}/layout-preview?layout=${encodeURIComponent(previewLayoutId)}`}
+                  title="Layout Preview"
+                  className="h-full w-full bg-white"
+                />
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -20,6 +20,7 @@ export const api = {
   deleteProject: (slug) => request(`/api/projects/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
   installModule: (slug, moduleId) => request(`/api/projects/${encodeURIComponent(slug)}/modules`, { method: 'POST', body: JSON.stringify({ moduleId }) }),
   removeModule: (slug, moduleId) => request(`/api/projects/${encodeURIComponent(slug)}/modules/${encodeURIComponent(moduleId)}`, { method: 'DELETE' }),
+  updateModuleConfig: (slug, moduleId, config) => request(`/api/projects/${encodeURIComponent(slug)}/modules/${encodeURIComponent(moduleId)}`, { method: 'PATCH', body: JSON.stringify(config) }),
   generateWebsite: (slug, opts = {}) => request(`/api/projects/${encodeURIComponent(slug)}/generate`, { method: 'POST', body: JSON.stringify(opts) }),
   listFiles: (slug) => request(`/api/projects/${encodeURIComponent(slug)}/files`),
   readFile: (slug, path) => request(`/api/projects/${encodeURIComponent(slug)}/file?path=${encodeURIComponent(path)}`),

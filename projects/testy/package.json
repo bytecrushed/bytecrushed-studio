@@ -1,0 +1,13 @@
+{
+  "name": "bytecrushed-site-testy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Test Tube Business",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

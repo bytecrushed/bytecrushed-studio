@@ -1,11 +1,49 @@
 {
   "id": "contact",
   "name": "Contact Form & Inquiries",
-  "version": "1.0.0",
-  "description": "Configurable public contact form with validation, submission storage, and owner inquiry inbox.",
+  "version": "1.1.0",
+  "description": "Professionally composed contact page with multiple layouts, business contact details, location image slots, validation, and owner inquiry inbox.",
   "category": "communication",
   "required": false,
   "dependencies": ["base"],
+  "layouts": [
+    {
+      "id": "split-contact",
+      "name": "Split Contact",
+      "description": "Two-column layout pairing contact details, hours, and location image slot on the left with a polished inquiry card on the right.",
+      "default": true
+    },
+    {
+      "id": "editorial-contact",
+      "name": "Editorial Contact",
+      "description": "Centered editorial header with dual image slots and a balanced details-plus-form section below.",
+      "default": false
+    },
+    {
+      "id": "card-contact",
+      "name": "Card-Based Contact",
+      "description": "Structured contact detail cards above a focused, centered inquiry form card.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "locationImage": {
+      "label": "Location / Studio Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x625",
+      "required": false
+    },
+    "supportingImage": {
+      "label": "Supporting Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "800x600",
+      "required": false
+    }
+  },
   "entryPoints": {
     "public": "public/index.js",
     "owner": "owner/index.js"
@@ -15,13 +53,21 @@
     "dataFile": "contact.json"
   },
   "configSchema": {
-    "route": { "type": "text", "default": "/contact", "label": "Contact Page Route" }
+    "layout": { "type": "select", "options": ["split-contact", "editorial-contact", "card-contact"], "default": "split-contact", "label": "Layout" }
   },
   "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow Label", "required": false },
     "heading": { "type": "text", "label": "Page Heading", "required": true },
     "description": { "type": "textarea", "label": "Intro Description", "required": false },
+    "contactEmail": { "type": "text", "label": "Public Contact Email", "required": false },
+    "contactPhone": { "type": "text", "label": "Telephone", "required": false },
+    "address": { "type": "text", "label": "Address", "required": false },
+    "openingHours": { "type": "text", "label": "Opening Hours", "required": false },
+    "submitButtonLabel": { "type": "text", "label": "Submit Button Label", "required": true },
     "recipientEmail": { "type": "text", "label": "Notification Email", "required": true },
-    "successMessage": { "type": "text", "label": "Success Message", "required": true }
+    "successMessage": { "type": "text", "label": "Success Message", "required": true },
+    "locationImage": { "type": "image", "label": "Location Image", "required": false },
+    "supportingImage": { "type": "image", "label": "Supporting Image", "required": false }
   },
   "files": [
     "manifest.json",

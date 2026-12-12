@@ -1,0 +1,48 @@
+*, *::before, *::after { box-sizing: border-box; }
+body.bc-body {
+  margin: 0;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.bc-main { flex: 1; }
+.bc-container { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+.bc-section { padding: 3rem 0; }
+.bc-hero { padding: 4.5rem 0; background: hsl(var(--muted) / 0.5); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; margin: 0 0 1rem; letter-spacing: -0.02em; }
+.bc-hero-sub { font-size: 1.15rem; color: hsl(var(--muted-foreground)); max-width: 640px; margin: 0 0 1.5rem; }
+.bc-hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+.bc-card {
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius, 0.5rem);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+.bc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.6rem 1.15rem; font-size: 0.925rem; font-weight: 500;
+  border-radius: var(--radius, 0.5rem); border: 1px solid transparent;
+  cursor: pointer; text-decoration: none; transition: opacity 0.15s, background 0.15s;
+}
+.bc-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.bc-btn-primary:hover { opacity: 0.9; }
+.bc-btn-outline { background: transparent; border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
+.bc-btn-outline:hover { background: hsl(var(--accent)); }
+.bc-input, .bc-textarea, .bc-select {
+  width: 100%; padding: 0.55rem 0.75rem; font-size: 0.95rem; font-family: inherit;
+  background: hsl(var(--background)); color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--input)); border-radius: var(--radius, 0.5rem);
+}
+.bc-label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; font-weight: 500; margin-bottom: 1rem; }
+.bc-badge {
+  display: inline-block; padding: 0.2rem 0.6rem; font-size: 0.75rem; font-weight: 500;
+  border-radius: 9999px; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground));
+}
+.bc-muted { color: hsl(var(--muted-foreground)); }

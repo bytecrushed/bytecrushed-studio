@@ -1,13 +1,23 @@
 export function getBlogData(ctx) {
-  return ctx.readModuleData('blog', { blogTitle: 'Blog', blogDescription: '', posts: [] });
+  return ctx.readModuleData('blog', { blogEyebrow: 'Journal', blogTitle: 'Blog', blogDescription: '', posts: [] });
+}
+
+export function saveBlogSettings(ctx, settings) {
+  const data = getBlogData(ctx);
+  return ctx.writeModuleData('blog', {
+    ...data,
+    blogEyebrow: settings.blogEyebrow ?? data.blogEyebrow,
+    blogTitle: settings.blogTitle ?? data.blogTitle,
+    blogDescription: settings.blogDescription ?? data.blogDescription
+  });
 }
 
 export function getPublishedPosts(ctx, { category, tag } = {}) {
   const data = getBlogData(ctx);
   return (data.posts || [])
     .filter((p) => p.published)
-    .filter((p) => (!category || p.category === category))
-    .filter((p) => (!tag || (p.tags || []).includes(tag)))
+    .filter((p) => !category || p.category === category)
+    .filter((p) => !tag || (p.tags || []).includes(tag))
     .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
 }
 
@@ -34,6 +44,12 @@ export function upsertPost(ctx, postInput) {
         .filter(Boolean);
 
   const idx = posts.findIndex((p) => p.id === id);
+  const existing = idx >= 0 ? posts[idx] : {};
+  const coverImage =
+    typeof postInput.coverImage === 'string'
+      ? { url: postInput.coverImage, alt: '' }
+      : postInput.coverImage ?? existing.coverImage ?? { url: '', alt: '' };
+
   const record = {
     id,
     title: String(postInput.title || 'Untitled Post').trim(),
@@ -42,8 +58,8 @@ export function upsertPost(ctx, postInput) {
     content: String(postInput.content || ''),
     category: String(postInput.category || 'General').trim(),
     tags,
-    coverImage: String(postInput.coverImage || ''),
-    author: String(postInput.author || 'Owner'),
+    coverImage,
+    author: String(postInput.author || 'Editorial Team'),
     published: Boolean(postInput.published),
     publishedAt: postInput.publishedAt || (idx >= 0 ? posts[idx].publishedAt : new Date().toISOString())
   };

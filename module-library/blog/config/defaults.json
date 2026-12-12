@@ -1,19 +1,33 @@
 {
-  "blogTitle": "Blog & Updates",
-  "blogDescription": "News, stories, and insights from our team.",
+  "blogEyebrow": "Journal",
+  "blogTitle": "Lorem Ipsum Editorial",
+  "blogDescription": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.",
   "posts": [
     {
       "id": "post-welcome",
-      "title": "Welcome to Our New Website",
-      "slug": "welcome-to-our-new-website",
-      "excerpt": "We are excited to launch our new website built with ByteCrushed Studio.",
-      "content": "This is your first blog article. You can edit or unpublish this post, or create new articles with categories and tags from the Owner Portal (/manage/blog).",
-      "category": "Announcements",
-      "tags": ["launch", "news"],
-      "coverImage": "",
-      "author": "Site Owner",
+      "title": "Lorem ipsum dolor sit amet, consectetur adipiscing elit",
+      "slug": "lorem-ipsum-dolor-sit-amet",
+      "excerpt": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
+      "content": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+      "category": "Editorial",
+      "tags": ["lorem", "ipsum"],
+      "coverImage": { "url": "", "alt": "" },
+      "author": "Editorial Team",
       "published": true,
       "publishedAt": "2026-12-11T00:00:00.000Z"
+    },
+    {
+      "id": "post-second",
+      "title": "Sed do eiusmod tempor incididunt ut labore et dolore",
+      "slug": "sed-do-eiusmod-tempor",
+      "excerpt": "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra.",
+      "content": "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.",
+      "category": "Insights",
+      "tags": ["design", "notes"],
+      "coverImage": { "url": "", "alt": "" },
+      "author": "Editorial Team",
+      "published": true,
+      "publishedAt": "2026-12-10T00:00:00.000Z"
     }
   ]
 }

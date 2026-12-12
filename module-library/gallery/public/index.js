@@ -8,28 +8,57 @@ export function render({ ctx }) {
   const data = getGalleryData(ctx);
   const esc = ctx.escapeHtml;
   const images = data.images || [];
+  const layout = ctx.getModuleLayout('gallery');
+  const slotDef = ctx.getModule('gallery')?.manifest?.imageSlots?.galleryItem || {
+    aspectRatio: '4 / 3',
+    label: 'Gallery Image Slot'
+  };
 
-  const cards = images
-    .map(
-      (img, idx) => `
-      <figure class="bc-card" style="padding:0; overflow:hidden; margin:0; cursor:pointer;" data-lightbox-idx="${idx}">
-        <img src="${esc(img.url)}" alt="${esc(img.caption || '')}" style="width:100%; height:220px; object-fit:cover; display:block;" />
-        <figcaption style="padding:0.75rem 1rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-          <span style="font-size:0.9rem; font-weight:500;">${esc(img.caption || '')}</span>
-          ${img.collection ? `<span class="bc-badge">${esc(img.collection)}</span>` : ''}
-        </figcaption>
-      </figure>`
-    )
-    .join('');
+  const renderFigure = (img, idx, ratio = '4 / 3') => `
+    <figure class="bc-card bc-card-interactive" style="padding:0; overflow:hidden; margin:0; ${img.url ? 'cursor:pointer;' : ''}" ${img.url ? `data-lightbox-idx="${idx}"` : ''}>
+      ${ctx.renderImageSlot({ url: img.url, alt: img.caption || '' }, { ...slotDef, aspectRatio: ratio })}
+      <figcaption style="padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <span style="font-size:0.925rem; font-weight:500;">${esc(img.caption || '')}</span>
+        ${img.collection ? `<span class="bc-badge">${esc(img.collection)}</span>` : ''}
+      </figcaption>
+    </figure>`;
+
+  let gridHtml = '';
+  if (!images.length) {
+    gridHtml = '<p class="bc-muted">No image slots configured yet.</p>';
+  } else if (layout === 'editorial-gallery') {
+    const [lead, ...rest] = images;
+    gridHtml = `
+      <div style="margin-bottom:2rem;">${renderFigure(lead, 0, '21 / 9')}</div>
+      ${rest.length ? `<div class="bc-grid">${rest.map((img, i) => renderFigure(img, i + 1, '4 / 3')).join('')}</div>` : ''}
+    `;
+  } else if (layout === 'masonry-gallery') {
+    gridHtml = `
+      <style>
+        .bc-masonry { column-count: 3; column-gap: 1.5rem; }
+        .bc-masonry > figure { break-inside: avoid; margin-bottom: 1.5rem !important; }
+        @media (max-width: 900px) { .bc-masonry { column-count: 2; } }
+        @media (max-width: 600px) { .bc-masonry { column-count: 1; } }
+      </style>
+      <div class="bc-masonry">
+        ${images.map((img, i) => renderFigure(img, i, i % 2 === 0 ? '4 / 3' : '1 / 1')).join('')}
+      </div>
+    `;
+  } else {
+    gridHtml = `<div class="bc-grid">${images.map((img, i) => renderFigure(img, i, '4 / 3')).join('')}</div>`;
+  }
 
   return {
     title: data.galleryTitle || 'Gallery',
     html: `
       <section class="bc-section">
         <div class="bc-container">
-          <h1 style="font-size:2.25rem; margin:0 0 0.5rem;">${esc(data.galleryTitle || 'Gallery')}</h1>
-          <p class="bc-muted" style="margin:0 0 2rem;">${esc(data.galleryDescription || '')}</p>
-          ${images.length ? `<div class="bc-grid">${cards}</div>` : '<p class="bc-muted">No images in gallery yet.</p>'}
+          <div style="max-width:680px; margin-bottom:3rem;">
+            ${data.galleryEyebrow ? `<span class="bc-eyebrow">${esc(data.galleryEyebrow)}</span>` : ''}
+            <h1 class="bc-display">${esc(data.galleryTitle || 'Gallery')}</h1>
+            ${data.galleryDescription ? `<p class="bc-lead">${esc(data.galleryDescription)}</p>` : ''}
+          </div>
+          ${gridHtml}
         </div>
       </section>
 
@@ -54,7 +83,7 @@ export function render({ ctx }) {
             const fig = e.target.closest('[data-lightbox-idx]');
             if (fig) {
               const item = images[Number(fig.dataset.lightboxIdx)];
-              if (item) {
+              if (item && item.url) {
                 lbImg.src = item.url;
                 lbCap.textContent = item.caption || '';
                 modal.style.display = 'flex';

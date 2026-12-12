@@ -3,24 +3,42 @@ import { getBaseData, saveBaseData } from '../shared/service.js';
 export function renderOwnerPage({ ctx }) {
   const { header = {}, footer = {} } = getBaseData(ctx);
   const esc = ctx.escapeHtml;
+  const logoSlot = header.brandLogo || { url: header.logoUrl || '', alt: '' };
 
   return `
     <div class="bc-owner-header">
       <h1>Header, Navigation & Footer</h1>
-      <p class="bc-muted">Manage your website's global header, navigation links, branding, and footer content.</p>
+      <p class="bc-muted">Manage your website's global branding, logo image slot, navigation links, and footer details.</p>
     </div>
 
     <form id="bc-base-form" class="bc-form">
       <div class="bc-panel">
-        <h2 style="margin-top:0;">Header & Navigation</h2>
+        <h2 style="margin-top:0;">Header & Branding</h2>
         <label class="bc-label">
           <span>Brand Name</span>
           <input type="text" name="brandName" class="bc-input" value="${esc(header.brandName || '')}" required />
         </label>
-        <label class="bc-label">
-          <span>Logo Image URL (optional)</span>
-          <input type="text" name="logoUrl" class="bc-input" value="${esc(header.logoUrl || '')}" placeholder="https://..." />
-        </label>
+
+        <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:1rem; margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+            <strong>Brand Logo Image Slot</strong>
+            <div class="bc-row-actions">
+              <label class="bc-btn bc-btn-outline" style="cursor:pointer;">
+                Upload Logo
+                <input type="file" id="bc-logo-upload" accept="image/*" style="display:none;" />
+              </label>
+              <button type="button" id="bc-logo-clear" class="bc-btn bc-btn-ghost">Remove</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:120px 1fr 1fr; gap:0.75rem; align-items:center;">
+            <div id="bc-logo-preview" style="height:48px; border:1px dashed hsl(var(--border)); border-radius:4px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:hsl(var(--muted)/0.3);">
+              ${logoSlot.url ? `<img src="${esc(logoSlot.url)}" style="max-height:100%; max-width:100%; object-fit:contain;" />` : '<span class="bc-muted" style="font-size:0.75rem;">Empty</span>'}
+            </div>
+            <input type="text" id="bc-logo-url" class="bc-input" placeholder="Image URL (or upload)" value="${esc(logoSlot.url || '')}" />
+            <input type="text" id="bc-logo-alt" class="bc-input" placeholder="Alt text" value="${esc(logoSlot.alt || '')}" />
+          </div>
+        </div>
+
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
           <label class="bc-label">
             <span>CTA Button Label</span>
@@ -56,24 +74,12 @@ export function renderOwnerPage({ ctx }) {
           <textarea name="brandDescription" rows="2" class="bc-textarea">${esc(footer.brandDescription || '')}</textarea>
         </label>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <label class="bc-label">
-            <span>Contact Email</span>
-            <input type="text" name="contactEmail" class="bc-input" value="${esc(footer.contactEmail || '')}" />
-          </label>
-          <label class="bc-label">
-            <span>Contact Phone</span>
-            <input type="text" name="contactPhone" class="bc-input" value="${esc(footer.contactPhone || '')}" />
-          </label>
+          <label class="bc-label"><span>Contact Email</span><input type="text" name="contactEmail" class="bc-input" value="${esc(footer.contactEmail || '')}" /></label>
+          <label class="bc-label"><span>Contact Phone</span><input type="text" name="contactPhone" class="bc-input" value="${esc(footer.contactPhone || '')}" /></label>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <label class="bc-label">
-            <span>Address</span>
-            <input type="text" name="address" class="bc-input" value="${esc(footer.address || '')}" />
-          </label>
-          <label class="bc-label">
-            <span>Copyright Text</span>
-            <input type="text" name="copyrightText" class="bc-input" value="${esc(footer.copyrightText || '')}" required />
-          </label>
+          <label class="bc-label"><span>Address</span><input type="text" name="address" class="bc-input" value="${esc(footer.address || '')}" /></label>
+          <label class="bc-label"><span>Copyright Text</span><input type="text" name="copyrightText" class="bc-input" value="${esc(footer.copyrightText || '')}" required /></label>
         </div>
 
         <div style="margin-top:0.5rem;">
@@ -86,7 +92,7 @@ export function renderOwnerPage({ ctx }) {
       </div>
 
       <div class="bc-form-actions">
-        <button type="submit" class="bc-btn bc-btn-primary">Save Header & Footer</button>
+        <button type="submit" class="bc-btn bc-btn-primary">Save Changes</button>
         <span id="bc-base-status" class="bc-status-msg"></span>
       </div>
     </form>
@@ -97,6 +103,31 @@ export function renderOwnerPage({ ctx }) {
         let footerLinks = ${JSON.stringify(footer.links || [])};
         const navListEl = document.getElementById('bc-nav-list');
         const footerListEl = document.getElementById('bc-footer-links');
+        const logoUrlEl = document.getElementById('bc-logo-url');
+        const logoAltEl = document.getElementById('bc-logo-alt');
+        const logoPrevEl = document.getElementById('bc-logo-preview');
+
+        function updateLogoPreview() {
+          logoPrevEl.innerHTML = logoUrlEl.value
+            ? '<img src="' + logoUrlEl.value.replace(/"/g, '&quot;') + '" style="max-height:100%; max-width:100%; object-fit:contain;" />'
+            : '<span class="bc-muted" style="font-size:0.75rem;">Empty</span>';
+        }
+        logoUrlEl.addEventListener('input', updateLogoPreview);
+        document.getElementById('bc-logo-clear').addEventListener('click', () => {
+          logoUrlEl.value = '';
+          logoAltEl.value = '';
+          updateLogoPreview();
+        });
+        document.getElementById('bc-logo-upload').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            logoUrlEl.value = reader.result;
+            updateLogoPreview();
+          };
+          reader.readAsDataURL(file);
+        });
 
         function renderNavList() {
           navListEl.innerHTML = '';
@@ -137,17 +168,12 @@ export function renderOwnerPage({ ctx }) {
         });
 
         navListEl.addEventListener('click', (e) => {
-          if (e.target.dataset.del !== undefined) {
-            navItems.splice(Number(e.target.dataset.del), 1);
-            return renderNavList();
-          }
+          if (e.target.dataset.del !== undefined) { navItems.splice(Number(e.target.dataset.del), 1); return renderNavList(); }
           if (e.target.dataset.move !== undefined) {
             const idx = Number(e.target.dataset.idx);
             const target = idx + Number(e.target.dataset.move);
             if (target >= 0 && target < navItems.length) {
-              const tmp = navItems[idx];
-              navItems[idx] = navItems[target];
-              navItems[target] = tmp;
+              [navItems[idx], navItems[target]] = [navItems[target], navItems[idx]];
               renderNavList();
             }
           }
@@ -160,10 +186,7 @@ export function renderOwnerPage({ ctx }) {
         });
 
         footerListEl.addEventListener('click', (e) => {
-          if (e.target.dataset.fdel !== undefined) {
-            footerLinks.splice(Number(e.target.dataset.fdel), 1);
-            renderFooterLinks();
-          }
+          if (e.target.dataset.fdel !== undefined) { footerLinks.splice(Number(e.target.dataset.fdel), 1); renderFooterLinks(); }
         });
 
         document.getElementById('bc-add-nav').addEventListener('click', () => {
@@ -182,7 +205,7 @@ export function renderOwnerPage({ ctx }) {
           const payload = {
             header: {
               brandName: fd.get('brandName'),
-              logoUrl: fd.get('logoUrl'),
+              brandLogo: { url: logoUrlEl.value, alt: logoAltEl.value },
               ctaLabel: fd.get('ctaLabel'),
               ctaHref: fd.get('ctaHref'),
               sticky: fd.get('sticky') === 'on',

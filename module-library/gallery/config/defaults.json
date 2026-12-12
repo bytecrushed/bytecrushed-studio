@@ -1,18 +1,25 @@
 {
-  "galleryTitle": "Our Gallery",
-  "galleryDescription": "Explore our featured work and moments.",
+  "galleryEyebrow": "Portfolio",
+  "galleryTitle": "Lorem Ipsum Gallery",
+  "galleryDescription": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.",
   "images": [
     {
-      "id": "img-1",
-      "url": "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
-      "caption": "Modern Studio Workspace",
+      "id": "slot-1",
+      "url": "",
+      "caption": "Lorem ipsum dolor sit amet",
+      "collection": "Featured"
+    },
+    {
+      "id": "slot-2",
+      "url": "",
+      "caption": "Consectetur adipiscing elit",
       "collection": "Studio"
     },
     {
-      "id": "img-2",
-      "url": "https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=900&q=80",
-      "caption": "Collaborative Design Session",
-      "collection": "Team"
+      "id": "slot-3",
+      "url": "",
+      "caption": "Sed do eiusmod tempor",
+      "collection": "Work"
     }
   ]
 }
