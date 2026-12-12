@@ -32,17 +32,16 @@ import {
 import { generateWebsite, renderModuleLayoutPreviewHtml } from '../../core/website-generator/index.js';
 import {
   createBackup,
-  deleteServer,
   deployProject,
   getGeneratedHostingConfigs,
   getHostingLogs,
   getProjectHosting,
   listBackups,
-  listServers,
+  restartHostedSite,
   restoreBackup,
   rollbackProject,
-  saveServer,
-  testServerConnection,
+  startHostedSite,
+  stopHostedSite,
   updateProjectHosting
 } from '../../core/hosting-manager/index.js';
 
@@ -242,35 +241,7 @@ export function createApiRouter() {
     res.send(generateCssFromTheme(theme));
   });
 
-  // Hosting & Deployment
-  router.get('/hosting/servers', (_req, res) => {
-    res.json({ servers: listServers() });
-  });
-
-  router.post('/hosting/servers', (req, res) => {
-    try {
-      res.json({ server: saveServer(req.body) });
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
-  router.delete('/hosting/servers/:id', (req, res) => {
-    try {
-      res.json(deleteServer(req.params.id));
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
-  router.post('/hosting/servers/:id/test', async (req, res) => {
-    try {
-      res.json(await testServerConnection(req.params.id));
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
+  // Local Hosting & Deployment
   router.get('/projects/:slug/hosting', (req, res) => {
     try {
       res.json(getProjectHosting(req.params.slug));
@@ -284,6 +255,26 @@ export function createApiRouter() {
       res.json(updateProjectHosting(req.params.slug, req.body));
     } catch (err) {
       res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.post('/projects/:slug/hosting/start', async (req, res) => {
+    try {
+      res.json({ process: await startHostedSite(req.params.slug) });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  router.post('/projects/:slug/hosting/stop', (req, res) => {
+    res.json({ process: stopHostedSite(req.params.slug) });
+  });
+
+  router.post('/projects/:slug/hosting/restart', async (req, res) => {
+    try {
+      res.json({ process: await restartHostedSite(req.params.slug) });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
     }
   });
 

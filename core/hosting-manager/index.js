@@ -1,11 +1,11 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import {
-  CONFIG_DIR,
   ROOT_DIR,
   ensureDir,
+  logError,
   logInfo,
   readJson,
   writeJson
@@ -14,81 +14,10 @@ import { getProjectDir } from '../project-manager/index.js';
 import { generateWebsite } from '../website-generator/index.js';
 
 const execFileAsync = promisify(execFile);
-const SERVERS_FILE = path.join(CONFIG_DIR, 'servers.json');
 const BACKUPS_DIR = path.join(ROOT_DIR, 'backups');
+const hostedProcesses = new Map(); // slug -> { slug, port, pid, startedAt, process, logs }
 
-// --- Server / VPS Target Management ---
-
-export function listServers() {
-  const cfg = readJson(SERVERS_FILE, { servers: {} });
-  return Object.values(cfg.servers || {});
-}
-
-export function saveServer(serverInput) {
-  if (!serverInput?.name || !serverInput?.host) {
-    throw new Error('Server name and host are required');
-  }
-  const cfg = readJson(SERVERS_FILE, { servers: {} });
-  const id =
-    serverInput.id ||
-    String(serverInput.name)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-
-  cfg.servers[id] = {
-    id,
-    name: String(serverInput.name).trim(),
-    host: String(serverInput.host).trim(),
-    port: Number(serverInput.port || 22),
-    user: String(serverInput.user || 'ubuntu').trim(),
-    authType: serverInput.authType === 'local' ? 'local' : 'ssh-key',
-    sshKeyPath: String(serverInput.sshKeyPath || '').trim(),
-    deployPath: String(serverInput.deployPath || '/var/www/bytecrushed').trim(),
-    os: serverInput.os === 'arch' ? 'arch' : 'ubuntu',
-    builtIn: Boolean(cfg.servers[id]?.builtIn)
-  };
-
-  writeJson(SERVERS_FILE, cfg);
-  return cfg.servers[id];
-}
-
-export function deleteServer(id) {
-  const cfg = readJson(SERVERS_FILE, { servers: {} });
-  if (!cfg.servers?.[id]) throw new Error(`Server "${id}" not found`);
-  if (cfg.servers[id].builtIn) throw new Error('Cannot delete built-in local server');
-  delete cfg.servers[id];
-  writeJson(SERVERS_FILE, cfg);
-  return { deleted: id };
-}
-
-function buildSshArgs(server) {
-  const args = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=6', '-p', String(server.port || 22)];
-  if (server.sshKeyPath) {
-    args.push('-i', server.sshKeyPath);
-  }
-  args.push(`${server.user}@${server.host}`);
-  return args;
-}
-
-export async function testServerConnection(serverId) {
-  const cfg = readJson(SERVERS_FILE, { servers: {} });
-  const server = cfg.servers?.[serverId];
-  if (!server) throw new Error(`Server "${serverId}" not found`);
-
-  if (server.authType === 'local') {
-    return { ok: true, mode: 'local', message: 'Local host is reachable' };
-  }
-
-  try {
-    const { stdout } = await execFileAsync('ssh', [...buildSshArgs(server), 'uname -a']);
-    return { ok: true, mode: 'ssh', message: stdout.trim() };
-  } catch (err) {
-    return { ok: false, mode: 'ssh', error: err.stderr?.trim() || err.message };
-  }
-}
-
-// --- Per-Project Hosting Config & Generators ---
+// --- Per-Project Local Hosting Config ---
 
 export function getProjectHosting(slug) {
   const projectDir = getProjectDir(slug);
@@ -96,14 +25,21 @@ export function getProjectHosting(slug) {
   if (!project) throw new Error(`Project "${slug}" not found`);
 
   const hosting = project.hosting || {
-    serverId: 'local',
     domain: `${slug}.local`,
     port: 4300,
     sslEnabled: false,
     sslEmail: ''
   };
   const deployments = readJson(path.join(projectDir, 'deployments.json'), { releases: [] });
-  return { hosting, deployments: deployments.releases || [] };
+  const proc = hostedProcesses.get(slug);
+
+  return {
+    hosting,
+    deployments: deployments.releases || [],
+    process: proc && !proc.process.killed
+      ? { running: true, pid: proc.pid, port: proc.port, startedAt: proc.startedAt }
+      : { running: false }
+  };
 }
 
 export function updateProjectHosting(slug, updates = {}) {
@@ -113,7 +49,6 @@ export function updateProjectHosting(slug, updates = {}) {
   if (!project) throw new Error(`Project "${slug}" not found`);
 
   project.hosting = {
-    serverId: updates.serverId ?? project.hosting?.serverId ?? 'local',
     domain: updates.domain ?? project.hosting?.domain ?? `${slug}.local`,
     port: Number(updates.port ?? project.hosting?.port ?? 4300),
     sslEnabled: updates.sslEnabled !== undefined ? Boolean(updates.sslEnabled) : Boolean(project.hosting?.sslEnabled),
@@ -123,6 +58,8 @@ export function updateProjectHosting(slug, updates = {}) {
   writeJson(projectFile, project);
   return getProjectHosting(slug);
 }
+
+// --- Local Nginx & Systemd Config Generators ---
 
 export function generateNginxConfig({ slug, domain, port, sslEnabled }) {
   const safeDomain = domain || `${slug}.local`;
@@ -178,8 +115,7 @@ server {
 `;
 }
 
-export function generateSystemdUnit({ slug, deployPath, port }) {
-  const appDir = path.posix.join(deployPath || '/var/www/bytecrushed', slug, 'current');
+export function generateSystemdUnit({ slug, appDir, port }) {
   const appPort = Number(port || 4300);
   return `[Unit]
 Description=ByteCrushed Site (${slug})
@@ -190,7 +126,7 @@ Type=simple
 WorkingDirectory=${appDir}
 Environment=NODE_ENV=production
 Environment=PORT=${appPort}
-ExecStart=/usr/bin/node server.js
+ExecStart=${process.execPath} server.js
 Restart=always
 RestartSec=3
 
@@ -200,9 +136,8 @@ WantedBy=multi-user.target
 }
 
 export function getGeneratedHostingConfigs(slug) {
+  const projectDir = getProjectDir(slug);
   const { hosting } = getProjectHosting(slug);
-  const servers = listServers();
-  const server = servers.find((s) => s.id === hosting.serverId) || servers[0];
   return {
     nginx: generateNginxConfig({
       slug,
@@ -212,7 +147,7 @@ export function getGeneratedHostingConfigs(slug) {
     }),
     systemd: generateSystemdUnit({
       slug,
-      deployPath: server?.deployPath || '/var/www/bytecrushed',
+      appDir: path.join(projectDir, 'current'),
       port: hosting.port
     }),
     certbotCommand: hosting.sslEnabled
@@ -221,7 +156,120 @@ export function getGeneratedHostingConfigs(slug) {
   };
 }
 
-// --- Deployment & Rollback ---
+// --- Local Process Lifecycle (Start / Stop / Restart) ---
+
+async function waitForHealth(port, timeoutMs = 5000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/health`);
+      if (res.ok) return true;
+    } catch {
+      // retry
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return false;
+}
+
+export async function startHostedSite(slug) {
+  const existing = hostedProcesses.get(slug);
+  if (existing && !existing.process.killed) {
+    return { running: true, pid: existing.pid, port: existing.port, startedAt: existing.startedAt };
+  }
+
+  const projectDir = getProjectDir(slug);
+  const project = readJson(path.join(projectDir, 'project.json'));
+  if (!project) throw new Error(`Project "${slug}" not found`);
+
+  const currentDir = path.join(projectDir, 'current');
+  if (!fs.existsSync(path.join(currentDir, 'server.js'))) {
+    await deployProject(slug);
+  }
+
+  const { hosting } = getProjectHosting(slug);
+  const port = Number(hosting.port || 4300);
+  const logsDir = path.join(projectDir, 'logs');
+  ensureDir(logsDir);
+  const logFile = path.join(logsDir, 'app.log');
+  const logs = [];
+
+  const env = {
+    ...process.env,
+    NODE_ENV: 'production',
+    PORT: String(port),
+    ...(project.emailSettings?.resendApiKey ? { RESEND_API_KEY: project.emailSettings.resendApiKey } : {}),
+    ...(project.emailSettings?.fromEmail ? { RESEND_FROM_EMAIL: project.emailSettings.fromEmail } : {})
+  };
+
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: currentDir,
+    env,
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  const appendLog = (chunk) => {
+    const text = chunk.toString();
+    logs.push(text);
+    if (logs.length > 200) logs.shift();
+    fs.appendFileSync(logFile, text);
+  };
+
+  child.stdout.on('data', appendLog);
+  child.stderr.on('data', (chunk) => {
+    appendLog(chunk);
+    logError(`[Hosted:${slug}] ${chunk.toString().trim()}`);
+  });
+  child.on('exit', (code) => {
+    logInfo(`Hosted site "${slug}" exited with code ${code}`);
+    hostedProcesses.delete(slug);
+  });
+
+  const entry = {
+    slug,
+    port,
+    pid: child.pid,
+    startedAt: new Date().toISOString(),
+    process: child,
+    logs
+  };
+  hostedProcesses.set(slug, entry);
+
+  const healthy = await waitForHealth(port);
+  if (!healthy) {
+    stopHostedSite(slug);
+    throw new Error(`Hosted site "${slug}" failed health check on port ${port}. Logs: ${logs.join('')}`);
+  }
+
+  logInfo(`Started hosted site "${slug}" on port ${port} (PID ${child.pid})`);
+  return { running: true, pid: entry.pid, port: entry.port, startedAt: entry.startedAt };
+}
+
+export function stopHostedSite(slug) {
+  const entry = hostedProcesses.get(slug);
+  if (!entry) return { running: false, stopped: false };
+  try {
+    entry.process.kill('SIGTERM');
+  } catch {
+    // ignore
+  }
+  hostedProcesses.delete(slug);
+  return { running: false, stopped: true };
+}
+
+export async function restartHostedSite(slug) {
+  stopHostedSite(slug);
+  await new Promise((r) => setTimeout(r, 150));
+  return startHostedSite(slug);
+}
+
+export function stopAllHostedSites() {
+  for (const slug of hostedProcesses.keys()) {
+    stopHostedSite(slug);
+  }
+}
+
+// --- Local Release Packaging, Deployment & Rollback ---
 
 function copyProjectSnapshot(srcDir, destDir) {
   ensureDir(destDir);
@@ -240,55 +288,30 @@ export async function deployProject(slug) {
     throw new Error(`Project "${slug}" not found`);
   }
 
-  // Ensure latest website files are generated before packaging release
   generateWebsite(slug);
-
   const { hosting } = getProjectHosting(slug);
-  const servers = listServers();
-  const server = servers.find((s) => s.id === hosting.serverId) || servers[0];
-  if (!server) throw new Error('Target server not found');
 
   const releaseId = `rel-${Date.now()}`;
   const releasesDir = path.join(projectDir, 'releases');
   const releasePath = path.join(releasesDir, releaseId);
   copyProjectSnapshot(projectDir, releasePath);
 
-  const logs = [];
-  logs.push(`Packaged release ${releaseId}`);
+  // Share persistent data/ across releases via symlink
+  ensureDir(path.join(projectDir, 'data'));
+  fs.symlinkSync(path.join(projectDir, 'data'), path.join(releasePath, 'data'));
 
-  if (server.authType === 'ssh-key') {
-    const remoteBase = path.posix.join(server.deployPath, slug);
-    const remoteRel = path.posix.join(remoteBase, 'releases', releaseId);
-    const sshArgs = buildSshArgs(server);
-
-    await execFileAsync('ssh', [...sshArgs, `mkdir -p ${remoteRel} ${remoteBase}/data`]);
-    await execFileAsync('scp', [
-      '-P',
-      String(server.port || 22),
-      ...(server.sshKeyPath ? ['-i', server.sshKeyPath] : []),
-      '-r',
-      `${releasePath}/.`,
-      `${server.user}@${server.host}:${remoteRel}/`
-    ]);
-    await execFileAsync('ssh', [
-      ...sshArgs,
-      `ln -sfn ${remoteBase}/data ${remoteRel}/data && ln -sfn ${remoteRel} ${remoteBase}/current`
-    ]);
-    logs.push(`Synced release to ${server.host}:${remoteRel}`);
-  } else {
-    // Local control-host deployment symlink
-    const currentLink = path.join(projectDir, 'current');
-    if (fs.existsSync(currentLink)) fs.rmSync(currentLink, { recursive: true, force: true });
-    fs.symlinkSync(releasePath, currentLink);
-    logs.push(`Updated local current release -> ${releaseId}`);
+  const currentLink = path.join(projectDir, 'current');
+  if (fs.existsSync(currentLink) || fs.lstatSync(currentLink, { throwIfNoEntry: false })) {
+    fs.rmSync(currentLink, { recursive: true, force: true });
   }
+  fs.symlinkSync(releasePath, currentLink);
+
+  const logs = [`Packaged release ${releaseId}`, `Updated local current symlink -> ${releaseId}`];
 
   const deploymentsFile = path.join(projectDir, 'deployments.json');
   const history = readJson(deploymentsFile, { releases: [] });
   const record = {
     releaseId,
-    serverId: server.id,
-    serverName: server.name,
     domain: hosting.domain,
     port: hosting.port,
     status: 'active',
@@ -301,8 +324,13 @@ export async function deployProject(slug) {
   }
   history.releases.unshift(record);
   writeJson(deploymentsFile, history);
-  logInfo(`Deployed "${slug}" release ${releaseId} to ${server.name}`);
 
+  if (hostedProcesses.has(slug)) {
+    await restartHostedSite(slug);
+    logs.push('Restarted local process on new release');
+  }
+
+  logInfo(`Deployed "${slug}" locally as release ${releaseId}`);
   return record;
 }
 
@@ -319,13 +347,20 @@ export async function rollbackProject(slug, releaseId) {
   }
 
   const currentLink = path.join(projectDir, 'current');
-  if (fs.existsSync(currentLink)) fs.rmSync(currentLink, { recursive: true, force: true });
+  if (fs.existsSync(currentLink) || fs.lstatSync(currentLink, { throwIfNoEntry: false })) {
+    fs.rmSync(currentLink, { recursive: true, force: true });
+  }
   fs.symlinkSync(releasePath, currentLink);
 
   for (const r of history.releases) {
     r.status = r.releaseId === releaseId ? 'active' : 'previous';
   }
   writeJson(deploymentsFile, history);
+
+  if (hostedProcesses.has(slug)) {
+    await restartHostedSite(slug);
+  }
+
   logInfo(`Rolled back "${slug}" to ${releaseId}`);
   return { rolledBackTo: releaseId, releases: history.releases };
 }
@@ -380,7 +415,7 @@ export async function restoreBackup(slug, fileName) {
 
 export async function getHostingLogs(slug) {
   const projectDir = getProjectDir(slug);
-  const { hosting, deployments } = getProjectHosting(slug);
+  const { hosting, deployments, process: procStatus } = getProjectHosting(slug);
   const dataDir = path.join(projectDir, 'data');
 
   let dataBytes = 0;
@@ -399,11 +434,17 @@ export async function getHostingLogs(slug) {
     // not running on hosting port
   }
 
+  const logFile = path.join(projectDir, 'logs', 'app.log');
+  const fileLogs = fs.existsSync(logFile)
+    ? fs.readFileSync(logFile, 'utf-8').split('\n').filter(Boolean).slice(-60)
+    : [];
+
   return {
     slug,
+    process: procStatus,
     health,
     dataBytes,
     activeRelease: deployments.find((d) => d.status === 'active') || null,
-    recentLogs: deployments.slice(0, 5).flatMap((d) => d.logs || [])
+    recentLogs: fileLogs.length ? fileLogs : deployments.slice(0, 5).flatMap((d) => d.logs || [])
   };
 }

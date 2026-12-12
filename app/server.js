@@ -8,6 +8,7 @@ import {
   logInfo
 } from '../core/configuration/index.js';
 import { stopAllPreviews } from '../core/preview-system/index.js';
+import { stopAllHostedSites } from '../core/hosting-manager/index.js';
 import { createApiRouter } from './routes/api.js';
 
 const app = express();
@@ -47,6 +48,7 @@ const server = app.listen(PORT, () => {
 
 function shutdown() {
   stopAllPreviews();
+  stopAllHostedSites();
   server.close(() => process.exit(0));
 }
 

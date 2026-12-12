@@ -16,10 +16,12 @@ import {
   createBackup,
   deployProject,
   getGeneratedHostingConfigs,
+  getHostingLogs,
   listBackups,
-  listServers,
   restoreBackup,
   rollbackProject,
+  startHostedSite,
+  stopHostedSite,
   updateProjectHosting
 } from '../core/hosting-manager/index.js';
 
@@ -182,8 +184,7 @@ test('End-to-end section composition, SQLite login module, and functional workfl
     const pricingHtml = await (await fetch(`${preview.url}/pricing`)).text();
     assert.ok(pricingHtml.includes('Professional'));
 
-    // Hosting: Nginx, systemd, deploy, rollback, backup & restore
-    assert.ok(listServers().some((s) => s.id === 'local'));
+    // Local Hosting: Nginx, systemd, deploy, rollback, start/stop process, backup & restore
     updateProjectHosting(TEST_SLUG, { domain: 'client.example.com', port: 4321, sslEnabled: true, sslEmail: 'ops@example.com' });
     const hConfigs = getGeneratedHostingConfigs(TEST_SLUG);
     assert.ok(hConfigs.nginx.includes('server_name client.example.com;'));
@@ -197,12 +198,20 @@ test('End-to-end section composition, SQLite login module, and functional workfl
     const rb = await rollbackProject(TEST_SLUG, rel1.releaseId);
     assert.equal(rb.rolledBackTo, rel1.releaseId);
 
+    const hosted = await startHostedSite(TEST_SLUG);
+    assert.equal(hosted.running, true);
+    assert.equal(hosted.port, 4321);
+    const logs = await getHostingLogs(TEST_SLUG);
+    assert.equal(logs.health.reachable, true);
+    stopHostedSite(TEST_SLUG);
+
     const bkp = await createBackup(TEST_SLUG);
     assert.ok(listBackups(TEST_SLUG).some((b) => b.fileName === bkp.fileName));
     const restored = await restoreBackup(TEST_SLUG, bkp.fileName);
     assert.equal(restored.restored, bkp.fileName);
   } finally {
     stopPreview(TEST_SLUG);
+    stopHostedSite(TEST_SLUG);
     if (fs.existsSync(dir)) deleteProject(TEST_SLUG);
     const bkpDir = path.join(process.cwd(), 'backups', TEST_SLUG);
     if (fs.existsSync(bkpDir)) fs.rmSync(bkpDir, { recursive: true, force: true });
