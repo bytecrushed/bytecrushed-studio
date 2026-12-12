@@ -1,0 +1,26 @@
+{
+  "id": "pricing",
+  "name": "Pricing & Packages",
+  "version": "1.0.0",
+  "description": "Structured package and tier presentation block with tier cards, comparison rows, and two-tier split layouts.",
+  "category": "blocks",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "tier-cards", "name": "Tier Cards", "description": "Three-column package cards with highlighted recommended tier.", "default": true },
+    { "id": "comparison-rows", "name": "Horizontal Tier Rows", "description": "Full-width horizontal package rows for detailed descriptions.", "default": false },
+    { "id": "two-tier-split", "name": "Centered Dual Tiers", "description": "Focused two-column package comparison.", "default": false }
+  ],
+  "imageSlots": {},
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "pricing.json" },
+  "configSchema": { "layout": { "type": "select", "options": ["tier-cards", "comparison-rows", "two-tier-split"], "default": "tier-cards", "label": "Layout" } },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": true },
+    "description": { "type": "textarea", "label": "Description", "required": false },
+    "tiers": { "type": "list", "label": "Pricing Tiers", "reorderable": true, "addRemove": true }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}

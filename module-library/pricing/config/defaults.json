@@ -1,0 +1,10 @@
+{
+  "eyebrow": "Packages",
+  "heading": "Lorem ipsum dolor sit amet.",
+  "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "tiers": [
+    { "name": "Starter", "price": "$499", "period": "one-time", "description": "Lorem ipsum dolor sit amet.", "features": ["Consectetur adipiscing", "Sed do eiusmod", "Ut enim ad minim"], "ctaLabel": "Choose Starter", "ctaHref": "/contact", "featured": false },
+    { "name": "Professional", "price": "$1,299", "period": "one-time", "description": "Consectetur adipiscing elit.", "features": ["Everything in Starter", "Quis nostrud exercitation", "Duis aute irure dolor", "Priority support"], "ctaLabel": "Choose Professional", "ctaHref": "/contact", "featured": true },
+    { "name": "Enterprise", "price": "Custom", "period": "tailored", "description": "Duis aute irure dolor in reprehenderit.", "features": ["Everything in Professional", "Custom integrations", "Dedicated SLA"], "ctaLabel": "Contact Sales", "ctaHref": "/contact", "featured": false }
+  ]
+}

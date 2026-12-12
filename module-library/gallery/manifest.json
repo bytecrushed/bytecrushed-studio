@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "description": "Responsive image gallery with uniform grid, editorial showcase, and masonry layouts, collection filtering, lightbox modal, and owner image slot management.",
   "category": "media",
-  "moduleType": "basic",
+  "moduleType": "functional",
   "required": false,
   "dependencies": ["base"],
   "layouts": [

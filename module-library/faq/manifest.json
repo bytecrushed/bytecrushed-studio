@@ -1,0 +1,25 @@
+{
+  "id": "faq",
+  "name": "FAQ Accordion",
+  "version": "1.0.0",
+  "description": "Frequently Asked Questions block with accordion, two-column Q&A, and split sidebar layouts.",
+  "category": "blocks",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "accordion-list", "name": "Accordion List", "description": "Centered collapsible Q&A accordion.", "default": true },
+    { "id": "two-column-qa", "name": "Two-Column Q&A Grid", "description": "Open two-column card grid for fast scanning.", "default": false },
+    { "id": "split-faq", "name": "Split Intro + Accordion", "description": "Heading and intro on the left, expandable questions on the right.", "default": false }
+  ],
+  "imageSlots": {},
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "faq.json" },
+  "configSchema": { "layout": { "type": "select", "options": ["accordion-list", "two-column-qa", "split-faq"], "default": "accordion-list", "label": "Layout" } },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": true },
+    "items": { "type": "list", "label": "Questions & Answers", "reorderable": true, "addRemove": true }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}

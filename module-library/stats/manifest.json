@@ -1,0 +1,25 @@
+{
+  "id": "stats",
+  "name": "Metrics & Stats Bar",
+  "version": "1.0.0",
+  "description": "Key numbers and performance highlights block with horizontal bar, card grid, and split narrative layouts.",
+  "category": "blocks",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "four-column-bar", "name": "Horizontal Metrics Bar", "description": "Clean 4-column typographic stat bar with vertical dividers.", "default": true },
+    { "id": "card-metrics", "name": "Metric Cards", "description": "Elevated cards for each metric with supporting context.", "default": false },
+    { "id": "split-metrics", "name": "Split Narrative + Stats", "description": "Introductory copy on the left paired with a 2x2 metrics grid on the right.", "default": false }
+  ],
+  "imageSlots": {},
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "stats.json" },
+  "configSchema": { "layout": { "type": "select", "options": ["four-column-bar", "card-metrics", "split-metrics"], "default": "four-column-bar", "label": "Layout" } },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": false },
+    "metrics": { "type": "list", "label": "Metrics", "reorderable": true, "addRemove": true }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}

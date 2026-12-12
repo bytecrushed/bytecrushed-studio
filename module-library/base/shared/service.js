@@ -50,6 +50,11 @@ export function getEffectiveNavigation(ctx) {
       mod.id === 'quotes' ? { label: 'Quotes', href: '/quotes' } :
       mod.id === 'jobs' ? { label: 'Careers', href: '/careers' } :
       mod.id === 'newsletter' ? { label: 'Updates', href: '/newsletter' } :
+      mod.id === 'about' ? { label: 'About', href: '/about' } :
+      mod.id === 'faq' ? { label: 'FAQ', href: '/faq' } :
+      mod.id === 'team' ? { label: 'Team', href: '/team' } :
+      mod.id === 'pricing' ? { label: 'Pricing', href: '/pricing' } :
+      mod.id === 'login' ? { label: 'Account', href: '/login' } :
       null;
     if (modNav && !existingHrefs.has(modNav.href)) {
       items.push({ id: `mod-${mod.id}`, label: modNav.label, href: modNav.href, children: [] });

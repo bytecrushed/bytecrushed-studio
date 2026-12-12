@@ -1,0 +1,11 @@
+{
+  "eyebrow": "Capabilities",
+  "heading": "Lorem ipsum dolor sit amet.",
+  "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "showcaseImage": { "url": "", "alt": "" },
+  "items": [
+    { "title": "Lorem Ipsum", "description": "Consectetur adipiscing elit, sed do eiusmod tempor incididunt." },
+    { "title": "Dolor Sit Amet", "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco." },
+    { "title": "Magna Aliqua", "description": "Duis aute irure dolor in reprehenderit in voluptate velit." }
+  ]
+}

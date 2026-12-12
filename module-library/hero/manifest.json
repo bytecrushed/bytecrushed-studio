@@ -1,0 +1,29 @@
+{
+  "id": "hero",
+  "name": "Hero Banner",
+  "version": "1.0.0",
+  "description": "High-impact hero section block with display typography, dual actions, and feature image slot.",
+  "category": "blocks",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "split-hero", "name": "Split Feature Hero", "description": "Asymmetric two-column hero with copy on the left and image slot on the right.", "default": true },
+    { "id": "centered-banner", "name": "Centered Banner", "description": "Centered display headline and CTAs above a wide feature image frame.", "default": false },
+    { "id": "minimal-display", "name": "Minimal Display", "description": "Typography-led hero with generous whitespace and no image distraction.", "default": false }
+  ],
+  "imageSlots": {
+    "heroImage": { "label": "Hero Image", "aspectRatio": "16 / 10", "objectFit": "cover", "objectPosition": "center", "recommendedSize": "1200x750", "required": false }
+  },
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "hero.json" },
+  "configSchema": { "layout": { "type": "select", "options": ["split-hero", "centered-banner", "minimal-display"], "default": "split-hero", "label": "Layout" } },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": true },
+    "subheading": { "type": "textarea", "label": "Subheading", "required": false },
+    "primaryCtaLabel": { "type": "text", "label": "Primary CTA Label", "required": false },
+    "primaryCtaHref": { "type": "text", "label": "Primary CTA Link", "required": false }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}

@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "description": "Editorial blog publishing module with magazine, card grid, and minimal list layouts, cover image slots, categories, tags, and owner article editor.",
   "category": "content",
-  "moduleType": "basic",
+  "moduleType": "functional",
   "required": false,
   "dependencies": ["base"],
   "layouts": [

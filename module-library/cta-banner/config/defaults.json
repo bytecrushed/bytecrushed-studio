@@ -1,0 +1,10 @@
+{
+  "eyebrow": "Get Started",
+  "heading": "Lorem ipsum dolor sit amet, consectetur.",
+  "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.",
+  "primaryLabel": "Contact Us",
+  "primaryHref": "/contact",
+  "secondaryLabel": "Learn More",
+  "secondaryHref": "/about",
+  "bannerImage": { "url": "", "alt": "" }
+}

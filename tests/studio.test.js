@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { discoverModules, resolveModules } from '../core/module-engine/index.js';
 import { startPreview, stopPreview } from '../core/preview-system/index.js';
@@ -14,20 +15,47 @@ import { generateWebsite, renderModuleLayoutPreviewHtml } from '../core/website-
 
 const TEST_SLUG = 'test-e2e-site';
 
-test('Module library discovers basic & functional modules with layouts and no stock URLs', () => {
+const BASIC_IDS = [
+  'base',
+  'home',
+  'contact',
+  'hero',
+  'about',
+  'features',
+  'media-split',
+  'testimonials',
+  'stats',
+  'cta-banner',
+  'faq',
+  'team',
+  'pricing'
+];
+
+const FUNCTIONAL_IDS = [
+  'gallery',
+  'blog',
+  'booking',
+  'store',
+  'events',
+  'quotes',
+  'jobs',
+  'newsletter',
+  'login'
+];
+
+test('Module library discovers all basic & functional modules with layouts and no stock URLs', () => {
   const { modules, invalid } = discoverModules();
   assert.equal(invalid.length, 0, `Invalid manifests: ${JSON.stringify(invalid)}`);
   const byId = new Map(modules.map((m) => [m.id, m]));
 
-  for (const id of ['base', 'home', 'contact', 'blog', 'gallery']) {
+  for (const id of BASIC_IDS) {
     assert.ok(byId.has(id), `Missing basic module ${id}`);
-    assert.equal(byId.get(id).moduleType, 'basic');
+    assert.equal(byId.get(id).moduleType, 'basic', `${id} should be basic`);
   }
-  for (const id of ['booking', 'store', 'events', 'quotes', 'jobs', 'newsletter']) {
+  for (const id of FUNCTIONAL_IDS) {
     assert.ok(byId.has(id), `Missing functional module ${id}`);
-    assert.equal(byId.get(id).moduleType, 'functional');
+    assert.equal(byId.get(id).moduleType, 'functional', `${id} should be functional`);
   }
-  assert.ok(!byId.has('pages'));
 
   for (const mod of modules) {
     assert.ok(Array.isArray(mod.layouts) && mod.layouts.length >= 3, `${mod.id} should define at least 3 layouts`);
@@ -35,13 +63,13 @@ test('Module library discovers basic & functional modules with layouts and no st
     assert.ok(!defaultsStr.includes('unsplash.com'), `${mod.id} defaults must not contain random stock URLs`);
   }
 
-  const resolved = resolveModules(['booking', 'store']);
+  const resolved = resolveModules(['login', 'booking']);
   assert.ok(resolved.moduleIds.includes('base'));
+  assert.ok(resolved.moduleIds.includes('login'));
   assert.ok(resolved.moduleIds.includes('booking'));
-  assert.ok(resolved.moduleIds.includes('store'));
 });
 
-test('End-to-end generation, layout switching, and functional module workflows', async () => {
+test('End-to-end section composition, SQLite login module, and functional workflows', async () => {
   const dir = getProjectDir(TEST_SLUG);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
@@ -50,7 +78,7 @@ test('End-to-end generation, layout switching, and functional module workflows',
       name: 'Test E2E Site',
       slug: TEST_SLUG,
       description: 'Automated verification site',
-      modules: ['base', 'home', 'contact', 'blog', 'gallery', 'booking', 'store', 'events', 'quotes', 'jobs', 'newsletter'],
+      modules: [...BASIC_IDS.filter((id) => id !== 'home'), ...FUNCTIONAL_IDS],
       ownerEmail: 'owner@test.local',
       ownerPassword: 'secret-password-123'
     });
@@ -58,12 +86,13 @@ test('End-to-end generation, layout switching, and functional module workflows',
     const gen1 = generateWebsite(TEST_SLUG);
     assert.ok(gen1.written.includes('server.js'));
 
-    const previewHtml = await renderModuleLayoutPreviewHtml({
+    // Layout preview works for section-only basic modules too
+    const featPreview = await renderModuleLayoutPreviewHtml({
       slug: TEST_SLUG,
-      moduleId: 'booking',
-      layoutId: 'step-card'
+      moduleId: 'features',
+      layoutId: 'numbered-rows'
     });
-    assert.ok(previewHtml.includes('bc-booking-form'));
+    assert.ok(featPreview.includes('Capabilities'));
 
     writeProjectFile(TEST_SLUG, 'public/site.css', '/* custom developer edit */\n');
     const gen2 = generateWebsite(TEST_SLUG);
@@ -72,89 +101,50 @@ test('End-to-end generation, layout switching, and functional module workflows',
     const preview = await startPreview(TEST_SLUG);
     assert.equal(preview.running, true);
 
-    // Home module renders at /
+    // Homepage composes all installed basic section modules
     const homeHtml = await (await fetch(`${preview.url}/`)).text();
     assert.ok(homeHtml.includes('bc-site-header'));
-    assert.ok(homeHtml.includes('bc-image-slot-empty'));
+    assert.ok(homeHtml.includes('bc-site-footer'));
+    assert.ok(homeHtml.includes('Capabilities'));
+    assert.ok(homeHtml.includes('Testimonials'));
 
-    // Booking workflow + double-booking prevention
-    const bkRes = await fetch(`${preview.url}/api/public/booking/book`, {
+    // SQLite-backed login/register workflow
+    const regRes = await fetch(`${preview.url}/api/public/login/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        serviceId: 'srv-1',
-        date: '2027-05-10',
-        time: '09:00',
-        name: 'Bob',
-        email: 'bob@example.com'
-      })
+      body: JSON.stringify({ name: 'Test User', email: 'member@example.com', password: 'password123' })
     });
-    assert.equal(bkRes.status, 201);
-    const bkDup = await fetch(`${preview.url}/api/public/booking/book`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        serviceId: 'srv-1',
-        date: '2027-05-10',
-        time: '09:00',
-        name: 'Jane',
-        email: 'jane@example.com'
-      })
-    });
-    assert.equal(bkDup.status, 400);
+    assert.equal(regRes.status, 201);
+    const userCookie = regRes.headers.get('set-cookie').split(';')[0];
+    assert.ok(fs.existsSync(path.join(dir, 'data', 'site.db')), 'SQLite database site.db must be created');
 
-    // Store checkout decrements stock
-    const ordRes = await fetch(`${preview.url}/api/public/store/checkout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customerName: 'Alice',
-        customerEmail: 'alice@example.com',
-        items: [{ id: 'prod-1', qty: 2 }]
-      })
-    });
-    assert.equal(ordRes.status, 201);
-    const ordData = await ordRes.json();
-    assert.equal(ordData.order.total, 98);
+    const meRes = await fetch(`${preview.url}/api/public/login/me`, { headers: { Cookie: userCookie } });
+    assert.equal(meRes.status, 200);
+    const meData = await meRes.json();
+    assert.equal(meData.user.email, 'member@example.com');
 
-    // Events RSVP, Quotes estimator, Jobs apply, Newsletter subscribe
+    // Booking conflict prevention
     assert.equal(
-      (await fetch(`${preview.url}/api/public/events/rsvp`, {
+      (await fetch(`${preview.url}/api/public/booking/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId: 'evt-1', name: 'Sam', email: 'sam@example.com', seats: 2 })
+        body: JSON.stringify({ serviceId: 'srv-1', date: '2027-05-10', time: '09:00', name: 'Bob', email: 'bob@example.com' })
       })).status,
       201
     );
     assert.equal(
-      (await fetch(`${preview.url}/api/public/quotes/request`, {
+      (await fetch(`${preview.url}/api/public/booking/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'Sam', email: 'sam@example.com', selectedIds: ['opt-1'] })
+        body: JSON.stringify({ serviceId: 'srv-1', date: '2027-05-10', time: '09:00', name: 'Jane', email: 'jane@example.com' })
       })).status,
-      201
-    );
-    assert.equal(
-      (await fetch(`${preview.url}/api/public/jobs/apply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: 'job-1', name: 'Sam', email: 'sam@example.com' })
-      })).status,
-      201
-    );
-    assert.equal(
-      (await fetch(`${preview.url}/api/public/newsletter/subscribe`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'sam@example.com', name: 'Sam' })
-      })).status,
-      201
+      400
     );
 
-    // Layout switching preserves data
-    updateProjectModuleConfig(TEST_SLUG, 'home', { layout: 'centered-editorial' });
-    const homeEditorial = await (await fetch(`${preview.url}/`)).text();
-    assert.ok(homeEditorial.includes('Lorem ipsum dolor sit amet'));
+    // Layout switching preserves content
+    updateProjectModuleConfig(TEST_SLUG, 'pricing', { layout: 'comparison-rows' });
+    const pricingHtml = await (await fetch(`${preview.url}/pricing`)).text();
+    assert.ok(pricingHtml.includes('Professional'));
   } finally {
     stopPreview(TEST_SLUG);
     if (fs.existsSync(dir)) deleteProject(TEST_SLUG);

@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -42,6 +43,7 @@ function buildGeneratedServerJs() {
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -58,6 +60,16 @@ const COOKIE_NAME = 'bc_owner_session';
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
+
+let _db = null;
+function getDb() {
+  if (!_db) {
+    ensureDir(DATA_DIR);
+    _db = new DatabaseSync(path.join(DATA_DIR, 'site.db'));
+    _db.exec('PRAGMA journal_mode = WAL;');
+  }
+  return _db;
 }
 
 function readJson(filePath, fallback = null) {
@@ -221,6 +233,7 @@ function createModuleContext(project, modules) {
     project,
     modules,
     dataDir: DATA_DIR,
+    db: getDb(),
     readModuleData(moduleId, fallback = {}) {
       return readJson(path.join(DATA_DIR, \`\${moduleId}.json\`), fallback);
     },
@@ -438,7 +451,7 @@ const server = http.createServer(async (req, res) => {
         const body = req.method === 'POST' || req.method === 'PUT' ? await parseBody(req) : {};
         const result = await mod.public.handleApi({ req, res, pathname, parts, body, ctx });
         if (result !== undefined) {
-          return sendJson(res, result.status || 200, result.data ?? result);
+          return sendJson(res, result.status || 200, result.data ?? result, result.headers || {});
         }
         return;
       }
@@ -597,10 +610,28 @@ const server = http.createServer(async (req, res) => {
     const footerHtml = baseMod?.public?.renderFooter ? await baseMod.public.renderFooter({ ctx }) : '';
 
     // Route matching across installed modules that integrate into base
+    if (pathname === '/') {
+      const sectionParts = [];
+      const homeMod = modules.find((m) => m.id === 'home');
+      if (homeMod?.public?.render) {
+        const rendered = await homeMod.public.render({ pathname, reqUrl, ctx });
+        sectionParts.push(typeof rendered === 'string' ? rendered : rendered.html);
+      }
+      for (const mod of modules) {
+        if (mod.id === 'base' || mod.id === 'home') continue;
+        if (mod.public?.renderSection) {
+          sectionParts.push(await mod.public.renderSection({ pathname, reqUrl, ctx }));
+        }
+      }
+      if (sectionParts.length > 0) {
+        return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: sectionParts.join('\\n'), footerHtml, title: 'Home' }));
+      }
+    }
+
     for (const mod of modules) {
       if (mod.id === 'base') continue;
       if (mod.public?.matchRoute && mod.public.matchRoute(pathname, ctx)) {
-        const rendered = await mod.public.render({ pathname, reqUrl, ctx });
+        const rendered = await mod.public.render({ req, pathname, reqUrl, ctx });
         const html = typeof rendered === 'string' ? rendered : rendered.html;
         const title = typeof rendered === 'object' ? rendered.title : mod.manifest.name;
         return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: html, footerHtml, title }));
@@ -975,10 +1006,12 @@ export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, lay
   const themeCss = generateCssFromTheme(theme);
   const siteCss = buildSiteCss();
 
+  const previewDb = new DatabaseSync(':memory:');
   const ctx = {
     project: project || { name: 'Preview Site', siteSettings: { siteTitle: 'Preview Site' }, themeMode: 'light' },
     modules: [],
     dataDir: projectDir ? path.join(projectDir, 'data') : '',
+    db: previewDb,
     readModuleData(id, fallback = {}) {
       if (projectDir) {
         const dataPath = path.join(projectDir, 'data', `${id}.json`);
@@ -1022,7 +1055,7 @@ export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, lay
     const header = pubMod.renderHeader ? await pubMod.renderHeader({ pathname: '/', ctx }) : '';
     const footer = pubMod.renderFooter ? await pubMod.renderFooter({ ctx }) : '';
     bodyHtml = `${header}<main class="bc-main"><section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Layout Preview</span><h1 class="bc-h1">${escapeHtmlServer(layoutId)} Base Layout</h1><p class="bc-lead">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div></section></main>${footer}`;
-  } else if (pubMod.render) {
+  } else if (pubMod.render || pubMod.renderSection) {
     const samplePath =
       moduleId === 'home' ? '/' :
       moduleId === 'contact' ? '/contact' :
@@ -1033,9 +1066,17 @@ export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, lay
       moduleId === 'events' ? '/events' :
       moduleId === 'quotes' ? '/quotes' :
       moduleId === 'jobs' ? '/careers' :
-      moduleId === 'newsletter' ? '/newsletter' : '/';
-    const rendered = await pubMod.render({ pathname: samplePath, reqUrl: new URL(`http://localhost${samplePath}`), ctx });
-    bodyHtml = `<main class="bc-main">${typeof rendered === 'string' ? rendered : rendered.html}</main>`;
+      moduleId === 'newsletter' ? '/newsletter' :
+      moduleId === 'about' ? '/about' :
+      moduleId === 'faq' ? '/faq' :
+      moduleId === 'team' ? '/team' :
+      moduleId === 'pricing' ? '/pricing' : '/';
+    if (pubMod.renderSection && !pubMod.render) {
+      bodyHtml = `<main class="bc-main">${await pubMod.renderSection({ pathname: samplePath, ctx })}</main>`;
+    } else {
+      const rendered = await pubMod.render({ pathname: samplePath, reqUrl: new URL(`http://localhost${samplePath}`), ctx });
+      bodyHtml = `<main class="bc-main">${typeof rendered === 'string' ? rendered : rendered.html}</main>`;
+    }
   }
 
   return `<!DOCTYPE html>

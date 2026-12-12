@@ -1,0 +1,29 @@
+{
+  "id": "login",
+  "name": "User Accounts & Login",
+  "version": "1.0.0",
+  "description": "SQLite-backed customer/member registration, scrypt authentication, session management, account portal, and owner user administration.",
+  "category": "accounts",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "split-auth", "name": "Split Auth", "description": "Two-column login/register layout with brand copy and image slot alongside the account card.", "default": true },
+    { "id": "centered-auth", "name": "Centered Card", "description": "Focused centered sign-in and registration card.", "default": false },
+    { "id": "minimal-auth", "name": "Minimal Portal", "description": "Clean compact account authentication view.", "default": false }
+  ],
+  "imageSlots": {
+    "authImage": { "label": "Account Showcase Image", "aspectRatio": "16 / 10", "objectFit": "cover", "objectPosition": "center", "recommendedSize": "1000x625", "required": false }
+  },
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "login.json" },
+  "configSchema": {
+    "layout": { "type": "select", "options": ["split-auth", "centered-auth", "minimal-auth"], "default": "split-auth", "label": "Layout" }
+  },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": true },
+    "description": { "type": "textarea", "label": "Description", "required": false }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}

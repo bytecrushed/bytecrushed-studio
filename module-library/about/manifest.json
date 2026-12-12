@@ -1,0 +1,29 @@
+{
+  "id": "about",
+  "name": "About & Story Block",
+  "version": "1.0.0",
+  "description": "Company story, mission, and visual showcase block with split, editorial, and card layouts.",
+  "category": "blocks",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "split-story", "name": "Split Story", "description": "Two-column story layout with image slot and mission prose.", "default": true },
+    { "id": "editorial-story", "name": "Editorial Longform", "description": "Centered editorial header with wide feature image and reading column.", "default": false },
+    { "id": "dual-image-story", "name": "Dual Visual Story", "description": "Story card paired with primary and secondary image slots.", "default": false }
+  ],
+  "imageSlots": {
+    "featureImage": { "label": "Primary Story Image", "aspectRatio": "16 / 10", "objectFit": "cover", "objectPosition": "center", "recommendedSize": "1000x625", "required": false },
+    "secondaryImage": { "label": "Secondary Image", "aspectRatio": "4 / 3", "objectFit": "cover", "objectPosition": "center", "recommendedSize": "800x600", "required": false }
+  },
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "about.json" },
+  "configSchema": { "layout": { "type": "select", "options": ["split-story", "editorial-story", "dual-image-story"], "default": "split-story", "label": "Layout" } },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": true },
+    "lead": { "type": "textarea", "label": "Lead Copy", "required": false },
+    "body": { "type": "textarea", "label": "Story Body", "required": false }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}

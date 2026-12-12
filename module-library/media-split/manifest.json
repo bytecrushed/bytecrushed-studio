@@ -1,0 +1,29 @@
+{
+  "id": "media-split",
+  "name": "Text & Image Split Block",
+  "version": "1.0.0",
+  "description": "Versatile text-and-image building block with image-right, image-left, and overlapping card layouts.",
+  "category": "blocks",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": ["base"],
+  "layouts": [
+    { "id": "image-right", "name": "Image Right", "description": "Editorial copy and CTA on the left, dedicated image slot on the right.", "default": true },
+    { "id": "image-left", "name": "Image Left", "description": "Image slot on the left paired with copy and CTA on the right.", "default": false },
+    { "id": "framed-card", "name": "Framed Split Card", "description": "Elevated split card container uniting visual and copy.", "default": false }
+  ],
+  "imageSlots": {
+    "mediaImage": { "label": "Section Image", "aspectRatio": "4 / 3", "objectFit": "cover", "objectPosition": "center", "recommendedSize": "900x675", "required": false }
+  },
+  "entryPoints": { "public": "public/index.js", "owner": "owner/index.js" },
+  "shared": { "entryPoint": "shared/service.js", "dataFile": "media-split.json" },
+  "configSchema": { "layout": { "type": "select", "options": ["image-right", "image-left", "framed-card"], "default": "image-right", "label": "Layout" } },
+  "editableContent": {
+    "eyebrow": { "type": "text", "label": "Eyebrow", "required": false },
+    "heading": { "type": "text", "label": "Heading", "required": true },
+    "body": { "type": "textarea", "label": "Body Copy", "required": false },
+    "ctaLabel": { "type": "text", "label": "CTA Label", "required": false },
+    "ctaHref": { "type": "text", "label": "CTA Link", "required": false }
+  },
+  "files": ["manifest.json", "config/defaults.json", "shared/service.js", "public/index.js", "owner/index.js"]
+}
