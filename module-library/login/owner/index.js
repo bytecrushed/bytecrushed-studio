@@ -1,4 +1,11 @@
-import { deleteUser, getLoginSettings, listUsers, saveLoginSettings, toggleUserActive } from '../shared/service.js';
+import {
+  deleteUser,
+  getLoginSettings,
+  listUsers,
+  saveLoginSettings,
+  toggleUserActive,
+  verifyUserManually
+} from '../shared/service.js';
 
 export function renderOwnerPage({ ctx }) {
   const settings = getLoginSettings(ctx);
@@ -7,19 +14,22 @@ export function renderOwnerPage({ ctx }) {
 
   return `
     <div class="bc-owner-header">
-      <h1>User Accounts & Login (SQLite)</h1>
-      <p class="bc-muted">Manage member accounts stored in SQLite (<code>data/site.db</code>), registration policy, and portal copy.</p>
+      <h1>User Accounts & Login (SQLite + Resend)</h1>
+      <p class="bc-muted">Manage member accounts stored in SQLite (<code>data/site.db</code>), email verification, and registration policy.</p>
     </div>
 
     <div class="bc-panel">
-      <h2 style="margin-top:0;">Portal Settings</h2>
+      <h2 style="margin-top:0;">Portal & Verification Settings</h2>
       <form id="bc-login-settings-form" class="bc-form">
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
           <label class="bc-label"><span>Eyebrow</span><input type="text" name="eyebrow" class="bc-input" value="${esc(settings.eyebrow || '')}" /></label>
           <label class="bc-label"><span>Heading</span><input type="text" name="heading" class="bc-input" value="${esc(settings.heading || '')}" required /></label>
         </div>
         <label class="bc-label"><span>Description</span><textarea name="description" rows="2" class="bc-textarea">${esc(settings.description || '')}</textarea></label>
-        <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="allowRegistration" ${settings.allowRegistration !== false ? 'checked' : ''} /> Allow Public Registration</label>
+        <div style="display:flex; gap:1.5rem; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="allowRegistration" ${settings.allowRegistration !== false ? 'checked' : ''} /> Allow Public Registration</label>
+          <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="requireEmailVerification" ${settings.requireEmailVerification !== false ? 'checked' : ''} /> Require Email Verification (Resend)</label>
+        </div>
         <div class="bc-form-actions">
           <button type="submit" class="bc-btn bc-btn-primary">Save Settings</button>
           <span id="bc-ls-status" class="bc-status-msg"></span>
@@ -44,9 +54,11 @@ export function renderOwnerPage({ ctx }) {
               <div>
                 <strong>\${u.name}</strong> &lt;\${u.email}&gt;
                 <span class="bc-badge">\${u.role}</span>
+                <span class="bc-badge">\${u.email_verified ? 'Verified' : 'Unverified'}</span>
                 <span class="bc-badge">\${u.active ? 'Active' : 'Disabled'}</span>
               </div>
               <div class="bc-row-actions">
+                \${!u.email_verified ? '<button type="button" class="bc-btn bc-btn-primary" data-verify="' + u.id + '">Verify</button>' : ''}
                 <button type="button" class="bc-btn bc-btn-outline" data-toggle="\${u.id}" data-active="\${u.active ? 0 : 1}">\${u.active ? 'Disable' : 'Enable'}</button>
                 <button type="button" class="bc-btn bc-btn-danger" data-del="\${u.id}">Delete</button>
               </div>
@@ -55,6 +67,12 @@ export function renderOwnerPage({ ctx }) {
         }
 
         listEl.addEventListener('click', async (e) => {
+          if (e.target.dataset.verify) {
+            const res = await window.bcOwnerFetch('/api/owner/login/verify-user', 'POST', { id: Number(e.target.dataset.verify) });
+            const idx = users.findIndex((u) => u.id === res.data.id);
+            if (idx >= 0) users[idx] = res.data;
+            renderUsers();
+          }
           if (e.target.dataset.toggle) {
             const res = await window.bcOwnerFetch('/api/owner/login/toggle', 'POST', { id: Number(e.target.dataset.toggle), active: Number(e.target.dataset.active) === 1 });
             const idx = users.findIndex((u) => u.id === res.data.id);
@@ -75,7 +93,8 @@ export function renderOwnerPage({ ctx }) {
             eyebrow: fd.get('eyebrow'),
             heading: fd.get('heading'),
             description: fd.get('description'),
-            allowRegistration: fd.get('allowRegistration') === 'on'
+            allowRegistration: fd.get('allowRegistration') === 'on',
+            requireEmailVerification: fd.get('requireEmailVerification') === 'on'
           });
           document.getElementById('bc-ls-status').textContent = 'Saved!';
         });
@@ -88,6 +107,7 @@ export function renderOwnerPage({ ctx }) {
 
 export function handleApi({ req, parts, body, ctx }) {
   if (req.method === 'GET') return { settings: getLoginSettings(ctx), users: listUsers(ctx) };
+  if (req.method === 'POST' && parts[3] === 'verify-user') return { ok: true, data: verifyUserManually(ctx, body.id) };
   if (req.method === 'POST' && parts[3] === 'toggle') return { ok: true, data: toggleUserActive(ctx, body.id, body.active) };
   if (req.method === 'POST' || req.method === 'PUT') return { ok: true, data: saveLoginSettings(ctx, body) };
   if (req.method === 'DELETE' && parts[3]) return { ok: true, data: deleteUser(ctx, parts[3]) };

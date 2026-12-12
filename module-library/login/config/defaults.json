@@ -3,5 +3,6 @@
   "heading": "Lorem ipsum dolor sit amet.",
   "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Sign in or create an account.",
   "allowRegistration": true,
+  "requireEmailVerification": true,
   "authImage": { "url": "", "alt": "" }
 }

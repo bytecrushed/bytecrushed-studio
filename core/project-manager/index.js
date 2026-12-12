@@ -171,6 +171,15 @@ export function updateProject(slug, updates = {}) {
   if (updates.ownerPassword) {
     next.ownerAuth = { ...next.ownerAuth, passwordHash: hashPassword(updates.ownerPassword) };
   }
+  if (updates.emailSettings) {
+    next.emailSettings = {
+      ...(existing.emailSettings || {}),
+      fromEmail: updates.emailSettings.fromEmail ?? existing.emailSettings?.fromEmail ?? '',
+      resendApiKey: updates.emailSettings.resendApiKey
+        ? updates.emailSettings.resendApiKey
+        : existing.emailSettings?.resendApiKey || ''
+    };
+  }
 
   writeJson(projectFile, next);
   return getProject(slug);

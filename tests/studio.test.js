@@ -108,20 +108,46 @@ test('End-to-end section composition, SQLite login module, and functional workfl
     assert.ok(homeHtml.includes('Capabilities'));
     assert.ok(homeHtml.includes('Testimonials'));
 
-    // SQLite-backed login/register workflow
+    // SQLite-backed login/register + Resend email verification workflow
     const regRes = await fetch(`${preview.url}/api/public/login/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: 'Test User', email: 'member@example.com', password: 'password123' })
     });
     assert.equal(regRes.status, 201);
-    const userCookie = regRes.headers.get('set-cookie').split(';')[0];
+    const regData = await regRes.json();
+    assert.equal(regData.requiresVerification, true);
     assert.ok(fs.existsSync(path.join(dir, 'data', 'site.db')), 'SQLite database site.db must be created');
+
+    // Unverified user is blocked from signing in
+    const unverifiedLogin = await fetch(`${preview.url}/api/public/login/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'member@example.com', password: 'password123' })
+    });
+    assert.equal(unverifiedLogin.status, 401);
+    assert.equal((await unverifiedLogin.json()).code, 'EMAIL_UNVERIFIED');
+
+    // Read verification_token from SQLite and verify via /api/public/login/verify
+    const { DatabaseSync } = await import('node:sqlite');
+    const siteDb = new DatabaseSync(path.join(dir, 'data', 'site.db'));
+    const userRow = siteDb.prepare('SELECT verification_token FROM users WHERE email = ?').get('member@example.com');
+    siteDb.close();
+    assert.ok(userRow?.verification_token);
+
+    const verifyRes = await fetch(`${preview.url}/api/public/login/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: userRow.verification_token })
+    });
+    assert.equal(verifyRes.status, 200);
+    const userCookie = verifyRes.headers.get('set-cookie').split(';')[0];
 
     const meRes = await fetch(`${preview.url}/api/public/login/me`, { headers: { Cookie: userCookie } });
     assert.equal(meRes.status, 200);
     const meData = await meRes.json();
     assert.equal(meData.user.email, 'member@example.com');
+    assert.equal(meData.user.email_verified, 1);
 
     // Booking conflict prevention
     assert.equal(

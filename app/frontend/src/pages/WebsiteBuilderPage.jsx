@@ -22,6 +22,8 @@ export function WebsiteBuilderPage({
   const [tagline, setTagline] = useState('');
   const [themeId, setThemeId] = useState('bytecrushed-default');
   const [themeMode, setThemeMode] = useState('light');
+  const [fromEmail, setFromEmail] = useState('');
+  const [resendApiKey, setResendApiKey] = useState('');
   const [genReport, setGenReport] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +37,8 @@ export function WebsiteBuilderPage({
       setTagline(activeProject.siteSettings?.tagline || '');
       setThemeId(activeProject.themeId || 'bytecrushed-default');
       setThemeMode(activeProject.themeMode || 'light');
+      setFromEmail(activeProject.emailSettings?.fromEmail || '');
+      setResendApiKey('');
     }
   }, [activeProject]);
 
@@ -58,8 +62,13 @@ export function WebsiteBuilderPage({
       await onUpdateProject(activeProject.slug, {
         themeId,
         themeMode,
-        siteSettings: { siteTitle, tagline }
+        siteSettings: { siteTitle, tagline },
+        emailSettings: {
+          fromEmail,
+          ...(resendApiKey ? { resendApiKey } : {})
+        }
       });
+      setResendApiKey('');
       const res = await onGenerate(activeProject.slug, { syncModules: false });
       setGenReport(res.report);
     } finally {
@@ -175,6 +184,30 @@ export function WebsiteBuilderPage({
                     <option value="light">Light</option>
                     <option value="dark">Dark</option>
                   </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>Resend From Email</Label>
+                  <Input
+                    value={fromEmail}
+                    onChange={(e) => setFromEmail(e.target.value)}
+                    placeholder="noreply@yourdomain.com"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>
+                    Resend API Key{' '}
+                    {activeProject.emailSettings?.hasResendApiKey && (
+                      <span className="text-xs text-primary">(Configured)</span>
+                    )}
+                  </Label>
+                  <Input
+                    type="password"
+                    value={resendApiKey}
+                    onChange={(e) => setResendApiKey(e.target.value)}
+                    placeholder={activeProject.emailSettings?.hasResendApiKey ? '•••••••• (leave blank to keep)' : 're_...'}
+                  />
                 </div>
               </div>
               <Button type="submit" disabled={busy}>

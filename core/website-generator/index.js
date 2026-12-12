@@ -234,6 +234,34 @@ function createModuleContext(project, modules) {
     modules,
     dataDir: DATA_DIR,
     db: getDb(),
+    async sendEmail({ to, subject, html, text }) {
+      const apiKey = process.env.RESEND_API_KEY || project.emailSettings?.resendApiKey || '';
+      const from = project.emailSettings?.fromEmail || process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+      if (!apiKey) {
+        console.log(\`[Resend Fallback] To: \${to} | Subject: \${subject}\\n\${text || ''}\`);
+        return { sent: false, provider: 'console-fallback' };
+      }
+      const endpoint = process.env.RESEND_API_URL || 'https://api.resend.com/emails';
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: \`Bearer \${apiKey}\`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from,
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html,
+          text
+        })
+      });
+      const out = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(out.message || out.error || \`Resend API error (\${resp.status})\`);
+      }
+      return { sent: true, provider: 'resend', id: out.id };
+    },
     readModuleData(moduleId, fallback = {}) {
       return readJson(path.join(DATA_DIR, \`\${moduleId}.json\`), fallback);
     },

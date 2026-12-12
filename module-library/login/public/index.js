@@ -1,16 +1,61 @@
-import { getLoginSettings, getSessionUser, loginUser, logoutSession, registerUser } from '../shared/service.js';
+import {
+  getLoginSettings,
+  getSessionUser,
+  loginUser,
+  logoutSession,
+  registerUser,
+  resendVerification,
+  verifyEmailToken
+} from '../shared/service.js';
 
 export function matchRoute(pathname) {
-  return pathname === '/login' || pathname === '/account';
+  return pathname === '/login' || pathname === '/account' || pathname === '/verify-email';
 }
 
-export function render({ req, ctx }) {
+export function render({ req, pathname, reqUrl, ctx }) {
   const settings = getLoginSettings(ctx);
-  const user = getSessionUser(ctx, req);
   const esc = ctx.escapeHtml;
-  const layout = ctx.getModuleLayout('login');
-  const slotDef = ctx.getModule('login')?.manifest?.imageSlots?.authImage || { aspectRatio: '16 / 10', label: 'Account Image' };
 
+  if (pathname === '/verify-email') {
+    const token = reqUrl?.searchParams?.get('token') || '';
+    return {
+      title: 'Verify Email',
+      html: `
+        <section class="bc-section">
+          <div class="bc-container" style="max-width:540px; text-align:center;">
+            <span class="bc-eyebrow">Email Verification</span>
+            <h1 class="bc-h1" id="bc-verify-title">Verifying your email...</h1>
+            <p class="bc-muted" id="bc-verify-msg">Please wait while we confirm your verification link.</p>
+            <div id="bc-verify-actions" style="margin-top:1.5rem;"></div>
+          </div>
+        </section>
+        <script>
+          (async function() {
+            const titleEl = document.getElementById('bc-verify-title');
+            const msgEl = document.getElementById('bc-verify-msg');
+            const actEl = document.getElementById('bc-verify-actions');
+            try {
+              const res = await fetch('/api/public/login/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token: ${JSON.stringify(token)} })
+              });
+              const out = await res.json();
+              if (!res.ok) throw new Error(out.error || 'Verification failed');
+              titleEl.textContent = 'Email Verified!';
+              msgEl.textContent = 'Your account is now active and you are signed in.';
+              actEl.innerHTML = '<a href="/account" class="bc-btn bc-btn-primary">Go to My Account</a>';
+            } catch (err) {
+              titleEl.textContent = 'Verification Failed';
+              msgEl.textContent = err.message;
+              actEl.innerHTML = '<a href="/login" class="bc-btn bc-btn-outline">Back to Sign In</a>';
+            }
+          })();
+        </script>`
+    };
+  }
+
+  const user = getSessionUser(ctx, req);
   if (user) {
     return {
       title: 'My Account',
@@ -21,7 +66,7 @@ export function render({ req, ctx }) {
             <h1 class="bc-h1">Welcome, ${esc(user.name)}</h1>
             <div class="bc-card" style="margin-top:1.5rem;">
               <div style="display:grid; gap:0.75rem;">
-                <div><strong>Email:</strong> ${esc(user.email)}</div>
+                <div><strong>Email:</strong> ${esc(user.email)} <span class="bc-badge">${user.email_verified ? 'Verified' : 'Unverified'}</span></div>
                 <div><strong>Role:</strong> <span class="bc-badge">${esc(user.role)}</span></div>
               </div>
               <button type="button" id="bc-user-logout" class="bc-btn bc-btn-outline" style="margin-top:1.5rem;">Sign Out</button>
@@ -36,6 +81,9 @@ export function render({ req, ctx }) {
         </script>`
     };
   }
+
+  const layout = ctx.getModuleLayout('login');
+  const slotDef = ctx.getModule('login')?.manifest?.imageSlots?.authImage || { aspectRatio: '16 / 10', label: 'Account Image' };
 
   const authCard = `
     <div class="bc-card">
@@ -55,6 +103,9 @@ export function render({ req, ctx }) {
         <button type="submit" class="bc-btn bc-btn-primary" style="width:100%;">Create Account</button>
       </form>
       <div id="bc-auth-result" style="margin-top:1rem; font-size:0.9rem;"></div>
+      <div id="bc-resend-wrap" style="display:none; margin-top:0.75rem;">
+        <button type="button" id="bc-resend-btn" class="bc-btn bc-btn-outline" style="width:100%;">Resend Verification Email</button>
+      </div>
     </div>`;
 
   let bodyHtml = '';
@@ -96,54 +147,124 @@ export function render({ req, ctx }) {
           const tabIn = document.getElementById('bc-tab-signin');
           const tabReg = document.getElementById('bc-tab-register');
           const resEl = document.getElementById('bc-auth-result');
+          const resendWrap = document.getElementById('bc-resend-wrap');
+          let lastEmail = '';
 
           if (tabReg) {
             tabReg.addEventListener('click', () => {
               signInForm.style.display = 'none'; regForm.style.display = 'block';
               tabReg.className = 'bc-btn bc-btn-primary'; tabIn.className = 'bc-btn bc-btn-outline';
-              resEl.textContent = '';
+              resEl.textContent = ''; resendWrap.style.display = 'none';
             });
             tabIn.addEventListener('click', () => {
               regForm.style.display = 'none'; signInForm.style.display = 'block';
               tabIn.className = 'bc-btn bc-btn-primary'; tabReg.className = 'bc-btn bc-btn-outline';
-              resEl.textContent = '';
+              resEl.textContent = ''; resendWrap.style.display = 'none';
             });
           }
 
-          async function handleAuth(url, formEl) {
-            const fd = new FormData(formEl);
+          signInForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = Object.fromEntries(new FormData(e.target).entries());
+            lastEmail = payload.email;
             try {
-              const res = await fetch(url, {
+              const res = await fetch('/api/public/login/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(Object.fromEntries(fd.entries()))
+                body: JSON.stringify(payload)
               });
               const out = await res.json();
-              if (!res.ok) throw new Error(out.error || 'Authentication failed');
+              if (!res.ok) {
+                if (out.code === 'EMAIL_UNVERIFIED') resendWrap.style.display = 'block';
+                throw new Error(out.error || 'Sign in failed');
+              }
               location.href = '/account';
             } catch (err) {
               resEl.textContent = err.message;
               resEl.style.color = 'hsl(var(--destructive))';
             }
+          });
+
+          if (regForm) {
+            regForm.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const payload = Object.fromEntries(new FormData(e.target).entries());
+              lastEmail = payload.email;
+              try {
+                const res = await fetch('/api/public/login/register', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+                });
+                const out = await res.json();
+                if (!res.ok) throw new Error(out.error || 'Registration failed');
+                if (out.requiresVerification) {
+                  resEl.textContent = 'Account created! Please check your email for a verification link.';
+                  resEl.style.color = 'hsl(var(--primary))';
+                  resendWrap.style.display = 'block';
+                  e.target.reset();
+                } else {
+                  location.href = '/account';
+                }
+              } catch (err) {
+                resEl.textContent = err.message;
+                resEl.style.color = 'hsl(var(--destructive))';
+              }
+            });
           }
 
-          signInForm.addEventListener('submit', (e) => { e.preventDefault(); handleAuth('/api/public/login/login', e.target); });
-          if (regForm) regForm.addEventListener('submit', (e) => { e.preventDefault(); handleAuth('/api/public/login/register', e.target); });
+          document.getElementById('bc-resend-btn').addEventListener('click', async () => {
+            if (!lastEmail) return;
+            const res = await fetch('/api/public/login/resend-verification', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: lastEmail })
+            });
+            const out = await res.json();
+            resEl.textContent = res.ok ? 'Verification email sent!' : (out.error || 'Failed to resend');
+            resEl.style.color = res.ok ? 'hsl(var(--primary))' : 'hsl(var(--destructive))';
+          });
         })();
       </script>
     `
   };
 }
 
-export function handleApi({ req, parts, body, ctx }) {
+export async function handleApi({ req, parts, body, ctx }) {
+  const proto = req.headers['x-forwarded-proto'] || 'http';
+  const origin = `${proto}://${req.headers.host || 'localhost'}`;
+
   if (req.method === 'POST' && parts[3] === 'register') {
     try {
-      const { user, token } = registerUser(ctx, body);
+      const result = await registerUser(ctx, { ...body, origin });
+      const headers = result.token
+        ? { 'Set-Cookie': `bc_user_session=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Lax` }
+        : {};
       return {
         status: 201,
+        headers,
+        data: { ok: true, user: result.user, requiresVerification: result.requiresVerification, emailSent: result.emailSent }
+      };
+    } catch (err) {
+      return { status: 400, data: { error: err.message } };
+    }
+  }
+  if (req.method === 'POST' && parts[3] === 'verify') {
+    try {
+      const { user, token } = verifyEmailToken(ctx, body.token);
+      return {
+        status: 200,
         headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax` },
         data: { ok: true, user }
       };
+    } catch (err) {
+      return { status: 400, data: { error: err.message } };
+    }
+  }
+  if (req.method === 'POST' && parts[3] === 'resend-verification') {
+    try {
+      const res = await resendVerification(ctx, { email: body.email, origin });
+      return { status: 200, data: res };
     } catch (err) {
       return { status: 400, data: { error: err.message } };
     }
@@ -157,7 +278,7 @@ export function handleApi({ req, parts, body, ctx }) {
         data: { ok: true, user }
       };
     } catch (err) {
-      return { status: 401, data: { error: err.message } };
+      return { status: 401, data: { error: err.message, code: err.code || undefined } };
     }
   }
   if (req.method === 'POST' && parts[3] === 'logout') {
