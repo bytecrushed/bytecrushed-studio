@@ -143,8 +143,8 @@ export function renderOwnerPage({ ctx }) {
         function openAvailabilityDrawer() {
           let slots = Array.isArray(settings.timeSlots) ? settings.timeSlots.slice() : ['09:00', '10:30', '14:00', '16:00'];
           window.bcDrawer.open({
-            title: 'Availability & Booking Page',
-            subtitle: 'Configure daily bookable time slots and page visuals',
+            title: 'Availability Settings',
+            subtitle: 'Configure daily bookable time slots. Edit page headings, copy, and images in Edit Website.',
             html:
               '<div>' +
                 '<div style="font-size:12.5px; font-weight:600; color:var(--op-fg-secondary); margin-bottom:6px;">Daily Time Slots</div>' +
@@ -153,11 +153,7 @@ export function renderOwnerPage({ ctx }) {
                   '<input type="time" id="op-new-slot" class="bc-input" value="11:00" style="max-width:140px;" />' +
                   '<button type="button" id="op-add-slot" class="bc-btn bc-btn-outline">+ Add Slot</button>' +
                 '</div>' +
-              '</div>' +
-              '<label class="bc-label"><span>Eyebrow</span><input class="bc-input" id="op-bks-eyebrow" value="' + esc(settings.eyebrow || '') + '" /></label>' +
-              '<label class="bc-label"><span>Page Heading</span><input class="bc-input" id="op-bks-heading" value="' + esc(settings.heading || '') + '" /></label>' +
-              '<label class="bc-label"><span>Description</span><textarea class="bc-textarea" rows="2" id="op-bks-desc">' + esc(settings.description || '') + '</textarea></label>' +
-              window.bcRenderImageSlot({ id: 'op-bks-img', label: 'Booking Page Image', url: settings.bookingImage?.url || '' }),
+              '</div>',
             footerHtml:
               '<button type="button" class="bc-btn bc-btn-outline" id="op-bks-close">Cancel</button>' +
               '<button type="button" class="bc-btn bc-btn-primary" id="op-bks-save">Save Availability</button>',
@@ -183,11 +179,7 @@ export function renderOwnerPage({ ctx }) {
               foot.querySelector('#op-bks-close').addEventListener('click', function() { window.bcDrawer.close(); });
               foot.querySelector('#op-bks-save').addEventListener('click', async function() {
                 const next = {
-                  eyebrow: body.querySelector('#op-bks-eyebrow').value,
-                  heading: body.querySelector('#op-bks-heading').value,
-                  description: body.querySelector('#op-bks-desc').value,
-                  timeSlots: slots,
-                  bookingImage: { url: body.querySelector('#op-bks-img').value }
+                  timeSlots: slots
                 };
                 try {
                   await window.bcOwnerFetch('/api/owner/booking', 'POST', next);

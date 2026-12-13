@@ -151,6 +151,13 @@ test('Owner Portal v2: 3-tier Desktop/Tablet/Phone shell, Overview badges, unloc
     assert.ok(editHtml.includes('op-tablet-desktop-only op-bleed'), 'Tablet (>=768px) and Desktop share the full live canvas');
     assert.ok(editHtml.includes('id="bc-inline-frame-stage"'), 'Scaled preview stage must exist');
     assert.ok(editHtml.includes('id="op-phone-pages-list"'), 'Phone (<768px) quick-edit page list must exist');
+    assert.ok(editHtml.includes('bc-site-details-btn'), 'Edit Website must own global site text and image editing');
+    assert.ok(editHtml.includes('Site Text &amp; Images'), 'Edit Website must expose the Site Text & Images drawer');
+
+    const settingsHtml = await (await fetch(`${preview.url}/manage/settings`, { headers: { Cookie: cookie } })).text();
+    assert.ok(settingsHtml.includes('Appearance &amp; Navigation'), 'Site Settings must remain the appearance page');
+    assert.ok(!settingsHtml.includes('name="businessName"'), 'Site Settings must not edit basic site text');
+    assert.ok(!settingsHtml.includes('name="contactEmail"'), 'Site Settings must not edit contact text');
 
     // 6. Verify Owner API mutations across redesigned modules
     const prodSave = await fetch(`${preview.url}/api/owner/store`, {

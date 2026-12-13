@@ -6,7 +6,6 @@ export function renderEditPage({ ctx }) {
 
 export function renderOwnerPage({ ctx }) {
   const { settings = {}, submissions = [] } = getContactData(ctx);
-  const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : {};
 
   return `
     <div class="op-toolbar">
@@ -31,7 +30,6 @@ export function renderOwnerPage({ ctx }) {
         const esc = window.bcEscapeHtml;
         let submissions = ${JSON.stringify(submissions)};
         let settings = ${JSON.stringify(settings)};
-        const biz = ${JSON.stringify(biz)};
         let selectedId = submissions[0] ? submissions[0].id : null;
 
         const listEl = document.getElementById('bc-submissions-list');
@@ -40,8 +38,7 @@ export function renderOwnerPage({ ctx }) {
 
         window.bcMountTopbar({
           actionsHtml:
-            '<a href="/manage/settings?tab=contact" class="bc-btn bc-btn-outline bc-btn-sm">' + window.bcIcon('contact') + '<span>Business Details</span></a>' +
-            '<button type="button" id="op-ct-settings-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('settings') + '<span>Form &amp; Page</span></button>',
+            '<button type="button" id="op-ct-settings-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('settings') + '<span>Form Settings</span></button>',
           mobileActionsHtml:
             '<button type="button" id="op-ct-settings-mob" class="op-icon-btn" title="Form &amp; Page Settings">' + window.bcIcon('settings') + '</button>'
         });
@@ -145,27 +142,14 @@ export function renderOwnerPage({ ctx }) {
         function openContactPageDrawer() {
           window.bcDrawer.open({
             size: 'lg',
-            title: 'Contact Form & Page Settings',
-            subtitle: 'Configure form labels, notification email, and image slots',
+            title: 'Contact Form Settings',
+            subtitle: 'Configure the notification inbox and form messages. Edit page text and images in Edit Website.',
             html:
-              '<div class="op-surface" style="margin:0; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-                '<div style="font-size:12.5px;"><strong>Public Email &amp; Phone:</strong> ' + esc(biz.contactEmail || settings.contactEmail || 'Not set') + '</div>' +
-                '<a href="/manage/settings?tab=contact" class="bc-link" style="font-size:12px; white-space:nowrap;">Edit in Settings →</a>' +
-              '</div>' +
-              '<div class="op-grid-2">' +
-                '<label class="bc-label"><span>Eyebrow Label</span><input class="bc-input" id="op-cs-eye" value="' + esc(settings.eyebrow || '') + '" /></label>' +
-                '<label class="bc-label"><span>Page Heading</span><input class="bc-input" id="op-cs-head" value="' + esc(settings.heading || '') + '" /></label>' +
-              '</div>' +
-              '<label class="bc-label"><span>Intro Description</span><textarea class="bc-textarea" rows="2" id="op-cs-desc">' + esc(settings.description || '') + '</textarea></label>' +
               '<div class="op-grid-2">' +
                 '<label class="bc-label"><span>Notification Email</span><input type="email" class="bc-input" id="op-cs-rec" value="' + esc(settings.recipientEmail || '') + '" /></label>' +
                 '<label class="bc-label"><span>Submit Button Label</span><input class="bc-input" id="op-cs-btn" value="' + esc(settings.submitButtonLabel || 'Send Inquiry') + '" /></label>' +
               '</div>' +
-              '<label class="bc-label"><span>Confirmation Message</span><input class="bc-input" id="op-cs-ok" value="' + esc(settings.successMessage || '') + '" /></label>' +
-              '<div class="op-grid-2">' +
-                window.bcRenderImageSlot({ id: 'op-cs-loc', label: 'Location Image', url: settings.locationImage?.url || '' }) +
-                window.bcRenderImageSlot({ id: 'op-cs-sup', label: 'Supporting Image', url: settings.supportingImage?.url || '' }) +
-              '</div>',
+              '<label class="bc-label"><span>Confirmation Message</span><input class="bc-input" id="op-cs-ok" value="' + esc(settings.successMessage || '') + '" /></label>',
             footerHtml:
               '<button type="button" class="bc-btn bc-btn-outline" id="op-cs-cancel">Cancel</button>' +
               '<button type="button" class="bc-btn bc-btn-primary" id="op-cs-save">Save Changes</button>',
@@ -173,14 +157,9 @@ export function renderOwnerPage({ ctx }) {
               foot.querySelector('#op-cs-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
               foot.querySelector('#op-cs-save').addEventListener('click', async function() {
                 const next = {
-                  eyebrow: body.querySelector('#op-cs-eye').value,
-                  heading: body.querySelector('#op-cs-head').value,
-                  description: body.querySelector('#op-cs-desc').value,
                   recipientEmail: body.querySelector('#op-cs-rec').value,
                   submitButtonLabel: body.querySelector('#op-cs-btn').value,
-                  successMessage: body.querySelector('#op-cs-ok').value,
-                  locationImage: { url: body.querySelector('#op-cs-loc').value },
-                  supportingImage: { url: body.querySelector('#op-cs-sup').value }
+                  successMessage: body.querySelector('#op-cs-ok').value
                 };
                 try {
                   await window.bcOwnerFetch('/api/owner/contact', 'POST', next);

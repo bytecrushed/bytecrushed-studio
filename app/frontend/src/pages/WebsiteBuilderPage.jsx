@@ -591,12 +591,12 @@ export function WebsiteBuilderPage({
         <Card>
           <CardHeader>
             <CardTitle>Theme & Site Structure</CardTitle>
-            <CardDescription>Appearance, routing, and owner access. Site identity, contact details, and branding are managed in the Owner Portal → Site Settings.</CardDescription>
+            <CardDescription>Appearance, routing, and owner access. Site text, logo, contact details, and images are managed in the Owner Portal → Edit Website.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div className="rounded-md border bg-muted/20 p-3 text-xs text-muted-foreground">
-                Site title, business name, contact information, and logo are edited in the Owner Portal under <strong>Site Settings</strong>.
+                Site title, business name, contact information, logo, page copy, and images are edited in the Owner Portal under <strong>Edit Website → Site Text &amp; Images</strong>.
               </div>
               <div className="space-y-3 rounded-md border bg-muted/20 p-3">
                 <div>

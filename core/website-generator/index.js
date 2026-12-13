@@ -2126,7 +2126,7 @@ const server = http.createServer(async (req, res) => {
             <div>
               <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:9px;">
                 <strong style="font-size:13px;">Modules &amp; Workspaces</strong>
-                <a href="/manage/settings" class="bc-link" style="font-size:12px;">Site Settings →</a>
+                <a href="/manage/settings" class="bc-link" style="font-size:12px;">Appearance &amp; Nav →</a>
               </div>
               \${modulesListHtml}
             </div>
@@ -2154,84 +2154,22 @@ const server = http.createServer(async (req, res) => {
         }));
       }
 
-      // Site Settings: categorized System-Settings-style panels
+      // Site Settings: appearance and navigation only. All site text, logos,
+      // contact details, and social links are edited in Edit Website.
       if (segment === 'settings') {
-        const biz = project.businessDetails || {};
-        const logo = biz.brandLogo || {};
         const currentThemeMode =
           project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
         const baseMod = modules.find((m) => m.id === 'base');
         const autoNav = baseMod?.shared?.getEffectiveNavigation ? baseMod.shared.getEffectiveNavigation(ctx) : [];
         const contentHtml = \`
           <form id="bc-settings-form" style="max-width:780px; margin:0 auto;">
-            <div data-op-tab-panel="brand" class="op-surface">
-              <div style="margin-bottom:14px;">
-                <h2 style="margin:0; font-size:15.5px;">Header &amp; Branding</h2>
-                <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Site identity shown in browser tabs, the navigation bar, and global footer.</p>
-              </div>
-              <div class="bc-form">
-                <div class="op-grid-2">
-                  <label class="bc-label"><span>Site Title</span><input class="bc-input" name="siteTitle" value="\${escapeHtml(project.siteSettings?.siteTitle || project.name)}" required /></label>
-                  <label class="bc-label"><span>Business Name</span><input class="bc-input" name="businessName" value="\${escapeHtml(biz.businessName || project.siteSettings?.siteTitle || project.name)}" /></label>
-                </div>
-                <label class="bc-label"><span>Tagline / Brand Summary</span><input class="bc-input" name="tagline" value="\${escapeHtml(project.siteSettings?.tagline || biz.tagline || '')}" /></label>
-                <div id="op-settings-logo-mount"></div>
-                <div class="op-switch-row">
-                  <div class="op-switch-copy">
-                    <span class="op-switch-title">Logo already contains brand name</span>
-                    <span class="op-switch-desc">Hide adjacent text title in the header when a wordmark logo is set.</span>
-                  </div>
-                  <label class="op-switch">
-                    <input type="checkbox" name="brandLogoIncludesBrandName" \${logo.includesBrandName ? 'checked' : ''} />
-                    <span class="op-switch-track"></span>
-                  </label>
-                </div>
-                <label class="bc-label"><span>Footer Copyright Text</span><input class="bc-input" name="copyrightText" value="\${escapeHtml(biz.copyrightText || '')}" /></label>
-              </div>
-            </div>
-
-            <div data-op-tab-panel="contact" class="op-surface" style="display:none;">
-              <div style="margin-bottom:14px;">
-                <h2 style="margin:0; font-size:15.5px;">Footer &amp; Contact Info</h2>
-                <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Single source of truth shared automatically with your footer and Contact page.</p>
-              </div>
-              <div class="bc-form">
-                <div class="op-grid-2">
-                  <label class="bc-label"><span>Public Contact Email</span><input class="bc-input" type="email" name="contactEmail" value="\${escapeHtml(biz.contactEmail || '')}" placeholder="hello@yourdomain.com" /></label>
-                  <label class="bc-label"><span>Telephone</span><input class="bc-input" name="contactPhone" value="\${escapeHtml(biz.contactPhone || '')}" placeholder="+44 20 7946 0000" /></label>
-                </div>
-                <label class="bc-label"><span>Business Address</span><input class="bc-input" name="address" value="\${escapeHtml(biz.address || '')}" placeholder="Street, City, Postcode" /></label>
-                <label class="bc-label"><span>Opening Hours</span><input class="bc-input" name="openingHours" value="\${escapeHtml(biz.openingHours || '')}" placeholder="Mon–Fri 09:00–17:30" /></label>
-              </div>
-            </div>
-
-            <div data-op-tab-panel="socials" class="op-surface" style="display:none;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+            <div data-op-tab-panel="appearance" class="op-surface">
+              <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
                 <div>
-                  <h2 style="margin:0; font-size:15.5px;">Social Profiles</h2>
-                  <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Add social links displayed in your website footer.</p>
+                  <h2 style="margin:0; font-size:15.5px;">Appearance &amp; Navigation</h2>
+                  <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Visitor colour mode and the auto-generated site navigation.</p>
                 </div>
-                <button type="button" id="op-add-social" class="bc-btn bc-btn-outline bc-btn-sm">+ Add Profile</button>
-              </div>
-              <div class="bc-form">
-                <div class="op-switch-row">
-                  <div class="op-switch-copy">
-                    <span class="op-switch-title">Display social icons in footer</span>
-                    <span class="op-switch-desc">Toggle visibility without deleting saved profile URLs.</span>
-                  </div>
-                  <label class="op-switch">
-                    <input type="checkbox" name="showSocials" \${biz.showSocials !== false ? 'checked' : ''} />
-                    <span class="op-switch-track"></span>
-                  </label>
-                </div>
-                <div id="op-socials-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-              </div>
-            </div>
-
-            <div data-op-tab-panel="appearance" class="op-surface" style="display:none;">
-              <div style="margin-bottom:14px;">
-                <h2 style="margin:0; font-size:15.5px;">Visitor Appearance &amp; Navigation</h2>
-                <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Control the public website colour mode and inspect auto-generated navigation.</p>
+                <a href="/manage/edit" class="bc-btn bc-btn-outline bc-btn-sm">\${ownerIcon('pencil')}<span>Site Text &amp; Images</span></a>
               </div>
               <div class="bc-form">
                 <div class="op-grid-3" id="op-theme-cards">
@@ -2257,6 +2195,11 @@ const server = http.createServer(async (req, res) => {
                     \${autoNav.map((n, i) => \`<span class="op-pill">\${i + 1}. \${escapeHtml(n.label)} <span class="bc-muted op-mono" style="font-size:10.5px;">\${escapeHtml(n.href)}</span></span>\`).join('')}
                   </div>
                 </div>\` : ''}
+
+                <div style="margin-top:8px; padding:13px; border:1px solid var(--op-border); border-radius:var(--op-radius); background:var(--op-bg-subtle);">
+                  <div style="font-size:12.5px; font-weight:600; margin-bottom:3px;">Site text, logo, and contact details</div>
+                  <p class="bc-muted" style="margin:0; font-size:12px;">These are edited in <strong>Edit Website → Site Text &amp; Images</strong>, alongside page headings, copy, and images.</p>
+                </div>
               </div>
             </div>
           </form>
@@ -2264,72 +2207,9 @@ const server = http.createServer(async (req, res) => {
           <script>
             document.addEventListener('DOMContentLoaded', function() {
               var form = document.getElementById('bc-settings-form');
-              var logoUrlInit = \${JSON.stringify(logo.url || '')};
-              var socials = \${JSON.stringify(Array.isArray(biz.socialLinks) ? biz.socialLinks : [])};
-
-              var logoMount = document.getElementById('op-settings-logo-mount');
-              logoMount.innerHTML = window.bcRenderImageSlot({
-                id: 'op-brand-logo-url',
-                name: 'brandLogoUrl',
-                label: 'Brand Logo',
-                url: logoUrlInit,
-                ratio: '3 / 1'
-              });
-              window.bcWireImageSlots(logoMount);
-
               window.bcMountTopbar({
-                tabs: [
-                  { id: 'brand', label: 'Identity & Brand' },
-                  { id: 'contact', label: 'Contact & Hours' },
-                  { id: 'socials', label: 'Social Profiles', count: socials.length || '' },
-                  { id: 'appearance', label: 'Appearance & Nav' }
-                ],
-                actionsHtml: '<button type="button" id="op-save-settings-top" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('check') + '<span>Save Settings</span></button>',
+                actionsHtml: '<button type="button" id="op-save-settings-top" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('check') + '<span>Save Appearance</span></button>',
                 mobileActionsHtml: '<button type="button" id="op-save-settings-mob" class="bc-btn bc-btn-primary bc-btn-sm">Save</button>'
-              });
-
-              var socialsEl = document.getElementById('op-socials-list');
-              var platforms = ['Instagram', 'LinkedIn', 'X / Twitter', 'Facebook', 'YouTube', 'TikTok', 'GitHub', 'Website'];
-              function renderSocials() {
-                if (!socials.length) {
-                  socialsEl.innerHTML = '<p class="bc-muted" style="margin:4px 0; font-size:12.5px;">No social profiles added yet. Click "+ Add Profile".</p>';
-                  return;
-                }
-                socialsEl.innerHTML = socials.map(function(s, idx) {
-                  var opts = platforms.map(function(p) {
-                    return '<option value="' + window.bcEscapeHtml(p) + '"' + ((s.platform || '').toLowerCase() === p.toLowerCase() ? ' selected' : '') + '>' + window.bcEscapeHtml(p) + '</option>';
-                  }).join('');
-                  if (s.platform && !platforms.some(function(p) { return p.toLowerCase() === s.platform.toLowerCase(); })) {
-                    opts = '<option value="' + window.bcEscapeHtml(s.platform) + '" selected>' + window.bcEscapeHtml(s.platform) + '</option>' + opts;
-                  }
-                  return '<div style="display:grid; grid-template-columns:150px minmax(0,1fr) auto; gap:8px; align-items:center;">' +
-                    '<select class="bc-select" data-sidx="' + idx + '" data-sfield="platform">' + opts + '</select>' +
-                    '<input class="bc-input" data-sidx="' + idx + '" data-sfield="href" value="' + window.bcEscapeHtml(s.href || '') + '" placeholder="https://..." />' +
-                    '<button type="button" class="op-icon-btn" data-sdel="' + idx + '" aria-label="Remove">' + window.bcIcon('trash') + '</button>' +
-                  '</div>';
-                }).join('');
-              }
-              renderSocials();
-
-              document.getElementById('op-add-social').addEventListener('click', function() {
-                socials.push({ platform: 'Instagram', href: '' });
-                renderSocials();
-              });
-              socialsEl.addEventListener('input', function(e) {
-                var idx = Number(e.target.getAttribute('data-sidx'));
-                var f = e.target.getAttribute('data-sfield');
-                if (!Number.isNaN(idx) && f && socials[idx]) socials[idx][f] = e.target.value;
-              });
-              socialsEl.addEventListener('change', function(e) {
-                var idx = Number(e.target.getAttribute('data-sidx'));
-                var f = e.target.getAttribute('data-sfield');
-                if (!Number.isNaN(idx) && f && socials[idx]) socials[idx][f] = e.target.value;
-              });
-              socialsEl.addEventListener('click', function(e) {
-                var btn = e.target.closest('[data-sdel]');
-                if (!btn) return;
-                socials.splice(Number(btn.getAttribute('data-sdel')), 1);
-                renderSocials();
               });
 
               document.querySelectorAll('[data-theme-card]').forEach(function(card) {
@@ -2345,29 +2225,9 @@ const server = http.createServer(async (req, res) => {
 
               async function saveSettings() {
                 var fd = new FormData(form);
-                var payload = {
-                  siteTitle: fd.get('siteTitle'),
-                  tagline: fd.get('tagline'),
-                  themeMode: fd.get('themeMode'),
-                  businessDetails: {
-                    businessName: fd.get('businessName'),
-                    tagline: fd.get('tagline'),
-                    contactEmail: fd.get('contactEmail'),
-                    contactPhone: fd.get('contactPhone'),
-                    address: fd.get('address'),
-                    openingHours: fd.get('openingHours'),
-                    copyrightText: fd.get('copyrightText'),
-                    showSocials: fd.get('showSocials') === 'on',
-                    brandLogo: {
-                      url: document.getElementById('op-brand-logo-url').value,
-                      includesBrandName: fd.get('brandLogoIncludesBrandName') === 'on'
-                    },
-                    socialLinks: socials.filter(function(s) { return (s.href || '').trim(); })
-                  }
-                };
                 try {
-                  await window.bcOwnerFetch('/api/owner/settings', 'POST', payload);
-                  window.bcToast('Site settings saved');
+                  await window.bcOwnerFetch('/api/owner/settings', 'POST', { themeMode: fd.get('themeMode') });
+                  window.bcToast('Appearance saved');
                 } catch (err) {
                   window.bcToast.error(err.message || 'Save failed');
                 }
@@ -2713,13 +2573,36 @@ const server = http.createServer(async (req, res) => {
         if (modules.some((m) => m.id === 'booking')) phoneEditableData.booking = readJson(path.join(DATA_DIR, 'booking.json'), {}).settings || {};
         if (modules.some((m) => m.id === 'quotes')) phoneEditableData.quotes = readJson(path.join(DATA_DIR, 'quotes.json'), {}).settings || {};
         if (modules.some((m) => m.id === 'login')) phoneEditableData.login = readJson(path.join(DATA_DIR, 'login.json'), {}).settings || {};
+        const siteDetails = {
+          siteTitle: project.siteSettings?.siteTitle || project.name || '',
+          businessName:
+            project.businessDetails?.businessName ||
+            project.siteSettings?.siteTitle ||
+            project.name ||
+            '',
+          tagline: project.siteSettings?.tagline || project.businessDetails?.tagline || '',
+          copyrightText: project.businessDetails?.copyrightText || '',
+          contactEmail: project.businessDetails?.contactEmail || '',
+          contactPhone: project.businessDetails?.contactPhone || '',
+          address: project.businessDetails?.address || '',
+          openingHours: project.businessDetails?.openingHours || '',
+          showSocials: project.businessDetails?.showSocials !== false,
+          brandLogo: {
+            url: project.businessDetails?.brandLogo?.url || '',
+            includesBrandName: Boolean(project.businessDetails?.brandLogo?.includesBrandName)
+          },
+          socialLinks: Array.isArray(project.businessDetails?.socialLinks)
+            ? project.businessDetails.socialLinks
+            : []
+        };
 
         const contentHtml = \`
           <!-- Phone (< 768px): Native Page & Section Quick-Edit Workspace -->
           <div class="op-phone-only">
             <div class="op-surface" style="margin-bottom:12px; padding:14px;">
               <div style="font-weight:700; font-size:14.5px; margin-bottom:3px;">Pages &amp; Sections</div>
-              <p class="bc-muted" style="margin:0; font-size:12.5px;">Tap a page to edit headings, copy, and image slots, or open the full interactive canvas on a tablet or desktop.</p>
+              <p class="bc-muted" style="margin:0 0 10px; font-size:12.5px;">Tap a page to edit headings, copy, and image slots, or open the full interactive canvas on a tablet or desktop.</p>
+              <button type="button" id="op-phone-site-details" class="bc-btn bc-btn-outline bc-btn-sm">\${ownerIcon('settings')}<span>Site Text &amp; Images</span></button>
             </div>
             <div class="op-list" id="op-phone-pages-list">
               \${phonePageCards.map((p) => \`
@@ -2743,6 +2626,7 @@ const server = http.createServer(async (req, res) => {
             <div class="op-studio-bar">
               <div class="op-studio-group">
                 <select id="bc-inline-page" class="bc-select" aria-label="Page to edit" style="width:auto; min-width:168px; height:34px; font-weight:600;">\${pageOptions}</select>
+                <button type="button" id="bc-site-details-btn" class="bc-btn bc-btn-outline bc-btn-sm">\${ownerIcon('settings')}<span>Site Text &amp; Images</span></button>
               </div>
 
               <div class="op-studio-group">
@@ -2975,6 +2859,136 @@ const server = http.createServer(async (req, res) => {
                 };
                 updateSaveState();
               });
+
+              var siteDetailsData = \${JSON.stringify(siteDetails)};
+              function openSiteDetailsDrawer() {
+                var d = JSON.parse(JSON.stringify(siteDetailsData));
+                var socials = Array.isArray(d.socialLinks) ? d.socialLinks.slice() : [];
+                var esc = window.bcEscapeHtml;
+                var platforms = ['Instagram', 'LinkedIn', 'X / Twitter', 'Facebook', 'YouTube', 'TikTok', 'GitHub', 'Website'];
+                window.bcDrawer.open({
+                  size: 'lg',
+                  title: 'Site Text & Images',
+                  subtitle: 'Global names, contact details, footer copy, logo, and social links',
+                  html:
+                    '<div class="bc-form">' +
+                      '<div class="op-grid-2">' +
+                        '<label class="bc-label"><span>Site Title</span><input class="bc-input" id="op-sd-title" value="' + esc(d.siteTitle) + '" /></label>' +
+                        '<label class="bc-label"><span>Business Name</span><input class="bc-input" id="op-sd-name" value="' + esc(d.businessName) + '" /></label>' +
+                      '</div>' +
+                      '<label class="bc-label"><span>Tagline / Brand Summary</span><input class="bc-input" id="op-sd-tagline" value="' + esc(d.tagline) + '" /></label>' +
+                      '<div id="op-sd-logo-mount"></div>' +
+                      '<div class="op-switch-row">' +
+                        '<div class="op-switch-copy"><span class="op-switch-title">Logo already contains brand name</span><span class="op-switch-desc">Hide the adjacent text title in the header.</span></div>' +
+                        '<label class="op-switch"><input type="checkbox" id="op-sd-logo-name" ' + (d.brandLogo && d.brandLogo.includesBrandName ? 'checked' : '') + ' /><span class="op-switch-track"></span></label>' +
+                      '</div>' +
+                      '<label class="bc-label"><span>Footer Copyright Text</span><input class="bc-input" id="op-sd-copy" value="' + esc(d.copyrightText) + '" /></label>' +
+                      '<div class="op-grid-2">' +
+                        '<label class="bc-label"><span>Public Contact Email</span><input class="bc-input" type="email" id="op-sd-email" value="' + esc(d.contactEmail) + '" /></label>' +
+                        '<label class="bc-label"><span>Telephone</span><input class="bc-input" id="op-sd-phone" value="' + esc(d.contactPhone) + '" /></label>' +
+                      '</div>' +
+                      '<label class="bc-label"><span>Business Address</span><input class="bc-input" id="op-sd-address" value="' + esc(d.address) + '" /></label>' +
+                      '<label class="bc-label"><span>Opening Hours</span><input class="bc-input" id="op-sd-hours" value="' + esc(d.openingHours) + '" /></label>' +
+                      '<div class="op-switch-row">' +
+                        '<div class="op-switch-copy"><span class="op-switch-title">Display social icons in footer</span><span class="op-switch-desc">Toggle visibility without deleting saved profile URLs.</span></div>' +
+                        '<label class="op-switch"><input type="checkbox" id="op-sd-show-socials" ' + (d.showSocials !== false ? 'checked' : '') + ' /><span class="op-switch-track"></span></label>' +
+                      '</div>' +
+                      '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
+                        '<span style="font-size:12.5px; font-weight:600;">Social Profiles</span>' +
+                        '<button type="button" class="bc-btn bc-btn-outline bc-btn-sm" id="op-sd-add-social">+ Add Profile</button>' +
+                      '</div>' +
+                      '<div id="op-sd-socials" style="display:flex; flex-direction:column; gap:8px;"></div>' +
+                    '</div>',
+                  footerHtml:
+                    '<button type="button" class="bc-btn bc-btn-outline" id="op-sd-cancel">Cancel</button>' +
+                    '<button type="button" class="bc-btn bc-btn-primary" id="op-sd-save">Save Site Details</button>',
+                  onMount: function(body, foot) {
+                    var logoMount = body.querySelector('#op-sd-logo-mount');
+                    logoMount.innerHTML = window.bcRenderImageSlot({
+                      id: 'op-sd-logo-url',
+                      name: 'siteLogoUrl',
+                      label: 'Brand Logo',
+                      url: (d.brandLogo && d.brandLogo.url) || '',
+                      ratio: '3 / 1'
+                    });
+                    window.bcWireImageSlots(logoMount);
+
+                    var socialsEl = body.querySelector('#op-sd-socials');
+                    function renderSocials() {
+                      if (!socials.length) {
+                        socialsEl.innerHTML = '<p class="bc-muted" style="margin:4px 0; font-size:12.5px;">No social profiles added yet.</p>';
+                        return;
+                      }
+                      socialsEl.innerHTML = socials.map(function(s, idx) {
+                        var opts = platforms.map(function(p) {
+                          return '<option value="' + esc(p) + '"' + ((s.platform || '').toLowerCase() === p.toLowerCase() ? ' selected' : '') + '>' + esc(p) + '</option>';
+                        }).join('');
+                        if (s.platform && !platforms.some(function(p) { return p.toLowerCase() === s.platform.toLowerCase(); })) {
+                          opts = '<option value="' + esc(s.platform) + '" selected>' + esc(s.platform) + '</option>' + opts;
+                        }
+                        return '<div style="display:grid; grid-template-columns:150px minmax(0,1fr) auto; gap:8px; align-items:center;">' +
+                          '<select class="bc-select" data-sidx="' + idx + '" data-sfield="platform">' + opts + '</select>' +
+                          '<input class="bc-input" data-sidx="' + idx + '" data-sfield="href" value="' + esc(s.href || '') + '" placeholder="https://..." />' +
+                          '<button type="button" class="op-icon-btn" data-sdel="' + idx + '" aria-label="Remove">' + window.bcIcon('trash') + '</button>' +
+                        '</div>';
+                      }).join('');
+                    }
+                    renderSocials();
+                    body.querySelector('#op-sd-add-social').addEventListener('click', function() {
+                      socials.push({ platform: 'Instagram', href: '' });
+                      renderSocials();
+                    });
+                    socialsEl.addEventListener('input', function(e) {
+                      var idx = Number(e.target.getAttribute('data-sidx'));
+                      var f = e.target.getAttribute('data-sfield');
+                      if (!Number.isNaN(idx) && f && socials[idx]) socials[idx][f] = e.target.value;
+                    });
+                    socialsEl.addEventListener('change', function(e) {
+                      var idx = Number(e.target.getAttribute('data-sidx'));
+                      var f = e.target.getAttribute('data-sfield');
+                      if (!Number.isNaN(idx) && f && socials[idx]) socials[idx][f] = e.target.value;
+                    });
+                    socialsEl.addEventListener('click', function(e) {
+                      var btn = e.target.closest('[data-sdel]');
+                      if (!btn) return;
+                      socials.splice(Number(btn.getAttribute('data-sdel')), 1);
+                      renderSocials();
+                    });
+                    foot.querySelector('#op-sd-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
+                    foot.querySelector('#op-sd-save').addEventListener('click', async function() {
+                      var payload = {
+                        siteTitle: body.querySelector('#op-sd-title').value,
+                        tagline: body.querySelector('#op-sd-tagline').value,
+                        businessDetails: {
+                          businessName: body.querySelector('#op-sd-name').value,
+                          tagline: body.querySelector('#op-sd-tagline').value,
+                          contactEmail: body.querySelector('#op-sd-email').value,
+                          contactPhone: body.querySelector('#op-sd-phone').value,
+                          address: body.querySelector('#op-sd-address').value,
+                          openingHours: body.querySelector('#op-sd-hours').value,
+                          copyrightText: body.querySelector('#op-sd-copy').value,
+                          showSocials: body.querySelector('#op-sd-show-socials').checked,
+                          brandLogo: {
+                            url: body.querySelector('#op-sd-logo-url').value,
+                            includesBrandName: body.querySelector('#op-sd-logo-name').checked
+                          },
+                          socialLinks: socials.filter(function(s) { return (s.href || '').trim(); })
+                        }
+                      };
+                      try {
+                        await window.bcOwnerFetch('/api/owner/settings', 'POST', payload);
+                        window.bcToast('Site details saved');
+                        window.bcDrawer.close();
+                        loadPage(currentPath);
+                      } catch (err) {
+                        window.bcToast.error(err.message || 'Save failed');
+                      }
+                    });
+                  }
+                });
+              }
+              document.getElementById('bc-site-details-btn')?.addEventListener('click', openSiteDetailsDrawer);
+              document.getElementById('op-phone-site-details')?.addEventListener('click', openSiteDetailsDrawer);
 
               if (window.innerWidth >= 768) loadPage(currentPath);
 
@@ -3954,7 +3968,7 @@ function buildInlineEditJs() {
       ? 'main h1, main h2, main h3, main h4, main h5, main h6, main p, main blockquote, main summary, main figcaption, main li, main span.bc-eyebrow, main a.bc-btn, main button.bc-btn'
       : isAbout
         ? 'main .bc-display, main .bc-eyebrow, main .bc-lead, main .bc-prose p, main .bc-card .bc-h2, main .bc-card p.bc-muted, main .bc-split strong, main .bc-split p.bc-muted'
-        : 'main .bc-display, main .bc-eyebrow, main .bc-lead';
+        : 'main .bc-display, main .bc-eyebrow, main .bc-lead, main .bc-h1, main [data-bc-edit="text"]';
     var all = Array.prototype.slice.call(document.querySelectorAll(selector));
     var nodes = all.filter(function (el) {
       if (!el.textContent || !el.textContent.trim()) return false;

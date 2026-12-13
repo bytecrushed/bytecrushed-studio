@@ -102,10 +102,7 @@ export function renderOwnerPage({ ctx }) {
         const esc = window.bcEscapeHtml;
         let posts = ${JSON.stringify(posts)};
         let blogMeta = {
-          postsPerPage: ${Number(postsPerPage) || 9},
-          blogEyebrow: ${JSON.stringify(data.blogEyebrow || '')},
-          blogTitle: ${JSON.stringify(data.blogTitle || '')},
-          blogDescription: ${JSON.stringify(data.blogDescription || '')}
+          postsPerPage: ${Number(postsPerPage) || 9}
         };
         let statusFilter = '';
         let yooptaInstance = null;
@@ -354,12 +351,10 @@ export function renderOwnerPage({ ctx }) {
 
         function openBlogSettingsDrawer() {
           window.bcDrawer.open({
-            title: 'Blog Settings & Header',
+            title: 'Blog Settings',
+            subtitle: 'Pagination only. Edit page headings, copy, and images in Edit Website.',
             html:
-              '<label class="bc-label"><span>Articles Per Page</span><input type="number" min="1" max="50" class="bc-input" id="op-bs-pp" value="' + Number(blogMeta.postsPerPage || 9) + '" /></label>' +
-              '<label class="bc-label"><span>Eyebrow Label</span><input class="bc-input" id="op-bs-eye" value="' + esc(blogMeta.blogEyebrow) + '" /></label>' +
-              '<label class="bc-label"><span>Blog Page Heading</span><input class="bc-input" id="op-bs-title" value="' + esc(blogMeta.blogTitle) + '" /></label>' +
-              '<label class="bc-label"><span>Intro Description</span><textarea class="bc-textarea" rows="3" id="op-bs-desc">' + esc(blogMeta.blogDescription) + '</textarea></label>',
+              '<label class="bc-label"><span>Articles Per Page</span><input type="number" min="1" max="50" class="bc-input" id="op-bs-pp" value="' + Number(blogMeta.postsPerPage || 9) + '" /></label>',
             footerHtml:
               '<button type="button" class="bc-btn bc-btn-outline" id="op-bs-cancel">Cancel</button>' +
               '<button type="button" class="bc-btn bc-btn-primary" id="op-bs-save">Save Settings</button>',
@@ -367,10 +362,7 @@ export function renderOwnerPage({ ctx }) {
               foot.querySelector('#op-bs-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
               foot.querySelector('#op-bs-save').addEventListener('click', async function() {
                 const next = {
-                  postsPerPage: Number(body.querySelector('#op-bs-pp').value) || 9,
-                  blogEyebrow: body.querySelector('#op-bs-eye').value,
-                  blogTitle: body.querySelector('#op-bs-title').value,
-                  blogDescription: body.querySelector('#op-bs-desc').value
+                  postsPerPage: Number(body.querySelector('#op-bs-pp').value) || 9
                 };
                 try {
                   await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', next);

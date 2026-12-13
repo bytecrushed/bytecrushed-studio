@@ -924,11 +924,12 @@ test('Single-source-of-truth moduleOrder auto-generates header/footer and moves 
     assert.equal(baseRedirect.status, 302);
     assert.equal(baseRedirect.headers.get('location'), '/manage/settings');
 
-    // /manage/settings contains unified Header & Footer branding fields + auto-nav preview
+    // /manage/settings contains appearance controls and points content editing to Edit Website
     const settingsHtml = await (await fetch(`${preview.url}/manage/settings`, { headers: { Cookie: cookie } })).text();
-    assert.ok(settingsHtml.includes('Header &amp; Branding'));
-    assert.ok(settingsHtml.includes('Footer &amp; Contact Info'));
+    assert.ok(settingsHtml.includes('Appearance &amp; Navigation'));
     assert.ok(settingsHtml.includes('Auto-Generated Header &amp; Footer Navigation'));
+    assert.ok(settingsHtml.includes('Site Text &amp; Images'));
+    assert.ok(!settingsHtml.includes('name="businessName"'), 'Site Settings must not edit basic site text');
 
     // Saving /api/owner/settings updates both project.json and data/base.json
     const saveRes = await fetch(`${preview.url}/api/owner/settings`, {

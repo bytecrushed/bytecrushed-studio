@@ -148,10 +148,7 @@ export function renderOwnerPage({ ctx }) {
               '<div class="op-switch-row">' +
                 '<div class="op-switch-copy"><span class="op-switch-title">Email Two-Factor Auth (2FA)</span><span class="op-switch-desc">Send a 6-digit verification code at sign-in when Resend is active.</span></div>' +
                 '<label class="op-switch"><input type="checkbox" id="op-lp-2fa" ' + (settings.requireTwoFactor !== false ? 'checked' : '') + ' /><span class="op-switch-track"></span></label>' +
-              '</div>' +
-              '<label class="bc-label"><span>Page Eyebrow</span><input class="bc-input" id="op-lp-eye" value="' + esc(settings.eyebrow || '') + '" /></label>' +
-              '<label class="bc-label"><span>Page Heading</span><input class="bc-input" id="op-lp-head" value="' + esc(settings.heading || '') + '" /></label>' +
-              '<label class="bc-label"><span>Page Description</span><textarea class="bc-textarea" rows="2" id="op-lp-desc">' + esc(settings.description || '') + '</textarea></label>',
+              '</div>',
             footerHtml:
               '<button type="button" class="bc-btn bc-btn-outline" id="op-lp-cancel">Cancel</button>' +
               '<button type="button" class="bc-btn bc-btn-primary" id="op-lp-save">Save Policy</button>',
@@ -161,10 +158,7 @@ export function renderOwnerPage({ ctx }) {
                 const next = {
                   allowRegistration: body.querySelector('#op-lp-reg').checked,
                   requireEmailVerification: body.querySelector('#op-lp-ver').checked,
-                  requireTwoFactor: body.querySelector('#op-lp-2fa').checked,
-                  eyebrow: body.querySelector('#op-lp-eye').value,
-                  heading: body.querySelector('#op-lp-head').value,
-                  description: body.querySelector('#op-lp-desc').value
+                  requireTwoFactor: body.querySelector('#op-lp-2fa').checked
                 };
                 try {
                   await window.bcOwnerFetch('/api/owner/login', 'POST', next);

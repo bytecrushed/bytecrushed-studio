@@ -66,10 +66,8 @@ export function renderOwnerPage({ ctx }) {
             { id: 'builder', label: 'Pricing Builder', count: options.length }
           ],
           actionsHtml:
-            '<button type="button" id="op-qt-page-btn" class="bc-btn bc-btn-outline bc-btn-sm">' + window.bcIcon('settings') + '<span>Page Copy</span></button>' +
             '<button type="button" id="op-qt-new-opt-top" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Add Option</span></button>',
           mobileActionsHtml:
-            '<button type="button" id="op-qt-page-mob" class="op-icon-btn" title="Page Copy">' + window.bcIcon('settings') + '</button>' +
             '<button type="button" id="op-qt-new-opt-mob" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Option</span></button>'
         });
 
@@ -218,33 +216,6 @@ export function renderOwnerPage({ ctx }) {
           });
         }
 
-        function openPageCopyDrawer() {
-          window.bcDrawer.open({
-            title: 'Quote Estimator Page Copy',
-            html:
-              '<label class="bc-label"><span>Eyebrow</span><input class="bc-input" id="op-qp-eyebrow" value="' + esc(settings.eyebrow || '') + '" /></label>' +
-              '<label class="bc-label"><span>Heading</span><input class="bc-input" id="op-qp-heading" value="' + esc(settings.heading || '') + '" /></label>' +
-              '<label class="bc-label"><span>Description</span><textarea class="bc-textarea" rows="3" id="op-qp-desc">' + esc(settings.description || '') + '</textarea></label>',
-            footerHtml:
-              '<button type="button" class="bc-btn bc-btn-outline" id="op-qp-cancel">Cancel</button>' +
-              '<button type="button" class="bc-btn bc-btn-primary" id="op-qp-save">Save Copy</button>',
-            onMount: function(body, foot) {
-              foot.querySelector('#op-qp-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
-              foot.querySelector('#op-qp-save').addEventListener('click', async function() {
-                const next = {
-                  eyebrow: body.querySelector('#op-qp-eyebrow').value,
-                  heading: body.querySelector('#op-qp-heading').value,
-                  description: body.querySelector('#op-qp-desc').value
-                };
-                await window.bcOwnerFetch('/api/owner/quotes', 'POST', next);
-                settings = Object.assign({}, settings, next);
-                window.bcDrawer.close();
-                window.bcToast('Page copy saved');
-              });
-            }
-          });
-        }
-
         document.getElementById('op-qt-save-base').addEventListener('click', async function() {
           await persistOptions();
           window.bcToast('Base fee updated');
@@ -252,8 +223,6 @@ export function renderOwnerPage({ ctx }) {
         document.getElementById('bc-add-qopt').addEventListener('click', function() { openOptionDrawer(-1); });
         document.getElementById('op-qt-new-opt-top')?.addEventListener('click', function() { openOptionDrawer(-1); });
         document.getElementById('op-qt-new-opt-mob')?.addEventListener('click', function() { openOptionDrawer(-1); });
-        document.getElementById('op-qt-page-btn')?.addEventListener('click', openPageCopyDrawer);
-        document.getElementById('op-qt-page-mob')?.addEventListener('click', openPageCopyDrawer);
 
         document.getElementById('op-qt-search').addEventListener('input', renderReqs);
         document.getElementById('op-qt-filters').addEventListener('click', function(e) {

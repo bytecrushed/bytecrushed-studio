@@ -29,11 +29,6 @@ export function renderOwnerPage({ ctx }) {
       document.addEventListener('DOMContentLoaded', function() {
         const esc = window.bcEscapeHtml;
         let images = ${JSON.stringify(images)};
-        let pageCopy = {
-          galleryEyebrow: ${JSON.stringify(data.galleryEyebrow || '')},
-          galleryTitle: ${JSON.stringify(data.galleryTitle || '')},
-          galleryDescription: ${JSON.stringify(data.galleryDescription || '')}
-        };
         let activeCollection = '';
         const gridEl = document.getElementById('bc-gallery-grid');
         const colPillsEl = document.getElementById('op-gal-collections');
@@ -41,11 +36,9 @@ export function renderOwnerPage({ ctx }) {
 
         window.bcMountTopbar({
           actionsHtml:
-            '<button type="button" id="op-gal-copy-btn" class="bc-btn bc-btn-outline bc-btn-sm">' + window.bcIcon('settings') + '<span>Page Copy</span></button>' +
             '<button type="button" id="op-gal-pick-btn" class="bc-btn bc-btn-outline bc-btn-sm">' + window.bcIcon('media') + '<span>From Media</span></button>' +
             '<button type="button" id="op-gal-up-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('upload') + '<span>Upload Photos</span></button>',
           mobileActionsHtml:
-            '<button type="button" id="op-gal-copy-mob" class="op-icon-btn" title="Page Copy">' + window.bcIcon('settings') + '</button>' +
             '<button type="button" id="op-gal-pick-mob" class="op-icon-btn" title="Add from Media">' + window.bcIcon('media') + '</button>' +
             '<button type="button" id="op-gal-up-mob" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Add</span></button>'
         });
@@ -161,33 +154,6 @@ export function renderOwnerPage({ ctx }) {
           });
         }
 
-        function openPageCopyDrawer() {
-          window.bcDrawer.open({
-            title: 'Gallery Page Header',
-            html:
-              '<label class="bc-label"><span>Eyebrow Label</span><input class="bc-input" id="op-gp-eye" value="' + esc(pageCopy.galleryEyebrow) + '" /></label>' +
-              '<label class="bc-label"><span>Gallery Heading</span><input class="bc-input" id="op-gp-title" value="' + esc(pageCopy.galleryTitle) + '" /></label>' +
-              '<label class="bc-label"><span>Intro Description</span><textarea class="bc-textarea" rows="3" id="op-gp-desc">' + esc(pageCopy.galleryDescription) + '</textarea></label>',
-            footerHtml:
-              '<button type="button" class="bc-btn bc-btn-outline" id="op-gp-cancel">Cancel</button>' +
-              '<button type="button" class="bc-btn bc-btn-primary" id="op-gp-save">Save Header</button>',
-            onMount: function(body, foot) {
-              foot.querySelector('#op-gp-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
-              foot.querySelector('#op-gp-save').addEventListener('click', async function() {
-                const next = {
-                  galleryEyebrow: body.querySelector('#op-gp-eye').value,
-                  galleryTitle: body.querySelector('#op-gp-title').value,
-                  galleryDescription: body.querySelector('#op-gp-desc').value
-                };
-                await window.bcOwnerFetch('/api/owner/gallery', 'POST', next);
-                pageCopy = next;
-                window.bcDrawer.close();
-                window.bcToast('Gallery heading saved');
-              });
-            }
-          });
-        }
-
         function addFromMedia() {
           window.bcOpenMediaPicker({
             title: 'Add Photo to Gallery',
@@ -208,8 +174,6 @@ export function renderOwnerPage({ ctx }) {
         document.getElementById('op-gal-up-mob')?.addEventListener('click', function() { uploadInput.click(); });
         document.getElementById('op-gal-pick-btn')?.addEventListener('click', addFromMedia);
         document.getElementById('op-gal-pick-mob')?.addEventListener('click', addFromMedia);
-        document.getElementById('op-gal-copy-btn')?.addEventListener('click', openPageCopyDrawer);
-        document.getElementById('op-gal-copy-mob')?.addEventListener('click', openPageCopyDrawer);
 
         uploadInput.addEventListener('change', async function(e) {
           const files = Array.prototype.slice.call(e.target.files || []);

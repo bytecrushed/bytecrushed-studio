@@ -397,8 +397,8 @@ export function render({ req, pathname, reqUrl, ctx }) {
         <div class="bc-container" style="max-width:520px;">
           <div style="text-align:center; margin-bottom:2rem;">
             ${logoCentered}
-            <h1 class="bc-h1">${esc(settings.heading)}</h1>
-            <p class="bc-muted">${esc(settings.description || '')}</p>
+            <h1 class="bc-h1" data-bc-edit="text">${esc(settings.heading)}</h1>
+            <p class="bc-muted" data-bc-edit="text">${esc(settings.description || '')}</p>
           </div>
           ${authCard}
         </div>
