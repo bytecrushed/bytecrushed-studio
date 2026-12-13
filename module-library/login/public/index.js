@@ -29,12 +29,12 @@ export function renderHeaderAction({ req, ctx }) {
     const initials = getInitials(user.name, user.email);
     return `<button type="button" class="bc-header-icon-btn" data-bc-open-auth aria-label="Open Account Menu">
       <span class="bc-avatar-dot" aria-hidden="true">${esc(initials)}</span>
-      <span>${esc(firstName)}</span>
+      <span class="bc-header-action-label">${esc(firstName)}</span>
     </button>`;
   }
   return `<button type="button" class="bc-header-icon-btn" data-bc-open-auth aria-label="Sign In">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    <span>Sign In</span>
+    <span class="bc-header-action-label">Sign In</span>
   </button>`;
 }
 

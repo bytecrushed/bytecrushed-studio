@@ -1,9 +1,8 @@
 import { getBaseData, getEffectiveFooterLinks, getEffectiveNavigation } from '../shared/service.js';
 
-const SHELL_LAYOUTS = {
-  'classic-bar': {
+const HEADER_LAYOUTS = {
+  'header-classic': {
     header: 'minimal-bar',
-    footer: 'compact-bar',
     mobileNav: 'sheet',
     navStyle: 'text-only',
     shellWidth: 'wide',
@@ -13,9 +12,8 @@ const SHELL_LAYOUTS = {
     headerAlign: 'left',
     logoStyle: 'text'
   },
-  'centered-editorial': {
+  'header-centered': {
     header: 'centered-stack',
-    footer: 'centered-editorial',
     mobileNav: 'drawer',
     navStyle: 'text-only',
     shellWidth: 'contained',
@@ -25,9 +23,8 @@ const SHELL_LAYOUTS = {
     headerAlign: 'center',
     logoStyle: 'text'
   },
-  'split-statement': {
+  'header-split': {
     header: 'split-brand',
-    footer: 'large-statement',
     mobileNav: 'drawer',
     navStyle: 'both',
     shellWidth: 'full',
@@ -37,9 +34,8 @@ const SHELL_LAYOUTS = {
     headerAlign: 'left',
     logoStyle: 'bold'
   },
-  'overlay-masthead': {
+  'header-overlay': {
     header: 'overlay-hero',
-    footer: 'wide-brand',
     mobileNav: 'sheet',
     navStyle: 'icons-only',
     shellWidth: 'full',
@@ -49,9 +45,8 @@ const SHELL_LAYOUTS = {
     headerAlign: 'left',
     logoStyle: 'text'
   },
-  'utility-rail': {
+  'header-utility': {
     header: 'utility-bar',
-    footer: 'editorial-columns',
     mobileNav: 'sheet',
     navStyle: 'adaptive',
     shellWidth: 'full',
@@ -61,9 +56,8 @@ const SHELL_LAYOUTS = {
     headerAlign: 'left',
     logoStyle: 'text'
   },
-  'fullscreen-masthead': {
+  'header-masthead': {
     header: 'fullscreen',
-    footer: 'large-statement',
     mobileNav: 'fullscreen',
     navStyle: 'text-only',
     shellWidth: 'edge',
@@ -75,15 +69,60 @@ const SHELL_LAYOUTS = {
   }
 };
 
+const FOOTER_LAYOUTS = {
+  'footer-compact': { footer: 'compact-bar', shellWidth: 'wide' },
+  'footer-centered': { footer: 'centered-editorial', shellWidth: 'contained' },
+  'footer-statement': { footer: 'large-statement', shellWidth: 'full' },
+  'footer-wide': { footer: 'wide-brand', shellWidth: 'full' },
+  'footer-columns': { footer: 'editorial-columns', shellWidth: 'full' },
+  'footer-minimal': { footer: 'minimal-links', shellWidth: 'wide' }
+};
+
+const LEGACY_HEADER_LAYOUTS = {
+  'foundation-default': 'header-foundation',
+  'classic-bar': 'header-classic',
+  'centered-editorial': 'header-centered',
+  'split-statement': 'header-split',
+  'overlay-masthead': 'header-overlay',
+  'utility-rail': 'header-utility',
+  'fullscreen-masthead': 'header-masthead'
+};
+
+const LEGACY_FOOTER_LAYOUTS = {
+  'foundation-default': 'footer-foundation',
+  'classic-bar': 'footer-compact',
+  'centered-editorial': 'footer-centered',
+  'split-statement': 'footer-statement',
+  'overlay-masthead': 'footer-wide',
+  'utility-rail': 'footer-columns',
+  'fullscreen-masthead': 'footer-statement'
+};
+
+function baseShellConfig(ctx) {
+  const mod = typeof ctx.getModule === 'function' ? ctx.getModule('base') : null;
+  return mod?.registration?.config || {};
+}
+
+function resolveHeaderLayout(ctx) {
+  const config = baseShellConfig(ctx);
+  const layoutId = config.headerLayout || LEGACY_HEADER_LAYOUTS[config.layout] || 'header-foundation';
+  return HEADER_LAYOUTS[layoutId] || null;
+}
+
+function resolveFooterLayout(ctx) {
+  const config = baseShellConfig(ctx);
+  const layoutId = config.footerLayout || LEGACY_FOOTER_LAYOUTS[config.layout] || 'footer-foundation';
+  return FOOTER_LAYOUTS[layoutId] || null;
+}
+
 export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const isOwner = Boolean(ownerNav);
   const baseData = getBaseData(ctx);
   const { header = {}, footer = {} } = baseData;
   const navItems = isOwner ? ownerNav.items || [] : getEffectiveNavigation(ctx);
   const foundationShell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
-  const baseLayoutId = !isOwner && typeof ctx.getModuleLayout === 'function' ? ctx.getModuleLayout('base') : null;
-  const layoutShell = !isOwner && SHELL_LAYOUTS[baseLayoutId] ? SHELL_LAYOUTS[baseLayoutId] : null;
-  const shell = layoutShell ? { ...foundationShell, ...layoutShell } : foundationShell;
+  const headerLayout = !isOwner ? resolveHeaderLayout(ctx) : null;
+  const shell = headerLayout ? { ...foundationShell, ...headerLayout } : foundationShell;
   const navStyle = isOwner ? 'adaptive' : shell.navStyle || 'adaptive';
   const shellWidth = isOwner ? 'contained' : shell.shellWidth || 'contained';
   const headerType = isOwner ? 'minimal-bar' : shell.header || 'minimal-bar';
@@ -348,6 +387,10 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
       .bc-nav-both .bc-desktop-nav { gap: 0.7rem; }
       .bc-nav-both .bc-desktop-nav .bc-nav-link { font-size: 0.82rem; }
     }
+    @media (max-width: 1024px) {
+      .bc-header-module-actions .bc-header-action-label { display: none; }
+      .bc-header-module-actions .bc-header-icon-btn { padding: 0 0.55rem; }
+    }
     @media (max-width: 1100px) {
       .bc-owner-header-bar .bc-desktop-nav { display: none; }
       .bc-owner-header-bar .bc-hamburger { display: inline-flex; }
@@ -374,9 +417,8 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
 export function renderFooter({ ctx }) {
   const { header = {}, footer = {} } = getBaseData(ctx);
   const foundationShell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
-  const baseLayoutId = typeof ctx.getModuleLayout === 'function' ? ctx.getModuleLayout('base') : null;
-  const layoutShell = SHELL_LAYOUTS[baseLayoutId] ? SHELL_LAYOUTS[baseLayoutId] : null;
-  const shell = layoutShell ? { ...foundationShell, ...layoutShell } : foundationShell;
+  const footerLayout = resolveFooterLayout(ctx);
+  const shell = footerLayout ? { ...foundationShell, ...footerLayout } : foundationShell;
   const shellWidth = shell.shellWidth || 'contained';
   const footerType = shell.footer || 'editorial-columns';
   const isMinimalFooter = footerType === 'minimal-links';

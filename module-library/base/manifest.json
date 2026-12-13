@@ -9,40 +9,90 @@
   "dependencies": [],
   "layouts": [
     {
-      "id": "foundation-default",
+      "id": "header-foundation",
+      "group": "header",
       "name": "Foundation Default",
-      "description": "Use the header and footer defined by the selected Foundation Style.",
+      "description": "Uses the header and navigation defined by the Foundation Style.",
       "default": true
     },
     {
-      "id": "classic-bar",
-      "name": "Classic Bar",
-      "description": "Wide, compact bar with text-only navigation and a clean, multi-column footer."
+      "id": "header-classic",
+      "group": "header",
+      "name": "Classic",
+      "description": "Wide, compact bar with text-only navigation."
     },
     {
-      "id": "centered-editorial",
-      "name": "Centered Editorial",
-      "description": "Centered, text-only brand navigation above the page, paired with a centered editorial footer."
+      "id": "header-centered",
+      "group": "header",
+      "name": "Centered",
+      "description": "Centered brand and text navigation in a contained width."
     },
     {
-      "id": "split-statement",
-      "name": "Split Statement",
-      "description": "Tall split header with icon-and-text navigation and an oversized statement footer."
+      "id": "header-split",
+      "group": "header",
+      "name": "Split",
+      "description": "Tall split header with icon-and-text navigation at full width."
     },
     {
-      "id": "overlay-masthead",
-      "name": "Overlay Masthead",
-      "description": "Transparent, icon-only navigation over the opening section with a wide brand-led footer."
+      "id": "header-overlay",
+      "group": "header",
+      "name": "Overlay Icons",
+      "description": "Transparent, icon-only navigation over the opening section."
     },
     {
-      "id": "utility-rail",
+      "id": "header-utility",
+      "group": "header",
       "name": "Utility Rail",
-      "description": "Slim contact and social utility strip above a full-width adaptive navigation bar."
+      "description": "Contact and social utility strip above an adaptive, full-width navigation bar."
     },
     {
-      "id": "fullscreen-masthead",
-      "name": "Fullscreen Masthead",
-      "description": "Edge-to-edge, text-only masthead header with fullscreen mobile navigation and a statement footer."
+      "id": "header-masthead",
+      "group": "header",
+      "name": "Masthead",
+      "description": "Edge-to-edge oversized masthead with text-only navigation and fullscreen mobile menu."
+    },
+    {
+      "id": "footer-foundation",
+      "group": "footer",
+      "name": "Foundation Default",
+      "description": "Uses the footer defined by the Foundation Style.",
+      "default": true
+    },
+    {
+      "id": "footer-compact",
+      "group": "footer",
+      "name": "Compact",
+      "description": "Single compact row of brand, links, and socials."
+    },
+    {
+      "id": "footer-centered",
+      "group": "footer",
+      "name": "Centered",
+      "description": "Centered editorial footer with a brand statement and links."
+    },
+    {
+      "id": "footer-statement",
+      "group": "footer",
+      "name": "Statement",
+      "description": "Oversized statement footer with large brand typography."
+    },
+    {
+      "id": "footer-wide",
+      "group": "footer",
+      "name": "Wide Brand",
+      "description": "Large brand block beside the description, links, and socials."
+    },
+    {
+      "id": "footer-columns",
+      "group": "footer",
+      "name": "Columns",
+      "description": "Structured four-column footer with contact and social details."
+    },
+    {
+      "id": "footer-minimal",
+      "group": "footer",
+      "name": "Minimal Links",
+      "description": "Slim footer row with inline navigation and social links."
     }
   ],
   "imageSlots": {

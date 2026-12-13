@@ -4112,6 +4112,7 @@ export async function renderModuleLayoutPreviewHtml({
   slug = null,
   moduleId,
   layoutId,
+  layoutScope = null,
   themeId = null,
   themeMode = null,
   foundationStyleId = null,
@@ -4190,7 +4191,13 @@ export async function renderModuleLayoutPreviewHtml({
         }));
       }
     } else if (id === moduleId && layoutId) {
-      config.layout = layoutId;
+      if (id === 'base' && layoutScope === 'header') {
+        config.headerLayout = layoutId;
+      } else if (id === 'base' && layoutScope === 'footer') {
+        config.footerLayout = layoutId;
+      } else {
+        config.layout = layoutId;
+      }
       // For Home page preset previews, drop explicit per-section layout overrides so the
       // selected preset's layout styles visibly take effect while preserving enabled sections.
       if (id === 'home' && Array.isArray(config.sections)) {

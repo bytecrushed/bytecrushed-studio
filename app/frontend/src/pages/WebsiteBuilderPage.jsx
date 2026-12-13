@@ -63,6 +63,39 @@ function getHomeSectionIcon(type) {
   return HOME_SECTION_ICONS[type] || LayoutTemplate;
 }
 
+const LEGACY_BASE_HEADER_LAYOUTS = {
+  'foundation-default': 'header-foundation',
+  'classic-bar': 'header-classic',
+  'centered-editorial': 'header-centered',
+  'split-statement': 'header-split',
+  'overlay-masthead': 'header-overlay',
+  'utility-rail': 'header-utility',
+  'fullscreen-masthead': 'header-masthead'
+};
+
+const LEGACY_BASE_FOOTER_LAYOUTS = {
+  'foundation-default': 'footer-foundation',
+  'classic-bar': 'footer-compact',
+  'centered-editorial': 'footer-centered',
+  'split-statement': 'footer-statement',
+  'overlay-masthead': 'footer-wide',
+  'utility-rail': 'footer-columns',
+  'fullscreen-masthead': 'footer-statement'
+};
+
+function resolveBaseLayoutId(config, group, layouts) {
+  const cfg = config || {};
+  const direct = group === 'header' ? cfg.headerLayout : cfg.footerLayout;
+  const legacy =
+    group === 'header'
+      ? LEGACY_BASE_HEADER_LAYOUTS[cfg.layout]
+      : LEGACY_BASE_FOOTER_LAYOUTS[cfg.layout];
+  const groupLayouts = (layouts || []).filter((layout) => (layout.group || 'header') === group);
+  const fallback =
+    groupLayouts.find((layout) => layout.default)?.id || groupLayouts[0]?.id || '';
+  return direct || legacy || fallback;
+}
+
 
 export function WebsiteBuilderPage({
   project,
@@ -97,6 +130,7 @@ export function WebsiteBuilderPage({
 
   // Layout Picker & Live Preview state
   const [layoutModalMod, setLayoutModalMod] = useState(null);
+  const [layoutPickerGroup, setLayoutPickerGroup] = useState('');
   const [previewLayoutId, setPreviewLayoutId] = useState('');
   const [layoutPreviewViewport, setLayoutPreviewViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
@@ -449,8 +483,15 @@ export function WebsiteBuilderPage({
         metaBits.push(`${activeHomeSections.length} sections`);
       }
     } else if (mod.id === 'base') {
-      if (activeLayoutObj) metaBits.push(activeLayoutObj.name);
-      metaBits.push('Header, footer & mobile navigation');
+      const baseConfig = reg?.config || {};
+      const headerLayout = (mod.layouts || []).find(
+        (layout) => layout.id === resolveBaseLayoutId(baseConfig, 'header', mod.layouts)
+      );
+      const footerLayout = (mod.layouts || []).find(
+        (layout) => layout.id === resolveBaseLayoutId(baseConfig, 'footer', mod.layouts)
+      );
+      if (headerLayout) metaBits.push(`Header: ${headerLayout.name}`);
+      if (footerLayout) metaBits.push(`Footer: ${footerLayout.name}`);
     } else {
       if (activeLayoutObj) metaBits.push(activeLayoutObj.name);
       metaBits.push(mod.moduleType === 'functional' ? 'Functional' : 'Basic');
@@ -526,16 +567,41 @@ export function WebsiteBuilderPage({
               <SlidersHorizontal className="h-3.5 w-3.5" /> Sections
             </Button>
           )}
-          {(mod.layouts || []).length > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 w-7 p-0"
-              onClick={() => openLayoutPicker(mod)}
-              title="Choose layout"
-            >
-              <LayoutTemplate className="h-3.5 w-3.5" />
-            </Button>
+          {mod.id === 'base' ? (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 px-2 text-xs"
+                disabled={busy}
+                onClick={() => openLayoutPicker(mod, 'header')}
+                title="Choose header layout"
+              >
+                <LayoutTemplate className="h-3.5 w-3.5" /> Header
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 px-2 text-xs"
+                disabled={busy}
+                onClick={() => openLayoutPicker(mod, 'footer')}
+                title="Choose footer layout"
+              >
+                <LayoutTemplate className="h-3.5 w-3.5" /> Footer
+              </Button>
+            </>
+          ) : (
+            (mod.layouts || []).length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 w-7 p-0"
+                onClick={() => openLayoutPicker(mod)}
+                title="Choose layout"
+              >
+                <LayoutTemplate className="h-3.5 w-3.5" />
+              </Button>
+            )
           )}
           {!mod.required && (
             <Button
@@ -568,10 +634,19 @@ export function WebsiteBuilderPage({
     }
   };
 
-  const openLayoutPicker = (mod) => {
+  const openLayoutPicker = (mod, group = '') => {
     const installedCfg = activeProject.modules?.[mod.id]?.config || {};
-    const defaultLayout = (mod.layouts || []).find((l) => l.default)?.id || mod.layouts?.[0]?.id || '';
-    setPreviewLayoutId(installedCfg.layout || defaultLayout);
+    const isBaseGroup = mod.id === 'base' && group;
+    const availableLayouts = (mod.layouts || []).filter(
+      (layout) => !isBaseGroup || (layout.group || 'header') === group
+    );
+    const defaultLayout =
+      availableLayouts.find((layout) => layout.default)?.id || availableLayouts[0]?.id || '';
+    const activeLayout = isBaseGroup
+      ? resolveBaseLayoutId(installedCfg, group, mod.layouts)
+      : installedCfg.layout;
+    setPreviewLayoutId(activeLayout || defaultLayout);
+    setLayoutPickerGroup(isBaseGroup ? group : '');
     setLayoutModalMod(mod);
   };
 
@@ -579,8 +654,15 @@ export function WebsiteBuilderPage({
     if (!layoutModalMod || !previewLayoutId) return;
     setBusy(true);
     try {
-      await onUpdateModuleConfig(activeProject.slug, layoutModalMod.id, { layout: previewLayoutId });
+      if (layoutModalMod.id === 'base' && layoutPickerGroup) {
+        await onUpdateModuleConfig(activeProject.slug, 'base', {
+          [layoutPickerGroup === 'header' ? 'headerLayout' : 'footerLayout']: previewLayoutId
+        });
+      } else {
+        await onUpdateModuleConfig(activeProject.slug, layoutModalMod.id, { layout: previewLayoutId });
+      }
       setLayoutModalMod(null);
+      setLayoutPickerGroup('');
     } finally {
       setBusy(false);
     }
@@ -601,6 +683,22 @@ export function WebsiteBuilderPage({
       setBusy(false);
     }
   };
+
+  const modalLayouts = layoutModalMod
+    ? (layoutModalMod.layouts || []).filter(
+        (layout) => !layoutPickerGroup || (layout.group || 'header') === layoutPickerGroup
+      )
+    : [];
+  const modalLayoutConfig = layoutModalMod
+    ? activeProject.modules?.[layoutModalMod.id]?.config || {}
+    : {};
+  const modalActiveLayoutId = layoutModalMod
+    ? layoutModalMod.id === 'base' && layoutPickerGroup
+      ? resolveBaseLayoutId(modalLayoutConfig, layoutPickerGroup, layoutModalMod.layouts)
+      : modalLayoutConfig.layout ||
+        (layoutModalMod.layouts || []).find((layout) => layout.default)?.id ||
+        ''
+    : '';
 
   return (
     <div className="space-y-6">
@@ -1152,14 +1250,31 @@ export function WebsiteBuilderPage({
         </Card>
       </div>
 
-      <Dialog open={Boolean(layoutModalMod)} onOpenChange={() => setLayoutModalMod(null)}>
+      <Dialog
+        open={Boolean(layoutModalMod)}
+        onOpenChange={() => {
+          setLayoutModalMod(null);
+          setLayoutPickerGroup('');
+        }}
+      >
         <DialogContent className="flex h-[88vh] w-[calc(100vw-24px)] max-w-[1600px] flex-col gap-3">
           <DialogHeader className="shrink-0 pr-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <DialogTitle>Choose Layout — {layoutModalMod?.name}</DialogTitle>
+                <DialogTitle>
+                  Choose{' '}
+                  {layoutPickerGroup === 'header'
+                    ? 'Header'
+                    : layoutPickerGroup === 'footer'
+                      ? 'Footer'
+                      : ''}{' '}
+                  Layout — {layoutModalMod?.name}
+                </DialogTitle>
                 <DialogDescription>
-                  True-scale preview (1920×1080 desktop, 768×1024 tablet, or 390×844 mobile shrunk to fit). Switching layouts preserves all content and image slots.
+                  True-scale preview (1920×1080 desktop, 768×1024 tablet, or 390×844 mobile shrunk to fit).{' '}
+                  {layoutModalMod?.id === 'base'
+                    ? 'Header and footer layouts are selected independently.'
+                    : 'Switching layouts preserves all content and image slots.'}
                 </DialogDescription>
               </div>
               <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-0.5">
@@ -1197,11 +1312,9 @@ export function WebsiteBuilderPage({
           {layoutModalMod && (
             <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[290px_1fr]">
               <div className="flex min-h-[360px] flex-col gap-2 overflow-y-auto pr-1">
-                {(layoutModalMod.layouts || []).map((l) => {
+                {modalLayouts.map((l) => {
                   const isSelected = previewLayoutId === l.id;
-                  const isApplied =
-                    (activeProject.modules?.[layoutModalMod.id]?.config?.layout ||
-                      (layoutModalMod.layouts || []).find((d) => d.default)?.id) === l.id;
+                  const isApplied = modalActiveLayoutId === l.id;
                   return (
                     <button
                       key={l.id}
@@ -1225,7 +1338,13 @@ export function WebsiteBuilderPage({
                 })}
                 <div className="mt-auto pt-2">
                   <Button className="w-full" disabled={busy} onClick={handleApplyLayout}>
-                    Apply Selected Layout
+                    Apply{' '}
+                    {layoutPickerGroup === 'header'
+                      ? 'Header'
+                      : layoutPickerGroup === 'footer'
+                        ? 'Footer'
+                        : 'Selected'}{' '}
+                    Layout
                   </Button>
                 </div>
               </div>
@@ -1233,8 +1352,8 @@ export function WebsiteBuilderPage({
               <div className="h-full min-h-[360px] min-w-0 overflow-hidden">
                 <ScaledPreviewFrame
                   viewport={layoutPreviewViewport}
-                  iframeKey={`${layoutModalMod.id}-${previewLayoutId}`}
-                  src={`/api/projects/${encodeURIComponent(activeProject.slug)}/modules/${encodeURIComponent(layoutModalMod.id)}/layout-preview?layout=${encodeURIComponent(previewLayoutId)}`}
+                  iframeKey={`${layoutModalMod.id}-${layoutPickerGroup || 'layout'}-${previewLayoutId}`}
+                  src={`/api/projects/${encodeURIComponent(activeProject.slug)}/modules/${encodeURIComponent(layoutModalMod.id)}/layout-preview?layout=${encodeURIComponent(previewLayoutId)}${layoutPickerGroup ? `&scope=${encodeURIComponent(layoutPickerGroup)}` : ''}`}
                   title={`${layoutModalMod.name} Layout Preview`}
                 />
               </div>
