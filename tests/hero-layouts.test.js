@@ -4,8 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { render as renderHome } from '../module-library/home/public/index.js';
-import { DEFAULT_HOME_SECTIONS, getHomeSectionsConfig } from '../module-library/home/shared/service.js';
+import { renderSectionHtml } from '../module-library/base/shared/section-renderer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -20,25 +19,9 @@ const EXPECTED_HERO_LAYOUTS = [
   'type-manifesto'
 ];
 
-const LEGACY_HERO_LAYOUTS = [
-  'poster-overlay',
-  'fullscreen-center',
-  'background-panel',
-  'offset-editorial',
-  'split-feature',
-  'minimal-stack'
-];
-
-function makeCtx(homeManifest, configuredSections = null, moduleData = {}) {
+function makeCtx(manifest) {
   return {
-    getModule: (id) =>
-      id === 'home'
-        ? {
-            manifest: homeManifest,
-            registration: configuredSections ? { config: { sections: configuredSections } } : {}
-          }
-        : null,
-    readModuleData: (id, fallback = {}) => (id === 'home' ? moduleData : fallback),
+    getModule: (id) => (id === 'hero' ? { manifest, registration: { config: {} } } : null),
     renderImageSlot: (slotValue, slotDef = {}, className = '') => {
       const url = slotValue?.url || '';
       const alt = slotValue?.alt || slotDef.label || '';
@@ -51,40 +34,22 @@ function makeCtx(homeManifest, configuredSections = null, moduleData = {}) {
   };
 }
 
-test('Home Hero manifest defines 7 distinct layouts with editorial-frame as default', () => {
+test('Hero module defines 7 distinct layouts with editorial-frame as default', () => {
   const manifest = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'module-library/home/manifest.json'), 'utf8')
+    fs.readFileSync(path.join(ROOT, 'module-library/hero/manifest.json'), 'utf8')
   );
-  const heroSection = manifest.sectionCatalog.find((s) => s.id === 'hero');
-  assert.ok(heroSection, 'hero section should exist in sectionCatalog');
+  assert.equal(manifest.placement, 'section');
   assert.deepEqual(
-    heroSection.layouts.map((l) => l.id),
+    manifest.layouts.map((l) => l.id),
     EXPECTED_HERO_LAYOUTS
   );
-  assert.equal(heroSection.layouts.find((l) => l.default)?.id, 'editorial-frame');
-  const defaultHero = DEFAULT_HOME_SECTIONS.find((s) => s.id === 'hero');
-  assert.equal(defaultHero?.layout, 'editorial-frame');
-});
-
-test('Legacy removed Hero layouts normalize cleanly to editorial-frame', () => {
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'module-library/home/manifest.json'), 'utf8')
-  );
-  for (const legacy of LEGACY_HERO_LAYOUTS) {
-    const ctx = makeCtx(manifest, [{ id: 'hero', type: 'hero', enabled: true, layout: legacy }]);
-    const sections = getHomeSectionsConfig(ctx);
-    assert.equal(sections.length, 1);
-    assert.equal(
-      sections[0].layout,
-      'editorial-frame',
-      `legacy layout "${legacy}" should normalize to editorial-frame`
-    );
-  }
+  assert.equal(manifest.layouts.find((l) => l.default)?.id, 'editorial-frame');
+  assert.equal(manifest.configSchema.layout.default, 'editorial-frame');
 });
 
 test('All 7 Hero layouts render distinct architectural markup and preserve hero content', () => {
   const manifest = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'module-library/home/manifest.json'), 'utf8')
+    fs.readFileSync(path.join(ROOT, 'module-library/hero/manifest.json'), 'utf8')
   );
   const expectedClassByLayout = {
     'editorial-frame': 'bc-hero-frame-shell',
@@ -106,12 +71,7 @@ test('All 7 Hero layouts render distinct architectural markup and preserve hero 
   };
 
   for (const layout of EXPECTED_HERO_LAYOUTS) {
-    const ctx = makeCtx(
-      manifest,
-      [{ id: 'hero', type: 'hero', enabled: true, layout }],
-      { hero: heroData }
-    );
-    const { html } = renderHome({ ctx });
+    const html = renderSectionHtml('hero', layout, heroData, makeCtx(manifest), 'hero');
 
     assert.ok(html.includes(expectedClassByLayout[layout]), `${layout} should include ${expectedClassByLayout[layout]}`);
     assert.ok(html.includes('ISSUE 01 / STUDIO'), `${layout} should render eyebrow`);
@@ -130,7 +90,7 @@ test('All 7 Hero layouts render distinct architectural markup and preserve hero 
 
 test('All 7 Hero layouts degrade cleanly when optional fields are omitted', () => {
   const manifest = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'module-library/home/manifest.json'), 'utf8')
+    fs.readFileSync(path.join(ROOT, 'module-library/hero/manifest.json'), 'utf8')
   );
   const minimalData = {
     eyebrow: '',
@@ -142,12 +102,7 @@ test('All 7 Hero layouts degrade cleanly when optional fields are omitted', () =
   };
 
   for (const layout of EXPECTED_HERO_LAYOUTS) {
-    const ctx = makeCtx(
-      manifest,
-      [{ id: 'hero', type: 'hero', enabled: true, layout }],
-      { hero: minimalData }
-    );
-    const { html } = renderHome({ ctx });
+    const html = renderSectionHtml('hero', layout, minimalData, makeCtx(manifest), 'hero');
     assert.ok(html.includes('Minimal Headline'), `${layout} should render heading`);
     assert.ok(!html.includes('bc-eyebrow'), `${layout} should omit eyebrow when empty`);
     assert.ok(!html.includes('bc-lead'), `${layout} should omit subheading when empty`);

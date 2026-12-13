@@ -1,14 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Check,
   FileText,
   Globe,
   Layers,
-  LayoutGrid,
   Monitor,
   Palette,
   Rocket,
@@ -75,9 +72,8 @@ function SelectedCheck({ active }) {
 const WIZARD_STEPS = [
   { id: 'identity', num: 1, title: 'Site Identity', short: 'Identity', icon: Sparkles },
   { id: 'modules', num: 2, title: 'Site Modules', short: 'Modules', icon: Layers },
-  { id: 'home', num: 3, title: 'Home Sections', short: 'Home Page', icon: LayoutGrid },
-  { id: 'layouts', num: 4, title: 'Layouts & Routing', short: 'Layouts', icon: SlidersHorizontal },
-  { id: 'launch', num: 5, title: 'Design & Launch', short: 'Launch', icon: Rocket }
+  { id: 'layouts', num: 3, title: 'Layouts & Routing', short: 'Layouts', icon: SlidersHorizontal },
+  { id: 'launch', num: 4, title: 'Design & Launch', short: 'Launch', icon: Rocket }
 ];
 
 export function WebsiteSetupWizard({
@@ -94,11 +90,8 @@ export function WebsiteSetupWizard({
   const [description, setDescription] = useState('');
   const [debouncedIdentity, setDebouncedIdentity] = useState({ name: '', description: '' });
 
-  const [selectedModules, setSelectedModules] = useState(['base', 'home', 'contact']);
+  const [selectedModules, setSelectedModules] = useState(['base', 'hero', 'features', 'contact']);
   const [selectedLayouts, setSelectedLayouts] = useState({});
-  const [homeSections, setHomeSections] = useState([]);
-  const [focusedHomeSecId, setFocusedHomeSecId] = useState('hero');
-  const [homePreviewScope, setHomePreviewScope] = useState('full'); // 'full' | 'only'
   const [focusedLayoutModId, setFocusedLayoutModId] = useState('base');
 
   const [themeAccents, setThemeAccents] = useState(() => [...DEFAULT_THEME_SEEDS.accents]);
@@ -127,7 +120,6 @@ export function WebsiteSetupWizard({
   const previewIframeRef = useRef(null);
 
   const modulesById = useMemo(() => new Map((modules || []).map((m) => [m.id, m])), [modules]);
-  const homeCatalog = modulesById.get('home')?.sectionCatalog || [];
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -136,22 +128,12 @@ export function WebsiteSetupWizard({
     return () => clearTimeout(t);
   }, [name, description]);
 
-  const buildDefaultHomeSections = () =>
-    homeCatalog.map((meta) => ({
-      id: meta.id,
-      enabled: meta.id === 'hero',
-      layout: meta.layouts?.[0]?.id || ''
-    }));
-
   useEffect(() => {
     if (!open) return;
     setStepIdx(0);
     setError('');
-    setSelectedModules((prev) => (prev.includes('home') ? prev : ['base', 'home', 'contact']));
-    if (homeCatalog.length > 0) {
-      setHomeSections((prev) => (prev.length > 0 ? prev : buildDefaultHomeSections()));
-    }
-  }, [open, homeCatalog.length]);
+    setSelectedModules((prev) => (prev.length > 0 ? prev : ['base', 'hero', 'features', 'contact']));
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -161,9 +143,6 @@ export function WebsiteSetupWizard({
     const onMsg = (e) => {
       if (e.data?.type === 'bc-wizard-preview-nav' && typeof e.data.path === 'string') {
         setPreviewPath(e.data.path);
-        if (e.data.focus) {
-          setFocusedHomeSecId(e.data.focus);
-        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -174,7 +153,7 @@ export function WebsiteSetupWizard({
     };
   }, [open, submitting, onClose]);
 
-  const computeRequiredByMap = (modIds, sectionsList) => {
+  const computeRequiredByMap = (modIds) => {
     const map = {};
     const addReq = (targetId, reason) => {
       if (!targetId) return;
@@ -187,19 +166,10 @@ export function WebsiteSetupWizard({
         if (dep !== 'base') addReq(dep, m?.name || id);
       }
     }
-    if (modIds.includes('home')) {
-      for (const sec of sectionsList || []) {
-        if (!sec.enabled) continue;
-        const meta = homeCatalog.find((c) => c.id === sec.id);
-        for (const reqId of meta?.requiresModules || []) {
-          addReq(reqId, `Home: ${meta?.name || sec.id}`);
-        }
-      }
-    }
     return map;
   };
 
-  const expandWithRequiredModules = (modIds, sectionsList) => {
+  const expandWithRequiredModules = (modIds) => {
     const set = new Set(['base', ...modIds]);
     let changed = true;
     while (changed) {
@@ -213,26 +183,13 @@ export function WebsiteSetupWizard({
           }
         }
       }
-      if (set.has('home')) {
-        for (const sec of sectionsList || []) {
-          if (!sec.enabled) continue;
-          const meta = homeCatalog.find((c) => c.id === sec.id);
-          for (const reqId of meta?.requiresModules || []) {
-            if (!set.has(reqId)) {
-              set.add(reqId);
-              changed = true;
-            }
-          }
-        }
-      }
     }
     return Array.from(set);
   };
 
   if (!open) return null;
 
-  const hasHome = selectedModules.includes('home');
-  const requiredByMap = computeRequiredByMap(selectedModules, homeSections);
+  const requiredByMap = computeRequiredByMap(selectedModules);
   const sortedTypeStyles = [...Object.values(typeStyles || {})].sort(
     (a, b) => (a.category || '').localeCompare(b.category || '') || a.name.localeCompare(b.name)
   );
@@ -260,7 +217,7 @@ export function WebsiteSetupWizard({
   const previewPages = [
     { id: 'home', label: 'Home', path: '/' },
     ...selectedModules
-      .filter((id) => id !== 'base' && id !== 'home' && id !== 'login' && MODULE_PAGE_ROUTES[id])
+      .filter((id) => id !== 'base' && id !== 'login' && MODULE_PAGE_ROUTES[id])
       .filter((id) => isModSeparateInPreview(id))
       .map((id) => ({
         id,
@@ -282,47 +239,8 @@ export function WebsiteSetupWizard({
         if (MODULE_PAGE_ROUTES[id]?.path === previewPath) setPreviewPath('/');
         return next;
       }
-      let nextHome = homeSections;
-      if (id === 'home' && homeSections.length === 0) {
-        nextHome = buildDefaultHomeSections();
-        setHomeSections(nextHome);
-      }
-      return expandWithRequiredModules([...prev, id], nextHome);
+      return expandWithRequiredModules([...prev, id]);
     });
-  };
-
-  const updateHomeSectionField = (secId, patch) => {
-    setHomeSections((prev) => {
-      const next = prev.map((s) => (s.id === secId ? { ...s, ...patch } : s));
-      if (patch.enabled) {
-        const meta = homeCatalog.find((c) => c.id === secId);
-        if (meta?.requiresModules?.length) {
-          setSelectedModules((modsPrev) => expandWithRequiredModules(modsPrev, next));
-        }
-      }
-      return next;
-    });
-  };
-
-  const moveHomeSection = (idx, delta) => {
-    setHomeSections((prev) => {
-      const next = [...prev];
-      const target = idx + delta;
-      if (target < 0 || target >= next.length) return prev;
-      [next[idx], next[target]] = [next[target], next[idx]];
-      return next;
-    });
-  };
-
-  const focusHomeSection = (secId) => {
-    setFocusedHomeSecId(secId);
-    setPreviewPath('/');
-    if (homePreviewScope === 'full' && previewIframeRef.current?.contentWindow) {
-      previewIframeRef.current.contentWindow.postMessage(
-        { type: 'bc-preview-focus', sectionId: secId },
-        '*'
-      );
-    }
   };
 
   const selectModuleForLayoutPreview = (mod) => {
@@ -343,6 +261,14 @@ export function WebsiteSetupWizard({
           );
         }, 120);
       }
+    } else {
+      setPreviewPath('/');
+      setTimeout(() => {
+        previewIframeRef.current?.contentWindow?.postMessage(
+          { type: 'bc-preview-focus', sectionId: mod.id },
+          '*'
+        );
+      }, 120);
     }
   };
 
@@ -352,24 +278,12 @@ export function WebsiteSetupWizard({
     const chosen = getChosenLayoutId(mod);
     if (chosen) effectiveModuleConfig[mod.id] = { layout: chosen };
   }
-  if (hasHome && homeSections.length > 0) {
-    effectiveModuleConfig.home = {
-      ...(effectiveModuleConfig.home || {}),
-      sections: homeSections.map((s) => ({
-        id: s.id,
-        enabled: Boolean(s.enabled),
-        layout: s.layout
-      }))
-    };
-  }
-
   const currentStep = WIZARD_STEPS[stepIdx] || WIZARD_STEPS[0];
-  const isHomeStep = currentStep.id === 'home';
 
   const previewQuery = new URLSearchParams({
     modules: selectedModules.join(','),
     moduleConfig: JSON.stringify(effectiveModuleConfig),
-    path: isHomeStep ? '/' : activePreviewPath,
+    path: activePreviewPath,
     mode: themeMode,
     themeAccents: JSON.stringify(themeAccents),
     themeBackgrounds: JSON.stringify(themeBackgrounds),
@@ -385,13 +299,6 @@ export function WebsiteSetupWizard({
     previewQuery.set('logoUrl', logoDataUrl);
     previewQuery.set('logoAlt', logoAlt.trim() || debouncedIdentity.name || 'Brand');
     previewQuery.set('logoIncludesBrandName', logoIncludesBrandName || 'no');
-  }
-  if (isHomeStep && hasHome) {
-    if (homePreviewScope === 'only' && focusedHomeSecId) {
-      previewQuery.set('onlySection', focusedHomeSecId);
-    } else if (focusedHomeSecId) {
-      previewQuery.set('focus', focusedHomeSecId);
-    }
   }
   const previewSrc = `/api/wizard/preview?${previewQuery.toString()}`;
 
@@ -438,9 +345,7 @@ export function WebsiteSetupWizard({
     setError('');
     setStepIdx(clamped);
     const targetStep = WIZARD_STEPS[clamped];
-    if (targetStep.id === 'home') {
-      setPreviewPath('/');
-    } else if (targetStep.id === 'layouts') {
+    if (targetStep.id === 'layouts') {
       const firstMod =
         selectedLayoutModules.find((m) => m.id === focusedLayoutModId) ||
         selectedLayoutModules[0];
@@ -454,19 +359,11 @@ export function WebsiteSetupWizard({
       return;
     }
     if (stepIdx === 0 && !validateLogoSettings()) return;
-    let next = stepIdx + 1;
-    if (WIZARD_STEPS[next]?.id === 'home' && !hasHome) {
-      next += 1;
-    }
-    goToStep(next);
+    goToStep(stepIdx + 1);
   };
 
   const handlePrev = () => {
-    let prev = stepIdx - 1;
-    if (WIZARD_STEPS[prev]?.id === 'home' && !hasHome) {
-      prev -= 1;
-    }
-    goToStep(prev);
+    goToStep(stepIdx - 1);
   };
 
   const handleCreate = async () => {
@@ -531,9 +428,10 @@ export function WebsiteSetupWizard({
 
   const autoNavItems = (() => {
     const pageModules = selectedModules
-      .filter((id) => id !== 'base' && id !== 'home' && id !== 'login' && MODULE_PAGE_ROUTES[id])
+      .filter((id) => id !== 'base' && id !== 'login' && MODULE_PAGE_ROUTES[id])
       .map((id) => MODULE_PAGE_ROUTES[id].label);
-    return hasHome ? ['Home', ...pageModules] : pageModules;
+    const hasSections = selectedModules.some((id) => modulesById.get(id)?.placement === 'section');
+    return hasSections ? ['Home', ...pageModules] : pageModules;
   })();
 
   return (
@@ -555,12 +453,10 @@ export function WebsiteSetupWizard({
           {WIZARD_STEPS.map((st, idx) => {
             const isCurrent = idx === stepIdx;
             const isDone = idx < stepIdx;
-            const isDisabled = st.id === 'home' && !hasHome;
             return (
               <React.Fragment key={st.id}>
                 <button
                   type="button"
-                  disabled={isDisabled}
                   onClick={() => {
                     if (idx > 0 && !name.trim()) {
                       setError('Please enter a Business or Project Name first.');
@@ -575,9 +471,7 @@ export function WebsiteSetupWizard({
                       ? 'border-primary bg-primary text-primary-foreground'
                       : isDone
                         ? 'border-primary/40 bg-primary/5 text-primary'
-                        : isDisabled
-                          ? 'cursor-not-allowed border-dashed opacity-40'
-                          : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                        : 'bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-current/10 text-[10px]">
@@ -835,194 +729,7 @@ export function WebsiteSetupWizard({
               </>
             )}
 
-            {/* STEP 3: HOME PAGE SECTIONS */}
-            {currentStep.id === 'home' && (
-              <>
-                {!hasHome ? (
-                  <div className="rounded-lg border border-dashed bg-background p-6 text-center">
-                    <h2 className="text-sm font-semibold">Home Page Module Not Selected</h2>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Enable the Home Page module to compose Hero, Features, About, Pricing, FAQ, and more.
-                    </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="mt-3"
-                      onClick={() => toggleModule('home', false)}
-                    >
-                      Enable Home Page Module
-                    </Button>
-                  </div>
-                ) : (
-                  (() => {
-                    const focusedSection =
-                      homeSections.find((section) => section.id === focusedHomeSecId) ||
-                      homeSections.find((section) => section.enabled) ||
-                      homeSections[0];
-                    const focusedMeta = focusedSection
-                      ? homeCatalog.find((section) => section.id === focusedSection.id)
-                      : null;
-                    const focusedIndex = focusedSection
-                      ? homeSections.findIndex((section) => section.id === focusedSection.id)
-                      : -1;
-
-                    return (
-                      <div className="space-y-3">
-                        <div className="flex flex-wrap items-end justify-between gap-2">
-                          <div>
-                            <h2 className="text-sm font-semibold">Home page sections</h2>
-                            <p className="text-xs text-muted-foreground">
-                              Select a section to pick its layout. Only Hero is enabled by default.
-                            </p>
-                          </div>
-                          <Badge variant="secondary" className="text-[10px]">
-                            {homeSections.filter((section) => section.enabled).length} active
-                          </Badge>
-                        </div>
-
-                        <div className="flex flex-wrap gap-1.5">
-                          {homeSections.map((section) => {
-                            const meta = homeCatalog.find((item) => item.id === section.id);
-                            if (!meta) return null;
-                            const isFocused = focusedSection?.id === section.id;
-                            const layoutName =
-                              (meta.layouts || []).find((layout) => layout.id === section.layout)?.name ||
-                              'Default layout';
-                            return (
-                              <button
-                                key={section.id}
-                                type="button"
-                                onClick={() => focusHomeSection(section.id)}
-                                className={`rounded-md border px-3 py-1.5 text-left text-xs transition-colors ${
-                                  isFocused
-                                    ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                                    : section.enabled
-                                      ? 'bg-background hover:bg-accent'
-                                      : 'bg-muted/20 text-muted-foreground hover:bg-accent/50'
-                                }`}
-                              >
-                                <div className="flex items-center gap-1.5 font-semibold">
-                                  <SelectedCheck active={section.enabled} />
-                                  <span>{meta.name}</span>
-                                </div>
-                                <div
-                                  className={`text-[10px] ${
-                                    isFocused ? 'text-primary-foreground/80' : 'text-muted-foreground'
-                                  }`}
-                                >
-                                  {section.enabled ? layoutName : 'Off'}
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {focusedSection && focusedMeta && (
-                          <div className="space-y-2 rounded-lg border bg-background p-3.5 shadow-sm">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  aria-label={focusedSection.enabled ? 'Disable section' : 'Enable section'}
-                                  onClick={() => {
-                                    updateHomeSectionField(focusedSection.id, {
-                                      enabled: !focusedSection.enabled
-                                    });
-                                    setFocusedHomeSecId(focusedSection.id);
-                                  }}
-                                >
-                                  <SelectedCheck active={focusedSection.enabled} />
-                                </button>
-                                <div>
-                                  <div className="text-xs font-semibold">
-                                    {focusedMeta.name} — Choose Layout
-                                  </div>
-                                  <div className="text-[11px] text-muted-foreground">
-                                    {focusedSection.enabled ? 'Enabled' : 'Disabled'}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-0.5">
-                                <Button
-                                  type="button"
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-6 w-6"
-                                  disabled={focusedIndex <= 0}
-                                  onClick={() => {
-                                    moveHomeSection(focusedIndex, -1);
-                                    focusHomeSection(focusedSection.id);
-                                  }}
-                                  title="Move up"
-                                >
-                                  <ArrowUp className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  type="button"
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-6 w-6"
-                                  disabled={focusedIndex === homeSections.length - 1}
-                                  onClick={() => {
-                                    moveHomeSection(focusedIndex, 1);
-                                    focusHomeSection(focusedSection.id);
-                                  }}
-                                  title="Move down"
-                                >
-                                  <ArrowDown className="h-3.5 w-3.5" />
-                                </Button>
-                              </div>
-                            </div>
-
-                            {focusedMeta.description && (
-                              <p className="text-[11px] text-muted-foreground">{focusedMeta.description}</p>
-                            )}
-
-                            <div className="space-y-2">
-                              {(focusedMeta.layouts || []).map((layout) => {
-                                const isSelected = focusedSection.layout === layout.id;
-                                return (
-                                  <button
-                                    key={layout.id}
-                                    type="button"
-                                    onClick={() => {
-                                      updateHomeSectionField(focusedSection.id, {
-                                        layout: layout.id,
-                                        enabled: true
-                                      });
-                                      focusHomeSection(focusedSection.id);
-                                    }}
-                                    className={`w-full rounded-md border p-3 text-left transition-colors ${
-                                      isSelected
-                                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                                        : 'hover:bg-accent/50'
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                                      <span>{layout.name}</span>
-                                      {isSelected && (
-                                        <Badge variant="secondary" className="text-[10px]">
-                                          <Check className="mr-1 h-3 w-3" /> Selected
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    <p className="mt-1 text-[11px] text-muted-foreground">
-                                      {layout.description}
-                                    </p>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()
-                )}
-              </>
-            )}
-
-            {/* STEP 4: MODULE LAYOUTS & PAGE ROUTING */}
+            {/* STEP 3: MODULE LAYOUTS & PAGE ROUTING */}
             {currentStep.id === 'layouts' && (
               <>
                 <div className="space-y-2.5 rounded-lg border bg-background p-4 shadow-sm">
@@ -1180,7 +887,7 @@ export function WebsiteSetupWizard({
               </>
             )}
 
-            {/* STEP 5: THEME & LAUNCH */}
+            {/* STEP 4: THEME & LAUNCH */}
             {currentStep.id === 'launch' && (
               <>
                 <div className="space-y-4 rounded-lg border bg-background p-4 shadow-sm">
@@ -1327,14 +1034,6 @@ export function WebsiteSetupWizard({
                     <span className="font-medium text-foreground">{name.trim() || 'Not set'}</span>
                     <span>Modules:</span>
                     <span className="font-medium text-foreground">{selectedModules.length} installed</span>
-                    {hasHome && (
-                      <>
-                        <span>Home Sections:</span>
-                        <span className="font-medium text-foreground">
-                          {homeSections.filter((s) => s.enabled).length} enabled
-                        </span>
-                      </>
-                    )}
                     <span>Page Routing:</span>
                     <span className="font-medium text-foreground">{homepageMode}</span>
                     <span>Colours:</span>
@@ -1366,29 +1065,8 @@ export function WebsiteSetupWizard({
               <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                 <Globe className="h-3.5 w-3.5 text-primary" /> Live Preview:
               </span>
-              {isHomeStep && hasHome ? (
-                <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setHomePreviewScope('full')}
-                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                      homePreviewScope === 'full' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Full Home Page
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHomePreviewScope('only')}
-                    className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                      homePreviewScope === 'only' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Selected Section
-                  </button>
-                </div>
-              ) : (
-                previewPages.map((pg) => {
+
+              {previewPages.map((pg) => {
                   const active = activePreviewPath === pg.path;
                   return (
                     <button
@@ -1404,8 +1082,7 @@ export function WebsiteSetupWizard({
                       {pg.label}
                     </button>
                   );
-                })
-              )}
+              })}
             </div>
 
             <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-0.5">

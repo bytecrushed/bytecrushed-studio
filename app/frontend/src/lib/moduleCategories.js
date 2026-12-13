@@ -1,9 +1,22 @@
 export const MODULE_CATEGORY_GROUPS = [
   {
     id: 'core',
-    label: 'Core & Essential Pages',
-    description: 'Global foundation shell, homepage sections, About page, and contact form.',
-    moduleIds: ['base', 'home', 'about', 'contact']
+    label: 'Home Sections & Essential Pages',
+    description: 'Build the landing page from section modules, plus About and Contact pages.',
+    moduleIds: [
+      'base',
+      'hero',
+      'features',
+      'text',
+      'stats',
+      'testimonials',
+      'team',
+      'pricing',
+      'faq',
+      'cta',
+      'about',
+      'contact'
+    ]
   },
   {
     id: 'publishing',

@@ -188,8 +188,7 @@ export function createApiRouter() {
         logoUrl: req.query.logoUrl ? String(req.query.logoUrl) : '',
         logoAlt: req.query.logoAlt ? String(req.query.logoAlt) : '',
         logoIncludesBrandName: req.query.logoIncludesBrandName === 'yes',
-        focusSection: req.query.focus ? String(req.query.focus) : '',
-        onlySection: req.query.onlySection ? String(req.query.onlySection) : ''
+        focusSection: req.query.focus ? String(req.query.focus) : ''
       });
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.send(html);
@@ -271,16 +270,6 @@ export function createApiRouter() {
     }
   });
 
-  const parsePreviewSections = (raw) => {
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(String(raw));
-      return Array.isArray(parsed) ? parsed : null;
-    } catch {
-      return null;
-    }
-  };
-
   router.get('/modules/:moduleId/layout-preview', async (req, res) => {
     try {
       const html = await renderModuleLayoutPreviewHtml({
@@ -292,8 +281,6 @@ export function createApiRouter() {
         themeMode: req.query.themeMode ? String(req.query.themeMode) : undefined,
         foundationStyleId: req.query.foundationStyleId ? String(req.query.foundationStyleId) : undefined,
         typeStyleId: req.query.typeStyleId ? String(req.query.typeStyleId) : undefined,
-        homeSections: parsePreviewSections(req.query.sections),
-        onlySection: req.query.onlySection ? String(req.query.onlySection) : null,
         focusSection: req.query.focus ? String(req.query.focus) : null
       });
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -312,8 +299,6 @@ export function createApiRouter() {
         layoutScope: req.query.scope ? String(req.query.scope) : null,
         foundationStyleId: req.query.foundationStyleId ? String(req.query.foundationStyleId) : undefined,
         typeStyleId: req.query.typeStyleId ? String(req.query.typeStyleId) : undefined,
-        homeSections: parsePreviewSections(req.query.sections),
-        onlySection: req.query.onlySection ? String(req.query.onlySection) : null,
         focusSection: req.query.focus ? String(req.query.focus) : null
       });
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

@@ -1,0 +1,124 @@
+{
+  "id": "features",
+  "name": "Features & Capabilities",
+  "version": "1.0.0",
+  "description": "Structured highlights or services grid with card, showcase, icons, and numbered row layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "feature-wall",
+      "name": "Feature Wall",
+      "description": "Multi-column feature cards.",
+      "default": true
+    },
+    {
+      "id": "feature-list",
+      "name": "Feature List",
+      "description": "Single-column feature list.",
+      "default": false
+    },
+    {
+      "id": "feature-editorial",
+      "name": "Feature Editorial",
+      "description": "Borderless editorial feature rows.",
+      "default": false
+    },
+    {
+      "id": "feature-bento",
+      "name": "Feature Bento",
+      "description": "Bento grid with one showcase image and feature cards.",
+      "default": false
+    },
+    {
+      "id": "feature-icons",
+      "name": "Feature Icons",
+      "description": "Image-free numbered feature blocks.",
+      "default": false
+    },
+    {
+      "id": "feature-background",
+      "name": "Feature Background",
+      "description": "Background image with overlay and feature list.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "featuresShowcaseImage": {
+      "label": "Features Showcase Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "900x675",
+      "required": false,
+      "moduleId": "features",
+      "slotName": "featuresShowcaseImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-features-showcase-image-01",
+          "width": 900,
+          "height": 675,
+          "alt": "Features Showcase Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-features-showcase-image-02",
+          "width": 900,
+          "height": 675,
+          "alt": "Features Showcase Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "features.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "feature-wall",
+        "feature-list",
+        "feature-editorial",
+        "feature-bento",
+        "feature-icons",
+        "feature-background"
+      ],
+      "default": "feature-wall",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "description": {
+      "type": "text",
+      "label": "Description",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

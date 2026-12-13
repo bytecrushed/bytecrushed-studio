@@ -237,14 +237,6 @@ function imageAltFallback(moduleId, key, parentTitle) {
     blog: { coverImage: 'Article cover image' },
     store: { productImage: 'Product image' },
     gallery: { images: 'Gallery image' },
-    home: {
-      heroImage: 'Home page hero image',
-      featureImage: 'Home page feature image',
-      secondaryImage: 'Home page secondary image',
-      bannerImage: 'Home page banner image',
-      showcaseImage: 'Home page showcase image',
-      backgroundImage: 'Home page background image'
-    },
     login: { authImage: 'Account page image' }
   };
   const moduleLabels = labels[moduleId] || {};
@@ -737,7 +729,7 @@ async function loadInstalledModules(project) {
   const installed = project.modules || {};
   const loaded = [];
 
-  // Enforce single-source-of-truth order: base shell first, then Home ALWAYS first, then moduleOrder
+  // Enforce single-source-of-truth order: base shell first, then moduleOrder
   const orderedIds = [];
   const seen = new Set();
   const pushId = (id) => {
@@ -747,7 +739,6 @@ async function loadInstalledModules(project) {
     }
   };
   pushId('base');
-  pushId('home');
   if (Array.isArray(project.moduleOrder)) {
     for (const id of project.moduleOrder) pushId(id);
   }
@@ -835,20 +826,7 @@ function createModuleContext(project, modules) {
     const ownerMod = ROUTE_TO_MODULE[cleanPath];
     if (ownerMod) return installedIds.has(ownerMod);
     const secMatch = trimmed.match(/^\\/?#section-([a-z0-9-]+)$/i);
-    if (secMatch) {
-      const targetId = secMatch[1];
-      if (MODULE_DEFAULT_ROUTE[targetId]) return installedIds.has(targetId);
-      const homeMod = modules.find((m) => m.id === 'home');
-      if (!homeMod) return false;
-      const catalog = Array.isArray(homeMod.manifest?.sectionCatalog) ? homeMod.manifest.sectionCatalog : [];
-      if (catalog.some((s) => s.id === targetId)) {
-        const cfgSecs = homeMod.registration?.config?.sections;
-        if (Array.isArray(cfgSecs) && cfgSecs.length > 0) {
-          return cfgSecs.some((s) => s.id === targetId && s.enabled);
-        }
-        return Boolean(catalog.find((s) => s.id === targetId)?.defaultEnabled);
-      }
-    }
+    if (secMatch) return installedIds.has(secMatch[1]);
     return true;
   }
 
@@ -1169,7 +1147,6 @@ const OWNER_NAV_META = {
   gallery: { label: 'Gallery', shortLabel: 'Gallery', icon: 'gallery', group: 'content', priority: 7 },
   events: { label: 'Events', shortLabel: 'Events', icon: 'events', group: 'content', priority: 8 },
   login: { label: 'Members', shortLabel: 'Members', icon: 'login', group: 'content', priority: 9 },
-  home: { label: 'Home', shortLabel: 'Home', icon: 'home', group: 'content' },
   about: { label: 'About', shortLabel: 'About', icon: 'page', group: 'content' }
 };
 
@@ -1186,6 +1163,13 @@ const INLINE_PAGES = [
   { id: 'store', label: 'Shop', path: '/shop' },
   { id: 'login', label: 'Account', path: '/login' }
 ];
+
+function isInlinePageAvailable(page, modules) {
+  if (page.id === 'home') {
+    return modules.some((m) => m.id !== 'base' && m.id !== 'login' && m.public?.render);
+  }
+  return modules.some((m) => m.id === page.id && m.public?.render);
+}
 
 function computeOwnerStats(modules) {
   const badges = {};
@@ -1355,7 +1339,7 @@ async function renderOwnerShell({
   ];
 
   const installedFeatureMods = modules
-    .filter((m) => m.id !== 'base' && m.id !== 'home' && m.id !== 'about' && m.owner && typeof m.owner.renderOwnerPage === 'function')
+    .filter((m) => m.id !== 'base' && m.id !== 'about' && m.owner && typeof m.owner.renderOwnerPage === 'function')
     .map((m) => {
       const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, shortLabel: m.manifest.name, icon: 'page', group: 'content', priority: 99 };
       return {
@@ -2038,37 +2022,16 @@ const server = http.createServer(async (req, res) => {
         return res.end();
       }
 
-      // /manage/home -> Home Section Studio (when home module has renderEditPage) or Visual Editor
-      if (subPath === 'home') {
-        const homeMod = modules.find((m) => m.id === 'home');
-        if (homeMod?.owner?.renderEditPage) {
-          const contentHtml = await homeMod.owner.renderEditPage({ req, pathname, ctx, owner });
-          return sendHtml(res, 200, await renderOwnerShell({
-            project,
-            modules,
-            activeModuleId: 'edit',
-            contentHtml,
-            owner,
-            req,
-            ctx,
-            pathname
-          }));
-        }
-        res.writeHead(302, { Location: '/manage/edit?page=/' });
-        return res.end();
-      }
-
       // Overview / Command Center (/manage)
       if (!subPath || segment === 'overview') {
         const stats = computeOwnerStats(modules);
         const siteTitle = project.siteSettings?.siteTitle || project.businessDetails?.businessName || project.name || 'Website';
         const mediaCount = collectSiteMedia().length;
-        const featureMods = modules.filter((m) => m.id !== 'base' && m.id !== 'home' && m.id !== 'about' && m.owner?.renderOwnerPage);
-        const pageCount = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render)).length;
+        const featureMods = modules.filter((m) => m.id !== 'base' && m.id !== 'about' && m.owner?.renderOwnerPage);
+        const pageCount = INLINE_PAGES.filter((p) => isInlinePageAvailable(p, modules)).length;
 
         const quickActions = [
           { label: 'Edit Pages', href: '/manage/edit', icon: 'pencil' },
-          ...(modules.some((m) => m.id === 'home') ? [{ label: 'Home Sections', href: '/manage/home', icon: 'home' }] : []),
           { label: 'Upload Media', href: '/manage/media', icon: 'upload' },
           ...(modules.some((m) => m.id === 'store') ? [{ label: 'New Product', href: '/manage/store?tab=products&new=1', icon: 'store' }] : []),
           ...(modules.some((m) => m.id === 'blog') ? [{ label: 'Write Article', href: '/manage/blog?new=1', icon: 'blog' }] : []),
@@ -2713,7 +2676,7 @@ const server = http.createServer(async (req, res) => {
 
       // Edit Website: Full Live Studio Canvas on Desktop & Tablet (>= 768px) + Native Quick-Editor Sheets on Phone (< 768px)
       if (segment === 'edit') {
-        const pages = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render));
+        const pages = INLINE_PAGES.filter((p) => isInlinePageAvailable(p, modules));
         if (!pages.length) {
           return sendHtml(res, 200, await renderOwnerShell({
             project,
@@ -2728,7 +2691,6 @@ const server = http.createServer(async (req, res) => {
         }
         const requestedPage = reqUrl.searchParams.get('page') || '';
         const initialPage = pages.some((p) => p.path === requestedPage) ? requestedPage : pages[0].path;
-        const hasHome = modules.some((m) => m.id === 'home');
         const pageOptions = pages
           .map((p) => \`<option value="\${escapeHtml(p.path)}" \${p.path === initialPage ? 'selected' : ''}>\${escapeHtml(p.label)} (\${escapeHtml(p.path)})</option>\`)
           .join('');
@@ -2768,7 +2730,7 @@ const server = http.createServer(async (req, res) => {
                     <span class="op-row-sub op-mono">\${escapeHtml(p.path)}</span>
                   </span>
                   <span class="op-row-end">
-                    <span class="op-pill">\${p.id === 'home' ? 'Sections' : 'Edit'}</span>
+                    <span class="op-pill">\${p.id === 'home' ? 'Home' : 'Edit'}</span>
                     \${ownerIcon('chevronRight', 'op-row-chevron')}
                   </span>
                 </button>
@@ -2781,7 +2743,6 @@ const server = http.createServer(async (req, res) => {
             <div class="op-studio-bar">
               <div class="op-studio-group">
                 <select id="bc-inline-page" class="bc-select" aria-label="Page to edit" style="width:auto; min-width:168px; height:34px; font-weight:600;">\${pageOptions}</select>
-                \${hasHome ? '<a href="/manage/home" id="op-home-sections-link" class="bc-btn bc-btn-outline bc-btn-sm">' + ownerIcon('home') + '<span>Home Sections</span></a>' : ''}
               </div>
 
               <div class="op-studio-group">
@@ -2821,7 +2782,6 @@ const server = http.createServer(async (req, res) => {
               var openLink = document.getElementById('bc-inline-open');
               var statusEl = document.getElementById('bc-inline-status');
               var saveBtn = document.getElementById('bc-inline-save');
-              var homeSectionsLink = document.getElementById('op-home-sections-link');
               var pending = {};
               var currentPath = select ? select.value : '/';
               var frameWrap = document.getElementById('bc-inline-frame-wrap');
@@ -2897,7 +2857,6 @@ const server = http.createServer(async (req, res) => {
                 if (count > 0) setStatus('Unsaved (' + count + ')');
               }
               function syncHomeLink(path) {
-                if (homeSectionsLink) homeSectionsLink.style.display = path === '/' ? '' : 'none';
               }
               function loadPage(path) {
                 if (!frame || window.innerWidth < 768) return;
@@ -3028,10 +2987,6 @@ const server = http.createServer(async (req, res) => {
                   if (!row) return;
                   var modId = row.getAttribute('data-phone-page');
                   var pagePath = row.getAttribute('data-phone-path');
-                  if (modId === 'home') {
-                    window.location.href = sitePrefix + '/manage/home';
-                    return;
-                  }
                   var d = phoneData[modId];
                   var esc = window.bcEscapeHtml;
                   if (!d) {
@@ -3116,79 +3071,6 @@ const server = http.createServer(async (req, res) => {
         );
       }
 
-      if (subPath === 'home/preview') {
-        const homeMod = modules.find((m) => m.id === 'home');
-        if (!homeMod?.public?.render) {
-          return sendHtml(res, 404, '<p>Home module is not installed.</p>');
-        }
-        const sectionsRaw = reqUrl.searchParams.get('sections');
-        if (sectionsRaw) {
-          try {
-            const parsedSections = JSON.parse(sectionsRaw);
-            if (Array.isArray(parsedSections) && homeMod.registration) {
-              homeMod.registration = {
-                ...homeMod.registration,
-                config: { ...(homeMod.registration.config || {}), sections: parsedSections }
-              };
-            }
-          } catch {}
-        }
-        const onlySection = reqUrl.searchParams.get('onlySection') || '';
-        const focusSection = reqUrl.searchParams.get('focus') || '';
-        if (onlySection && homeMod.registration) {
-          const curSecs = Array.isArray(homeMod.registration.config?.sections)
-            ? homeMod.registration.config.sections
-            : [];
-          const targetSec = curSecs.find((s) => s.id === onlySection) || { id: onlySection, enabled: true };
-          homeMod.registration = {
-            ...homeMod.registration,
-            config: {
-              ...(homeMod.registration.config || {}),
-              sections: [{ ...targetSec, enabled: true }]
-            }
-          };
-        }
-
-        const baseMod = modules.find((m) => m.id === 'base');
-        const headerHtml = baseMod?.public?.renderHeader ? await baseMod.public.renderHeader({ req, pathname: '/', ctx }) : '';
-        const footerHtml = baseMod?.public?.renderFooter ? await baseMod.public.renderFooter({ ctx }) : '';
-        const rendered = await homeMod.public.render({ req, pathname: '/', reqUrl, ctx });
-        const bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
-        const doc = renderPublicDocument({
-          project,
-          headerHtml: onlySection ? '' : headerHtml,
-          bodyHtml,
-          footerHtml: onlySection ? '' : footerHtml,
-          overlaysHtml: '',
-          title: 'Home Preview'
-        });
-        const focusScript = \`<script>
-          (function() {
-            function highlight(id) {
-              document.querySelectorAll('.bc-preview-focused').forEach(function(el) {
-                el.classList.remove('bc-preview-focused');
-                el.style.outline = '';
-                el.style.outlineOffset = '';
-              });
-              if (!id) return;
-              var target = document.getElementById('section-' + id);
-              if (target) {
-                target.classList.add('bc-preview-focused');
-                target.style.outline = '3px solid hsl(var(--primary))';
-                target.style.outlineOffset = '-3px';
-                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-            }
-            var initialFocus = \${JSON.stringify(focusSection)};
-            if (initialFocus) setTimeout(function() { highlight(initialFocus); }, 80);
-            window.addEventListener('message', function(ev) {
-              if (ev.data && ev.data.type === 'bc-preview-focus') highlight(ev.data.sectionId || '');
-            });
-          })();
-        </script>\`;
-        return sendHtml(res, 200, doc.replace('</body>', focusScript + '</body>'));
-      }
-
       const targetMod = modules.find((m) => m.id === segment);
       if (targetMod?.owner?.renderOwnerPage) {
         const contentHtml = await targetMod.owner.renderOwnerPage({ req, pathname, ctx, owner });
@@ -3236,86 +3118,93 @@ const server = http.createServer(async (req, res) => {
     }
     const overlaysHtml = overlayParts.join('\\n');
 
-    // Landing page: Home owns "/" when installed. Without Home, the first
-    // installed content module becomes the landing page.
+    // Landing page: installed section modules compose "/" in module order.
+    // If there are no section modules, the first installed page module is the landing page.
     if (pathname === '/') {
-      const homeMod = modules.find((m) => m.id === 'home');
-      if (!homeMod) {
-        const landingMod = modules.find(
-          (m) => m.id !== 'base' && m.id !== 'login' && m.public?.render
-        );
-        if (landingMod) {
-          const landingRoute = ctx.moduleRoutes?.[landingMod.id] || '/';
-          const rendered = await landingMod.public.render({
+      const homeParts = [];
+      for (const mod of modules) {
+        if (mod.id === 'base' || mod.id === 'login') continue;
+        const isSection = mod.manifest?.placement === 'section';
+        if (!isSection && ctx.isModuleSeparatePage(mod.id)) continue;
+        if (!mod.public?.render && !mod.public?.renderSection) continue;
+
+        let html = '';
+        if (mod.public.renderSection) {
+          html = await mod.public.renderSection({ pathname, reqUrl, ctx });
+        } else if (mod.public.render) {
+          const modRoute = ctx.moduleRoutes?.[mod.id] || '/';
+          const rendered = await mod.public.render({
             req,
-            pathname: landingRoute,
-            reqUrl: new URL('http://localhost' + landingRoute),
+            pathname: modRoute,
+            reqUrl: new URL(\`http://localhost\${modRoute}\`),
             ctx
           });
-          const html = typeof rendered === 'string' ? rendered : rendered.html;
-          const title =
-            typeof rendered === 'object'
-              ? rendered.title || landingMod.manifest.name
-              : landingMod.manifest.name;
-          const description = typeof rendered === 'object' ? rendered.description || '' : '';
-          const ogImage = typeof rendered === 'object' ? rendered.ogImage || '' : '';
-          const canonical = typeof rendered === 'object' ? rendered.canonical || '' : '';
-          return sendHtml(
-            res,
-            200,
-            renderPublicDocument({
-              project,
-              headerHtml,
-              bodyHtml: html,
-              footerHtml,
-              overlaysHtml,
-              title,
-              description,
-              ogImage,
-              canonical
-            })
-          );
+          html = typeof rendered === 'string' ? rendered : rendered.html;
         }
-      } else {
-        const sectionParts = [];
-        if (homeMod.public?.render) {
-          const rendered = await homeMod.public.render({ req, pathname, reqUrl, ctx });
-          const html = typeof rendered === 'string' ? rendered : rendered.html;
-          sectionParts.push(\`<div id="section-home" class="bc-home-section">\${html}</div>\`);
+        if (html) {
+          homeParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
         }
-        for (const mod of modules) {
-          if (mod.id === 'base' || mod.id === 'home') continue;
-          if (ctx.isModuleSeparatePage(mod.id)) continue;
-          if (mod.public?.renderSection) {
-            const html = await mod.public.renderSection({ pathname, reqUrl, ctx });
-            sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
-          } else if (mod.public?.render) {
-            const modRoute = ctx.moduleRoutes?.[mod.id] || '/';
-            const rendered = await mod.public.render({
-              req,
-              pathname: modRoute,
-              reqUrl: new URL(\`http://localhost\${modRoute}\`),
-              ctx
-            });
-            const html = typeof rendered === 'string' ? rendered : rendered.html;
-            sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
-          }
-        }
-        if (sectionParts.length > 0) {
-          return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: sectionParts.join('\\n'), footerHtml, overlaysHtml, title: 'Home' }));
-        }
+      }
+
+      if (homeParts.length > 0) {
+        return sendHtml(
+          res,
+          200,
+          renderPublicDocument({
+            project,
+            headerHtml,
+            bodyHtml: homeParts.join('\\n'),
+            footerHtml,
+            overlaysHtml,
+            title: 'Home'
+          })
+        );
+      }
+
+      const landingMod = modules.find(
+        (m) => m.id !== 'base' && m.id !== 'login' && m.public?.render
+      );
+      if (landingMod) {
+        const landingRoute = ctx.moduleRoutes?.[landingMod.id] || '/';
+        const rendered = await landingMod.public.render({
+          req,
+          pathname: landingRoute,
+          reqUrl: new URL('http://localhost' + landingRoute),
+          ctx
+        });
+        const html = typeof rendered === 'string' ? rendered : rendered.html;
+        const title =
+          typeof rendered === 'object'
+            ? rendered.title || landingMod.manifest.name
+            : landingMod.manifest.name;
+        const description = typeof rendered === 'object' ? rendered.description || '' : '';
+        const ogImage = typeof rendered === 'object' ? rendered.ogImage || '' : '';
+        const canonical = typeof rendered === 'object' ? rendered.canonical || '' : '';
+        return sendHtml(
+          res,
+          200,
+          renderPublicDocument({
+            project,
+            headerHtml,
+            bodyHtml: html,
+            footerHtml,
+            overlaysHtml,
+            title,
+            description,
+            ogImage,
+            canonical
+          })
+        );
       }
     }
 
     for (const mod of modules) {
       if (mod.id === 'base') continue;
       if (mod.public?.matchRoute && mod.public.matchRoute(pathname, ctx)) {
-        if (mod.id !== 'home') {
-          const defaultModRoute = ctx.moduleRoutes?.[mod.id];
-          if (defaultModRoute && pathname === defaultModRoute && !ctx.isModuleSeparatePage(mod.id)) {
-            res.writeHead(302, { Location: \`/#section-\${mod.id}\` });
-            return res.end();
-          }
+        const defaultModRoute = ctx.moduleRoutes?.[mod.id];
+        if (defaultModRoute && pathname === defaultModRoute && !ctx.isModuleSeparatePage(mod.id)) {
+          res.writeHead(302, { Location: \`/#section-\${mod.id}\` });
+          return res.end();
         }
         const rendered = await mod.public.render({ req, pathname, reqUrl, ctx });
         const html = typeof rendered === 'string' ? rendered : rendered.html;
@@ -7413,8 +7302,6 @@ export async function renderModuleLayoutPreviewHtml({
   themeMode = null,
   foundationStyleId = null,
   typeStyleId = null,
-  homeSections = null,
-  onlySection = null,
   focusSection = null
 }) {
   const projectDir = slug ? getProjectDir(slug) : null;
@@ -7467,26 +7354,7 @@ export async function renderModuleLayoutPreviewHtml({
       : null;
     const existingReg = project?.modules?.[id];
     let config = existingReg?.config ? structuredClone(existingReg.config) : {};
-    if (id === 'home' && Array.isArray(homeSections) && homeSections.length > 0) {
-      if (onlySection) {
-        const targetSec = homeSections.find((s) => s?.id === onlySection);
-        config.sections = [
-          {
-            id: onlySection,
-            type: targetSec?.type || onlySection,
-            enabled: true,
-            layout: targetSec?.layout || ''
-          }
-        ];
-      } else {
-        config.sections = homeSections.map((s) => ({
-          id: s.id,
-          type: s.type || s.id,
-          enabled: Boolean(s.enabled),
-          layout: s.layout || ''
-        }));
-      }
-    } else if (id === moduleId && layoutId) {
+    if (id === moduleId && layoutId) {
       if (id === 'base' && layoutScope === 'header') {
         config.headerLayout = layoutId;
       } else if (id === 'base' && layoutScope === 'footer') {
@@ -7495,16 +7363,6 @@ export async function renderModuleLayoutPreviewHtml({
         config.mobileLayout = layoutId;
       } else {
         config.layout = layoutId;
-      }
-      // For Home page preset previews, drop explicit per-section layout overrides so the
-      // selected preset's layout styles visibly take effect while preserving enabled sections.
-      if (id === 'home' && Array.isArray(config.sections)) {
-        config.sections = config.sections.map(({ id: secId, type: secType, enabled, separatePage }) => ({
-          id: secId,
-          type: secType || secId,
-          enabled,
-          separatePage
-        }));
       }
     }
     return {
@@ -7517,13 +7375,6 @@ export async function renderModuleLayoutPreviewHtml({
 
   const targetMod = await loadPreviewModule(moduleId);
   const baseMod = moduleId === 'base' ? targetMod : await loadPreviewModule('base');
-  const homeMod =
-    moduleId === 'home'
-      ? targetMod
-      : moduleId === 'base' && (project?.modules?.home || !project)
-        ? await loadPreviewModule('home')
-        : null;
-
   // Load any project modules that contribute global header actions/overlays (e.g. store, login)
   const previewModules = [];
   const seenIds = new Set();
@@ -7535,17 +7386,13 @@ export async function renderModuleLayoutPreviewHtml({
   };
   pushMod(baseMod);
   pushMod(targetMod);
-  pushMod(homeMod);
   for (const extraId of ['store', 'login']) {
     if (project?.modules?.[extraId] && !seenIds.has(extraId)) {
       pushMod(await loadPreviewModule(extraId));
     }
   }
 
-  const effectiveHomepageConfig =
-    moduleId === 'home' && (onlySection || (Array.isArray(homeSections) && homeSections.length > 0))
-      ? { mode: 'single-page', separatePages: [] }
-      : normalizeHomepageConfig(project?.homepageConfig);
+  const effectiveHomepageConfig = normalizeHomepageConfig(project?.homepageConfig);
   const ROUTE_TO_MOD = Object.fromEntries(
     Object.entries(MODULE_ROUTE_BY_ID).map(([id, href]) => [href, id])
   );
@@ -7634,7 +7481,7 @@ export async function renderModuleLayoutPreviewHtml({
     };
 
     const samplePath =
-      moduleId === 'base' || moduleId === 'home' ? '/' :
+      moduleId === 'base' ? '/' :
       moduleId === 'contact' ? '/contact' :
       moduleId === 'blog' ? '/blog' :
       moduleId === 'gallery' ? '/gallery' :
@@ -7656,12 +7503,7 @@ export async function renderModuleLayoutPreviewHtml({
     let mainInner = '';
     const pubMod = targetMod?.public;
     if (moduleId === 'base') {
-      if (homeMod?.public?.render) {
-        const rendered = await homeMod.public.render({ req, pathname: '/', reqUrl: new URL('http://localhost/'), ctx });
-        mainInner = typeof rendered === 'string' ? rendered : rendered.html;
-      } else {
-        mainInner = `<section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Header &amp; Footer Layout</span><h1 class="bc-h1">${escapeHtmlServer(layoutId || 'default')} Layout</h1><p class="bc-lead">Previewing how the global navigation bar, spacing, and footer frame your website at full resolution.</p></div></section>`;
-      }
+      mainInner = `<section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Header &amp; Footer Layout</span><h1 class="bc-h1">${escapeHtmlServer(layoutId || 'default')} Layout</h1><p class="bc-lead">Previewing how the global navigation bar, spacing, and footer frame your website at full resolution.</p></div></section>`;
     } else if (pubMod?.render || pubMod?.renderSection) {
       if (pubMod.renderSection && !pubMod.render) {
         mainInner = await pubMod.renderSection({ req, pathname: samplePath, ctx });
@@ -7747,13 +7589,10 @@ export async function renderVirtualSitePreviewHtml({
   logoUrl = '',
   logoAlt = '',
   logoIncludesBrandName = false,
-  focusSection = '',
-  onlySection = ''
+  focusSection = ''
 } = {}) {
   const requestedModules =
-    Array.isArray(modulesList) && modulesList.length > 0
-      ? modulesList
-      : ['base', 'home', 'contact'];
+    Array.isArray(modulesList) && modulesList.length > 0 ? modulesList : ['base'];
 
   const resolved = resolveModules(requestedModules, { moduleConfig });
   if (resolved.errors.length > 0) {
@@ -7845,17 +7684,6 @@ export async function renderVirtualSitePreviewHtml({
       ...schemaDefaults,
       ...customCfg
     };
-    if (mod.id === 'home' && onlySection) {
-      const targetSec = (mergedConfig.sections || []).find((s) => s.id === onlySection);
-      mergedConfig.sections = [
-        {
-          id: onlySection,
-          enabled: true,
-          layout: targetSec?.layout || ''
-        }
-      ];
-    }
-
     const registration = {
       id: mod.id,
       name: mod.name,
@@ -7918,20 +7746,9 @@ export async function renderVirtualSitePreviewHtml({
       if (ownerMod) return installedSet.has(ownerMod);
       const secMatch = trimmed.match(/^\/?#section-([a-z0-9-]+)$/i);
       if (secMatch) {
-        const targetId = secMatch[1];
-        if (MODULE_ROUTE_BY_ID[targetId]) return installedSet.has(targetId);
-        const homeMod = loadedModules.find((m) => m.id === 'home');
-        if (!homeMod) return false;
-        const catalog = Array.isArray(homeMod.manifest?.sectionCatalog) ? homeMod.manifest.sectionCatalog : [];
-        if (catalog.some((s) => s.id === targetId)) {
-          const cfgSecs = homeMod.registration?.config?.sections;
-          if (Array.isArray(cfgSecs) && cfgSecs.length > 0) {
-            return cfgSecs.some((s) => s.id === targetId && s.enabled);
-          }
-          return Boolean(catalog.find((s) => s.id === targetId)?.defaultEnabled);
-        }
+        return installedIds.has(secMatch[1]);
       }
-      return true;
+    return true;
     };
     const resolveModuleHref = (href) => {
       if (!href || typeof href !== 'string') return href;
@@ -8019,29 +7836,53 @@ export async function renderVirtualSitePreviewHtml({
 
     const baseMod = loadedModules.find((m) => m.id === 'base');
     const mockReq = { headers: {} };
-    const headerHtml = !onlySection && baseMod?.public?.renderHeader
+    const headerHtml = baseMod?.public?.renderHeader
       ? await baseMod.public.renderHeader({ req: mockReq, pathname: normalizedPath, ctx })
       : '';
-    const footerHtml = !onlySection && baseMod?.public?.renderFooter
+    const footerHtml = baseMod?.public?.renderFooter
       ? await baseMod.public.renderFooter({ ctx })
       : '';
     const overlayParts = [];
-    if (!onlySection) {
-      for (const mod of loadedModules) {
-        if (mod.id === 'base') continue;
-        if (typeof mod.public?.renderGlobalOverlay === 'function') {
-          const part = await mod.public.renderGlobalOverlay({ req: mockReq, pathname: normalizedPath, ctx });
-          if (part) overlayParts.push(part);
-        }
+    for (const mod of loadedModules) {
+      if (mod.id === 'base') continue;
+      if (typeof mod.public?.renderGlobalOverlay === 'function') {
+        const part = await mod.public.renderGlobalOverlay({ req: mockReq, pathname: normalizedPath, ctx });
+        if (part) overlayParts.push(part);
       }
     }
 
     let bodyHtml = '';
     const reqUrl = new URL(`http://localhost${normalizedPath}`);
 
-    if (onlySection || normalizedPath === '/') {
-      const homeMod = loadedModules.find((m) => m.id === 'home');
-      if (!onlySection && !homeMod) {
+    if (normalizedPath === '/') {
+      const homeParts = [];
+      for (const mod of loadedModules) {
+        if (mod.id === 'base' || mod.id === 'login') continue;
+        const isSection = mod.manifest?.placement === 'section';
+        if (!isSection && isModuleSeparatePage(mod.id)) continue;
+        if (!mod.public?.render && !mod.public?.renderSection) continue;
+
+        let html = '';
+        if (mod.public.renderSection) {
+          html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
+        } else if (mod.public.render) {
+          const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
+          const rendered = await mod.public.render({
+            req: mockReq,
+            pathname: modRoute,
+            reqUrl: new URL(`http://localhost${modRoute}`),
+            ctx
+          });
+          html = typeof rendered === 'string' ? rendered : rendered.html;
+        }
+        if (html) {
+          homeParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+        }
+      }
+
+      if (homeParts.length > 0) {
+        bodyHtml = homeParts.join('\n');
+      } else {
         const landingMod = loadedModules.find(
           (m) => m.id !== 'base' && m.id !== 'login' && m.public?.render
         );
@@ -8055,39 +7896,11 @@ export async function renderVirtualSitePreviewHtml({
           });
           bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
         }
-      } else {
-        const sectionParts = [];
-        if (homeMod?.public?.render) {
-          const rendered = await homeMod.public.render({ req: mockReq, pathname: '/', reqUrl, ctx });
-          const html = typeof rendered === 'string' ? rendered : rendered.html;
-          sectionParts.push(onlySection ? html : `<div id="section-home" class="bc-home-section">${html}</div>`);
-        }
-        if (!onlySection) {
-          for (const mod of loadedModules) {
-            if (mod.id === 'base' || mod.id === 'home') continue;
-            if (isModuleSeparatePage(mod.id)) continue;
-            if (mod.public?.renderSection) {
-              const html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
-              sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
-            } else if (mod.public?.render) {
-              const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
-              const rendered = await mod.public.render({
-                req: mockReq,
-                pathname: modRoute,
-                reqUrl: new URL(`http://localhost${modRoute}`),
-                ctx
-              });
-              const html = typeof rendered === 'string' ? rendered : rendered.html;
-              sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
-            }
-          }
-        }
-        bodyHtml = sectionParts.join('\n');
       }
     } else {
       let matched = false;
       for (const mod of loadedModules) {
-        if (mod.id === 'base' || mod.id === 'home') continue;
+        if (mod.id === 'base') continue;
         if (mod.public?.matchRoute && mod.public.matchRoute(normalizedPath, ctx)) {
           const rendered = await mod.public.render({ req: mockReq, pathname: normalizedPath, reqUrl, ctx });
           bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;

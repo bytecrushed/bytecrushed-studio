@@ -73,19 +73,13 @@ export function saveBaseData(ctx, payload) {
 }
 
 /**
- * Resolve installed modules in single-source-of-truth order:
- * Home is ALWAYS first, followed by project.moduleOrder / installed module order.
+ * Resolve installed modules in single-source-of-truth order.
  */
 function getOrderedContentModules(ctx) {
   const mods = (ctx.modules || []).filter((m) => m && m.id !== 'base');
   const byId = new Map(mods.map((m) => [m.id, m]));
   const ordered = [];
   const seen = new Set();
-
-  if (byId.has('home')) {
-    ordered.push(byId.get('home'));
-    seen.add('home');
-  }
 
   const explicitOrder = Array.isArray(ctx.project?.moduleOrder) ? ctx.project.moduleOrder : [];
   for (const id of explicitOrder) {
@@ -106,16 +100,16 @@ function getOrderedContentModules(ctx) {
 
 /**
  * Single source of truth for site navigation (Header & Footer).
- * Automatically generated from installed modules in moduleOrder, with Home always first.
- * Home sub-sections never add header items, and Login/Basket render as right-aligned utility buttons.
+ * Page modules generate navigation items in moduleOrder. Section modules
+ * compose the landing page and never create their own nav items.
  */
 export function getEffectiveNavigation(ctx) {
   const resolveHref = (href) =>
     typeof ctx.resolveModuleHref === 'function' ? ctx.resolveModuleHref(href) : href;
   const items = [];
   const existingHrefs = new Set();
-  const byId = new Map((ctx.modules || []).map((m) => [m && m.id, m]));
-  const hasHome = byId.has('home');
+  const orderedModules = getOrderedContentModules(ctx);
+  const hasSections = orderedModules.some((m) => m.manifest?.placement === 'section');
 
   const pushItem = (item) => {
     const resolved = resolveHref(item.href);
@@ -124,22 +118,19 @@ export function getEffectiveNavigation(ctx) {
     items.push({ ...item, href: resolved, children: [] });
   };
 
-  // Home is first in navigation when the Home module is installed.
-  if (hasHome) {
+  if (hasSections) {
     pushItem({ id: 'home', label: 'Home', href: '/' });
   }
 
-  const orderedModules = getOrderedContentModules(ctx);
-  let landingAssigned = hasHome;
+  let landingAssigned = hasSections;
   for (const mod of orderedModules) {
-    // Home is already first; login renders exclusively as a right-aligned header utility button
-    if (mod.id === 'home' || mod.id === 'login') continue;
+    if (mod.manifest?.placement === 'section' || mod.id === 'login') continue;
 
     const modNav = MODULE_NAV[mod.id] || mod.manifest?.nav || null;
     if (!modNav || !modNav.href) continue;
     const label = modNav.label || mod.manifest?.name || mod.id;
 
-    // Without Home, the first content module takes over the "/" landing slot.
+    // Without section modules, the first page module takes over the "/" landing slot.
     if (!landingAssigned) {
       pushItem({ id: `mod-${mod.id}`, label, href: '/' });
       landingAssigned = true;

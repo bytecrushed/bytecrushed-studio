@@ -30,21 +30,6 @@ function isPlainObject(val) {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
 
-export function deepMerge(base, override) {
-  if (!isPlainObject(base)) return structuredClone(override);
-  if (!isPlainObject(override)) return structuredClone(override !== undefined ? override : base);
-
-  const out = structuredClone(base);
-  for (const [key, val] of Object.entries(override)) {
-    if (isPlainObject(val) && isPlainObject(out[key])) {
-      out[key] = deepMerge(out[key], val);
-    } else if (val !== undefined) {
-      out[key] = structuredClone(val);
-    }
-  }
-  return out;
-}
-
 /**
  * Extract schema-defined defaults for a module's registration config (e.g. default layout, stickyHeader).
  */
@@ -117,41 +102,6 @@ export function buildModuleSeedData({
     }
     if (Array.isArray(merged.footer.links)) {
       merged.footer.links = merged.footer.links.filter((link) => keepHref(link.href));
-    }
-  }
-
-  if (mod.id === 'home') {
-    const installedSet = new Set(installedModuleIds);
-    const isHrefAvailable = (href) => {
-      if (!href || href === '/' || href.startsWith('#') || href.startsWith('/#') || href.startsWith('http')) return true;
-      const ownerMod = ROUTE_TO_MODULE_ID[href];
-      if (ownerMod) return installedSet.has(ownerMod);
-      return true;
-    };
-
-    if (merged.hero) {
-      if (merged.hero.primaryCtaHref && !isHrefAvailable(merged.hero.primaryCtaHref)) {
-        merged.hero.primaryCtaLabel = '';
-        merged.hero.primaryCtaHref = '';
-      }
-      if (merged.hero.secondaryCtaHref && !isHrefAvailable(merged.hero.secondaryCtaHref)) {
-        merged.hero.secondaryCtaLabel = '';
-        merged.hero.secondaryCtaHref = '';
-      }
-    }
-    if (merged['media-split']?.ctaHref && !isHrefAvailable(merged['media-split'].ctaHref)) {
-      merged['media-split'].ctaLabel = '';
-      merged['media-split'].ctaHref = '';
-    }
-    if (merged['cta-banner']) {
-      if (merged['cta-banner'].primaryHref && !isHrefAvailable(merged['cta-banner'].primaryHref)) {
-        merged['cta-banner'].primaryLabel = '';
-        merged['cta-banner'].primaryHref = '';
-      }
-      if (merged['cta-banner'].secondaryHref && !isHrefAvailable(merged['cta-banner'].secondaryHref)) {
-        merged['cta-banner'].secondaryLabel = '';
-        merged['cta-banner'].secondaryHref = '';
-      }
     }
   }
 

@@ -1,0 +1,26 @@
+{
+  "eyebrow": "Stats Eyebrow",
+  "heading": "Stats Heading",
+  "metrics": [
+    {
+      "value": "99%",
+      "label": "Stat Label 1"
+    },
+    {
+      "value": "120+",
+      "label": "Stat Label 2"
+    },
+    {
+      "value": "14 yrs",
+      "label": "Stat Label 3"
+    },
+    {
+      "value": "24/7",
+      "label": "Stat Label 4"
+    }
+  ],
+  "backgroundImage": {
+    "url": "",
+    "alt": ""
+  }
+}

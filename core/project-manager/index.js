@@ -105,20 +105,15 @@ export function normalizeProjectModules(modulesMap = {}, preferredOrder = null) 
   const keySet = new Set(keys);
   const nonBaseOrder = [];
 
-  // Home is ALWAYS first in site module order when installed
-  if (keySet.has('home')) {
-    nonBaseOrder.push('home');
-  }
-
   const candidateOrder = Array.isArray(preferredOrder) ? preferredOrder : keys;
   for (const id of candidateOrder) {
-    if (id === 'base' || id === 'home') continue;
+    if (id === 'base') continue;
     if (keySet.has(id) && !nonBaseOrder.includes(id)) {
       nonBaseOrder.push(id);
     }
   }
   for (const id of keys) {
-    if (id === 'base' || id === 'home') continue;
+    if (id === 'base') continue;
     if (!nonBaseOrder.includes(id)) {
       nonBaseOrder.push(id);
     }
@@ -312,10 +307,7 @@ export function createProject({
   const requestedModules =
     Array.isArray(modules) && modules.length > 0 ? modules : ['base'];
 
-  const effectiveHomeSections = moduleConfig?.home?.sections || null;
-  const resolved = resolveModules(requestedModules, {
-    moduleConfig: effectiveHomeSections ? { home: { sections: effectiveHomeSections } } : moduleConfig
-  });
+  const resolved = resolveModules(requestedModules);
   if (resolved.errors.length > 0) {
     throw new Error(`Module resolution failed: ${resolved.errors.join('; ')}`);
   }
@@ -555,10 +547,7 @@ export function installModuleInProject(slug, moduleId) {
   if (!mod) throw new Error(`Module "${moduleId}" not found`);
 
   const currentIds = Object.keys(existing.modules || {});
-  const existingHomeSections = existing.modules?.home?.config?.sections || null;
-  const resolved = resolveModules([...currentIds, moduleId], {
-    moduleConfig: existingHomeSections ? { home: { sections: existingHomeSections } } : {}
-  });
+  const resolved = resolveModules([...currentIds, moduleId]);
   if (resolved.errors.length > 0) {
     throw new Error(resolved.errors.join('; '));
   }
@@ -594,6 +583,13 @@ export function installModuleInProject(slug, moduleId) {
         writeJson(dataFile, seedData);
       }
       installReports.push({ moduleId: m.id, ...report.results });
+    } else {
+      // Refresh dependency files so newly introduced shared assets are available
+      // without overwriting developer-modified files.
+      const report = copyModuleIntoProject(m.id, projectDir);
+      if (report.results.written.length > 0) {
+        installReports.push({ moduleId: m.id, ...report.results });
+      }
     }
   }
 
@@ -617,19 +613,12 @@ export function removeModuleFromProject(slug, moduleId) {
     throw new Error(`Cannot remove required module "${moduleId}"`);
   }
 
-  // Check if any other installed module OR enabled Home section depends on this module
+  // Check if any other installed module depends on this module
   const dependents = getModuleDependents(existing.modules, moduleId);
   if (dependents.modules.length > 0) {
     const names = dependents.modules.map((m) => `"${m.name}"`).join(', ');
     throw new Error(`Cannot remove "${moduleId}" because installed module(s) ${names} require it`);
   }
-  if (dependents.homeSections.length > 0) {
-    const names = dependents.homeSections.map((s) => `"${s}"`).join(', ');
-    throw new Error(
-      `Cannot remove "${moduleId}" because enabled Home section(s) ${names} require it. Disable those Home sections first.`
-    );
-  }
-
   delete existing.modules[moduleId];
   const normalized = normalizeProjectModules(existing.modules, existing.moduleOrder);
   existing.modules = normalized.modules;
@@ -653,69 +642,6 @@ export function updateProjectModuleConfig(slug, moduleId, configUpdates) {
     ...existing.modules[moduleId].config,
     ...configUpdates
   };
-
-  // Seed independent data for extra Home section instances. A duplicated
-  // section starts with a copy of its type's content and can then diverge.
-  if (moduleId === 'home' && Array.isArray(existing.modules.home.config?.sections)) {
-    const homeDataFile = path.join(projectDir, 'data', 'home.json');
-    const homeData = readJson(homeDataFile, null);
-    if (homeData && typeof homeData === 'object' && !Array.isArray(homeData)) {
-      let changed = false;
-      for (const section of existing.modules.home.config.sections) {
-        const instanceId = section?.id;
-        const sectionType = section?.type || instanceId;
-        if (!instanceId || !sectionType || instanceId === sectionType) continue;
-        if (homeData[instanceId] || !homeData[sectionType]) continue;
-        homeData[instanceId] = structuredClone(homeData[sectionType]);
-        changed = true;
-      }
-      if (changed) writeJson(homeDataFile, homeData);
-    }
-  }
-
-  // If updating Home sections enables a section that requires other modules (e.g. Pricing / CTA Banner -> Contact),
-  // automatically install those required modules so links never break.
-  if (moduleId === 'home' && Array.isArray(existing.modules.home.config?.sections)) {
-    const currentIds = Object.keys(existing.modules || {});
-    const resolved = resolveModules(currentIds, {
-      moduleConfig: { home: existing.modules.home.config }
-    });
-    if (resolved.errors.length === 0) {
-      const now = new Date().toISOString();
-      for (const m of resolved.modules) {
-        if (!existing.modules[m.id]) {
-          copyModuleIntoProject(m.id, projectDir);
-          const schemaDefaults = getSchemaDefaultsForModule(m);
-          const mergedConfig = {
-            ...structuredClone(m.defaultConfig || {}),
-            ...schemaDefaults
-          };
-          existing.modules[m.id] = {
-            id: m.id,
-            name: m.name,
-            version: m.version,
-            required: Boolean(m.required),
-            enabled: true,
-            installedAt: now,
-            config: mergedConfig
-          };
-          const dataFile = path.join(projectDir, 'data', `${m.id}.json`);
-          if (!fs.existsSync(dataFile)) {
-            const seedData = buildModuleSeedData({
-              mod: m,
-                  projectName: existing.siteSettings?.siteTitle || existing.name,
-              installedModuleIds: resolved.moduleIds,
-              moduleConfig: mergedConfig
-            });
-            writeJson(dataFile, seedData);
-          }
-        }
-      }
-      const normalized = normalizeProjectModules(existing.modules, existing.moduleOrder);
-      existing.modules = normalized.modules;
-      existing.moduleOrder = normalized.moduleOrder;
-    }
-  }
 
   existing.updatedAt = new Date().toISOString();
   writeJson(projectFile, existing);

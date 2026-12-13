@@ -190,6 +190,7 @@
     "config/defaults.json",
     "shared/service.js",
     "public/index.js",
-    "owner/index.js"
+    "owner/index.js",
+    "shared/section-renderer.js"
   ]
 }

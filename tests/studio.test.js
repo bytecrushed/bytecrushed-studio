@@ -42,7 +42,20 @@ import {
 
 const TEST_SLUG = 'test-e2e-site';
 
-const BASIC_IDS = ['base', 'home', 'about', 'contact'];
+const BASIC_IDS = [
+  'base',
+  'about',
+  'contact',
+  'hero',
+  'features',
+  'text',
+  'stats',
+  'testimonials',
+  'team',
+  'pricing',
+  'faq',
+  'cta'
+];
 
 const FUNCTIONAL_IDS = [
   'gallery',
@@ -55,7 +68,7 @@ const FUNCTIONAL_IDS = [
   'login'
 ];
 
-test('Module library discovers 3 basic & 8 functional modules with Home sectionCatalog and no stock URLs', () => {
+test('Module library discovers basic section modules and functional modules with no stock URLs', () => {
   const { modules, invalid } = discoverModules();
   assert.equal(invalid.length, 0, `Invalid manifests: ${JSON.stringify(invalid)}`);
   assert.equal(modules.length, BASIC_IDS.length + FUNCTIONAL_IDS.length);
@@ -70,20 +83,13 @@ test('Module library discovers 3 basic & 8 functional modules with Home sectionC
     assert.equal(byId.get(id).moduleType, 'functional', `${id} should be functional`);
   }
 
-  const homeMod = byId.get('home');
-  assert.ok(Array.isArray(homeMod.sectionCatalog) && homeMod.sectionCatalog.length === 11, 'home should define 11 customizable content sections');
+  const sectionIds = ['hero', 'features', 'text', 'stats', 'testimonials', 'team', 'pricing', 'faq', 'cta'];
+  for (const id of sectionIds) {
+    assert.equal(byId.get(id)?.placement, 'section', `${id} should be a home-section module`);
+  }
 
   for (const mod of modules) {
-    if (mod.id === 'home') {
-      for (const section of mod.sectionCatalog) {
-        assert.ok(
-          Array.isArray(section.layouts) && section.layouts.length > 0,
-          `home section ${section.id} should define at least 1 layout`
-        );
-      }
-    } else {
-      assert.ok(Array.isArray(mod.layouts) && mod.layouts.length >= 3, `${mod.id} should define at least 3 layouts`);
-    }
+    assert.ok(Array.isArray(mod.layouts) && mod.layouts.length >= 3, `${mod.id} should define at least 3 layouts`);
     const defaultsStr = JSON.stringify(mod.defaultConfig || {});
     assert.ok(!defaultsStr.includes('unsplash.com'), `${mod.id} defaults must not contain random stock URLs`);
   }
@@ -94,7 +100,7 @@ test('Module library discovers 3 basic & 8 functional modules with Home sectionC
   assert.ok(resolved.moduleIds.includes('booking'));
 });
 
-test('End-to-end Home section customization, SQLite login module, and functional workflows', async () => {
+test('End-to-end section modules, SQLite login module, and functional workflows', async () => {
   const dir = getProjectDir(TEST_SLUG);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
@@ -105,15 +111,10 @@ test('End-to-end Home section customization, SQLite login module, and functional
       description: 'Automated verification site',
       modules: [...BASIC_IDS, ...FUNCTIONAL_IDS],
       moduleConfig: {
-        home: {
-          layout: 'split-agency',
-          sections: [
-            { id: 'hero', enabled: true, layout: 'split-hero', separatePage: false },
-            { id: 'features', enabled: true, layout: 'numbered-rows', separatePage: false },
-            { id: 'testimonials', enabled: true, layout: 'quote-cards', separatePage: false },
-            { id: 'pricing', enabled: true, layout: 'comparison-rows', separatePage: true }
-          ]
-        }
+        hero: { layout: 'poster-grid' },
+        features: { layout: 'feature-list' },
+        testimonials: { layout: 'quote-list' },
+        pricing: { layout: 'pricing-list' }
       },
       ownerPassword: 'secret-password-123'
     });
@@ -121,13 +122,13 @@ test('End-to-end Home section customization, SQLite login module, and functional
     const gen1 = generateWebsite(TEST_SLUG);
     assert.ok(gen1.written.includes('server.js'));
 
-    // Layout preview works for home presets
-    const homePreview = await renderModuleLayoutPreviewHtml({
+    // Section module layout preview renders the selected section
+    const featuresPreview = await renderModuleLayoutPreviewHtml({
       slug: TEST_SLUG,
-      moduleId: 'home',
-      layoutId: 'centered-editorial'
+      moduleId: 'features',
+      layoutId: 'feature-list'
     });
-    assert.ok(homePreview.includes('Capabilities'));
+    assert.ok(featuresPreview.includes('Features Heading'));
 
     writeProjectFile(TEST_SLUG, 'public/site.css', '/* custom developer edit */\n');
     const gen2 = generateWebsite(TEST_SLUG);
@@ -136,13 +137,14 @@ test('End-to-end Home section customization, SQLite login module, and functional
     const preview = await startPreview(TEST_SLUG);
     assert.equal(preview.running, true);
 
-    // Homepage composes enabled Home sections and integrates Store basket + Login sign-in drawers into header
+    // Homepage composes installed section modules and integrates Store basket + Login sign-in drawers into header
     const homeHtml = await (await fetch(`${preview.url}/`)).text();
     assert.ok(homeHtml.includes('bc-site-header'));
     assert.ok(homeHtml.includes('bc-site-footer'));
-    assert.ok(homeHtml.includes('Capabilities'));
-    assert.ok(homeHtml.includes('Testimonials'));
-    assert.ok(!homeHtml.includes('id="section-pricing"'));
+    assert.ok(homeHtml.includes('Hero Heading'));
+    assert.ok(homeHtml.includes('Features Heading'));
+    assert.ok(homeHtml.includes('Testimonials Heading'));
+    assert.ok(homeHtml.includes('id="section-pricing"'));
     assert.ok(homeHtml.includes('data-bc-open-cart'), 'Store basket button must integrate into global header');
     assert.ok(homeHtml.includes('id="bc-cart-drawer"'), 'Store slide-over basket drawer must render globally');
     assert.ok(homeHtml.includes('data-bc-open-auth'), 'Login button must integrate into global header');
@@ -236,12 +238,12 @@ test('End-to-end Home section customization, SQLite login module, and functional
       400
     );
 
-    // Home module separate pricing page renders and layout switching preserves content
-    const pricingHtml = await (await fetch(`${preview.url}/pricing`)).text();
-    assert.ok(pricingHtml.includes('Professional'));
-    updateProjectModuleConfig(TEST_SLUG, 'home', { layout: 'layered-showcase' });
+    // Section layout switching preserves its content
+    updateProjectModuleConfig(TEST_SLUG, 'hero', { layout: 'centered-stage' });
+    generateWebsite(TEST_SLUG);
     const homeAfterSwitch = await (await fetch(`${preview.url}/`)).text();
-    assert.ok(homeAfterSwitch.includes('Capabilities'));
+    assert.ok(homeAfterSwitch.includes('Hero Heading'));
+    assert.ok(homeAfterSwitch.includes('bc-hero-stage-frame'));
 
     // Local Hosting: Nginx, systemd, deploy, rollback, start/stop process, backup & restore
     updateProjectHosting(TEST_SLUG, { domain: 'client.example.com', port: 4321, sslEnabled: true, sslEmail: 'ops@example.com' });
@@ -290,16 +292,11 @@ test('Projects assemble from modules with seeded configs and filtered links', as
     const created = createProject({
       name: 'Glow Wellness Studio',
       slug,
-      modules: ['base', 'home', 'booking'],
+      modules: ['base', 'hero', 'features', 'booking'],
       moduleConfig: {
         base: { headerLayout: 'classic', footerLayout: 'minimal', mobileLayout: 'sheet' },
-        home: {
-          layout: 'layered-showcase',
-          sections: [
-            { id: 'hero', enabled: true },
-            { id: 'features', enabled: true }
-          ]
-        },
+        hero: { layout: 'poster-grid' },
+        features: { layout: 'feature-list' },
         booking: { layout: 'step-scheduler' }
       }
     });
@@ -309,8 +306,8 @@ test('Projects assemble from modules with seeded configs and filtered links', as
     assert.equal(created.modules.base.config.headerLayout, 'classic');
     assert.equal(created.modules.base.config.footerLayout, 'minimal');
     assert.equal(created.modules.base.config.mobileLayout, 'sheet');
-    assert.equal(created.modules.home.config.layout, 'layered-showcase');
-    assert.equal(created.modules.home.config.sections[0].id, 'hero');
+    assert.equal(created.modules.hero.config.layout, 'poster-grid');
+    assert.equal(created.modules.features.config.layout, 'feature-list');
     assert.equal(created.modules.booking.config.layout, 'step-scheduler');
     assert.equal(created.modules.contact, undefined);
 
@@ -318,13 +315,15 @@ test('Projects assemble from modules with seeded configs and filtered links', as
     assert.equal(baseData.header.brandName, 'Glow Wellness Studio');
     assert.ok(baseData.header.navItems.every((i) => i.href !== '/contact'), 'Removed module link must be filtered out');
 
-    const homeData = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'home.json'), 'utf8'));
-    assert.equal(homeData.hero.heading, 'Hero Heading');
+    const heroData = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'hero.json'), 'utf8'));
+    assert.equal(heroData.heading, 'Hero Heading');
 
     generateWebsite(slug);
     const preview = await startPreview(slug);
     const html = await (await fetch(`${preview.url}/`)).text();
     assert.ok(html.includes('Glow Wellness Studio'));
+    assert.ok(html.includes('Hero Heading'));
+    assert.ok(html.includes('Features Heading'));
     stopPreview(slug);
 
     // A project with no module selection still gets the required base module and schema defaults
@@ -350,19 +349,11 @@ test('Homepage routing supports single-page scroll, multi-page, and custom per-p
     const proj = createProject({
       name: 'Scrollable Launch',
       slug,
-      modules: ['base', 'home', 'contact'],
+      modules: ['base', 'hero', 'features', 'contact', 'gallery'],
       homepageConfig: { mode: 'single-page', separatePages: [] },
       moduleConfig: {
-        home: {
-          layout: 'centered-editorial',
-          sections: [
-            { id: 'hero', enabled: true, layout: 'centered-banner' },
-            { id: 'features', enabled: true, layout: 'card-grid' },
-            { id: 'pricing', enabled: true, layout: 'tier-cards' },
-            { id: 'faq', enabled: true, layout: 'accordion-list' },
-            { id: 'cta-banner', enabled: true, layout: 'centered-band' }
-          ]
-        }
+        hero: { layout: 'poster-grid' },
+        features: { layout: 'feature-list' }
       }
     });
     assert.equal(proj.homepageConfig.mode, 'single-page');
@@ -372,55 +363,51 @@ test('Homepage routing supports single-page scroll, multi-page, and custom per-p
 
     const singleHome = await (await fetch(`${preview.url}/`)).text();
     assert.ok(singleHome.includes('id="section-hero"'));
-    assert.ok(singleHome.includes('id="section-pricing"'));
-    assert.ok(singleHome.includes('id="section-faq"'));
+    assert.ok(singleHome.includes('id="section-features"'));
     assert.ok(singleHome.includes('id="section-contact"'));
+    assert.ok(singleHome.includes('id="section-gallery"'));
     assert.ok(singleHome.includes('href="/#section-contact"'));
-    assert.ok(singleHome.includes('href="/#section-pricing"'));
+    assert.ok(singleHome.includes('href="/#section-gallery"'));
 
-    // Direct hit to /contact and /pricing in single-page mode redirects to /#section-...
-    const redirectRes = await fetch(`${preview.url}/contact`, { redirect: 'manual' });
-    assert.equal(redirectRes.status, 302);
-    assert.equal(redirectRes.headers.get('location'), '/#section-contact');
+    // Direct hits to page routes in single-page mode redirect to the on-home section.
+    const contactRedirect = await fetch(`${preview.url}/contact`, { redirect: 'manual' });
+    assert.equal(contactRedirect.status, 302);
+    assert.equal(contactRedirect.headers.get('location'), '/#section-contact');
 
-    const pricingSingleRedirect = await fetch(`${preview.url}/pricing`, { redirect: 'manual' });
-    assert.equal(pricingSingleRedirect.status, 302);
-    assert.equal(pricingSingleRedirect.headers.get('location'), '/#section-pricing');
+    const galleryRedirect = await fetch(`${preview.url}/gallery`, { redirect: 'manual' });
+    assert.equal(galleryRedirect.status, 302);
+    assert.equal(galleryRedirect.headers.get('location'), '/#section-gallery');
 
-    // 2) Switch to custom mode: separate pricing & contact, keep faq scrolling on home
+    // 2) Switch to custom mode: separate contact & gallery, keep section modules on home
     updateProject(slug, {
-      homepageConfig: { mode: 'custom', separatePages: ['contact', 'pricing'] }
+      homepageConfig: { mode: 'custom', separatePages: ['contact', 'gallery'] }
     });
     const customHome = await (await fetch(`${preview.url}/`)).text();
-    assert.ok(!customHome.includes('id="section-pricing"'));
-    assert.ok(customHome.includes('id="section-faq"'));
+    assert.ok(customHome.includes('id="section-hero"'));
+    assert.ok(customHome.includes('id="section-features"'));
     assert.ok(!customHome.includes('id="section-contact"'));
-    assert.ok(customHome.includes('href="/pricing"'));
+    assert.ok(!customHome.includes('id="section-gallery"'));
     assert.ok(customHome.includes('href="/contact"'));
+    assert.ok(customHome.includes('href="/gallery"'));
 
     const contactSeparate = await fetch(`${preview.url}/contact`, { redirect: 'manual' });
     assert.equal(contactSeparate.status, 200);
     assert.ok((await contactSeparate.text()).includes('bc-contact-form'));
 
-    const pricingSeparate = await fetch(`${preview.url}/pricing`, { redirect: 'manual' });
-    assert.equal(pricingSeparate.status, 200);
+    const gallerySeparate = await fetch(`${preview.url}/gallery`, { redirect: 'manual' });
+    assert.equal(gallerySeparate.status, 200);
 
-    const faqRedirect = await fetch(`${preview.url}/faq`, { redirect: 'manual' });
-    assert.equal(faqRedirect.status, 302);
-    assert.equal(faqRedirect.headers.get('location'), '/#section-faq');
-
-    // 3) Switch to multi-page mode: pricing, faq, and contact are all separate routes
+    // 3) Switch to multi-page mode: contact and gallery are separate routes; sections stay on home
     updateProject(slug, {
       homepageConfig: { mode: 'multi-page', separatePages: [] }
     });
     const multiHome = await (await fetch(`${preview.url}/`)).text();
     assert.ok(multiHome.includes('id="section-hero"'));
-    assert.ok(!multiHome.includes('id="section-pricing"'));
-    assert.ok(!multiHome.includes('id="section-faq"'));
+    assert.ok(multiHome.includes('id="section-features"'));
     assert.ok(!multiHome.includes('id="section-contact"'));
-    assert.ok(multiHome.includes('href="/pricing"'));
-    assert.ok(multiHome.includes('href="/faq"'));
+    assert.ok(!multiHome.includes('id="section-gallery"'));
     assert.ok(multiHome.includes('href="/contact"'));
+    assert.ok(multiHome.includes('href="/gallery"'));
   } finally {
     stopPreview(slug);
     if (fs.existsSync(dir)) deleteProject(slug);
@@ -526,7 +513,7 @@ test('Managed Hosting & Cloudflare Tunnel provisions tunnel, syncs multi-site in
     assert.equal(provisioned.tunnelId, 'tun-abc-999');
     assert.equal(provisioned.tunnelTarget, 'tun-abc-999.cfargotunnel.com');
 
-    createProject({ name: 'UK Bakery', slug: slugA, modules: ['base', 'home', 'contact'] });
+    createProject({ name: 'UK Bakery', slug: slugA, modules: ['base', 'hero', 'features', 'contact'] });
     createProject({ name: 'UK Shop', slug: slugB, modules: ['base', 'store', 'contact'] });
 
     updateProjectHosting(slugA, {
@@ -877,21 +864,20 @@ test('Unified preview & staging host automatically serves websites at /<slug>/ w
   }
 });
 
-test('Single-source-of-truth moduleOrder auto-generates header/footer (Home always first) and moves Base settings to Owner Website Settings', async () => {
+test('Single-source-of-truth moduleOrder auto-generates header/footer and moves Base settings to Owner Website Settings', async () => {
   const slug = 'test-sot-nav';
   const dir = getProjectDir(slug);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
   try {
-    // Even if modules are passed with home last, Home is ALWAYS pinned first
     const created = createProject({
       name: 'Source Of Truth Co',
       slug,
-      modules: ['base', 'contact', 'store', 'home'],
-      moduleOrder: ['contact', 'store', 'home'],
+      modules: ['base', 'contact', 'store', 'hero', 'features'],
+      moduleOrder: ['contact', 'store', 'hero', 'features'],
       ownerPassword: 'sot-password-123'
     });
-    assert.deepEqual(created.moduleOrder, ['home', 'contact', 'store']);
+    assert.deepEqual(created.moduleOrder, ['contact', 'store', 'hero', 'features']);
     generateWebsite(slug);
 
     const preview = await startPreview(slug);
@@ -905,9 +891,9 @@ test('Single-source-of-truth moduleOrder auto-generates header/footer (Home alwa
     assert.ok(footer1.indexOf('href="/"') < footer1.indexOf('href="/contact"'));
     assert.ok(footer1.indexOf('href="/contact"') < footer1.indexOf('href="/shop"'));
 
-    // Reorder moduleOrder -> Shop before Contact (Home remains pinned #1)
-    const updated = updateProject(slug, { moduleOrder: ['store', 'home', 'contact'] });
-    assert.deepEqual(updated.moduleOrder, ['home', 'store', 'contact']);
+    // Reorder moduleOrder -> Shop before Contact
+    const updated = updateProject(slug, { moduleOrder: ['store', 'hero', 'contact', 'features'] });
+    assert.deepEqual(updated.moduleOrder, ['store', 'hero', 'contact', 'features']);
 
     const html2 = await (await fetch(`${preview.url}/`)).text();
     const header2 = html2.match(/<header[\s\S]*?<\/header>/)?.[0] || '';

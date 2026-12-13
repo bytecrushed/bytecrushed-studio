@@ -1,16 +1,24 @@
 import {
+  BarChart3,
   Briefcase,
   Calendar,
+  CreditCard,
+  FileText,
+  HelpCircle,
   Home,
   Image,
   Layers,
   LayoutTemplate,
   Mail,
+  Megaphone,
   MessageSquare,
   Newspaper,
+  Quote,
   ShoppingBag,
+  Sparkles,
   Ticket,
-  User
+  User,
+  Users
 } from 'lucide-react';
 
 export const MODULE_ICONS = {
@@ -24,7 +32,16 @@ export const MODULE_ICONS = {
   booking: Calendar,
   events: Ticket,
   jobs: Briefcase,
-  base: Layers
+  base: Layers,
+  hero: Sparkles,
+  features: LayoutTemplate,
+  text: FileText,
+  stats: BarChart3,
+  testimonials: Quote,
+  team: Users,
+  pricing: CreditCard,
+  faq: HelpCircle,
+  cta: Megaphone
 };
 
 export function getModuleIcon(moduleId) {

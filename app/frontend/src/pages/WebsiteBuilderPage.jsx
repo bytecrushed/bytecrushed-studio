@@ -43,24 +43,6 @@ import { groupModulesByCategory } from '@/lib/moduleCategories';
 import { MODULE_PAGE_ROUTES, getEffectiveModuleMode, isPageCapableModule } from '@/lib/pageRoutes';
 import { getModuleIcon } from '@/lib/moduleIcons';
 
-const HOME_SECTION_ICONS = {
-  hero: Sparkles,
-  features: LayoutTemplate,
-  about: FileText,
-  images: Image,
-  text: Type,
-  stats: BarChart3,
-  testimonials: MessageSquare,
-  team: Users,
-  pricing: CreditCard,
-  faq: HelpCircle,
-  'cta-banner': Megaphone
-};
-
-function getHomeSectionIcon(type) {
-  return HOME_SECTION_ICONS[type] || LayoutTemplate;
-}
-
 const LEGACY_BASE_HEADER_LAYOUTS = {
   'foundation-default': 'header-classic',
   'classic-bar': 'header-classic',
@@ -153,13 +135,6 @@ export function WebsiteBuilderPage({
   const [layoutPickerGroup, setLayoutPickerGroup] = useState('');
   const [previewLayoutId, setPreviewLayoutId] = useState('');
   const [layoutPreviewViewport, setLayoutPreviewViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
-  const [homeModalOpen, setHomeModalOpen] = useState(false);
-  const [homeSectionsDraft, setHomeSectionsDraft] = useState([]);
-  const [addSectionOpen, setAddSectionOpen] = useState(false);
-  const [layoutSectionId, setLayoutSectionId] = useState(null);
-  const [layoutDraftId, setLayoutDraftId] = useState('');
-  const [homePreviewViewport, setHomePreviewViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
-
   // Modules panel organization state
   const [modulesTab, setModulesTab] = useState('installed'); // 'installed' | 'available'
   const [moduleSearch, setModuleSearch] = useState('');
@@ -231,151 +206,6 @@ export function WebsiteBuilderPage({
   };
 
   const modulesById = new Map((modules || []).map((m) => [m.id, m]));
-  const homeModuleDef = modulesById.get('home') || null;
-  const homeCatalog = homeModuleDef?.sectionCatalog || [];
-
-  const nextHomeInstanceId = (type, list) => {
-    if (!list.some((section) => section.id === type)) return type;
-    let index = 2;
-    while (list.some((section) => section.id === `${type}-${index}`)) index += 1;
-    return `${type}-${index}`;
-  };
-
-  const getNormalizedHomeSections = () => {
-    const saved = activeProject.modules?.home?.config?.sections;
-    const byType = new Map(homeCatalog.map((meta) => [meta.id, meta]));
-
-    if (Array.isArray(saved)) {
-      const list = [];
-      const seenIds = new Set();
-      for (const item of saved) {
-        if (item?.enabled === false) continue;
-        const type = item.type || item.id;
-        const meta = byType.get(type);
-        if (!meta) continue;
-        const requestedId = item.id || type;
-        const id = seenIds.has(requestedId) ? nextHomeInstanceId(type, list) : requestedId;
-        seenIds.add(id);
-        list.push({
-          id,
-          type,
-          enabled: true,
-          layout: item.layout || meta.layouts?.[0]?.id || ''
-        });
-      }
-      return list;
-    }
-
-    return homeCatalog
-      .filter((meta) => meta.defaultEnabled)
-      .map((meta) => ({
-        id: meta.id,
-        type: meta.id,
-        enabled: true,
-        layout: meta.layouts?.[0]?.id || ''
-      }));
-  };
-
-  const addHomeSection = (type) => {
-    const meta = homeCatalog.find((section) => section.id === type);
-    if (!meta) return;
-    const createdId = nextHomeInstanceId(type, homeSectionsDraft);
-    setHomeSectionsDraft((prev) => [
-      ...prev,
-      {
-        id: createdId,
-        type,
-        enabled: true,
-        layout: meta.layouts?.[0]?.id || ''
-      }
-    ]);
-  };
-
-  const duplicateHomeSection = (section) => {
-    const type = section.type || section.id;
-    const createdId = nextHomeInstanceId(type, homeSectionsDraft);
-    setHomeSectionsDraft((prev) => {
-      const index = prev.findIndex((item) => item.id === section.id);
-      const copy = { ...section, id: createdId, type, enabled: true };
-      const next = [...prev];
-      next.splice(index >= 0 ? index + 1 : next.length, 0, copy);
-      return next;
-    });
-  };
-
-  const removeHomeSection = (sectionId) => {
-    setHomeSectionsDraft((prev) => prev.filter((item) => item.id !== sectionId));
-  };
-
-  const openHomeCustomizer = () => {
-    setHomeSectionsDraft(getNormalizedHomeSections());
-    setHomePreviewViewport('desktop');
-    setHomeModalOpen(true);
-  };
-
-  const moveHomeSection = (idx, delta) => {
-    setHomeSectionsDraft((prev) => {
-      const next = [...prev];
-      const target = idx + delta;
-      if (target < 0 || target >= next.length) return prev;
-      [next[idx], next[target]] = [next[target], next[idx]];
-      return next;
-    });
-  };
-
-  const updateHomeSectionField = (secId, patch) => {
-    setHomeSectionsDraft((prev) =>
-      prev.map((s) => (s.id === secId ? { ...s, ...patch } : s))
-    );
-  };
-
-  const openHomeLayoutPicker = (section) => {
-    const meta = homeCatalog.find((item) => item.id === (section.type || section.id));
-    setLayoutSectionId(section.id);
-    setLayoutDraftId(section.layout || meta?.layouts?.[0]?.id || '');
-  };
-
-  const applyHomeLayout = () => {
-    if (!layoutSectionId || !layoutDraftId) return;
-    updateHomeSectionField(layoutSectionId, { layout: layoutDraftId, enabled: true });
-    setLayoutSectionId(null);
-  };
-
-  const handleSaveHomeSections = async () => {
-    setBusy(true);
-    try {
-      await onUpdateModuleConfig(activeProject.slug, 'home', { sections: homeSectionsDraft });
-      const res = await onGenerate(activeProject.slug, { syncModules: true });
-      if (res?.report) setGenReport(res.report);
-      setHomeModalOpen(false);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const homeLayoutSection = layoutSectionId
-    ? homeSectionsDraft.find((section) => section.id === layoutSectionId)
-    : null;
-  const homeLayoutMeta = homeLayoutSection
-    ? homeCatalog.find((meta) => meta.id === (homeLayoutSection.type || homeLayoutSection.id))
-    : null;
-  const homeLayoutPreviewSrc = homeLayoutSection
-    ? `/api/projects/${encodeURIComponent(activeProject.slug)}/modules/home/layout-preview?sections=${encodeURIComponent(
-        JSON.stringify([
-          {
-            id: homeLayoutSection.id,
-            type: homeLayoutSection.type || homeLayoutSection.id,
-            enabled: true,
-            layout: layoutDraftId
-          }
-        ])
-      )}&onlySection=${encodeURIComponent(homeLayoutSection.id)}`
-    : '';
-
-  const activeHomeSections = activeProject.modules?.home
-    ? getNormalizedHomeSections().filter((s) => s.enabled)
-    : [];
-
   const installedPageModules = Object.keys(activeProject.modules || {})
     .filter((id) => isPageCapableModule(id))
     .map((id) => ({
@@ -394,14 +224,11 @@ export function WebsiteBuilderPage({
     const installedKeys = Object.keys(activeProject.modules || {}).filter((id) => id !== 'base');
     const explicit = Array.isArray(activeProject.moduleOrder) ? activeProject.moduleOrder : [];
     const list = [];
-    if (installedKeys.includes('home')) list.push('home');
     for (const id of explicit) {
-      if (id !== 'base' && id !== 'home' && installedKeys.includes(id) && !list.includes(id)) {
-        list.push(id);
-      }
+      if (id !== 'base' && installedKeys.includes(id) && !list.includes(id)) list.push(id);
     }
     for (const id of installedKeys) {
-      if (id !== 'home' && !list.includes(id)) list.push(id);
+      if (!list.includes(id)) list.push(id);
     }
     return list;
   })();
@@ -414,11 +241,9 @@ export function WebsiteBuilderPage({
   const currentHomepageCfg = { mode: homepageMode, separatePages };
 
   const handleMoveModule = async (modId, delta) => {
-    if (modId === 'home') return;
     const idx = orderedNonBaseIds.indexOf(modId);
     const target = idx + delta;
-    const minIdx = orderedNonBaseIds[0] === 'home' ? 1 : 0;
-    if (idx < minIdx || target < minIdx || target >= orderedNonBaseIds.length) return;
+    if (idx < 0 || target < 0 || target >= orderedNonBaseIds.length) return;
     const nextOrder = [...orderedNonBaseIds];
     [nextOrder[idx], nextOrder[target]] = [nextOrder[target], nextOrder[idx]];
     setBusy(true);
@@ -443,25 +268,23 @@ export function WebsiteBuilderPage({
         if (dep !== 'base') addReq(dep, m?.name || id);
       }
     }
-    if (activeProject.modules?.home) {
-      for (const sec of activeHomeSections) {
-        const meta = homeCatalog.find((c) => c.id === (sec.type || sec.id));
-        for (const reqId of meta?.requiresModules || []) {
-          addReq(reqId, `Home: ${meta?.name || sec.type || sec.id}`);
-        }
-      }
-    }
     return map;
   })();
 
   // Compute the exact auto-generated Header & Footer nav preview from the source of truth
-  // Home is always first; all other page modules are standard nav items; Login & Basket are right-aligned utilities
   const autoGeneratedNavPreview = (() => {
-    const items = [{ label: 'Home', href: '/' }];
+    const hasSections = orderedSiteModules.some((m) => m.manifest?.placement === 'section');
+    const items = hasSections ? [{ label: 'Home', href: '/' }] : [];
+    let landingAssigned = hasSections;
     for (const mod of orderedSiteModules) {
-      if (mod.id === 'home' || mod.id === 'login') continue;
+      if (mod.id === 'login') continue;
       const modRoute = MODULE_PAGE_ROUTES[mod.id];
       if (!modRoute) continue;
+      if (!landingAssigned) {
+        items.push({ label: modRoute.label, href: '/' });
+        landingAssigned = true;
+        continue;
+      }
       const isSep = getEffectiveModuleMode(mod.id, currentHomepageCfg) === 'separate';
       items.push({ label: modRoute.label, href: isSep ? modRoute.path : `/#section-${mod.id}` });
     }
@@ -494,10 +317,9 @@ export function WebsiteBuilderPage({
     const cannotRemove = mod.required || reqReasons.length > 0;
     const Icon = getModuleIcon(mod.id);
     const metaBits = [];
-    if (mod.id === 'home') {
-      if (activeHomeSections.length > 0) {
-        metaBits.push(`${activeHomeSections.length} sections`);
-      }
+    if (mod.placement === 'section') {
+      if (activeLayoutObj) metaBits.push(activeLayoutObj.name);
+      metaBits.push('Home section');
     } else if (mod.id === 'base') {
       const baseConfig = reg?.config || {};
       const headerLayout = (mod.layouts || []).find(
@@ -533,7 +355,7 @@ export function WebsiteBuilderPage({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="truncate text-sm font-medium">{mod.name}</span>
-            {mod.id === 'home' && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Home</Badge>}
+            {mod.placement === 'section' && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Home</Badge>}
             {mod.required && <Badge variant="outline" className="h-5 px-1.5 text-[10px]">Shell</Badge>}
             {extraBadge}
             {reqReasons.length > 0 && (
@@ -556,7 +378,7 @@ export function WebsiteBuilderPage({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          {orderIdx !== null && mod.id !== 'home' && (
+          {orderIdx !== null && (
             <>
               <Button
                 type="button"
@@ -581,11 +403,6 @@ export function WebsiteBuilderPage({
                 <ArrowDown className="h-3.5 w-3.5" />
               </Button>
             </>
-          )}
-          {mod.id === 'home' && homeCatalog.length > 0 && (
-            <Button size="sm" variant="default" className="h-7 gap-1 px-2 text-xs" onClick={openHomeCustomizer}>
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Sections
-            </Button>
           )}
           {mod.id === 'base' ? (
             <>
@@ -1115,9 +932,9 @@ export function WebsiteBuilderPage({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="text-xs font-semibold">Page order</div>
+                      <div className="text-xs font-semibold">Module order</div>
                       <div className="text-[11px] text-muted-foreground">
-                        Controls navigation and page sequence
+                        Controls homepage sections and page navigation
                       </div>
                     </div>
                     <Badge variant="secondary" className="text-[10px]">
@@ -1126,12 +943,12 @@ export function WebsiteBuilderPage({
                   </div>
                   {orderedSiteModules.length === 0 ? (
                     <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-                      Only the Base shell is installed. Add Home or other modules to build your site navigation.
+                      Only the Base shell is installed. Add page or home-section modules to build your site navigation.
                     </div>
                   ) : (
                     <div className="space-y-1.5">
                       {orderedSiteModules.map((mod, idx) => {
-                        const minMovableIdx = orderedSiteModules[0]?.id === 'home' ? 1 : 0;
+                        const minMovableIdx = 0;
                         const routeBadge =
                           mod.id === 'login' ? (
                             <Badge variant="outline" className="h-5 px-1.5 text-[10px]">Header</Badge>
@@ -1368,335 +1185,6 @@ export function WebsiteBuilderPage({
               </div>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={homeModalOpen} onOpenChange={setHomeModalOpen}>
-        <DialogContent className="flex h-[90vh] w-[calc(100vw-24px)] max-w-[1600px] flex-col gap-3">
-          <DialogHeader className="shrink-0 pr-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <DialogTitle>Home Sections</DialogTitle>
-                <DialogDescription>
-                  Sections and page order.
-                </DialogDescription>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-0.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={homePreviewViewport === 'desktop' ? 'default' : 'ghost'}
-                    className="h-7 gap-1.5 px-2.5 text-xs"
-                    onClick={() => setHomePreviewViewport('desktop')}
-                  >
-                    <Monitor className="h-3.5 w-3.5" /> Desktop 1080p (16:9)
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={homePreviewViewport === 'tablet' ? 'default' : 'ghost'}
-                    className="h-7 gap-1.5 px-2.5 text-xs"
-                    onClick={() => setHomePreviewViewport('tablet')}
-                  >
-                    <Tablet className="h-3.5 w-3.5" /> Tablet
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={homePreviewViewport === 'mobile' ? 'default' : 'ghost'}
-                    className="h-7 gap-1.5 px-2.5 text-xs"
-                    onClick={() => setHomePreviewViewport('mobile')}
-                  >
-                    <Smartphone className="h-3.5 w-3.5" /> Mobile
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </DialogHeader>
-
-          {(() => {
-            const sectionsParam = encodeURIComponent(JSON.stringify(homeSectionsDraft));
-            const previewSrc = `/api/projects/${encodeURIComponent(activeProject.slug)}/modules/home/layout-preview?sections=${sectionsParam}`;
-            const previewKey = `${activeProject.slug}-home-${JSON.stringify(homeSectionsDraft)}`;
-
-            return (
-              <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[380px_1fr]">
-                <div className="flex min-h-[360px] flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-semibold">Page order</div>
-                      <div className="text-[11px] text-muted-foreground">
-                        Controls the Home section sequence
-                      </div>
-                    </div>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {homeSectionsDraft.length}
-                    </Badge>
-                  </div>
-                  <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-                    {homeSectionsDraft.length === 0 && (
-                      <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                        No sections yet. Use <strong>Add Section</strong> to build the Home page.
-                      </div>
-                    )}
-                    {homeSectionsDraft.map((sec, idx) => {
-                      const sectionType = sec.type || sec.id;
-                      const meta = homeCatalog.find((c) => c.id === sectionType);
-                      if (!meta) return null;
-                      const SectionIcon = getHomeSectionIcon(sectionType);
-                      const sameTypeSections = homeSectionsDraft.filter((item) => (item.type || item.id) === sectionType);
-                      const typeOrdinal = sameTypeSections.findIndex((item) => item.id === sec.id) + 1;
-                      const activeLayoutMeta = (meta.layouts || []).find((l) => l.id === sec.layout);
-
-                      return (
-                        <div
-                          key={sec.id}
-                          className="rounded-lg border bg-background p-2.5 transition-colors hover:bg-accent/30"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="w-5 shrink-0 text-center font-mono text-[10px] font-semibold text-muted-foreground">
-                              {idx + 1}
-                            </span>
-                            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted/55 text-foreground">
-                              <SectionIcon className="h-4 w-4" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                <span className="truncate text-sm font-medium">{meta.name}</span>
-                                {sameTypeSections.length > 1 && (
-                                  <Badge variant="outline" className="text-[10px] font-normal">
-                                    #{typeOrdinal}
-                                  </Badge>
-                                )}
-                                {activeLayoutMeta && (
-                                  <Badge variant="secondary" className="text-[10px] font-normal">
-                                    {activeLayoutMeta.name}
-                                  </Badge>
-                                )}
-                                {Array.isArray(meta.requiresModules) && meta.requiresModules.length > 0 && (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[10px] font-normal"
-                                    title={meta.requiresModules
-                                      .map((id) => modulesById.get(id)?.name || id)
-                                      .join(', ')}
-                                  >
-                                    Requires {meta.requiresModules.length}
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7"
-                                onClick={() => openHomeLayoutPicker(sec)}
-                                disabled={!(meta.layouts || []).length}
-                                title="Choose layout"
-                              >
-                                <LayoutTemplate className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7"
-                                onClick={() => duplicateHomeSection(sec)}
-                                title="Duplicate section"
-                              >
-                                <Copy className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7"
-                                disabled={idx === 0}
-                                onClick={() => moveHomeSection(idx, -1)}
-                                title="Move up"
-                              >
-                                <ArrowUp className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7"
-                                disabled={idx === homeSectionsDraft.length - 1}
-                                onClick={() => moveHomeSection(idx, 1)}
-                                title="Move down"
-                              >
-                                <ArrowDown className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7 text-destructive"
-                                onClick={() => removeHomeSection(sec.id)}
-                                title="Remove section"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-t pt-3">
-                    <div className="flex items-center gap-2">
-                      <Button type="button" variant="outline" size="sm" onClick={() => setAddSectionOpen(true)}>
-                        <Plus className="h-3.5 w-3.5" /> Add Section
-                      </Button>
-                      <span className="text-xs text-muted-foreground">
-                        {homeSectionsDraft.length} section{homeSectionsDraft.length === 1 ? '' : 's'}
-                      </span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" onClick={() => setHomeModalOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button type="button" disabled={busy} onClick={handleSaveHomeSections}>
-                        Save Home Sections
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="h-full min-h-[360px] min-w-0 overflow-hidden">
-                  <ScaledPreviewFrame
-                    viewport={homePreviewViewport}
-                    iframeKey={previewKey}
-                    src={previewSrc}
-                    title="Home Sections Live Preview"
-                  />
-                </div>
-              </div>
-            );
-          })()}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={addSectionOpen} onOpenChange={setAddSectionOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Add Home Section</DialogTitle>
-            <DialogDescription>
-              Add another instance of any section. You can use the same section type more than once.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid max-h-[60vh] gap-2 overflow-y-auto sm:grid-cols-2">
-            {homeCatalog.map((meta) => (
-              <button
-                key={meta.id}
-                type="button"
-                onClick={() => {
-                  addHomeSection(meta.id);
-                  setAddSectionOpen(false);
-                }}
-                className="flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">{meta.name}</div>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{meta.description}</p>
-                </div>
-                <Plus className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={Boolean(homeLayoutSection)}
-        onOpenChange={(next) => {
-          if (!next) setLayoutSectionId(null);
-        }}
-      >
-        <DialogContent className="flex h-[86vh] w-[calc(100vw-24px)] max-w-[1600px] flex-col gap-3">
-          <DialogHeader className="shrink-0 pr-8">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <DialogTitle>Choose Layout — {homeLayoutMeta?.name || 'Section'}</DialogTitle>
-                <DialogDescription>
-                  Preview and select a layout for this Home section.
-                </DialogDescription>
-              </div>
-              <div className="flex items-center gap-1 rounded-md border bg-muted/40 p-0.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={homePreviewViewport === 'desktop' ? 'default' : 'ghost'}
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={() => setHomePreviewViewport('desktop')}
-                >
-                  <Monitor className="h-3.5 w-3.5" /> 1080p
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={homePreviewViewport === 'tablet' ? 'default' : 'ghost'}
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={() => setHomePreviewViewport('tablet')}
-                >
-                  <Tablet className="h-3.5 w-3.5" /> Tablet
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={homePreviewViewport === 'mobile' ? 'default' : 'ghost'}
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={() => setHomePreviewViewport('mobile')}
-                >
-                  <Smartphone className="h-3.5 w-3.5" /> Mobile
-                </Button>
-              </div>
-            </div>
-          </DialogHeader>
-
-          {homeLayoutSection && homeLayoutMeta && (
-            <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[300px_1fr]">
-              <div className="flex min-h-[360px] flex-col gap-1.5 overflow-y-auto pr-1">
-                {(homeLayoutMeta.layouts || []).map((layout) => {
-                  const selected = layoutDraftId === layout.id;
-                  return (
-                    <button
-                      key={layout.id}
-                      type="button"
-                      onClick={() => setLayoutDraftId(layout.id)}
-                      className={`rounded-md border px-3 py-2 text-left transition-colors ${
-                        selected ? 'border-primary bg-primary/5' : 'hover:bg-accent'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-sm font-medium">
-                        <span>{layout.name}</span>
-                        {selected && <Check className="h-3.5 w-3.5 text-primary" />}
-                      </div>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{layout.description}</p>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="min-h-0 overflow-hidden">
-                <ScaledPreviewFrame
-                  viewport={homePreviewViewport}
-                  iframeKey={homeLayoutPreviewSrc}
-                  src={homeLayoutPreviewSrc}
-                  title={`${homeLayoutMeta.name} layout preview`}
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 border-t pt-3">
-            <Button variant="outline" onClick={() => setLayoutSectionId(null)}>Cancel</Button>
-            <Button onClick={applyHomeLayout}>Apply Layout</Button>
-          </div>
         </DialogContent>
       </Dialog>
 

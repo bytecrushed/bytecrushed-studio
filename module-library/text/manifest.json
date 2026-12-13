@@ -1,0 +1,97 @@
+{
+  "id": "text",
+  "name": "Text Section",
+  "version": "1.0.0",
+  "description": "Text-only editorial section for statements, intros, or long-form copy.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "text-centered",
+      "name": "Text Centered",
+      "description": "Centered editorial text with generous whitespace.",
+      "default": true
+    },
+    {
+      "id": "text-split",
+      "name": "Text Split",
+      "description": "Two-column intro and prose composition.",
+      "default": false
+    },
+    {
+      "id": "text-statement",
+      "name": "Text Statement",
+      "description": "Oversized statement heading with supporting copy.",
+      "default": false
+    },
+    {
+      "id": "text-columns",
+      "name": "Text Columns",
+      "description": "Newspaper-style multi-column text.",
+      "default": false
+    },
+    {
+      "id": "text-narrow",
+      "name": "Text Narrow",
+      "description": "Narrow single-column reading layout.",
+      "default": false
+    }
+  ],
+  "imageSlots": {},
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "text.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "text-centered",
+        "text-split",
+        "text-statement",
+        "text-columns",
+        "text-narrow"
+      ],
+      "default": "text-centered",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "lead": {
+      "type": "text",
+      "label": "Lead",
+      "required": false
+    },
+    "body": {
+      "type": "text",
+      "label": "Body",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

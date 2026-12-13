@@ -1,0 +1,155 @@
+{
+  "id": "team",
+  "name": "Team & Leadership",
+  "version": "1.0.0",
+  "description": "Team directory and leadership showcase with portrait image slots.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "team-grid",
+      "name": "Team Grid",
+      "description": "Portrait grid.",
+      "default": true
+    },
+    {
+      "id": "team-list",
+      "name": "Team List",
+      "description": "Compact single-column team list.",
+      "default": false
+    },
+    {
+      "id": "team-editorial",
+      "name": "Team Editorial",
+      "description": "Borderless editorial team rows.",
+      "default": false
+    },
+    {
+      "id": "team-spotlight",
+      "name": "Team Spotlight",
+      "description": "Featured leader with supporting team grid.",
+      "default": false
+    },
+    {
+      "id": "team-minimal",
+      "name": "Team Minimal",
+      "description": "Image-free team directory.",
+      "default": false
+    },
+    {
+      "id": "team-background",
+      "name": "Team Background",
+      "description": "Background image header with portrait grid.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "teamBackgroundImage": {
+      "label": "Team Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "team",
+      "slotName": "teamBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-team-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "Team Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-team-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "Team Background Image placeholder 2"
+        }
+      ]
+    },
+    "memberPortrait": {
+      "label": "Team Member Portrait",
+      "aspectRatio": "4 / 5",
+      "objectFit": "cover",
+      "objectPosition": "top",
+      "recommendedSize": "600x750",
+      "required": false,
+      "moduleId": "team",
+      "slotName": "memberPortrait",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-member-portrait-01",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 1"
+        },
+        {
+          "seed": "bc-home-member-portrait-02",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 2"
+        },
+        {
+          "seed": "bc-home-member-portrait-03",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 3"
+        },
+        {
+          "seed": "bc-home-member-portrait-04",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 4"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "team.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "team-grid",
+        "team-list",
+        "team-editorial",
+        "team-spotlight",
+        "team-minimal",
+        "team-background"
+      ],
+      "default": "team-grid",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

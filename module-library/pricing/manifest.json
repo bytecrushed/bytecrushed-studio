@@ -1,0 +1,117 @@
+{
+  "id": "pricing",
+  "name": "Pricing & Packages",
+  "version": "1.0.0",
+  "description": "Structured pricing tiers and comparison rows for products, services, or plans.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "pricing-cards",
+      "name": "Pricing Cards",
+      "description": "Tier cards.",
+      "default": true
+    },
+    {
+      "id": "pricing-list",
+      "name": "Pricing List",
+      "description": "Single-column pricing rows.",
+      "default": false
+    },
+    {
+      "id": "pricing-compare",
+      "name": "Pricing Compare",
+      "description": "Comparison-oriented pricing rows.",
+      "default": false
+    },
+    {
+      "id": "pricing-minimal",
+      "name": "Pricing Minimal",
+      "description": "Image-free simple price list.",
+      "default": false
+    },
+    {
+      "id": "pricing-background",
+      "name": "Pricing Background",
+      "description": "Background image header with tier cards.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "pricingBackgroundImage": {
+      "label": "Pricing Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "pricing",
+      "slotName": "pricingBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-pricing-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "Pricing Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-pricing-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "Pricing Background Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "pricing.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "pricing-cards",
+        "pricing-list",
+        "pricing-compare",
+        "pricing-minimal",
+        "pricing-background"
+      ],
+      "default": "pricing-cards",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "description": {
+      "type": "text",
+      "label": "Description",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

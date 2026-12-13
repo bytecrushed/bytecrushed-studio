@@ -30,7 +30,8 @@ test('Owner Portal v2: 3-tier Desktop/Tablet/Phone shell, Overview badges, unloc
       slug,
       modules: [
         'base',
-        'home',
+        'hero',
+        'features',
         'about',
         'contact',
         'gallery',
@@ -117,12 +118,11 @@ test('Owner Portal v2: 3-tier Desktop/Tablet/Phone shell, Overview badges, unloc
     assert.ok(overviewHtml.includes('Project brief'), 'Overview Action Queue must surface incoming inquiries');
     assert.ok(overviewHtml.includes('Booking: Liam Vance'), 'Overview Action Queue must surface pending bookings');
 
-    // 5. Audit all 13 Owner Portal routes for HTTP 200, clean shell, and valid inline JS
+    // 5. Audit all Owner Portal routes for HTTP 200, clean shell, and valid inline JS
     const routes = [
       '/manage',
       '/manage/edit',
       '/manage/edit?page=/about',
-      '/manage/home',
       '/manage/media',
       '/manage/settings',
       '/manage/store',

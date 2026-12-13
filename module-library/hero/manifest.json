@@ -1,0 +1,147 @@
+{
+  "id": "hero",
+  "name": "Hero Banner",
+  "version": "1.0.0",
+  "description": "High-impact display headline, supporting copy, a single configurable CTA button, and feature image.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "editorial-frame",
+      "name": "Editorial Frame",
+      "description": "Boxed 12-column architectural frame with top eyebrow rail, vertical divider, high-contrast display type, and full-height image.",
+      "default": true
+    },
+    {
+      "id": "poster-grid",
+      "name": "Poster Grid",
+      "description": "Full-bleed image with a top hairline rail and a divided bottom 12-column grid pairing colossal display type with compact copy.",
+      "default": false
+    },
+    {
+      "id": "monolith-split",
+      "name": "Monolith Split",
+      "description": "Edge-to-edge architectural 50/50 split with a crisp vertical divider, structured text chamber, and flush full-bleed image.",
+      "default": false
+    },
+    {
+      "id": "magazine-masthead",
+      "name": "Magazine Masthead",
+      "description": "Monumental full-width masthead headline over a ruled 12-column utility strip and wide cinematic image frame.",
+      "default": false
+    },
+    {
+      "id": "floating-dossier",
+      "name": "Floating Dossier",
+      "description": "Full-bleed backdrop anchored by a structured multi-zone container card with divided header, display body, and action footer.",
+      "default": false
+    },
+    {
+      "id": "centered-stage",
+      "name": "Centered Stage",
+      "description": "Full-bleed atmospheric backdrop with an architectural inner frame, centered colossal headline, and divided bottom rail.",
+      "default": false
+    },
+    {
+      "id": "type-manifesto",
+      "name": "Type Manifesto",
+      "description": "Image-free Swiss typographic statement with ruled top rail, monumental display type, and right-aligned detail grid.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "heroImage": {
+      "label": "Hero Feature Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x750",
+      "required": false,
+      "moduleId": "hero",
+      "slotName": "heroImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-hero-image-01",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-hero-image-02",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 2"
+        },
+        {
+          "seed": "bc-home-hero-image-03",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 3"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "hero.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "editorial-frame",
+        "poster-grid",
+        "monolith-split",
+        "magazine-masthead",
+        "floating-dossier",
+        "centered-stage",
+        "type-manifesto"
+      ],
+      "default": "editorial-frame",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "subheading": {
+      "type": "text",
+      "label": "Subheading",
+      "required": false
+    },
+    "primaryCtaLabel": {
+      "type": "text",
+      "label": "Primaryctalabel",
+      "required": false
+    },
+    "primaryCtaHref": {
+      "type": "text",
+      "label": "Primaryctahref",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

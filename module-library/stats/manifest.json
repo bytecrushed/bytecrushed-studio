@@ -1,0 +1,112 @@
+{
+  "id": "stats",
+  "name": "Metrics & Stats",
+  "version": "1.0.0",
+  "description": "Key numbers and performance highlights shown as a bar, cards, or editorial metrics.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "stat-bar",
+      "name": "Stat Bar",
+      "description": "Horizontal metric bar.",
+      "default": true
+    },
+    {
+      "id": "stat-cards",
+      "name": "Stat Cards",
+      "description": "Metric cards in a grid.",
+      "default": false
+    },
+    {
+      "id": "stat-editorial",
+      "name": "Stat Editorial",
+      "description": "Borderless editorial metric list.",
+      "default": false
+    },
+    {
+      "id": "stat-inline",
+      "name": "Stat Inline",
+      "description": "Single-row inline metrics.",
+      "default": false
+    },
+    {
+      "id": "stat-background",
+      "name": "Stat Background",
+      "description": "Background image with overlaid metrics.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "statsBackgroundImage": {
+      "label": "Stats Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "stats",
+      "slotName": "statsBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-stats-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "Stats Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-stats-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "Stats Background Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "stats.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "stat-bar",
+        "stat-cards",
+        "stat-editorial",
+        "stat-inline",
+        "stat-background"
+      ],
+      "default": "stat-bar",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "faq",
+  "name": "FAQ",
+  "version": "1.0.0",
+  "description": "Frequently asked questions with accordion, two-column, split, and background layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "placement": "section",
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "faq-list",
+      "name": "FAQ List",
+      "description": "Centered accordion list.",
+      "default": true
+    },
+    {
+      "id": "faq-two-column",
+      "name": "FAQ Two Column",
+      "description": "Two-column Q&A grid.",
+      "default": false
+    },
+    {
+      "id": "faq-editorial",
+      "name": "FAQ Editorial",
+      "description": "Borderless editorial FAQ rows.",
+      "default": false
+    },
+    {
+      "id": "faq-split",
+      "name": "FAQ Split",
+      "description": "Sidebar heading with accordion.",
+      "default": false
+    },
+    {
+      "id": "faq-background",
+      "name": "FAQ Background",
+      "description": "Background image header with FAQ list.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "faqBackgroundImage": {
+      "label": "FAQ Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "faq",
+      "slotName": "faqBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-faq-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "FAQ Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-faq-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "FAQ Background Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "faq.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "faq-list",
+        "faq-two-column",
+        "faq-editorial",
+        "faq-split",
+        "faq-background"
+      ],
+      "default": "faq-list",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

@@ -129,45 +129,10 @@ export function getModuleById(moduleId) {
   return modules.find((m) => m.id === moduleId) || null;
 }
 
-export function getHomeSectionRequiredModules(homeSections = null, homeMod = null) {
-  const home = homeMod || getModuleById('home');
-  const catalog = Array.isArray(home?.sectionCatalog) ? home.sectionCatalog : [];
-  if (catalog.length === 0) {
-    return { moduleIds: [], reasonsByModule: {} };
-  }
-
-  const bySecId = new Map(catalog.map((s) => [s.id, s]));
-  const effectiveSections =
-    Array.isArray(homeSections) && homeSections.length > 0
-      ? homeSections
-      : catalog.map((s) => ({ id: s.id, enabled: Boolean(s.defaultEnabled) }));
-
-  const reasonsByModule = {};
-  for (const sec of effectiveSections) {
-    if (!sec || !sec.enabled) continue;
-    const meta = bySecId.get(sec.id);
-    if (!meta || !Array.isArray(meta.requiresModules)) continue;
-    for (const reqModId of meta.requiresModules) {
-      if (!reqModId) continue;
-      if (!reasonsByModule[reqModId]) reasonsByModule[reqModId] = [];
-      const label = meta.name || meta.id;
-      if (!reasonsByModule[reqModId].includes(label)) {
-        reasonsByModule[reqModId].push(label);
-      }
-    }
-  }
-
-  return {
-    moduleIds: Object.keys(reasonsByModule),
-    reasonsByModule
-  };
-}
-
 export function getModuleDependents(installedModulesMap = {}, targetModuleId) {
   const { modules } = discoverModules();
   const byId = new Map(modules.map((m) => [m.id, m]));
   const dependentModules = [];
-  const dependentHomeSections = [];
 
   for (const otherId of Object.keys(installedModulesMap || {})) {
     if (otherId === targetModuleId) continue;
@@ -177,23 +142,10 @@ export function getModuleDependents(installedModulesMap = {}, targetModuleId) {
     }
   }
 
-  if (installedModulesMap?.home) {
-    const homeMod = byId.get('home');
-    const homeSections = installedModulesMap.home?.config?.sections || null;
-    const { reasonsByModule } = getHomeSectionRequiredModules(homeSections, homeMod);
-    if (Array.isArray(reasonsByModule[targetModuleId])) {
-      dependentHomeSections.push(...reasonsByModule[targetModuleId]);
-    }
-  }
-
-  return {
-    modules: dependentModules,
-    homeSections: dependentHomeSections
-  };
+  return { modules: dependentModules };
 }
 
-export function resolveModules(requestedIds = [], options = {}) {
-  const { moduleConfig = {} } = options || {};
+export function resolveModules(requestedIds = [], _options = {}) {
   const { modules } = discoverModules();
   const byId = new Map(modules.map((m) => [m.id, m]));
   const resolved = new Set();
@@ -224,16 +176,6 @@ export function resolveModules(requestedIds = [], options = {}) {
 
   for (const id of requestedIds) {
     addWithDeps(id);
-  }
-
-  // Enforce module requirements declared by enabled Home Page sections
-  if (resolved.has('home')) {
-    const homeMod = byId.get('home');
-    const homeSections = moduleConfig?.home?.sections || null;
-    const { moduleIds: requiredByHome } = getHomeSectionRequiredModules(homeSections, homeMod);
-    for (const reqModId of requiredByHome) {
-      addWithDeps(reqModId, ['home']);
-    }
   }
 
   // Check incompatibilities
