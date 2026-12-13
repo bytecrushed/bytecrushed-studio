@@ -352,7 +352,7 @@ export function OwnerApp() {
         </aside>
 
         <main className="min-w-0 flex-1">
-          <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 2xl:px-10">
             <ActivePage
               key={route || 'overview'}
               bootstrap={bootstrap}

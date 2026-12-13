@@ -55,7 +55,7 @@ export function GalleryPage() {
         {loading ? <p className="text-sm text-muted-foreground">Loading gallery...</p> : images.length === 0 ? (
           <EmptyState title="No photos yet" description="Upload photos to populate the gallery." action={<Button onClick={() => inputRef.current?.click()}><ImagePlus className="h-4 w-4" /> Upload photos</Button>} />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[2200px]:grid-cols-6">
             {images.map((image) => (
               <div key={image.id} className="overflow-hidden rounded-lg border bg-background">
                 <div className="aspect-[4/3] bg-muted">

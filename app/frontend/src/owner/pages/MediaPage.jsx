@@ -122,7 +122,7 @@ export function MediaPage() {
             action={<Button onClick={() => inputRef.current?.click()}><ImagePlus className="h-4 w-4" /> Upload image</Button>}
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[2200px]:grid-cols-6">
             {items.map((item) => {
               const builtin = item.id.startsWith('site:');
               return (

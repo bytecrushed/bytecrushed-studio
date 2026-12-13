@@ -48,7 +48,8 @@ export function LoginPage() {
       <PageHeader title="Members" description="Manage member accounts and sign-in policy. Page copy and imagery are edited in Edit Website." />
       {error ? <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div> : null}
 
-      <SectionCard title="Sign-in policy" description="Controls public registration, email verification, and two-factor codes.">
+      <div className="grid gap-6 xl:grid-cols-3">
+      <SectionCard className="xl:col-span-1" title="Sign-in policy" description="Controls public registration, email verification, and two-factor codes.">
         <div className="space-y-3">
           {[
             ['allowRegistration', 'Allow public registration', 'Visitors can create member accounts.'],
@@ -67,7 +68,7 @@ export function LoginPage() {
         <div className="mt-4"><Button disabled={busy} onClick={savePolicy}>Save policy</Button></div>
       </SectionCard>
 
-      <SectionCard title={`${users.length} member${users.length === 1 ? '' : 's'}`} description="Registered website members.">
+      <SectionCard className="xl:col-span-2" title={`${users.length} member${users.length === 1 ? '' : 's'}`} description="Registered website members.">
         {loading ? <p className="text-sm text-muted-foreground">Loading members...</p> : users.length === 0 ? <EmptyState title="No members yet" description="Members who register on the public site will appear here." action={<Users className="h-5 w-5 text-muted-foreground" />} /> : (
           <DataList>
             {users.map((user) => (
@@ -90,6 +91,7 @@ export function LoginPage() {
           </DataList>
         )}
       </SectionCard>
+      </div>
     </div>
   );
 }
