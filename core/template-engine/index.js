@@ -273,8 +273,12 @@ export function getSchemaDefaultsForModule(mod) {
     const footerLayout =
       mod.layouts.find((layout) => layout.group === 'footer' && layout.default) ||
       mod.layouts.find((layout) => layout.group === 'footer');
+    const mobileLayout =
+      mod.layouts.find((layout) => layout.group === 'mobile' && layout.default) ||
+      mod.layouts.find((layout) => layout.group === 'mobile');
     if (!defaults.headerLayout && headerLayout?.id) defaults.headerLayout = headerLayout.id;
     if (!defaults.footerLayout && footerLayout?.id) defaults.footerLayout = footerLayout.id;
+    if (!defaults.mobileLayout && mobileLayout?.id) defaults.mobileLayout = mobileLayout.id;
   } else if (!defaults.layout && Array.isArray(mod?.layouts) && mod.layouts.length > 0) {
     const defLayout = mod.layouts.find((l) => l.default) || mod.layouts[0];
     if (defLayout?.id) defaults.layout = defLayout.id;

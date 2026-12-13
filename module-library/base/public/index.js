@@ -78,6 +78,14 @@ const FOOTER_LAYOUTS = {
   'footer-minimal': { footer: 'minimal-links', shellWidth: 'wide' }
 };
 
+const MOBILE_LAYOUTS = {
+  'mobile-sheet': { mobileNav: 'sheet' },
+  'mobile-drawer': { mobileNav: 'drawer' },
+  'mobile-fullscreen': { mobileNav: 'fullscreen' },
+  'mobile-bottom': { mobileNav: 'bottom' },
+  'mobile-compact': { mobileNav: 'compact' }
+};
+
 const LEGACY_HEADER_LAYOUTS = {
   'foundation-default': 'header-foundation',
   'classic-bar': 'header-classic',
@@ -115,6 +123,12 @@ function resolveFooterLayout(ctx) {
   return FOOTER_LAYOUTS[layoutId] || null;
 }
 
+function resolveMobileLayout(ctx) {
+  const config = baseShellConfig(ctx);
+  const layoutId = config.mobileLayout || 'mobile-foundation';
+  return MOBILE_LAYOUTS[layoutId] || null;
+}
+
 export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const isOwner = Boolean(ownerNav);
   const baseData = getBaseData(ctx);
@@ -123,6 +137,7 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const foundationShell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
   const headerLayout = !isOwner ? resolveHeaderLayout(ctx) : null;
   const shell = headerLayout ? { ...foundationShell, ...headerLayout } : foundationShell;
+  const mobileLayout = !isOwner ? resolveMobileLayout(ctx) : null;
   const navStyle = isOwner ? 'adaptive' : shell.navStyle || 'adaptive';
   const shellWidth = isOwner ? 'contained' : shell.shellWidth || 'contained';
   const headerType = isOwner ? 'minimal-bar' : shell.header || 'minimal-bar';
@@ -197,7 +212,9 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     )
     .join('');
   const mobileExtraHtml = isOwner ? ownerNav.mobileExtraHtml || '' : '';
-  const mobileNavType = shell.mobileNav || 'sheet';
+  const mobileNavType = isOwner ? 'sheet' : mobileLayout?.mobileNav || shell.mobileNav || 'sheet';
+  const overlayMobileNav = ['drawer', 'fullscreen', 'bottom'].includes(mobileNavType);
+  const needsBackdrop = ['drawer', 'bottom'].includes(mobileNavType);
   const hamburgerHtml = '<button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>';
 
   const utilityContact = [
@@ -370,6 +387,27 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
       border-top: 0;
     }
     .bc-mobile-nav-fullscreen .bc-mobile-link { font-size: 1.35rem; font-weight: 650; padding: 0.65rem 0; border-bottom: 1px solid hsl(var(--border) / 0.5); }
+    .bc-mobile-nav-drawer.open {
+      display: flex; position: fixed; top: 0; right: 0; bottom: 0; z-index: 70;
+      width: min(360px, 88vw); padding: 4.5rem 1.5rem 2rem;
+      background: hsl(var(--background)); border-left: 1px solid hsl(var(--border));
+      border-top: 0; overflow-y: auto;
+    }
+    .bc-mobile-nav-bottom.open {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+      max-height: 82vh; padding: 3.5rem 1.5rem 2rem;
+      background: hsl(var(--background)); border-top: 1px solid hsl(var(--border));
+      border-radius: 1.25rem 1.25rem 0 0; overflow-y: auto;
+    }
+    .bc-mobile-nav-bottom .bc-mobile-nav-close { position: absolute; top: 0.9rem; right: 1rem; }
+    .bc-mobile-nav-compact.open {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1rem;
+      padding: 0.9rem 1.25rem 1.25rem;
+    }
+    .bc-mobile-nav-compact .bc-mobile-link { padding: 0.5rem 0; border-bottom: 1px solid hsl(var(--border) / 0.5); }
+    .bc-mobile-backdrop { display: none; position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, 0.45); }
+    .bc-mobile-nav.open + .bc-mobile-backdrop { display: block; }
+    body.bc-mobile-nav-locked { overflow: hidden; }
     .bc-mobile-nav-close {
       position: fixed; top: 1.1rem; right: 1.25rem; z-index: 71;
       width: 42px; height: 42px; border-radius: 9999px;
@@ -402,15 +440,17 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
       .bc-owner-header-actions { display: none; }
       .bc-hamburger { display: inline-flex; }
       .bc-shell-width-edge .bc-container { padding-left: 1rem; padding-right: 1rem; }
+      .bc-mobile-nav-compact.open { grid-template-columns: 1fr; }
     }
   </style>
   <header class="bc-site-header bc-header-${headerType} bc-nav-${navStyle} bc-shell-width-${shellWidth} ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''} ${isOwner ? 'bc-owner-header-bar' : ''}">
     ${headerInner}
     <nav class="bc-mobile-nav bc-mobile-nav-${mobileNavType}" data-bc-mobile-nav>
-      ${mobileNavType === 'fullscreen' ? '<button type="button" class="bc-mobile-nav-close" data-bc-nav-toggle aria-label="Close menu">×</button>' : ''}
+      ${overlayMobileNav ? '<button type="button" class="bc-mobile-nav-close" data-bc-nav-toggle aria-label="Close menu">×</button>' : ''}
       ${mobileNavHtml}
       ${mobileExtraHtml}
     </nav>
+    ${needsBackdrop ? '<div class="bc-mobile-backdrop" data-bc-nav-close></div>' : ''}
   </header>`;
 }
 

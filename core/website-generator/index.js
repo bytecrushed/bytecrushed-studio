@@ -3214,10 +3214,21 @@ body.bc-thin-lines-off *:not(input):not(textarea):not(select):not(button):not(.b
 
 function buildSiteJs() {
   return `document.addEventListener('click', (e) => {
-  const toggle = e.target.closest('[data-bc-nav-toggle]');
-  if (toggle) {
-    const nav = document.querySelector('[data-bc-mobile-nav]');
-    if (nav) nav.classList.toggle('open');
+  const nav = document.querySelector('[data-bc-mobile-nav]');
+  if (!nav) return;
+  const overlay = nav.classList.contains('bc-mobile-nav-drawer') || nav.classList.contains('bc-mobile-nav-bottom') || nav.classList.contains('bc-mobile-nav-fullscreen');
+  const syncLock = () => {
+    if (!overlay) return;
+    document.body.classList.toggle('bc-mobile-nav-locked', nav.classList.contains('open'));
+  };
+  if (e.target.closest('[data-bc-nav-toggle]')) {
+    nav.classList.toggle('open');
+    syncLock();
+    return;
+  }
+  if (e.target.closest('[data-bc-nav-close]') || e.target.closest('[data-bc-mobile-nav] a')) {
+    nav.classList.remove('open');
+    syncLock();
   }
 });
 `;
@@ -4195,6 +4206,8 @@ export async function renderModuleLayoutPreviewHtml({
         config.headerLayout = layoutId;
       } else if (id === 'base' && layoutScope === 'footer') {
         config.footerLayout = layoutId;
+      } else if (id === 'base' && layoutScope === 'mobile') {
+        config.mobileLayout = layoutId;
       } else {
         config.layout = layoutId;
       }
@@ -4409,6 +4422,10 @@ export async function renderModuleLayoutPreviewHtml({
 })();`;
 
     const focusCss = `.bc-preview-focused { outline: 3px solid hsl(var(--primary)); outline-offset: -3px; }`;
+    const mobilePreviewScript =
+      layoutScope === 'mobile'
+        ? `<script>setTimeout(function(){var n=document.querySelector('[data-bc-mobile-nav]'); if(n) n.classList.add('open');},80);</script>`
+        : '';
 
     return `<!DOCTYPE html>
 <html lang="en" class="${effectiveThemeMode === 'dark' ? 'dark' : ''}" data-theme-mode="${effectiveThemeMode}">
@@ -4418,7 +4435,7 @@ export async function renderModuleLayoutPreviewHtml({
   <style>${designImports}</style>
   <style>${themeCss}\n${siteCss}\n${designRest}\n${focusCss}</style>
 </head>
-<body class="${bodyClass}">${header}<main class="bc-main">${mainInner}</main>${footer}${overlayParts.join('')}<script>${siteJs}\n${previewNavGuard}</script></body>
+<body class="${bodyClass}">${header}<main class="bc-main">${mainInner}</main>${footer}${overlayParts.join('')}<script>${siteJs}\n${previewNavGuard}</script>${mobilePreviewScript}</body>
 </html>`;
   } finally {
     previewDb.close();
