@@ -1825,6 +1825,11 @@ const server = http.createServer(async (req, res) => {
       // Media Library
       if (segment === 'media') {
         const contentHtml = \`
+          <div class="bc-mobile-only bc-panel">
+            <h2 style="margin:0 0 0.35rem;">Media Library</h2>
+            <p class="bc-muted" style="margin:0;">The media library is available on tablet and desktop. Open this page on a larger screen to manage images.</p>
+          </div>
+          <div class="bc-desktop-only">
           <div class="bc-owner-header">
             <h1>Media Library</h1>
             <p class="bc-muted">Upload, organize, and reuse images across your website. Large images are resized automatically.</p>
@@ -1969,6 +1974,7 @@ const server = http.createServer(async (req, res) => {
               load();
             })();
           </script>
+          </div>
         \`;
         return sendHtml(
           res,
@@ -2005,6 +2011,11 @@ const server = http.createServer(async (req, res) => {
           .map((p) => \`<option value="\${escapeHtml(p.path)}">\${escapeHtml(p.label)}</option>\`)
           .join('');
         const contentHtml = \`
+          <div class="bc-mobile-only bc-panel">
+            <h2 style="margin:0 0 0.35rem;">Edit Website</h2>
+            <p class="bc-muted" style="margin:0;">The visual editor is available on tablet and desktop. Open this page on a larger screen to edit text and images.</p>
+          </div>
+          <div class="bc-desktop-only">
           <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap;">
             <div>
               <h1>Edit Website</h1>
@@ -2449,6 +2460,7 @@ const server = http.createServer(async (req, res) => {
               loadPage(select.value);
             })();
           </script>
+          </div>
         \`;
         return sendHtml(
           res,
@@ -3592,6 +3604,13 @@ body.bc-owner-body {
 .bc-accordion-body {
   padding: 0 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.7rem;
   border-top: 1px solid hsl(var(--border) / 0.6); padding-top: 0.75rem;
+}
+.bc-mobile-only { display: none; }
+@media (max-width: 767px) {
+  .bc-desktop-only { display: none !important; }
+  .bc-mobile-only { display: block; }
+  .bc-owner-body a[href$="/manage/edit"],
+  .bc-owner-body a[href$="/manage/media"] { display: none !important; }
 }
 @media (max-width: 860px) {
   .bc-owner-main { padding: 1.15rem 1rem 2rem; }
