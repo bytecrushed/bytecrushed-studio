@@ -452,8 +452,8 @@ export function WebsiteSetupWizard({
     const pageModules = selectedModules
       .filter((id) => id !== 'base' && id !== 'login' && MODULE_PAGE_ROUTES[id])
       .map((id) => MODULE_PAGE_ROUTES[id].label);
-    const hasSections = selectedModules.some((id) => modulesById.get(id)?.placement === 'section');
-    return hasSections ? ['Home', ...pageModules] : pageModules;
+    const hasHomeContent = selectedModules.some((id) => id !== 'base' && id !== 'login' && !isPageCapableModule(id));
+    return hasHomeContent ? ['Home', ...pageModules] : pageModules;
   })();
 
   return (

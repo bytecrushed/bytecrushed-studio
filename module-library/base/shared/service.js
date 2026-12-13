@@ -109,7 +109,8 @@ export function getEffectiveNavigation(ctx, target = 'header') {
   const items = [];
   const existingHrefs = new Set();
   const orderedModules = getOrderedContentModules(ctx);
-  const hasSections = orderedModules.some((m) => m.manifest?.placement === 'section');
+  const isNavPageModule = (mod) => Boolean(MODULE_NAV[mod.id] || mod.manifest?.nav?.href);
+  const hasHomeContent = orderedModules.some((m) => m.id !== 'login' && !isNavPageModule(m));
 
   const pushItem = (item) => {
     const resolved = resolveHref(item.href);
@@ -118,13 +119,13 @@ export function getEffectiveNavigation(ctx, target = 'header') {
     items.push({ ...item, href: resolved, children: [] });
   };
 
-  if (hasSections) {
+  if (hasHomeContent) {
     pushItem({ id: 'home', label: 'Home', href: '/' });
   }
 
-  let landingAssigned = hasSections;
+  let landingAssigned = hasHomeContent;
   for (const mod of orderedModules) {
-    if (mod.manifest?.placement === 'section' || mod.id === 'login') continue;
+    if (mod.id === 'login') continue;
 
     const modNav = MODULE_NAV[mod.id] || mod.manifest?.nav || null;
     if (!modNav || !modNav.href) continue;

@@ -38,7 +38,6 @@ test('Hero module defines 7 distinct layouts with editorial-frame as default', (
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'module-library/hero/manifest.json'), 'utf8')
   );
-  assert.equal(manifest.placement, 'section');
   assert.deepEqual(
     manifest.layouts.map((l) => l.id),
     EXPECTED_HERO_LAYOUTS

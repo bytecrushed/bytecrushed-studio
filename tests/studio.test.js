@@ -68,7 +68,7 @@ const FUNCTIONAL_IDS = [
   'login'
 ];
 
-test('Module library discovers basic section modules and functional modules with no stock URLs', () => {
+test('Module library discovers basic content modules and functional modules with no stock URLs', () => {
   const { modules, invalid } = discoverModules();
   assert.equal(invalid.length, 0, `Invalid manifests: ${JSON.stringify(invalid)}`);
   assert.equal(modules.length, BASIC_IDS.length + FUNCTIONAL_IDS.length);
@@ -81,11 +81,6 @@ test('Module library discovers basic section modules and functional modules with
   for (const id of FUNCTIONAL_IDS) {
     assert.ok(byId.has(id), `Missing functional module ${id}`);
     assert.equal(byId.get(id).moduleType, 'functional', `${id} should be functional`);
-  }
-
-  const sectionIds = ['hero', 'features', 'text', 'stats', 'testimonials', 'team', 'pricing', 'faq', 'cta'];
-  for (const id of sectionIds) {
-    assert.equal(byId.get(id)?.placement, 'section', `${id} should be a home-section module`);
   }
 
   for (const mod of modules) {

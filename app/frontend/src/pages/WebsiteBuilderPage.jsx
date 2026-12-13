@@ -289,9 +289,9 @@ export function WebsiteBuilderPage({
 
   // Compute the exact auto-generated header/footer nav from the source of truth
   const buildNavigationPreview = (target) => {
-    const hasSections = orderedSiteModules.some((m) => m.manifest?.placement === 'section');
-    const items = hasSections ? [{ label: 'Home', href: '/' }] : [];
-    let landingAssigned = hasSections;
+    const hasHomeContent = orderedSiteModules.some((m) => m.id !== 'login' && !isPageCapableModule(m.id));
+    const items = hasHomeContent ? [{ label: 'Home', href: '/' }] : [];
+    let landingAssigned = hasHomeContent;
     const visibilityKey = target === 'footer' ? 'showInFooter' : 'showInHeader';
     for (const mod of orderedSiteModules) {
       if (mod.id === 'login') continue;
@@ -337,10 +337,8 @@ export function WebsiteBuilderPage({
     const cannotRemove = mod.required || reqReasons.length > 0;
     const Icon = getModuleIcon(mod.id);
     const metaBits = [];
-    if (mod.placement === 'section') {
-      if (activeLayoutObj) metaBits.push(activeLayoutObj.name);
-      metaBits.push('Home section');
-    } else if (mod.id === 'base') {
+
+    if (mod.id === 'base') {
       const baseConfig = reg?.config || {};
       const headerLayout = (mod.layouts || []).find(
         (layout) => layout.id === resolveBaseLayoutId(baseConfig, 'header', mod.layouts)
@@ -358,7 +356,7 @@ export function WebsiteBuilderPage({
       if (activeLayoutObj) metaBits.push(activeLayoutObj.name);
       metaBits.push(mod.moduleType === 'functional' ? 'Functional' : 'Basic');
     }
-    const isPageModule = mod.placement !== 'section' && mod.id !== 'base';
+    const isPageModule = isPageCapableModule(mod.id);
     const isLogin = mod.id === 'login';
     const isSeparate = separatePages.includes(mod.id);
     const showInHeader = reg?.config?.showInHeader !== false;
@@ -380,7 +378,6 @@ export function WebsiteBuilderPage({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="truncate text-sm font-medium">{mod.name}</span>
-            {mod.placement === 'section' && <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">Home</Badge>}
             {mod.required && <Badge variant="outline" className="h-5 px-1.5 text-[10px]">Shell</Badge>}
             {extraBadge}
             {reqReasons.length > 0 && (

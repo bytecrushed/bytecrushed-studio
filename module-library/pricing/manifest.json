@@ -6,7 +6,6 @@
   "category": "content",
   "moduleType": "basic",
   "required": false,
-  "placement": "section",
   "dependencies": [
     "base"
   ],

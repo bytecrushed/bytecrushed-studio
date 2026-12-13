@@ -1803,7 +1803,6 @@ const server = http.createServer(async (req, res) => {
               description: m.manifest?.description || '',
               category: m.manifest?.category || 'content',
               moduleType: m.manifest?.moduleType || 'basic',
-              placement: m.manifest?.placement || 'page',
               hasOwnerPage: Boolean(m.owner?.renderOwnerPage)
             })),
           nav,
@@ -3285,14 +3284,13 @@ const server = http.createServer(async (req, res) => {
     }
     const overlaysHtml = overlayParts.join('\\n');
 
-    // Landing page: installed section modules compose "/" in module order.
-    // If there are no section modules, the first installed page module is the landing page.
+    // Landing page: installed content modules compose "/" in module order.
+    // If there are no content modules, the first installed page module is the landing page.
     if (pathname === '/') {
       const homeParts = [];
       for (const mod of modules) {
         if (mod.id === 'base' || mod.id === 'login') continue;
-        const isSection = mod.manifest?.placement === 'section';
-        if (!isSection && ctx.isModuleSeparatePage(mod.id)) continue;
+        if (ctx.isModuleSeparatePage(mod.id)) continue;
         if (!mod.public?.render && !mod.public?.renderSection) continue;
 
         let html = '';
@@ -8009,8 +8007,7 @@ export async function renderVirtualSitePreviewHtml({
       const homeParts = [];
       for (const mod of loadedModules) {
         if (mod.id === 'base' || mod.id === 'login') continue;
-        const isSection = mod.manifest?.placement === 'section';
-        if (!isSection && isModuleSeparatePage(mod.id)) continue;
+        if (isModuleSeparatePage(mod.id)) continue;
         if (!mod.public?.render && !mod.public?.renderSection) continue;
 
         let html = '';
