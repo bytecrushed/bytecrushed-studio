@@ -1,7 +1,7 @@
 import { renderSectionHtml } from '../../base/shared/section-renderer.js';
 
-export function matchRoute() {
-  return false;
+export function matchRoute(pathname) {
+  return pathname === '/text';
 }
 
 export function render({ ctx }) {

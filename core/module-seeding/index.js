@@ -1,4 +1,13 @@
 export const MODULE_ROUTE_BY_ID = {
+  hero: '/hero',
+  features: '/features',
+  text: '/text',
+  stats: '/stats',
+  testimonials: '/testimonials',
+  team: '/team',
+  pricing: '/pricing',
+  faq: '/faq',
+  cta: '/cta',
   blog: '/blog',
   gallery: '/gallery',
   about: '/about',
@@ -16,6 +25,7 @@ const ROUTE_TO_MODULE_ID = Object.fromEntries(
 );
 
 const PAGE_MODULE_IDS = Object.keys(MODULE_ROUTE_BY_ID);
+const DEFAULT_HOME_MODULE_IDS = new Set(['hero', 'features', 'text', 'stats', 'testimonials', 'team', 'pricing', 'faq', 'cta']);
 
 export function normalizeHomepageConfig(input = null, installedModuleIds = null) {
   const installed = Array.isArray(installedModuleIds) && installedModuleIds.length > 0
@@ -29,13 +39,13 @@ export function normalizeHomepageConfig(input = null, installedModuleIds = null)
   if (input?.mode === 'single-page') {
     source = [];
   } else if (input?.mode === 'multi-page') {
-    source = available;
+    source = available.filter((id) => !DEFAULT_HOME_MODULE_IDS.has(id));
   } else if (input?.mode === 'custom') {
     source = Array.isArray(input.separatePages) ? input.separatePages : [];
   } else if (Array.isArray(input?.separatePages)) {
     source = input.separatePages;
   } else {
-    source = available;
+    source = available.filter((id) => !DEFAULT_HOME_MODULE_IDS.has(id));
   }
 
   const allowed = new Set(available);

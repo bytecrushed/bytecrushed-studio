@@ -1,4 +1,13 @@
 const MODULE_NAV = {
+  hero: { label: 'Hero', href: '/hero' },
+  features: { label: 'Features', href: '/features' },
+  text: { label: 'Text', href: '/text' },
+  stats: { label: 'Stats', href: '/stats' },
+  testimonials: { label: 'Testimonials', href: '/testimonials' },
+  team: { label: 'Team', href: '/team' },
+  pricing: { label: 'Pricing', href: '/pricing' },
+  faq: { label: 'FAQ', href: '/faq' },
+  cta: { label: 'CTA', href: '/cta' },
   about: { label: 'About', href: '/about' },
   blog: { label: 'Blog', href: '/blog' },
   gallery: { label: 'Gallery', href: '/gallery' },
@@ -100,8 +109,8 @@ function getOrderedContentModules(ctx) {
 
 /**
  * Single source of truth for site navigation (Header & Footer).
- * Page modules generate navigation items in moduleOrder. Section modules
- * compose the landing page and never create their own nav items.
+ * Installed modules generate navigation items in moduleOrder when they are not
+ * placed on Home. Modules placed on Home link to their on-page section.
  */
 export function getEffectiveNavigation(ctx, target = 'header') {
   const resolveHref = (href) =>
@@ -109,8 +118,9 @@ export function getEffectiveNavigation(ctx, target = 'header') {
   const items = [];
   const existingHrefs = new Set();
   const orderedModules = getOrderedContentModules(ctx);
-  const isNavPageModule = (mod) => Boolean(MODULE_NAV[mod.id] || mod.manifest?.nav?.href);
-  const hasHomeContent = orderedModules.some((m) => m.id !== 'login' && !isNavPageModule(m));
+  const hasHomeContent = orderedModules.some(
+    (m) => m.id !== 'login' && (typeof ctx.isModuleSeparatePage !== 'function' || !ctx.isModuleSeparatePage(m.id))
+  );
 
   const pushItem = (item) => {
     const resolved = resolveHref(item.href);

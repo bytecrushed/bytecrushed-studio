@@ -289,7 +289,7 @@ export function WebsiteBuilderPage({
 
   // Compute the exact auto-generated header/footer nav from the source of truth
   const buildNavigationPreview = (target) => {
-    const hasHomeContent = orderedSiteModules.some((m) => m.id !== 'login' && !isPageCapableModule(m.id));
+    const hasHomeContent = orderedSiteModules.some((m) => m.id !== 'login' && getEffectiveModuleMode(m.id, currentHomepageCfg) !== 'separate');
     const items = hasHomeContent ? [{ label: 'Home', href: '/' }] : [];
     let landingAssigned = hasHomeContent;
     const visibilityKey = target === 'footer' ? 'showInFooter' : 'showInHeader';

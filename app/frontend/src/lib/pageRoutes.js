@@ -1,4 +1,13 @@
 export const MODULE_PAGE_ROUTES = {
+  hero: { label: 'Hero', path: '/hero' },
+  features: { label: 'Features', path: '/features' },
+  text: { label: 'Text', path: '/text' },
+  stats: { label: 'Stats', path: '/stats' },
+  testimonials: { label: 'Testimonials', path: '/testimonials' },
+  team: { label: 'Team', path: '/team' },
+  pricing: { label: 'Pricing', path: '/pricing' },
+  faq: { label: 'FAQ', path: '/faq' },
+  cta: { label: 'CTA', path: '/cta' },
   about: { label: 'About', path: '/about' },
   contact: { label: 'Contact', path: '/contact' },
   blog: { label: 'Blog', path: '/blog' },
@@ -10,6 +19,8 @@ export const MODULE_PAGE_ROUTES = {
   jobs: { label: 'Careers', path: '/careers' },
   login: { label: 'Account', path: '/login' }
 };
+
+export const DEFAULT_HOME_MODULE_IDS = ['hero', 'features', 'text', 'stats', 'testimonials', 'team', 'pricing', 'faq', 'cta'];
 
 export function isPageCapableModule(moduleId) {
   return Boolean(MODULE_PAGE_ROUTES[moduleId]);

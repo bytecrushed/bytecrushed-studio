@@ -24,7 +24,7 @@ import { ScaledPreviewFrame } from '@/components/ScaledPreviewFrame';
 import { ColorSeedSwatches, ThemeColorsDialog } from '@/components/ThemeColorEditor';
 import { DEFAULT_THEME_SEEDS } from '@/lib/themeDefaults';
 import { groupModulesByCategory } from '@/lib/moduleCategories';
-import { MODULE_PAGE_ROUTES, isPageCapableModule } from '@/lib/pageRoutes';
+import { DEFAULT_HOME_MODULE_IDS, MODULE_PAGE_ROUTES, isPageCapableModule } from '@/lib/pageRoutes';
 
 function readAndResizeLogo(file) {
   return new Promise((resolve, reject) => {
@@ -133,7 +133,7 @@ export function WebsiteSetupWizard({
     const nextModules = selectedModules.length > 0 ? selectedModules : ['base', 'hero', 'features', 'contact'];
     setSelectedModules(nextModules);
     const pages = nextModules.filter((id) => isPageCapableModule(id));
-    setSeparatePages(pages);
+    setSeparatePages(pages.filter((id) => !DEFAULT_HOME_MODULE_IDS.includes(id)));
     setNavFlags(Object.fromEntries(pages.map((id) => [id, { header: true, footer: true }])));
   }, [open]);
 
@@ -248,7 +248,7 @@ export function WebsiteSetupWizard({
     const next = expandWithRequiredModules([...selectedModules, id]);
     const addedPages = next.filter((m) => isPageCapableModule(m) && !selectedModules.includes(m));
     setSelectedModules(next);
-    setSeparatePages((prev) => Array.from(new Set([...prev, ...addedPages])));
+    setSeparatePages((prev) => Array.from(new Set([...prev, ...addedPages.filter((m) => !DEFAULT_HOME_MODULE_IDS.includes(m))])));
     setNavFlags((prev) => {
       const copy = { ...prev };
       for (const pageId of addedPages) {
@@ -452,7 +452,7 @@ export function WebsiteSetupWizard({
     const pageModules = selectedModules
       .filter((id) => id !== 'base' && id !== 'login' && MODULE_PAGE_ROUTES[id])
       .map((id) => MODULE_PAGE_ROUTES[id].label);
-    const hasHomeContent = selectedModules.some((id) => id !== 'base' && id !== 'login' && !isPageCapableModule(id));
+    const hasHomeContent = selectedModules.some((id) => id !== 'base' && id !== 'login' && !isModSeparateInPreview(id));
     return hasHomeContent ? ['Home', ...pageModules] : pageModules;
   })();
 

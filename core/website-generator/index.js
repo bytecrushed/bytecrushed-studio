@@ -842,6 +842,15 @@ function createModuleContext(project, modules) {
   const placeholderMap = readJson(path.join(DATA_DIR, 'placeholders.json'), {});
   const placeholderCounters = {};
   const MODULE_DEFAULT_ROUTE = {
+    hero: '/hero',
+    features: '/features',
+    text: '/text',
+    stats: '/stats',
+    testimonials: '/testimonials',
+    team: '/team',
+    pricing: '/pricing',
+    faq: '/faq',
+    cta: '/cta',
     blog: '/blog',
     gallery: '/gallery',
     about: '/about',
