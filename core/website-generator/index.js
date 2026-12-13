@@ -2022,27 +2022,22 @@ const server = http.createServer(async (req, res) => {
             <p class="bc-muted" style="margin:0;">The visual editor is available on tablet and desktop. Open this page on a larger screen to edit text and images.</p>
           </div>
           <div class="bc-desktop-only">
-          <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap;">
-            <div>
-              <h1>Edit Website</h1>
-              <p class="bc-muted">Click any text on the page to edit it. Click an image to replace it from your media library or search free stock photos. Use <strong>Save changes</strong> when you are done.</p>
-            </div>
-            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <div class="bc-owner-header bc-inline-header">
+            <h1>Edit Website</h1>
+            <div class="bc-inline-controls">
               <label class="bc-inline-page-label"><span>Page</span>
                 <select id="bc-inline-page" class="bc-select" style="width:auto; min-width:170px;">\${pageOptions}</select>
               </label>
               <button type="button" id="bc-inline-save" class="bc-btn bc-btn-primary" disabled>Save changes</button>
               <a id="bc-inline-open" class="bc-btn bc-btn-outline" href="/" target="_blank">Open page ↗</a>
               <span id="bc-inline-status" class="bc-inline-status">Ready</span>
+              <div class="bc-inline-viewports" role="group" aria-label="Preview size">
+                <button type="button" class="bc-inline-viewport active" data-viewport="desktop" aria-pressed="true">1080p <span>1920×1080</span></button>
+                <button type="button" class="bc-inline-viewport" data-viewport="tablet" aria-pressed="false">Tablet <span>768×1024</span></button>
+                <button type="button" class="bc-inline-viewport" data-viewport="mobile" aria-pressed="false">Mobile <span>390×844</span></button>
+              </div>
+              <span id="bc-inline-viewport-tag" class="bc-inline-viewport-tag">1920 × 1080</span>
             </div>
-          </div>
-          <div class="bc-inline-toolbar">
-            <div class="bc-inline-viewports" role="group" aria-label="Preview size">
-              <button type="button" class="bc-inline-viewport active" data-viewport="desktop" aria-pressed="true">1080p <span>1920×1080</span></button>
-              <button type="button" class="bc-inline-viewport" data-viewport="tablet" aria-pressed="false">Tablet <span>768×1024</span></button>
-              <button type="button" class="bc-inline-viewport" data-viewport="mobile" aria-pressed="false">Mobile <span>390×844</span></button>
-            </div>
-            <span id="bc-inline-viewport-tag" class="bc-inline-viewport-tag">1920 × 1080</span>
           </div>
           <div class="bc-inline-frame-wrap">
             <iframe id="bc-inline-frame" class="bc-inline-frame" title="Inline website editor"></iframe>
@@ -2492,7 +2487,7 @@ const server = http.createServer(async (req, res) => {
                     if (hasOption) select.value = d.path;
                     openLink.href = sitePrefix + d.path;
                   }
-                  setStatus(countPending() ? 'Unsaved changes (' + countPending() + ')' : 'Ready — click text to edit');
+                  setStatus(countPending() ? 'Unsaved changes (' + countPending() + ')' : 'Ready');
                   return;
                 }
                 if (d.type === 'bc-inline-image-request') { openMediaPicker(d); return; }
@@ -3464,17 +3459,22 @@ body.bc-owner-body {
 .bc-edit-tab.active { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .bc-edit-panel { display: none; }
 .bc-edit-panel.active { display: block; }
-.bc-inline-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin: 0.9rem 0 0.6rem; }
+.bc-inline-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.35rem; scrollbar-width: thin; }
+.bc-inline-header::-webkit-scrollbar { height: 6px; }
+.bc-inline-header::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
+.bc-inline-header h1 { margin: 0; flex: 0 0 auto; }
+.bc-inline-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: nowrap; flex: 0 0 auto; }
+.bc-inline-controls > * { flex: 0 0 auto; }
 .bc-inline-viewports { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: hsl(var(--muted) / 0.3); border: 1px solid hsl(var(--border)); border-radius: 9999px; max-width: 100%; overflow-x: auto; }
 .bc-inline-viewport { border: 0; background: transparent; color: hsl(var(--muted-foreground)); font: inherit; font-size: 0.78rem; font-weight: 500; padding: 0.35rem 0.7rem; border-radius: 9999px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
 .bc-inline-viewport span { font-size: 0.65rem; opacity: 0.65; }
 .bc-inline-viewport:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
 .bc-inline-viewport.active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .bc-inline-viewport.active span { opacity: 0.85; }
-.bc-inline-viewport-tag { font-size: 0.72rem; color: hsl(var(--muted-foreground)); font-family: var(--font-mono, monospace); }
+.bc-inline-viewport-tag { font-size: 0.72rem; color: hsl(var(--muted-foreground)); font-family: var(--font-mono, monospace); white-space: nowrap; }
 .bc-inline-frame-wrap { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: auto; background: hsl(var(--muted) / 0.25); max-height: calc(100vh - 280px); min-height: 420px; padding: 0.75rem; }
 .bc-inline-frame { display: block; margin: 0 auto; border: 0; background: #fff; }
-.bc-inline-status { font-size: 0.8rem; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.bc-inline-status { font-size: 0.8rem; font-weight: 500; color: hsl(var(--muted-foreground)); white-space: nowrap; }
 .bc-inline-status[data-state="saved"] { color: hsl(var(--primary)); }
 .bc-inline-status[data-state="save failed"] { color: hsl(var(--destructive)); }
 .bc-inline-page-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; }
