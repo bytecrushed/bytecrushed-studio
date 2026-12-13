@@ -449,6 +449,7 @@ export function WebsiteBuilderPage({
         metaBits.push(`${activeHomeSections.length} sections`);
       }
     } else if (mod.id === 'base') {
+      if (activeLayoutObj) metaBits.push(activeLayoutObj.name);
       metaBits.push('Header, footer & mobile navigation');
     } else {
       if (activeLayoutObj) metaBits.push(activeLayoutObj.name);

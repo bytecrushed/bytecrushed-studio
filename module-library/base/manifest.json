@@ -7,7 +7,44 @@
   "moduleType": "basic",
   "required": true,
   "dependencies": [],
-  "layouts": [],
+  "layouts": [
+    {
+      "id": "foundation-default",
+      "name": "Foundation Default",
+      "description": "Use the header and footer defined by the selected Foundation Style.",
+      "default": true
+    },
+    {
+      "id": "classic-bar",
+      "name": "Classic Bar",
+      "description": "Compact brand bar with navigation at the right and a clean, multi-column footer."
+    },
+    {
+      "id": "centered-editorial",
+      "name": "Centered Editorial",
+      "description": "Centered brand and navigation above the page, paired with a centered editorial footer."
+    },
+    {
+      "id": "split-statement",
+      "name": "Split Statement",
+      "description": "Tall split header with centered navigation and an oversized statement footer."
+    },
+    {
+      "id": "overlay-masthead",
+      "name": "Overlay Masthead",
+      "description": "Transparent header over the opening section with a wide brand-led footer."
+    },
+    {
+      "id": "utility-rail",
+      "name": "Utility Rail",
+      "description": "Slim contact and social utility strip above the brand bar, with a structured footer."
+    },
+    {
+      "id": "fullscreen-masthead",
+      "name": "Fullscreen Masthead",
+      "description": "Oversized stacked masthead header, fullscreen mobile navigation, and a statement footer."
+    }
+  ],
   "imageSlots": {
     "brandLogo": {
       "label": "Brand Logo",
