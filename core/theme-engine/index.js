@@ -354,10 +354,9 @@ export function upsertFoundationStyle(style) {
   const config = getFoundationStylesConfig();
   const existing = config.foundationStyles?.[style.id] || {};
   config.foundationStyles = config.foundationStyles || {};
-  config.foundationStyles[style.id] = {
+  const next = {
     ...existing,
     ...style,
-    shell: { ...(existing.shell || {}), ...(style.shell || {}) },
     geometry: { ...(existing.geometry || {}), ...(style.geometry || {}) },
     spacing: { ...(existing.spacing || {}), ...(style.spacing || {}) },
     surface: { ...(existing.surface || {}), ...(style.surface || {}) },
@@ -365,6 +364,8 @@ export function upsertFoundationStyle(style) {
     components: { ...(existing.components || {}), ...(style.components || {}) },
     motion: { ...(existing.motion || {}), ...(style.motion || {}) }
   };
+  delete next.shell;
+  config.foundationStyles[style.id] = next;
   return saveFoundationStylesConfig(config);
 }
 

@@ -86,8 +86,12 @@ const MOBILE_LAYOUTS = {
   'mobile-compact': { mobileNav: 'compact' }
 };
 
+const DEFAULT_HEADER_LAYOUT = 'header-classic';
+const DEFAULT_FOOTER_LAYOUT = 'footer-minimal';
+const DEFAULT_MOBILE_LAYOUT = 'mobile-sheet';
+
 const LEGACY_HEADER_LAYOUTS = {
-  'foundation-default': 'header-foundation',
+  'foundation-default': DEFAULT_HEADER_LAYOUT,
   'classic-bar': 'header-classic',
   'centered-editorial': 'header-centered',
   'split-statement': 'header-split',
@@ -97,7 +101,7 @@ const LEGACY_HEADER_LAYOUTS = {
 };
 
 const LEGACY_FOOTER_LAYOUTS = {
-  'foundation-default': 'footer-foundation',
+  'foundation-default': DEFAULT_FOOTER_LAYOUT,
   'classic-bar': 'footer-compact',
   'centered-editorial': 'footer-centered',
   'split-statement': 'footer-statement',
@@ -106,6 +110,13 @@ const LEGACY_FOOTER_LAYOUTS = {
   'fullscreen-masthead': 'footer-statement'
 };
 
+function normalizeLayoutId(layoutId, group) {
+  if (group === 'header' && layoutId === 'header-foundation') return DEFAULT_HEADER_LAYOUT;
+  if (group === 'footer' && layoutId === 'footer-foundation') return DEFAULT_FOOTER_LAYOUT;
+  if (group === 'mobile' && layoutId === 'mobile-foundation') return DEFAULT_MOBILE_LAYOUT;
+  return layoutId;
+}
+
 function baseShellConfig(ctx) {
   const mod = typeof ctx.getModule === 'function' ? ctx.getModule('base') : null;
   return mod?.registration?.config || {};
@@ -113,19 +124,25 @@ function baseShellConfig(ctx) {
 
 function resolveHeaderLayout(ctx) {
   const config = baseShellConfig(ctx);
-  const layoutId = config.headerLayout || LEGACY_HEADER_LAYOUTS[config.layout] || 'header-foundation';
-  return HEADER_LAYOUTS[layoutId] || null;
+  const layoutId = normalizeLayoutId(
+    config.headerLayout || LEGACY_HEADER_LAYOUTS[config.layout] || DEFAULT_HEADER_LAYOUT,
+    'header'
+  );
+  return HEADER_LAYOUTS[layoutId] || HEADER_LAYOUTS[DEFAULT_HEADER_LAYOUT];
 }
 
 function resolveFooterLayout(ctx) {
   const config = baseShellConfig(ctx);
-  const layoutId = config.footerLayout || LEGACY_FOOTER_LAYOUTS[config.layout] || 'footer-foundation';
-  return FOOTER_LAYOUTS[layoutId] || null;
+  const layoutId = normalizeLayoutId(
+    config.footerLayout || LEGACY_FOOTER_LAYOUTS[config.layout] || DEFAULT_FOOTER_LAYOUT,
+    'footer'
+  );
+  return FOOTER_LAYOUTS[layoutId] || FOOTER_LAYOUTS[DEFAULT_FOOTER_LAYOUT];
 }
 
 function resolveMobileLayout(ctx) {
   const config = baseShellConfig(ctx);
-  const layoutId = config.mobileLayout || 'mobile-foundation';
+  const layoutId = normalizeLayoutId(config.mobileLayout || DEFAULT_MOBILE_LAYOUT, 'mobile');
   return MOBILE_LAYOUTS[layoutId] || null;
 }
 
@@ -134,9 +151,8 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const baseData = getBaseData(ctx);
   const { header = {}, footer = {} } = baseData;
   const navItems = isOwner ? ownerNav.items || [] : getEffectiveNavigation(ctx);
-  const foundationShell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
-  const headerLayout = !isOwner ? resolveHeaderLayout(ctx) : null;
-  const shell = headerLayout ? { ...foundationShell, ...headerLayout } : foundationShell;
+  const headerLayout = !isOwner ? resolveHeaderLayout(ctx) : HEADER_LAYOUTS[DEFAULT_HEADER_LAYOUT];
+  const shell = headerLayout;
   const mobileLayout = !isOwner ? resolveMobileLayout(ctx) : null;
   const navStyle = isOwner ? 'adaptive' : shell.navStyle || 'adaptive';
   const shellWidth = isOwner ? 'contained' : shell.shellWidth || 'contained';
@@ -456,9 +472,7 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
 
 export function renderFooter({ ctx }) {
   const { header = {}, footer = {} } = getBaseData(ctx);
-  const foundationShell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
-  const footerLayout = resolveFooterLayout(ctx);
-  const shell = footerLayout ? { ...foundationShell, ...footerLayout } : foundationShell;
+  const shell = resolveFooterLayout(ctx);
   const shellWidth = shell.shellWidth || 'contained';
   const footerType = shell.footer || 'editorial-columns';
   const isMinimalFooter = footerType === 'minimal-links';

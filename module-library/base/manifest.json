@@ -9,17 +9,11 @@
   "dependencies": [],
   "layouts": [
     {
-      "id": "header-foundation",
-      "group": "header",
-      "name": "Foundation Default",
-      "description": "Uses the header and navigation defined by the Foundation Style.",
-      "default": true
-    },
-    {
       "id": "header-classic",
       "group": "header",
       "name": "Classic",
-      "description": "Wide, compact bar with text-only navigation."
+      "description": "Wide, compact bar with text-only navigation.",
+      "default": true
     },
     {
       "id": "header-centered",
@@ -50,13 +44,6 @@
       "group": "header",
       "name": "Masthead",
       "description": "Edge-to-edge oversized masthead with text-only navigation and fullscreen mobile menu."
-    },
-    {
-      "id": "footer-foundation",
-      "group": "footer",
-      "name": "Foundation Default",
-      "description": "Uses the footer defined by the Foundation Style.",
-      "default": true
     },
     {
       "id": "footer-compact",
@@ -92,20 +79,15 @@
       "id": "footer-minimal",
       "group": "footer",
       "name": "Minimal Links",
-      "description": "Slim footer row with inline navigation and social links."
-    },
-    {
-      "id": "mobile-foundation",
-      "group": "mobile",
-      "name": "Foundation Default",
-      "description": "Uses the mobile navigation defined by the Foundation Style.",
+      "description": "Slim footer row with inline navigation and social links.",
       "default": true
     },
     {
       "id": "mobile-sheet",
       "group": "mobile",
       "name": "Sheet",
-      "description": "Inline panel that opens beneath the header."
+      "description": "Inline panel that opens beneath the header.",
+      "default": true
     },
     {
       "id": "mobile-drawer",

@@ -64,7 +64,7 @@ function getHomeSectionIcon(type) {
 }
 
 const LEGACY_BASE_HEADER_LAYOUTS = {
-  'foundation-default': 'header-foundation',
+  'foundation-default': 'header-classic',
   'classic-bar': 'header-classic',
   'centered-editorial': 'header-centered',
   'split-statement': 'header-split',
@@ -74,7 +74,7 @@ const LEGACY_BASE_HEADER_LAYOUTS = {
 };
 
 const LEGACY_BASE_FOOTER_LAYOUTS = {
-  'foundation-default': 'footer-foundation',
+  'foundation-default': 'footer-minimal',
   'classic-bar': 'footer-compact',
   'centered-editorial': 'footer-centered',
   'split-statement': 'footer-statement',
@@ -83,16 +83,37 @@ const LEGACY_BASE_FOOTER_LAYOUTS = {
   'fullscreen-masthead': 'footer-statement'
 };
 
+const LEGACY_BASE_MOBILE_LAYOUTS = {
+  'foundation-default': 'mobile-sheet',
+  'classic-bar': 'mobile-sheet',
+  'centered-editorial': 'mobile-drawer',
+  'split-statement': 'mobile-drawer',
+  'overlay-masthead': 'mobile-sheet',
+  'utility-rail': 'mobile-sheet',
+  'fullscreen-masthead': 'mobile-fullscreen'
+};
+
+function normalizeBaseLayoutId(layoutId, group) {
+  if (group === 'header' && layoutId === 'header-foundation') return 'header-classic';
+  if (group === 'footer' && layoutId === 'footer-foundation') return 'footer-minimal';
+  if (group === 'mobile' && layoutId === 'mobile-foundation') return 'mobile-sheet';
+  return layoutId;
+}
+
 function resolveBaseLayoutId(config, group, layouts) {
   const cfg = config || {};
-  const direct =
-    group === 'header' ? cfg.headerLayout : group === 'footer' ? cfg.footerLayout : cfg.mobileLayout;
-  const legacy =
+  const direct = normalizeBaseLayoutId(
+    group === 'header' ? cfg.headerLayout : group === 'footer' ? cfg.footerLayout : cfg.mobileLayout,
+    group
+  );
+  const legacy = normalizeBaseLayoutId(
     group === 'header'
       ? LEGACY_BASE_HEADER_LAYOUTS[cfg.layout]
       : group === 'footer'
         ? LEGACY_BASE_FOOTER_LAYOUTS[cfg.layout]
-        : undefined;
+        : LEGACY_BASE_MOBILE_LAYOUTS[cfg.layout],
+    group
+  );
   const groupLayouts = (layouts || []).filter((layout) => (layout.group || 'header') === group);
   const fallback =
     groupLayouts.find((layout) => layout.default)?.id || groupLayouts[0]?.id || '';

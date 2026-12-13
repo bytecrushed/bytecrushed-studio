@@ -7,16 +7,6 @@
       "category": "minimal",
       "builtIn": true,
       "description": "Bone-white restraint: hairline rules, wide space, flat surfaces, and almost no motion.",
-      "shell": {
-        "header": "minimal-bar",
-        "mobileNav": "sheet",
-        "footer": "minimal-links",
-        "stickyHeader": true,
-        "transparentOverHero": false,
-        "headerHeight": "58px",
-        "headerAlign": "left",
-        "logoStyle": "text"
-      },
       "geometry": {
         "borderWidth": "1px",
         "dividerStyle": "solid"
@@ -62,16 +52,6 @@
       "category": "bold",
       "builtIn": true,
       "description": "Dense black-and-white blocks, heavy 3px rules, solid surfaces, and fast motion.",
-      "shell": {
-        "header": "split-brand",
-        "mobileNav": "fullscreen",
-        "footer": "large-statement",
-        "stickyHeader": true,
-        "transparentOverHero": true,
-        "headerHeight": "92px",
-        "headerAlign": "left",
-        "logoStyle": "bold"
-      },
       "geometry": {
         "borderWidth": "3px",
         "dividerStyle": "solid"
@@ -117,16 +97,6 @@
       "category": "organic",
       "builtIn": true,
       "description": "Warm, soft and slow: wide space, gentle shadows, grain texture, and calm motion.",
-      "shell": {
-        "header": "centered-stack",
-        "mobileNav": "drawer",
-        "footer": "editorial-columns",
-        "stickyHeader": true,
-        "transparentOverHero": false,
-        "headerHeight": "88px",
-        "headerAlign": "center",
-        "logoStyle": "text"
-      },
       "geometry": {
         "borderWidth": "1px",
         "dividerStyle": "solid"
