@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  FRONTEND_DIR,
   MODULE_LIBRARY_DIR,
   ensureDir,
   logInfo,
@@ -30,11 +31,13 @@ import {
 } from '../module-seeding/index.js';
 import {
   DEFAULT_THEME_PALETTE,
+  buildStudioThemeCss,
   generateCssFromTheme,
   generateDesignCss,
   generateThemeColors,
   getFoundationStyle,
   getPalette,
+  getStudioThemeConfig,
   getTheme,
   getTypeStyle,
   resolveThemeDesign
@@ -100,6 +103,9 @@ const MODULES_DIR = path.join(__dirname, 'modules');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MEDIA_DIR = path.join(PUBLIC_DIR, 'uploads', 'media');
 const MEDIA_INDEX = path.join(DATA_DIR, 'media.json');
+const OWNER_APP_DIR = path.join(PUBLIC_DIR, 'owner-app');
+const OWNER_THEME_CSS = ${JSON.stringify(buildStudioThemeCss())};
+const OWNER_THEME_MODE = ${JSON.stringify(getStudioThemeConfig().mode)};
 
 const LEGACY_COOKIE_NAME = 'bc_owner_session';
 
@@ -142,6 +148,53 @@ function readJson(filePath, fallback = null) {
 function writeJson(filePath, data) {
   ensureDir(path.dirname(filePath));
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\\n', 'utf-8');
+}
+
+function serveOwnerApp(res, project) {
+  const indexPath = path.join(OWNER_APP_DIR, 'index.html');
+  if (!fs.existsSync(indexPath)) {
+    res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end('<h1>Owner portal is not built</h1><p>Run the owner portal build and regenerate the website.</p>');
+  }
+  let html = fs.readFileSync(indexPath, 'utf-8');
+  const title = escapeHtml(project?.siteSettings?.siteTitle || project?.businessDetails?.businessName || project?.name || 'Owner Portal');
+  html = html.replace('<title>Website Owner Portal</title>', \`<title>\${title} — Owner Portal</title>\`);
+  html = html.replace('<html lang="en"', \`<html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}"\`);
+  html = html.replace('</head>', \`<style id="studio-theme-css">\${OWNER_THEME_CSS}</style>\n</head>\`);
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  return res.end(html);
+}
+
+function serveOwnerAsset(res, pathname) {
+  const assetsRoot = path.join(OWNER_APP_DIR, 'assets');
+  const rel = pathname.slice('/manage/assets/'.length);
+  const filePath = path.normalize(path.join(assetsRoot, rel));
+  if (!filePath.startsWith(assetsRoot + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Forbidden');
+  }
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Not found');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  const mimeMap = {
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.map': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.woff2': 'font/woff2',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp'
+  };
+  res.writeHead(200, {
+    'Content-Type': mimeMap[ext] || 'application/octet-stream',
+    'Cache-Control': ext === '.map' ? 'no-store' : 'public, max-age=31536000, immutable'
+  });
+  return fs.createReadStream(filePath).pipe(res);
 }
 
 function readMedia() {
@@ -1047,7 +1100,7 @@ function renderOwnerLogin({ project, error = '' }) {
   const monogram = String(title).trim().slice(0, 2).toUpperCase() || 'BC';
   const logoUrl = project.businessDetails?.brandLogo?.url || '';
   return \`<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -1057,11 +1110,12 @@ function renderOwnerLogin({ project, error = '' }) {
       try {
         var p = localStorage.getItem('bc-op-theme') || 'auto';
         var d = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (d) { document.documentElement.classList.add('op-dark'); document.documentElement.setAttribute('data-op-theme', 'dark'); }
+        if (d) { document.documentElement.classList.add('op-dark', 'dark'); document.documentElement.setAttribute('data-op-theme', 'dark'); }
       } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
+  <style>\${OWNER_THEME_CSS}</style>
 </head>
 <body class="bc-owner-login-body">
   <div class="bc-login-card">
@@ -1402,7 +1456,7 @@ async function renderOwnerShell({
   }).join('');
 
   return \`<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -1412,13 +1466,14 @@ async function renderOwnerShell({
       try {
         var p = localStorage.getItem('bc-op-theme') || 'auto';
         var d = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (d) { document.documentElement.classList.add('op-dark'); document.documentElement.setAttribute('data-op-theme', 'dark'); }
+        if (d) { document.documentElement.classList.add('op-dark', 'dark'); document.documentElement.setAttribute('data-op-theme', 'dark'); }
       } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="\${assetUrl('/theme.css')}" />
   <link rel="stylesheet" href="\${assetUrl('/design.css')}" />
   <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
+  <style>\${OWNER_THEME_CSS}</style>
 </head>
 <body class="bc-owner-body">
   <div class="op-app" id="op-app">
@@ -1596,6 +1651,11 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // Owner portal SPA assets
+    if (pathname.startsWith('/manage/assets/')) {
+      return serveOwnerAsset(res, pathname);
+    }
+
     // Uploaded media (served from the project's public/uploads directory)
     if (pathname.startsWith('/uploads/')) {
       const uploadsRoot = path.join(PUBLIC_DIR, 'uploads');
@@ -1623,6 +1683,11 @@ const server = http.createServer(async (req, res) => {
         });
         return fs.createReadStream(filePath).pipe(res);
       }
+    }
+
+    // Owner portal SPA shell (legacy /manage/edit remains available for the visual editor)
+    if ((pathname === '/manage' || pathname.startsWith('/manage/')) && !(pathname === '/manage/edit' && reqUrl.searchParams.get('embed') === '1')) {
+      return serveOwnerApp(res, project);
     }
 
     // Owner Auth Endpoints (use /api/owner/auth-login & /manage/sign-in; also accept unauthenticated /api/owner/login)
@@ -1713,6 +1778,41 @@ const server = http.createServer(async (req, res) => {
       const owner = getAuthenticatedOwner(req, project);
       if (!owner) {
         return sendJson(res, 401, { error: 'Authentication required' });
+      }
+
+      if (pathname === '/api/owner/bootstrap' && req.method === 'GET') {
+        const baseMod = modules.find((m) => m.id === 'base');
+        const nav = baseMod?.shared?.getEffectiveNavigation ? baseMod.shared.getEffectiveNavigation(ctx) : [];
+        const stats = computeOwnerStats(modules);
+        const safeProject = {
+          id: project.id,
+          name: project.name,
+          slug: project.slug,
+          siteTitle: project.siteSettings?.siteTitle || project.name,
+          tagline: project.siteSettings?.tagline || project.businessDetails?.tagline || '',
+          themeMode: project.themeMode || 'auto',
+          businessDetails: project.businessDetails || {},
+          homepageConfig: project.homepageConfig || { mode: 'multi-page', separatePages: [] }
+        };
+        return sendJson(res, 200, {
+          project: safeProject,
+          owner: { role: owner.role || 'owner' },
+          modules: modules
+            .filter((m) => m.id !== 'base')
+            .map((m) => ({
+              id: m.id,
+              name: m.manifest?.name || m.id,
+              description: m.manifest?.description || '',
+              category: m.manifest?.category || 'content',
+              moduleType: m.manifest?.moduleType || 'basic',
+              placement: m.manifest?.placement || 'page',
+              hasOwnerPage: Boolean(m.owner?.renderOwnerPage)
+            })),
+          nav,
+          stats,
+          mediaCount: collectSiteMedia().length,
+          pageCount: INLINE_PAGES.filter((page) => isInlinePageAvailable(page, modules)).length
+        });
       }
 
       // Media library
@@ -3070,6 +3170,13 @@ const server = http.createServer(async (req, res) => {
             });
           </script>
         \`;
+        if (reqUrl.searchParams.get('embed') === '1') {
+          return sendHtml(
+            res,
+            200,
+            \`<!DOCTYPE html><html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><style>\${OWNER_THEME_CSS}</style><link rel="stylesheet" href="\${assetUrl('/owner.css')}" /><style>body{margin:0}.op-app{min-height:100dvh}.bc-owner-body{background:hsl(var(--background));color:hsl(var(--foreground));}</style></head><body class="bc-owner-body"><div id="op-app" class="op-app">\${contentHtml}</div><script src="\${assetUrl('/owner.js')}"></script></body></html>\`
+          );
+        }
         return sendHtml(
           res,
           200,
@@ -4064,80 +4171,46 @@ function buildOwnerCss() {
   return `*, *::before, *::after { box-sizing: border-box; }
 
 :root {
-  --op-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
-  --op-font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --op-bg-app: #f3f4f6;
-  --op-bg-sidebar: #eceef2;
-  --op-bg-surface: #ffffff;
-  --op-bg-elevated: #ffffff;
-  --op-bg-subtle: #f8f9fb;
-  --op-bg-muted: #eef0f4;
-  --op-bg-hover: rgba(15, 23, 42, 0.045);
-  --op-bg-active: rgba(15, 23, 42, 0.08);
-  --op-fg: #0f172a;
-  --op-fg-secondary: #334155;
-  --op-fg-muted: #64748b;
-  --op-border: rgba(15, 23, 42, 0.09);
-  --op-border-strong: rgba(15, 23, 42, 0.16);
-  --op-accent: #18181b;
-  --op-accent-hover: #27272a;
-  --op-accent-fg: #ffffff;
-  --op-brand: #4f46e5;
-  --op-brand-soft: rgba(79, 70, 229, 0.11);
-  --op-success: #059669;
-  --op-success-soft: rgba(5, 150, 105, 0.12);
-  --op-warning: #d97706;
-  --op-warning-soft: rgba(217, 119, 6, 0.13);
-  --op-danger: #e11d48;
-  --op-danger-soft: rgba(225, 29, 72, 0.12);
-  --op-info: #0284c7;
-  --op-info-soft: rgba(2, 132, 199, 0.12);
-  --op-radius-xs: 6px;
-  --op-radius-sm: 8px;
-  --op-radius: 10px;
-  --op-radius-lg: 14px;
-  --op-radius-xl: 18px;
-  --op-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --op-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --op-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.06);
-  --op-shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
-  --op-sidebar-w: 236px;
-  --op-rail-w: 64px;
-  --op-topbar-h: 52px;
-}
-
-html.op-dark,
-html[data-op-theme="dark"] {
-  --op-bg-app: #09090b;
-  --op-bg-sidebar: #0d0d11;
-  --op-bg-surface: #131318;
-  --op-bg-elevated: #191920;
-  --op-bg-subtle: #17171e;
-  --op-bg-muted: #20202a;
-  --op-bg-hover: rgba(255, 255, 255, 0.055);
-  --op-bg-active: rgba(255, 255, 255, 0.095);
-  --op-fg: #f4f4f5;
-  --op-fg-secondary: #d4d4d8;
-  --op-fg-muted: #8e8e99;
-  --op-border: rgba(255, 255, 255, 0.085);
-  --op-border-strong: rgba(255, 255, 255, 0.16);
-  --op-accent: #f4f4f5;
-  --op-accent-hover: #ffffff;
-  --op-accent-fg: #09090b;
-  --op-brand: #818cf8;
-  --op-brand-soft: rgba(129, 140, 248, 0.16);
-  --op-success: #34d399;
-  --op-success-soft: rgba(52, 211, 153, 0.15);
-  --op-warning: #fbbf24;
-  --op-warning-soft: rgba(251, 191, 36, 0.15);
-  --op-danger: #fb7185;
-  --op-danger-soft: rgba(251, 113, 133, 0.16);
-  --op-info: #38bdf8;
-  --op-info-soft: rgba(56, 189, 248, 0.15);
-  --op-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --op-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --op-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
-  --op-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.72);
+  --op-font-sans: var(--font-sans);
+  --op-font-mono: var(--font-mono);
+  --op-bg-app: hsl(var(--background));
+  --op-bg-sidebar: hsl(var(--muted));
+  --op-bg-surface: hsl(var(--card));
+  --op-bg-elevated: hsl(var(--popover));
+  --op-bg-subtle: hsl(var(--muted) / 0.55);
+  --op-bg-muted: hsl(var(--muted));
+  --op-bg-hover: hsl(var(--accent));
+  --op-bg-active: hsl(var(--accent));
+  --op-fg: hsl(var(--foreground));
+  --op-fg-secondary: hsl(var(--foreground) / 0.82);
+  --op-fg-muted: hsl(var(--muted-foreground));
+  --op-border: hsl(var(--border));
+  --op-border-strong: hsl(var(--border));
+  --op-accent: hsl(var(--primary));
+  --op-accent-hover: hsl(var(--primary) / 0.9);
+  --op-accent-fg: hsl(var(--primary-foreground));
+  --op-brand: hsl(var(--primary));
+  --op-brand-soft: hsl(var(--primary) / 0.12);
+  --op-success: hsl(142 71% 45%);
+  --op-success-soft: hsl(142 71% 45% / 0.12);
+  --op-warning: hsl(38 92% 50%);
+  --op-warning-soft: hsl(38 92% 50% / 0.14);
+  --op-danger: hsl(var(--destructive));
+  --op-danger-soft: hsl(var(--destructive) / 0.12);
+  --op-info: hsl(199 89% 48%);
+  --op-info-soft: hsl(199 89% 48% / 0.12);
+  --op-radius-xs: calc(var(--radius) * 0.35);
+  --op-radius-sm: calc(var(--radius) * 0.55);
+  --op-radius: var(--radius);
+  --op-radius-lg: calc(var(--radius) * 1.15);
+  --op-radius-xl: calc(var(--radius) * 1.35);
+  --op-shadow-xs: 0 1px 2px hsl(var(--foreground) / 0.05);
+  --op-shadow-sm: 0 4px 12px hsl(var(--foreground) / 0.06);
+  --op-shadow-md: 0 12px 30px hsl(var(--foreground) / 0.10);
+  --op-shadow-lg: 0 24px 60px hsl(var(--foreground) / 0.16);
+  --op-sidebar-w: 16rem;
+  --op-rail-w: 4.75rem;
+  --op-topbar-h: 3.5rem;
 }
 
 html, body.bc-owner-body {
@@ -6222,8 +6295,9 @@ ${buildScaledPreviewClientJs()}
     let isDark = false;
     if (pref === 'dark') isDark = true;
     else if (pref === 'light') isDark = false;
-    else isDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    else isDark = root.dataset.studioMode === 'dark';
     root.classList.toggle('op-dark', isDark);
+    root.classList.toggle('dark', isDark);
     root.setAttribute('data-op-theme', isDark ? 'dark' : 'light');
     document.querySelectorAll('[data-op-theme-toggle]').forEach(function(btn) {
       btn.innerHTML = window.bcIcon(isDark ? 'sun' : 'moon') + '<span class="op-foot-label">' + (isDark ? 'Light UI' : 'Dark UI') + '</span>';
@@ -6231,7 +6305,7 @@ ${buildScaledPreviewClientJs()}
     });
   }
   window.bcTogglePortalTheme = function() {
-    const cur = document.documentElement.classList.contains('op-dark') ? 'dark' : 'light';
+    const cur = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
     const next = cur === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('bc-op-theme', next); } catch (_) {}
     applyPortalTheme(next);
@@ -7191,6 +7265,31 @@ function installProjectPlaceholders(projectDir, project) {
   return map;
 }
 
+function copyOwnerPortalAssets(projectDir, studioManifest, report, force = false) {
+  const sourceRoot = path.join(FRONTEND_DIR, 'dist-owner');
+  if (!fs.existsSync(sourceRoot)) return;
+  const walk = (dir, relBase = '') => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      const rel = path.join(relBase, entry.name);
+      if (entry.isDirectory()) {
+        walk(full, rel);
+        continue;
+      }
+      const targetRel = rel === 'owner.html' ? 'index.html' : rel;
+      const res = safeWriteProjectFile(
+        projectDir,
+        path.join('public', 'owner-app', targetRel),
+        fs.readFileSync(full),
+        studioManifest,
+        force
+      );
+      report[res.status].push(res.path);
+    }
+  };
+  walk(sourceRoot);
+}
+
 export function generateWebsite(slug, options = {}) {
   const { force = false, syncModules = false } = options;
   const projectDir = getProjectDir(slug);
@@ -7246,6 +7345,9 @@ export function generateWebsite(slug, options = {}) {
     const res = safeWriteProjectFile(projectDir, relPath, Buffer.from(content, 'utf-8'), latestManifest, force);
     report[res.status].push(res.path);
   }
+
+  // Copy the shared Studio-UI owner portal bundle into the generated site
+  copyOwnerPortalAssets(projectDir, latestManifest, report, force);
 
   // Copy pre-built Yoopta editor bundle only when the blog module is installed
   if (project.modules && project.modules.blog) {

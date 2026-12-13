@@ -170,7 +170,8 @@ test('End-to-end section modules, SQLite login module, and functional workflows'
     assert.equal(goodOwnerLogin.status, 200);
     const ownerCookie = goodOwnerLogin.headers.get('set-cookie').split(';')[0];
     const ownerDash = await (await fetch(`${preview.url}/manage`, { headers: { Cookie: ownerCookie } })).text();
-    assert.ok(ownerDash.includes('Website Management Overview'));
+    assert.ok(ownerDash.includes('id="owner-root"'), 'Owner Portal must serve the React SPA shell');
+    assert.ok(ownerDash.includes('/manage/assets/owner-'), 'Owner Portal must load the shared Studio UI bundle');
     assert.ok(!ownerDash.includes('owner@test.local'));
 
     // SQLite-backed login/register + Resend email verification workflow
@@ -855,8 +856,8 @@ test('Unified preview & staging host automatically serves websites at /<slug>/ w
     });
     assert.equal(manageRes.status, 200);
     const manageHtml = await manageRes.text();
-    assert.ok(manageHtml.includes('Website Management Overview'));
-    assert.ok(manageHtml.includes(`href="/${slug}/manage/store"`));
+    assert.ok(manageHtml.includes('id="owner-root"'), 'Owner Portal must serve the React SPA shell');
+    assert.ok(manageHtml.includes(`/${slug}/manage/assets/owner-`), 'Owner app assets must be prefixed for the unified host');
   } finally {
     stopPreview(slug);
     server.close();
@@ -913,23 +914,22 @@ test('Single-source-of-truth moduleOrder auto-generates header/footer and moves 
     const cookie = loginRes.headers.get('set-cookie').split(';')[0];
 
     const overviewHtml = await (await fetch(`${preview.url}/manage`, { headers: { Cookie: cookie } })).text();
-    assert.ok(!overviewHtml.includes('href="/manage/base"'), 'Base should not appear as a separate module in Owner Portal');
-    assert.ok(overviewHtml.includes('href="/manage/settings"'));
+    assert.ok(overviewHtml.includes('id="owner-root"'), 'Owner Portal must serve the React SPA shell');
 
-    // /manage/base redirects cleanly to /manage/settings
-    const baseRedirect = await fetch(`${preview.url}/manage/base`, {
-      headers: { Cookie: cookie },
-      redirect: 'manual'
-    });
-    assert.equal(baseRedirect.status, 302);
-    assert.equal(baseRedirect.headers.get('location'), '/manage/settings');
+    const bootstrapRes = await fetch(`${preview.url}/api/owner/bootstrap`, { headers: { Cookie: cookie } });
+    assert.equal(bootstrapRes.status, 200);
+    const bootstrap = await bootstrapRes.json();
+    assert.ok(!bootstrap.modules.some((mod) => mod.id === 'base'), 'Base should not appear as a module workspace');
+    assert.ok(bootstrap.modules.some((mod) => mod.id === 'contact'));
+    assert.ok(bootstrap.modules.some((mod) => mod.id === 'store'));
+    assert.ok(bootstrap.nav[0].label === 'Home');
 
-    // /manage/settings contains appearance controls and points content editing to Edit Website
-    const settingsHtml = await (await fetch(`${preview.url}/manage/settings`, { headers: { Cookie: cookie } })).text();
-    assert.ok(settingsHtml.includes('Appearance &amp; Navigation'));
-    assert.ok(settingsHtml.includes('Auto-Generated Header &amp; Footer Navigation'));
-    assert.ok(settingsHtml.includes('Site Text &amp; Images'));
-    assert.ok(!settingsHtml.includes('name="businessName"'), 'Site Settings must not edit basic site text');
+    // Every legacy /manage route is now handled by the React SPA shell.
+    for (const route of ['/manage/base', '/manage/settings', '/manage/edit']) {
+      const res = await fetch(`${preview.url}${route}`, { headers: { Cookie: cookie }, redirect: 'manual' });
+      assert.equal(res.status, 200);
+      assert.ok((await res.text()).includes('id="owner-root"'));
+    }
 
     // Saving /api/owner/settings updates both project.json and data/base.json
     const saveRes = await fetch(`${preview.url}/api/owner/settings`, {
@@ -939,18 +939,21 @@ test('Single-source-of-truth moduleOrder auto-generates header/footer and moves 
         siteTitle: 'Updated SOT Brand',
         tagline: 'Fresh Tagline',
         themeMode: 'light',
-        homepageMode: 'multi-page',
-        separatePages: [],
-        header: { brandName: 'Updated SOT Brand', ctaLabel: 'Shop Now', ctaHref: '/shop', sticky: true, showCta: true },
-        footer: { brandDescription: 'Footer desc', contactEmail: 'hi@sot.test', copyrightText: '© SOT' }
+        businessDetails: {
+          businessName: 'Updated SOT Brand',
+          tagline: 'Fresh Tagline',
+          contactEmail: 'hi@sot.test',
+          copyrightText: '© SOT'
+        }
       })
     });
     assert.equal(saveRes.status, 200);
 
     const html3 = await (await fetch(`${preview.url}/`)).text();
     assert.ok(html3.includes('Updated SOT Brand'));
-    assert.ok(html3.includes('hi@sot.test'));
-    assert.ok(html3.includes('© SOT'));
+    const savedBase = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'base.json'), 'utf8'));
+    assert.equal(savedBase.footer.contactEmail, 'hi@sot.test');
+    assert.equal(savedBase.footer.copyrightText, '© SOT');
 
     stopPreview(slug);
   } finally {

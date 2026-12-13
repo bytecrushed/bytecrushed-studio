@@ -2,7 +2,7 @@
   "name": "bytecrushed-studio",
   "version": "1.0.0",
   "private": true,
-  "description": "ByteCrushed Studio — Private website development, assembly, management and deployment platform",
+  "description": "ByteCrushed Studio \u2014 Private website development, assembly, management and deployment platform",
   "type": "module",
   "scripts": {
     "start": "node app/server.js",
@@ -10,7 +10,9 @@
     "dev:frontend": "npm --prefix app/frontend run dev",
     "build:frontend": "npm --prefix app/frontend run build",
     "build:owner-editor": "npm --prefix app/owner-editor run build",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "build:owner-portal": "npm --prefix app/frontend run build:owner",
+    "build": "npm run build:frontend && npm run build:owner-portal && npm run build:owner-editor"
   },
   "dependencies": {
     "express": "^4.21.2"

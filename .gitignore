@@ -11,3 +11,4 @@ projects/*/current
 backups/
 .studio-runtime/
 configuration/hosting.json
+app/frontend/dist-owner/
