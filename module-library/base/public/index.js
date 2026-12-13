@@ -166,6 +166,7 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     if (!moduleId) return '';
     return ctx.renderModuleIcon(moduleId, className) || '';
   };
+  const navDisplayClass = (item) => (item?.display ? ` bc-nav-item-${item.display}` : '');
 
   // Only Login (account/sign-in) and Store (basket) may render unique right-aligned header buttons.
   // Home and all other modules appear strictly as standard navigation items.
@@ -208,18 +209,18 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
           .map((c) => `<a href="${esc(c.href)}" class="bc-dropdown-item">${esc(c.label)}</a>`)
           .join('');
         return `<div class="bc-nav-dropdown">
-          <a href="${esc(item.href)}" class="bc-nav-link ${isActive ? 'active' : ''}" title="${esc(item.label)}">${moduleIcon(item)}<span class="bc-nav-label">${esc(item.label)}</span><span class="bc-nav-caret">▾</span></a>
+          <a href="${esc(item.href)}" class="bc-nav-link${navDisplayClass(item)} ${isActive ? 'active' : ''}" title="${esc(item.label)}">${moduleIcon(item)}<span class="bc-nav-label">${esc(item.label)}</span><span class="bc-nav-caret">▾</span></a>
           <div class="bc-dropdown-menu">${subLinks}</div>
         </div>`;
       }
-      return `<a href="${esc(item.href)}" class="bc-nav-link ${isActive ? 'active' : ''}" title="${esc(item.label)}">${moduleIcon(item)}<span class="bc-nav-label">${esc(item.label)}</span></a>`;
+      return `<a href="${esc(item.href)}" class="bc-nav-link${navDisplayClass(item)} ${isActive ? 'active' : ''}" title="${esc(item.label)}">${moduleIcon(item)}<span class="bc-nav-label">${esc(item.label)}</span></a>`;
     })
     .join('');
 
   const mobileNavHtml = navItems
     .map(
       (item) =>
-        `<a href="${esc(item.href)}" class="bc-mobile-link ${isOwner ? (item.active ? 'active' : '') : pathname === item.href ? 'active' : ''}">${moduleIcon(item)}${esc(item.label)}</a>`
+        `<a href="${esc(item.href)}" class="bc-mobile-link${navDisplayClass(item)} ${isOwner ? (item.active ? 'active' : '') : pathname === item.href ? 'active' : ''}">${moduleIcon(item)}<span class="bc-mobile-label">${esc(item.label)}</span></a>`
     )
     .join('');
   const mobileExtraHtml = isOwner ? ownerNav.mobileExtraHtml || '' : '';
@@ -368,6 +369,22 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     .bc-nav-icons-only .bc-desktop-nav .bc-nav-caret { display: none; }
     .bc-nav-icons-only .bc-desktop-nav .bc-nav-link { padding: 0.25rem; }
     .bc-nav-both .bc-desktop-nav .bc-nav-link { gap: 0.35rem; }
+    .bc-nav-link.bc-nav-item-icon .bc-nav-label,
+    .bc-nav-link.bc-nav-item-icon .bc-nav-caret,
+    .bc-mobile-link.bc-nav-item-icon .bc-mobile-label { display: none; }
+    .bc-nav-link.bc-nav-item-icon { padding: 0.25rem; }
+    .bc-nav-link.bc-nav-item-text .bc-public-nav-icon,
+    .bc-mobile-link.bc-nav-item-text .bc-public-nav-icon { display: none; }
+    .bc-nav-link.bc-nav-item-text { gap: 0; }
+    .bc-nav-link.bc-nav-item-both { gap: 0.35rem; }
+    .bc-nav-text-only .bc-desktop-nav .bc-nav-link.bc-nav-item-both .bc-public-nav-icon,
+    .bc-nav-text-only .bc-desktop-nav .bc-nav-link.bc-nav-item-icon .bc-public-nav-icon,
+    .bc-nav-text-only .bc-mobile-nav .bc-mobile-link.bc-nav-item-both .bc-public-nav-icon,
+    .bc-nav-text-only .bc-mobile-nav .bc-mobile-link.bc-nav-item-icon .bc-public-nav-icon { display: block; }
+    .bc-nav-text-only .bc-desktop-nav .bc-nav-link.bc-nav-item-both { gap: 0.4rem; }
+    .bc-nav-icons-only .bc-desktop-nav .bc-nav-link.bc-nav-item-both .bc-nav-label,
+    .bc-nav-icons-only .bc-desktop-nav .bc-nav-link.bc-nav-item-text .bc-nav-label,
+    .bc-nav-icons-only .bc-desktop-nav .bc-nav-link.bc-nav-item-both .bc-nav-caret { display: inline; }
     .bc-shell-width-wide .bc-container { max-width: min(1800px, 100%); }
     .bc-shell-width-full .bc-container { max-width: none; width: 100%; padding-left: 1.25rem; padding-right: 1.25rem; }
     .bc-shell-width-edge .bc-container { max-width: none; width: 100%; padding-left: 0; padding-right: 0; }
@@ -450,8 +467,18 @@ export function renderFooter({ ctx }) {
     : '';
 
   const footerLinks = getEffectiveFooterLinks(ctx);
+  const footerIcon = (link) => {
+    if (typeof ctx.renderModuleIcon !== 'function') return '';
+    const rawId = String(link?.id || '');
+    const moduleId = rawId === 'home' ? 'home' : rawId.startsWith('mod-') ? rawId.slice(4) : '';
+    if (!moduleId) return '';
+    return ctx.renderModuleIcon(moduleId, 'bc-public-nav-icon') || '';
+  };
   const linksHtml = footerLinks
-    .map((l) => `<a href="${esc(l.href)}" class="bc-footer-link">${esc(l.label)}</a>`)
+    .map((l) => {
+      const display = l.display || 'text';
+      return `<a href="${esc(l.href)}" class="bc-footer-link bc-footer-link-${display}">${display !== 'text' ? footerIcon(l) : ''}${display !== 'icon' ? `<span class="bc-footer-label">${esc(l.label)}</span>` : ''}</a>`;
+    })
     .join('');
 
   const socialHtml =
@@ -556,7 +583,10 @@ export function renderFooter({ ctx }) {
     .bc-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr; gap: 2.5rem; margin-bottom: 2.5rem; }
     .bc-footer-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.85rem; letter-spacing: -0.01em; }
     .bc-footer-col { display: flex; flex-direction: column; gap: 0.5rem; }
-    .bc-footer-link { color: hsl(var(--muted-foreground)); text-decoration: none; font-size: 0.9rem; transition: color 0.15s ease; }
+    .bc-footer-link { display: inline-flex; align-items: center; gap: 0.35rem; color: hsl(var(--muted-foreground)); text-decoration: none; font-size: 0.9rem; transition: color 0.15s ease; }
+    .bc-footer-link .bc-public-nav-icon { width: 1rem; height: 1rem; }
+    .bc-footer-link-icon .bc-footer-label { display: none; }
+    .bc-footer-link-text .bc-public-nav-icon { display: none; }
     .bc-footer-link:hover { color: hsl(var(--foreground)); }
     .bc-footer-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.5rem; font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
     .bc-footer-line-links { display: flex; flex-wrap: wrap; gap: 1.25rem; }

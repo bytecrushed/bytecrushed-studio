@@ -333,7 +333,7 @@ test('Projects assemble from modules with seeded configs and filtered links', as
   }
 });
 
-test('Per-module placement and header/footer visibility control homepage composition and navigation', async () => {
+test('Per-module placement and combined navigation visibility control homepage composition and navigation styling', async () => {
   const slug = 'test-homepage-modes';
   const dir = getProjectDir(slug);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
@@ -390,18 +390,20 @@ test('Per-module placement and header/footer visibility control homepage composi
     const gallerySeparate = await fetch(`${preview.url}/gallery`, { redirect: 'manual' });
     assert.equal(gallerySeparate.status, 200);
 
-    // 3) Header and footer visibility are independent per module.
-    updateProjectModuleConfig(slug, 'contact', { showInHeader: false, showInFooter: true });
-    updateProjectModuleConfig(slug, 'gallery', { showInHeader: true, showInFooter: false });
+    // 3) Navigation visibility is combined for header and footer, while display styles are independent.
+    updateProjectModuleConfig(slug, 'contact', { showInNav: false });
+    updateProjectModuleConfig(slug, 'gallery', { showInNav: true, headerDisplay: 'icon', footerDisplay: 'text' });
     generateWebsite(slug);
 
     const navHome = await (await fetch(`${preview.url}/`)).text();
     const header = navHome.match(/<header[\s\S]*?<\/header>/)?.[0] || '';
     const footer = navHome.match(/<footer[\s\S]*?<\/footer>/)?.[0] || '';
     assert.ok(header.includes('href="/gallery"'), 'Gallery should remain in the header');
-    assert.ok(!header.includes('href="/contact"'), 'Contact should be hidden from the header');
-    assert.ok(footer.includes('href="/contact"'), 'Contact should remain in the footer');
-    assert.ok(!footer.includes('href="/gallery"'), 'Gallery should be hidden from the footer');
+    assert.ok(!header.includes('href="/contact"'), 'Contact should be hidden from both header and footer');
+    assert.ok(footer.includes('href="/gallery"'), 'Gallery should remain in the footer');
+    assert.ok(!footer.includes('href="/contact"'), 'Contact should be hidden from both header and footer');
+    assert.ok(header.includes('bc-nav-item-icon'), 'Gallery should render icon-only in the header');
+    assert.ok(footer.includes('bc-footer-link-text'), 'Gallery should render text-only in the footer');
   } finally {
     stopPreview(slug);
     if (fs.existsSync(dir)) deleteProject(slug);

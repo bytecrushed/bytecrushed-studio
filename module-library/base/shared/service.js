@@ -17,6 +17,44 @@ const MODULE_NAV = {
   jobs: { label: 'Careers', href: '/careers' }
 };
 
+const HEADER_LAYOUT_NAV_DISPLAY = {
+  'header-classic': 'text',
+  'header-centered': 'text',
+  'header-split': 'both',
+  'header-overlay': 'icon',
+  'header-utility': 'both',
+  'header-masthead': 'text'
+};
+
+const LEGACY_HEADER_LAYOUTS = {
+  'foundation-default': 'header-classic',
+  'classic-bar': 'header-classic',
+  'centered-editorial': 'header-centered',
+  'split-statement': 'header-split',
+  'overlay-masthead': 'header-overlay',
+  'utility-rail': 'header-utility',
+  'fullscreen-masthead': 'header-masthead'
+};
+
+function normalizeNavDisplay(value, fallback = 'text') {
+  const normalized = String(value || '').toLowerCase();
+  if (normalized === 'both' || normalized === 'text+icon' || normalized === 'text-and-icon') return 'both';
+  if (normalized === 'icon' || normalized === 'icon-only' || normalized === 'icons-only') return 'icon';
+  if (normalized === 'text' || normalized === 'text-only') return 'text';
+  return fallback;
+}
+
+function isModuleNavVisible(config = {}) {
+  if (typeof config.showInNav === 'boolean') return config.showInNav;
+  return config.showInHeader !== false || config.showInFooter !== false;
+}
+
+function resolveHeaderNavDisplayFallback(ctx) {
+  const baseConfig = ctx.getModule?.('base')?.registration?.config || {};
+  const layoutId = baseConfig.headerLayout || LEGACY_HEADER_LAYOUTS[baseConfig.layout] || 'header-classic';
+  return HEADER_LAYOUT_NAV_DISPLAY[layoutId] || 'text';
+}
+
 export function getBaseData(ctx) {
   const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : null;
   const siteTitle = biz?.businessName || ctx.project?.siteSettings?.siteTitle || ctx.project?.name || 'Lorem Studio';
@@ -119,6 +157,7 @@ export function getEffectiveNavigation(ctx, target = 'header') {
   const hasHomeContent = orderedModules.some(
     (m) => m.id !== 'login' && (typeof ctx.isModuleSeparatePage !== 'function' || !ctx.isModuleSeparatePage(m.id))
   );
+  const headerDisplayFallback = resolveHeaderNavDisplayFallback(ctx);
 
   const pushItem = (item) => {
     const resolved = resolveHref(item.href);
@@ -128,7 +167,7 @@ export function getEffectiveNavigation(ctx, target = 'header') {
   };
 
   if (hasHomeContent) {
-    pushItem({ id: 'home', label: 'Home', href: '/' });
+    pushItem({ id: 'home', label: 'Home', href: '/', display: target === 'footer' ? 'text' : headerDisplayFallback });
   }
 
   let landingAssigned = hasHomeContent;
@@ -139,18 +178,19 @@ export function getEffectiveNavigation(ctx, target = 'header') {
     if (!modNav || !modNav.href) continue;
     const label = modNav.label || mod.manifest?.name || mod.id;
     const config = mod.registration?.config || {};
-    const visible = target === 'footer'
-      ? config.showInFooter !== false
-      : config.showInHeader !== false;
+    const visible = isModuleNavVisible(config);
+    const display = target === 'footer'
+      ? normalizeNavDisplay(config.footerDisplay, 'text')
+      : normalizeNavDisplay(config.headerDisplay, headerDisplayFallback);
 
     // Without modules placed on Home, the first page module takes over the "/" landing slot.
     if (!landingAssigned) {
       landingAssigned = true;
-      if (visible) pushItem({ id: `mod-${mod.id}`, label, href: '/' });
+      if (visible) pushItem({ id: `mod-${mod.id}`, label, href: '/', display });
       continue;
     }
 
-    if (visible) pushItem({ id: `mod-${mod.id}`, label, href: modNav.href });
+    if (visible) pushItem({ id: `mod-${mod.id}`, label, href: modNav.href, display });
   }
 
   return items;
@@ -158,7 +198,9 @@ export function getEffectiveNavigation(ctx, target = 'header') {
 
 export function getEffectiveFooterLinks(ctx) {
   return getEffectiveNavigation(ctx, 'footer').map((item) => ({
+    id: item.id,
     label: item.label,
-    href: item.href
+    href: item.href,
+    display: item.display || 'text'
   }));
 }

@@ -25,6 +25,7 @@ import { ColorSeedSwatches, ThemeColorsDialog } from '@/components/ThemeColorEdi
 import { DEFAULT_THEME_SEEDS } from '@/lib/themeDefaults';
 import { groupModulesByCategory } from '@/lib/moduleCategories';
 import { DEFAULT_HOME_MODULE_IDS, MODULE_PAGE_ROUTES, isPageCapableModule } from '@/lib/pageRoutes';
+import { NAV_DISPLAY_OPTIONS, getModuleNavDisplay } from '@/lib/moduleNavigation';
 
 function readAndResizeLogo(file) {
   return new Promise((resolve, reject) => {
@@ -107,7 +108,7 @@ export function WebsiteSetupWizard({
   const [logoIncludesBrandName, setLogoIncludesBrandName] = useState('');
   const [logoError, setLogoError] = useState('');
   const [separatePages, setSeparatePages] = useState([]);
-  const [navFlags, setNavFlags] = useState({});
+  const [navSettings, setNavSettings] = useState({});
   const [ownerPassword, setOwnerPassword] = useState('');
 
   const [previewViewport, setPreviewViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
@@ -134,7 +135,7 @@ export function WebsiteSetupWizard({
     setSelectedModules(nextModules);
     const pages = nextModules.filter((id) => isPageCapableModule(id));
     setSeparatePages(pages.filter((id) => !DEFAULT_HOME_MODULE_IDS.includes(id)));
-    setNavFlags(Object.fromEntries(pages.map((id) => [id, { header: true, footer: true }])));
+    setNavSettings(Object.fromEntries(pages.map((id) => [id, { show: true, headerDisplay: null, footerDisplay: null }])));
   }, [open]);
 
   useEffect(() => {
@@ -204,6 +205,12 @@ export function WebsiteSetupWizard({
     .map((id) => modulesById.get(id))
     .filter((m) => m && Array.isArray(m.layouts) && m.layouts.length > 0);
 
+  const baseModule = modulesById.get('base');
+  const baseChosenLayout = (baseModule?.layouts || []).find(
+    (layout) => layout.id === (baseModule ? getChosenLayoutId(baseModule) : '')
+  );
+  const baseHeaderLayoutId = baseChosenLayout?.group === 'header' ? baseChosenLayout.id : 'header-classic';
+
   const configurablePageItems = selectedModules
     .filter((id) => isPageCapableModule(id))
     .map((id) => ({ id, ...MODULE_PAGE_ROUTES[id] }));
@@ -237,7 +244,7 @@ export function WebsiteSetupWizard({
       const next = selectedModules.filter((m) => m !== id);
       setSelectedModules(next);
       setSeparatePages((prev) => prev.filter((m) => m !== id));
-      setNavFlags((prev) => {
+      setNavSettings((prev) => {
         const copy = { ...prev };
         delete copy[id];
         return copy;
@@ -249,13 +256,26 @@ export function WebsiteSetupWizard({
     const addedPages = next.filter((m) => isPageCapableModule(m) && !selectedModules.includes(m));
     setSelectedModules(next);
     setSeparatePages((prev) => Array.from(new Set([...prev, ...addedPages.filter((m) => !DEFAULT_HOME_MODULE_IDS.includes(m))])));
-    setNavFlags((prev) => {
+    setNavSettings((prev) => {
       const copy = { ...prev };
       for (const pageId of addedPages) {
-        if (!copy[pageId]) copy[pageId] = { header: true, footer: true };
+        if (!copy[pageId]) copy[pageId] = { show: true, headerDisplay: null, footerDisplay: null };
       }
       return copy;
     });
+  };
+
+  const updateNavSetting = (id, updates) => {
+    setNavSettings((prev) => ({
+      ...prev,
+      [id]: {
+        show: true,
+        headerDisplay: null,
+        footerDisplay: null,
+        ...(prev[id] || {}),
+        ...updates
+      }
+    }));
   };
 
   const selectModuleForLayoutPreview = (mod) => {
@@ -294,13 +314,15 @@ export function WebsiteSetupWizard({
     if (chosen) effectiveModuleConfig[mod.id] = { layout: chosen };
   }
   for (const id of selectedModules) {
-    const flags = navFlags[id];
-    if (!flags) continue;
-    effectiveModuleConfig[id] = {
+    const settings = navSettings[id];
+    if (!settings) continue;
+    const nextConfig = {
       ...(effectiveModuleConfig[id] || {}),
-      showInHeader: flags.header !== false,
-      showInFooter: flags.footer !== false
+      showInNav: settings.show !== false
     };
+    if (settings.headerDisplay) nextConfig.headerDisplay = settings.headerDisplay;
+    if (settings.footerDisplay) nextConfig.footerDisplay = settings.footerDisplay;
+    effectiveModuleConfig[id] = nextConfig;
   }
   const currentStep = WIZARD_STEPS[stepIdx] || WIZARD_STEPS[0];
 
@@ -451,6 +473,7 @@ export function WebsiteSetupWizard({
   const autoNavItems = (() => {
     const pageModules = selectedModules
       .filter((id) => id !== 'base' && id !== 'login' && MODULE_PAGE_ROUTES[id])
+      .filter((id) => navSettings[id]?.show !== false)
       .map((id) => MODULE_PAGE_ROUTES[id].label);
     const hasHomeContent = selectedModules.some((id) => id !== 'base' && id !== 'login' && !isModSeparateInPreview(id));
     return hasHomeContent ? ['Home', ...pageModules] : pageModules;
@@ -753,13 +776,24 @@ export function WebsiteSetupWizard({
                     <div>
                       <h2 className="text-sm font-semibold">Page placement &amp; navigation</h2>
                       <p className="text-xs text-muted-foreground">
-                        Choose whether each page module appears on Home or on its own URL, and whether it appears in the header and footer.
+                        Choose whether each page module appears on Home or on its own URL, control its combined navigation visibility, and set how it appears in the header and footer.
                       </p>
                     </div>
                     <div className="space-y-2">
                       {configurablePageItems.map((item) => {
                         const isSeparate = separatePages.includes(item.id);
-                        const flags = navFlags[item.id] || { header: true, footer: true };
+                        const settings = navSettings[item.id] || { show: true, headerDisplay: null, footerDisplay: null };
+                        const showInNav = settings.show !== false;
+                        const headerDisplay = getModuleNavDisplay(
+                          { headerDisplay: settings.headerDisplay },
+                          'header',
+                          baseHeaderLayoutId
+                        );
+                        const footerDisplay = getModuleNavDisplay(
+                          { footerDisplay: settings.footerDisplay },
+                          'footer',
+                          baseHeaderLayoutId
+                        );
                         return (
                           <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background px-3 py-2">
                             <div className="min-w-0">
@@ -788,19 +822,39 @@ export function WebsiteSetupWizard({
                                   <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                                     <input
                                       type="checkbox"
-                                      checked={flags.header !== false}
-                                      onChange={(event) => setNavFlags((prev) => ({ ...prev, [item.id]: { ...(prev[item.id] || { header: true, footer: true }), header: event.target.checked } }))}
+                                      checked={showInNav}
+                                      onChange={(event) => updateNavSetting(item.id, { show: event.target.checked })}
                                     />
-                                    Header
+                                    Navigation
                                   </label>
-                                  <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                                    <input
-                                      type="checkbox"
-                                      checked={flags.footer !== false}
-                                      onChange={(event) => setNavFlags((prev) => ({ ...prev, [item.id]: { ...(prev[item.id] || { header: true, footer: true }), footer: event.target.checked } }))}
-                                    />
-                                    Footer
-                                  </label>
+                                  {showInNav ? (
+                                    <>
+                                      <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                        Header
+                                        <select
+                                          className="rounded border border-input bg-background px-1 py-0.5 text-[10px]"
+                                          value={headerDisplay}
+                                          onChange={(event) => updateNavSetting(item.id, { headerDisplay: event.target.value })}
+                                        >
+                                          {NAV_DISPLAY_OPTIONS.map((option) => (
+                                            <option key={option.value} value={option.value}>{option.label}</option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                      <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                        Footer
+                                        <select
+                                          className="rounded border border-input bg-background px-1 py-0.5 text-[10px]"
+                                          value={footerDisplay}
+                                          onChange={(event) => updateNavSetting(item.id, { footerDisplay: event.target.value })}
+                                        >
+                                          {NAV_DISPLAY_OPTIONS.map((option) => (
+                                            <option key={option.value} value={option.value}>{option.label}</option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    </>
+                                  ) : null}
                                 </>
                               ) : (
                                 <span className="text-[10px] text-muted-foreground">Account header utility</span>

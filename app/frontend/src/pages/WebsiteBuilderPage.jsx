@@ -36,6 +36,7 @@ import { ColorSeedSwatches, ThemeColorsDialog } from '@/components/ThemeColorEdi
 import { DEFAULT_THEME_SEEDS } from '@/lib/themeDefaults';
 import { groupModulesByCategory } from '@/lib/moduleCategories';
 import { MODULE_PAGE_ROUTES, getEffectiveModuleMode, isPageCapableModule } from '@/lib/pageRoutes';
+import { NAV_DISPLAY_OPTIONS, getHeaderNavDisplayFallback, getModuleNavDisplay, isModuleNavVisible } from '@/lib/moduleNavigation';
 import { getModuleIcon } from '@/lib/moduleIcons';
 
 const LEGACY_BASE_HEADER_LAYOUTS = {
@@ -226,6 +227,11 @@ export function WebsiteBuilderPage({
   })();
 
   const baseShellMod = activeProject.modules?.base ? modulesById.get('base') || null : null;
+  const activeHeaderLayoutId = resolveBaseLayoutId(
+    activeProject.modules?.base?.config || {},
+    'header',
+    baseShellMod?.layouts
+  );
   const orderedSiteModules = orderedNonBaseIds.map((id) => modulesById.get(id)).filter(Boolean);
   const installedCount = (baseShellMod ? 1 : 0) + orderedSiteModules.length;
   const availableModules = (modules || []).filter((m) => !activeProject.modules?.[m.id]);
@@ -259,10 +265,10 @@ export function WebsiteBuilderPage({
     }
   };
 
-  const setModuleNav = async (modId, target, visible) => {
+  const setModuleNav = async (modId, updates) => {
     setBusy(true);
     try {
-      await onUpdateModuleConfig(activeProject.slug, modId, { [target]: visible });
+      await onUpdateModuleConfig(activeProject.slug, modId, updates);
     } finally {
       setBusy(false);
     }
@@ -288,21 +294,32 @@ export function WebsiteBuilderPage({
   // Compute the exact auto-generated header/footer nav from the source of truth
   const buildNavigationPreview = (target) => {
     const hasHomeContent = orderedSiteModules.some((m) => m.id !== 'login' && getEffectiveModuleMode(m.id, currentHomepageCfg) !== 'separate');
-    const items = hasHomeContent ? [{ label: 'Home', href: '/' }] : [];
+    const items = hasHomeContent
+      ? [{ id: 'home', moduleId: 'home', label: 'Home', href: '/', display: target === 'footer' ? 'text' : getHeaderNavDisplayFallback(activeHeaderLayoutId) }]
+      : [];
     let landingAssigned = hasHomeContent;
-    const visibilityKey = target === 'footer' ? 'showInFooter' : 'showInHeader';
     for (const mod of orderedSiteModules) {
       if (mod.id === 'login') continue;
       const modRoute = MODULE_PAGE_ROUTES[mod.id];
       if (!modRoute) continue;
-      const visible = activeProject.modules?.[mod.id]?.config?.[visibilityKey] !== false;
+      const config = activeProject.modules?.[mod.id]?.config || {};
+      const visible = isModuleNavVisible(config);
+      const display = getModuleNavDisplay(config, target, activeHeaderLayoutId);
       if (!landingAssigned) {
         landingAssigned = true;
-        if (visible) items.push({ label: modRoute.label, href: '/' });
+        if (visible) items.push({ id: mod.id, moduleId: mod.id, label: modRoute.label, href: '/', display });
         continue;
       }
       const isSep = getEffectiveModuleMode(mod.id, currentHomepageCfg) === 'separate';
-      if (visible) items.push({ label: modRoute.label, href: isSep ? modRoute.path : `/#section-${mod.id}` });
+      if (visible) {
+        items.push({
+          id: mod.id,
+          moduleId: mod.id,
+          label: modRoute.label,
+          href: isSep ? modRoute.path : `/#section-${mod.id}`,
+          display
+        });
+      }
     }
     return items;
   };
@@ -357,8 +374,10 @@ export function WebsiteBuilderPage({
     const isPageModule = isPageCapableModule(mod.id);
     const isLogin = mod.id === 'login';
     const isSeparate = separatePages.includes(mod.id);
-    const showInHeader = reg?.config?.showInHeader !== false;
-    const showInFooter = reg?.config?.showInFooter !== false;
+    const moduleConfig = reg?.config || {};
+    const showInNav = isModuleNavVisible(moduleConfig);
+    const headerDisplay = getModuleNavDisplay(moduleConfig, 'header', activeHeaderLayoutId);
+    const footerDisplay = getModuleNavDisplay(moduleConfig, 'footer', activeHeaderLayoutId);
 
     return (
       <div
@@ -419,13 +438,44 @@ export function WebsiteBuilderPage({
               {!isLogin ? (
                 <>
                   <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <input type="checkbox" checked={showInHeader} disabled={busy} onChange={(event) => setModuleNav(mod.id, 'showInHeader', event.target.checked)} />
-                    Header
+                    <input
+                      type="checkbox"
+                      checked={showInNav}
+                      disabled={busy}
+                      onChange={(event) => setModuleNav(mod.id, { showInNav: event.target.checked })}
+                    />
+                    Navigation
                   </label>
-                  <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                    <input type="checkbox" checked={showInFooter} disabled={busy} onChange={(event) => setModuleNav(mod.id, 'showInFooter', event.target.checked)} />
-                    Footer
-                  </label>
+                  {showInNav ? (
+                    <>
+                      <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                        Header
+                        <select
+                          className="rounded border border-input bg-background px-1 py-0.5 text-[10px]"
+                          value={headerDisplay}
+                          disabled={busy}
+                          onChange={(event) => setModuleNav(mod.id, { headerDisplay: event.target.value })}
+                        >
+                          {NAV_DISPLAY_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                        Footer
+                        <select
+                          className="rounded border border-input bg-background px-1 py-0.5 text-[10px]"
+                          value={footerDisplay}
+                          disabled={busy}
+                          onChange={(event) => setModuleNav(mod.id, { footerDisplay: event.target.value })}
+                        >
+                          {NAV_DISPLAY_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <span className="text-[10px] text-muted-foreground">Account header utility</span>
@@ -827,9 +877,20 @@ export function WebsiteBuilderPage({
                     <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5">
                       <span className="w-10 shrink-0 text-[10px] font-semibold uppercase text-muted-foreground">Header</span>
                       <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
-                        {headerNavPreview.map((item, idx) => (
-                          <span key={`h-${item.href}-${idx}`} className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${idx === 0 ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{item.label}</span>
-                        ))}
+                        {headerNavPreview.map((item, idx) => {
+                          const NavIcon = getModuleIcon(item.moduleId || 'home');
+                          const display = item.display || 'text';
+                          return (
+                            <span
+                              key={`h-${item.href}-${idx}`}
+                              title={item.label}
+                              className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${idx === 0 ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                            >
+                              {display !== 'text' ? <NavIcon className="h-3 w-3" /> : null}
+                              {display !== 'icon' ? <span>{item.label}</span> : <span className="sr-only">{item.label}</span>}
+                            </span>
+                          );
+                        })}
                       </div>
                       {headerUtilityBadges.map((label) => (
                         <span key={label} className="hidden shrink-0 rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">{label}</span>
@@ -838,9 +899,20 @@ export function WebsiteBuilderPage({
                     <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-1.5">
                       <span className="w-10 shrink-0 text-[10px] font-semibold uppercase text-muted-foreground">Footer</span>
                       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
-                        {footerNavPreview.map((item, idx) => (
-                          <span key={`f-${item.href}-${idx}`} className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground">{item.label}</span>
-                        ))}
+                        {footerNavPreview.map((item, idx) => {
+                          const NavIcon = getModuleIcon(item.moduleId || 'home');
+                          const display = item.display || 'text';
+                          return (
+                            <span
+                              key={`f-${item.href}-${idx}`}
+                              title={item.label}
+                              className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                            >
+                              {display !== 'text' ? <NavIcon className="h-3 w-3" /> : null}
+                              {display !== 'icon' ? <span>{item.label}</span> : <span className="sr-only">{item.label}</span>}
+                            </span>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
