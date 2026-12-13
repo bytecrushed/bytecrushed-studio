@@ -5,6 +5,8 @@ const SHELL_LAYOUTS = {
     header: 'minimal-bar',
     footer: 'compact-bar',
     mobileNav: 'sheet',
+    navStyle: 'text-only',
+    shellWidth: 'wide',
     stickyHeader: true,
     transparentOverHero: false,
     headerHeight: '64px',
@@ -15,6 +17,8 @@ const SHELL_LAYOUTS = {
     header: 'centered-stack',
     footer: 'centered-editorial',
     mobileNav: 'drawer',
+    navStyle: 'text-only',
+    shellWidth: 'contained',
     stickyHeader: true,
     transparentOverHero: false,
     headerHeight: '92px',
@@ -25,6 +29,8 @@ const SHELL_LAYOUTS = {
     header: 'split-brand',
     footer: 'large-statement',
     mobileNav: 'drawer',
+    navStyle: 'both',
+    shellWidth: 'full',
     stickyHeader: true,
     transparentOverHero: false,
     headerHeight: '96px',
@@ -35,6 +41,8 @@ const SHELL_LAYOUTS = {
     header: 'overlay-hero',
     footer: 'wide-brand',
     mobileNav: 'sheet',
+    navStyle: 'icons-only',
+    shellWidth: 'full',
     stickyHeader: true,
     transparentOverHero: true,
     headerHeight: '82px',
@@ -45,6 +53,8 @@ const SHELL_LAYOUTS = {
     header: 'utility-bar',
     footer: 'editorial-columns',
     mobileNav: 'sheet',
+    navStyle: 'adaptive',
+    shellWidth: 'full',
     stickyHeader: true,
     transparentOverHero: false,
     headerHeight: '72px',
@@ -55,6 +65,8 @@ const SHELL_LAYOUTS = {
     header: 'fullscreen',
     footer: 'large-statement',
     mobileNav: 'fullscreen',
+    navStyle: 'text-only',
+    shellWidth: 'edge',
     stickyHeader: true,
     transparentOverHero: false,
     headerHeight: '128px',
@@ -72,6 +84,8 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const baseLayoutId = !isOwner && typeof ctx.getModuleLayout === 'function' ? ctx.getModuleLayout('base') : null;
   const layoutShell = !isOwner && SHELL_LAYOUTS[baseLayoutId] ? SHELL_LAYOUTS[baseLayoutId] : null;
   const shell = layoutShell ? { ...foundationShell, ...layoutShell } : foundationShell;
+  const navStyle = isOwner ? 'adaptive' : shell.navStyle || 'adaptive';
+  const shellWidth = isOwner ? 'contained' : shell.shellWidth || 'contained';
   const headerType = isOwner ? 'minimal-bar' : shell.header || 'minimal-bar';
   const isCenteredHeader = !isOwner && ['centered-stack', 'editorial-rule'].includes(headerType);
   const isSplitHeader = !isOwner && headerType === 'split-brand';
@@ -282,6 +296,16 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     .bc-public-nav-icon { width: 1rem; height: 1rem; display: block; flex: 0 0 auto; }
     .bc-nav-label { white-space: nowrap; }
     .bc-nav-caret { font-size: 0.65rem; opacity: 0.7; margin-left: -0.15rem; }
+    .bc-nav-text-only .bc-desktop-nav .bc-public-nav-icon,
+    .bc-nav-text-only .bc-mobile-nav .bc-public-nav-icon { display: none; }
+    .bc-nav-text-only .bc-nav-link { gap: 0; }
+    .bc-nav-icons-only .bc-desktop-nav .bc-nav-label,
+    .bc-nav-icons-only .bc-desktop-nav .bc-nav-caret { display: none; }
+    .bc-nav-icons-only .bc-desktop-nav .bc-nav-link { padding: 0.25rem; }
+    .bc-nav-both .bc-desktop-nav .bc-nav-link { gap: 0.35rem; }
+    .bc-shell-width-wide .bc-container { max-width: min(1800px, 100%); }
+    .bc-shell-width-full .bc-container { max-width: none; width: 100%; padding-left: 1.25rem; padding-right: 1.25rem; }
+    .bc-shell-width-edge .bc-container { max-width: none; width: 100%; padding-left: 0; padding-right: 0; }
     .bc-nav-link:hover, .bc-nav-link.active { color: hsl(var(--foreground)); }
     .bc-nav-dropdown { position: relative; }
     .bc-dropdown-menu {
@@ -316,11 +340,13 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     .bc-mobile-link { display: flex; align-items: center; gap: 0.55rem; text-decoration: none; color: hsl(var(--foreground)); padding: 0.4rem 0; font-weight: 500; }
     .bc-mobile-link .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
     @media (max-width: 1200px) {
-      .bc-desktop-nav { gap: 0.9rem; }
-      .bc-desktop-nav .bc-nav-label,
-      .bc-desktop-nav .bc-nav-caret { display: none; }
-      .bc-desktop-nav .bc-nav-link { padding: 0.25rem; }
-      .bc-desktop-nav .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
+      .bc-nav-adaptive .bc-desktop-nav { gap: 0.9rem; }
+      .bc-nav-adaptive .bc-desktop-nav .bc-nav-label,
+      .bc-nav-adaptive .bc-desktop-nav .bc-nav-caret { display: none; }
+      .bc-nav-adaptive .bc-desktop-nav .bc-nav-link { padding: 0.25rem; }
+      .bc-nav-adaptive .bc-desktop-nav .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
+      .bc-nav-both .bc-desktop-nav { gap: 0.7rem; }
+      .bc-nav-both .bc-desktop-nav .bc-nav-link { font-size: 0.82rem; }
     }
     @media (max-width: 1100px) {
       .bc-owner-header-bar .bc-desktop-nav { display: none; }
@@ -332,9 +358,10 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
       .bc-header-centered-utils { position: static; }
       .bc-owner-header-actions { display: none; }
       .bc-hamburger { display: inline-flex; }
+      .bc-shell-width-edge .bc-container { padding-left: 1rem; padding-right: 1rem; }
     }
   </style>
-  <header class="bc-site-header bc-header-${headerType} ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''} ${isOwner ? 'bc-owner-header-bar' : ''}">
+  <header class="bc-site-header bc-header-${headerType} bc-nav-${navStyle} bc-shell-width-${shellWidth} ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''} ${isOwner ? 'bc-owner-header-bar' : ''}">
     ${headerInner}
     <nav class="bc-mobile-nav bc-mobile-nav-${mobileNavType}" data-bc-mobile-nav>
       ${mobileNavType === 'fullscreen' ? '<button type="button" class="bc-mobile-nav-close" data-bc-nav-toggle aria-label="Close menu">×</button>' : ''}
@@ -350,6 +377,7 @@ export function renderFooter({ ctx }) {
   const baseLayoutId = typeof ctx.getModuleLayout === 'function' ? ctx.getModuleLayout('base') : null;
   const layoutShell = SHELL_LAYOUTS[baseLayoutId] ? SHELL_LAYOUTS[baseLayoutId] : null;
   const shell = layoutShell ? { ...foundationShell, ...layoutShell } : foundationShell;
+  const shellWidth = shell.shellWidth || 'contained';
   const footerType = shell.footer || 'editorial-columns';
   const isMinimalFooter = footerType === 'minimal-links';
   const isCenteredFooter = footerType === 'centered-editorial';
@@ -485,7 +513,7 @@ export function renderFooter({ ctx }) {
     }
     @media (max-width: 540px) { .bc-footer-grid { grid-template-columns: 1fr; } }
   </style>
-  <footer class="bc-site-footer bc-footer-${footerType}">
+  <footer class="bc-site-footer bc-footer-${footerType} bc-shell-width-${shellWidth}">
     <div class="bc-container">
       ${bodyInner}
       <div class="bc-footer-bottom">

@@ -17,32 +17,32 @@
     {
       "id": "classic-bar",
       "name": "Classic Bar",
-      "description": "Compact brand bar with navigation at the right and a clean, multi-column footer."
+      "description": "Wide, compact bar with text-only navigation and a clean, multi-column footer."
     },
     {
       "id": "centered-editorial",
       "name": "Centered Editorial",
-      "description": "Centered brand and navigation above the page, paired with a centered editorial footer."
+      "description": "Centered, text-only brand navigation above the page, paired with a centered editorial footer."
     },
     {
       "id": "split-statement",
       "name": "Split Statement",
-      "description": "Tall split header with centered navigation and an oversized statement footer."
+      "description": "Tall split header with icon-and-text navigation and an oversized statement footer."
     },
     {
       "id": "overlay-masthead",
       "name": "Overlay Masthead",
-      "description": "Transparent header over the opening section with a wide brand-led footer."
+      "description": "Transparent, icon-only navigation over the opening section with a wide brand-led footer."
     },
     {
       "id": "utility-rail",
       "name": "Utility Rail",
-      "description": "Slim contact and social utility strip above the brand bar, with a structured footer."
+      "description": "Slim contact and social utility strip above a full-width adaptive navigation bar."
     },
     {
       "id": "fullscreen-masthead",
       "name": "Fullscreen Masthead",
-      "description": "Oversized stacked masthead header, fullscreen mobile navigation, and a statement footer."
+      "description": "Edge-to-edge, text-only masthead header with fullscreen mobile navigation and a statement footer."
     }
   ],
   "imageSlots": {
