@@ -174,7 +174,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const items = d.items || [];
     const slotDef = slots.featuresShowcaseImage || { aspectRatio: '4 / 3', label: 'Showcase Image' };
     const card = (it, i) => `
-      <div class="bc-card bc-card-interactive">
+      <div class="bc-card bc-card-interactive" data-bc-no-edit="1">
         <span style="display:block; font-family:var(--font-mono); font-size:0.72rem; color:hsl(var(--muted-foreground)); margin-bottom:0.35rem;">${String(i + 1).padStart(2, '0')}</span>
         <h3 style="margin:0 0 0.45rem; font-size:1.15rem;">${esc(it.title)}</h3>
         <p class="bc-muted" style="margin:0; font-size:0.95rem;">${esc(it.description)}</p>
@@ -189,7 +189,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     if (layout === 'feature-list') {
       return `<section class="bc-section"><div class="bc-container">
         <div class="bc-section-intro">${head}</div>
-        <div class="bc-feature-list">${items
+        <div class="bc-feature-list" data-bc-no-edit="1">${items
           .map(
             (it, i) => `<div class="bc-feature-list-row">
               <span style="display:block; font-family:var(--font-mono); font-size:0.72rem; color:hsl(var(--muted-foreground)); margin-bottom:0.35rem;">${String(i + 1).padStart(2, '0')}</span>
@@ -203,7 +203,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     if (layout === 'feature-editorial') {
       return `<section class="bc-section"><div class="bc-container">
         <div class="bc-section-intro">${head}</div>
-        <div class="bc-feature-editorial">${items
+        <div class="bc-feature-editorial" data-bc-no-edit="1">${items
           .map(
             (it, i) => `<div class="bc-feature-editorial-row">
               <span>${String(i + 1).padStart(2, '0')}</span>
@@ -219,14 +219,14 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       return `<section class="bc-section"><div class="bc-container bc-feature-bento">
         <div class="bc-feature-bento-intro">${head}</div>
         <div class="bc-feature-bento-image">${ctx.renderImageSlot(d.showcaseImage, slotDef)}</div>
-        <div class="bc-feature-bento-cards">${cardsHtml}</div>
+        <div class="bc-feature-bento-cards" data-bc-no-edit="1">${cardsHtml}</div>
       </div></section>`;
     }
 
     if (layout === 'feature-icons') {
       return `<section class="bc-section"><div class="bc-container">
         <div class="bc-section-intro">${head}</div>
-        <div class="bc-feature-icons">${items
+        <div class="bc-feature-icons" data-bc-no-edit="1">${items
           .map(
             (it, i) => `<div class="bc-feature-icon-card">
               <span class="bc-feature-icon">${String(i + 1).padStart(2, '0')}</span>
@@ -243,7 +243,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
         ${bgLayer(d.showcaseImage, slotDef)}
         <div class="bc-container bc-bg-content">
           <div class="bc-feature-background-head">${head}</div>
-          <div class="bc-feature-background-list">${items
+          <div class="bc-feature-background-list" data-bc-no-edit="1">${items
             .map(
               (it, i) => `<div><span>${String(i + 1).padStart(2, '0')}</span><strong>${esc(it.title)}</strong><p>${esc(it.description)}</p></div>`
             )
@@ -454,8 +454,8 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
 
   if (type === 'stats') {
     const metrics = d.metrics || [];
-    const metricCard = (m) => `<div class="bc-card"><div style="font-size:2.25rem; font-weight:700; color:hsl(var(--primary));">${esc(m.value)}</div><div class="bc-muted" style="margin-top:0.25rem; font-weight:500;">${esc(m.label)}</div></div>`;
-    const metricPlain = (m) => `<div><div style="font-size:clamp(1.85rem, 3vw, 2.5rem); font-weight:700; letter-spacing:-0.02em;">${esc(m.value)}</div><div class="bc-muted" style="font-size:0.9rem; margin-top:0.25rem;">${esc(m.label)}</div></div>`;
+    const metricCard = (m) => `<div class="bc-card" data-bc-no-edit="1"><div style="font-size:2.25rem; font-weight:700; color:hsl(var(--primary));">${esc(m.value)}</div><div class="bc-muted" style="margin-top:0.25rem; font-weight:500;">${esc(m.label)}</div></div>`;
+    const metricPlain = (m) => `<div data-bc-no-edit="1"><div style="font-size:clamp(1.85rem, 3vw, 2.5rem); font-weight:700; letter-spacing:-0.02em;">${esc(m.value)}</div><div class="bc-muted" style="font-size:0.9rem; margin-top:0.25rem;">${esc(m.label)}</div></div>`;
 
     if (layout === 'stat-cards') {
       return `<section class="bc-section"><div class="bc-container">
@@ -467,14 +467,14 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     if (layout === 'stat-editorial') {
       return `<section class="bc-section"><div class="bc-container bc-stat-editorial">
         <div>${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || 'Key Metrics')}</h2></div>
-        <div class="bc-stat-editorial-list">${metrics
+        <div class="bc-stat-editorial-list" data-bc-no-edit="1">${metrics
           .map((m) => `<div><span>${esc(m.value)}</span><p class="bc-muted">${esc(m.label)}</p></div>`)
           .join('')}</div>
       </div></section>`;
     }
 
     if (layout === 'stat-inline') {
-      return `<section class="bc-section"><div class="bc-container bc-stat-inline">
+      return `<section class="bc-section"><div class="bc-container bc-stat-inline" data-bc-no-edit="1">
         ${metrics.map((m) => `<div><strong>${esc(m.value)}</strong><span class="bc-muted">${esc(m.label)}</span></div>`).join('')}
       </div></section>`;
     }
@@ -484,7 +484,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
         ${bgLayer(d.backgroundImage, slots.statsBackgroundImage || {})}
         <div class="bc-container bc-bg-content">
           ${d.heading ? `<div class="bc-stat-background-head">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading)}</h2></div>` : ''}
-          <div class="bc-stat-background-grid">${metrics
+          <div class="bc-stat-background-grid" data-bc-no-edit="1">${metrics
             .map((m) => `<div><strong>${esc(m.value)}</strong><span>${esc(m.label)}</span></div>`)
             .join('')}</div>
         </div>
@@ -497,7 +497,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
   if (type === 'testimonials') {
     const quotes = d.quotes || [];
     const card = (q) => `
-      <blockquote class="bc-card" style="margin:0; display:flex; flex-direction:column; justify-content:space-between; gap:1.25rem;">
+      <blockquote class="bc-card" data-bc-no-edit="1" style="margin:0; display:flex; flex-direction:column; justify-content:space-between; gap:1.25rem;">
         <p style="margin:0; font-size:1.025rem; line-height:1.65;">“${esc(q.quote)}”</p>
         <footer><strong style="display:block; font-size:0.95rem;">${esc(q.author)}</strong><span class="bc-muted" style="font-size:0.825rem;">${esc(q.role || '')}</span></footer>
       </blockquote>`;
@@ -505,23 +505,23 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
 
     if (layout === 'quote-feature' && quotes.length > 0) {
       const [lead, ...rest] = quotes;
-      body = `<blockquote class="bc-card bc-quote-feature">
+      body = `<blockquote class="bc-card bc-quote-feature" data-bc-no-edit="1">
         <p>“${esc(lead.quote)}”</p>
         <footer><strong>${esc(lead.author)}</strong> <span class="bc-muted">• ${esc(lead.role || '')}</span></footer>
       </blockquote>${rest.length ? `<div class="bc-grid">${rest.map(card).join('')}</div>` : ''}`;
     } else if (layout === 'quote-list') {
-      body = `<div class="bc-quote-list">${quotes
+      body = `<div class="bc-quote-list" data-bc-no-edit="1">${quotes
         .map((q) => `<div><p>“${esc(q.quote)}”</p><div><strong>${esc(q.author)}</strong><span class="bc-muted">${esc(q.role || '')}</span></div></div>`)
         .join('')}</div>`;
     } else if (layout === 'quote-rail') {
-      body = `<div class="bc-quote-rail">${quotes.map(card).join('')}</div>`;
+      body = `<div class="bc-quote-rail" data-bc-no-edit="1">${quotes.map(card).join('')}</div>`;
     } else if (layout === 'quote-background') {
       const lead = quotes[0] || {};
       return `<section class="bc-section bc-bg-section bc-quote-background">
         ${bgLayer(d.backgroundImage, slots.testimonialsBackgroundImage || {})}
         <div class="bc-container bc-bg-content bc-quote-background-inner">
           ${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || '')}</h2>
-          ${lead.quote ? `<blockquote><p>“${esc(lead.quote)}”</p><footer><strong>${esc(lead.author)}</strong> <span>${esc(lead.role || '')}</span></footer></blockquote>` : ''}
+          ${lead.quote ? `<blockquote data-bc-no-edit="1"><p>“${esc(lead.quote)}”</p><footer><strong>${esc(lead.author)}</strong> <span>${esc(lead.role || '')}</span></footer></blockquote>` : ''}
         </div>
       </section>`;
     } else {
@@ -538,7 +538,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const members = d.members || [];
     const pDef = slots.memberPortrait || { aspectRatio: '4 / 5', objectPosition: 'top', label: 'Portrait' };
     const card = (m) => `
-      <article class="bc-card" style="padding:0; overflow:hidden;">
+      <article class="bc-card" data-bc-no-edit="1" style="padding:0; overflow:hidden;">
         ${ctx.renderImageSlot(m.portrait, pDef)}
         <div style="padding:1.25rem;">
           <h3 style="margin:0 0 0.2rem; font-size:1.15rem;">${esc(m.name)}</h3>
@@ -550,14 +550,14 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     let body = '';
 
     if (layout === 'team-list') {
-      body = `<div class="bc-team-list">${members
+      body = `<div class="bc-team-list" data-bc-no-edit="1">${members
         .map((m) => `<div class="bc-card bc-team-list-row">
           ${ctx.renderImageSlot(m.portrait, { ...pDef, aspectRatio: '1 / 1' })}
           <div><strong>${esc(m.name)}</strong><span class="bc-muted">${esc(m.role)}</span></div>
         </div>`)
         .join('')}</div>`;
     } else if (layout === 'team-editorial') {
-      body = `<div class="bc-team-editorial">${members
+      body = `<div class="bc-team-editorial" data-bc-no-edit="1">${members
         .map((m) => `<div class="bc-team-editorial-row">
           ${ctx.renderImageSlot(m.portrait, { ...pDef, aspectRatio: '1 / 1' })}
           <div><h3>${esc(m.name)}</h3><span class="bc-muted" style="font-size:0.8rem;">${esc(m.role)}</span><p class="bc-muted">${esc(m.bio || '')}</p></div>
@@ -565,12 +565,12 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
         .join('')}</div>`;
     } else if (layout === 'team-spotlight' && members.length > 0) {
       const [lead, ...rest] = members;
-      body = `<div class="bc-card bc-split bc-team-spotlight">
+      body = `<div class="bc-card bc-split bc-team-spotlight" data-bc-no-edit="1">
         ${ctx.renderImageSlot(lead.portrait, pDef)}
         <div><span class="bc-muted" style="font-size:0.8rem;">${esc(lead.role)}</span><h3 class="bc-h2">${esc(lead.name)}</h3><p class="bc-lead">${esc(lead.bio || '')}</p></div>
       </div>${rest.length ? `<div class="bc-grid">${rest.map(card).join('')}</div>` : ''}`;
     } else if (layout === 'team-minimal') {
-      body = `<div class="bc-team-minimal">${members
+      body = `<div class="bc-team-minimal" data-bc-no-edit="1">${members
         .map((m) => `<div><strong>${esc(m.name)}</strong><span class="bc-muted">${esc(m.role)}</span><p class="bc-muted">${esc(m.bio || '')}</p></div>`)
         .join('')}</div>`;
     } else if (layout === 'team-background') {
@@ -591,28 +591,29 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
   if (type === 'pricing') {
     const tiers = d.tiers || [];
     const card = (t) => `
-      <div class="bc-card bc-pricing-card ${t.featured ? 'bc-pricing-featured' : ''}">
+      <div class="bc-card bc-pricing-card ${t.featured ? 'bc-pricing-featured' : ''}" data-bc-no-edit="1">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:1.15rem;">${esc(t.name)}</strong>
           ${t.featured ? '<span class="bc-badge">Recommended</span>' : ''}
         </div>
-        <div style="margin:1rem 0 0.35rem; font-size:2.25rem; font-weight:700;">${esc(t.price)} <span class="bc-muted" style="font-size:0.85rem; font-weight:400;">/ ${esc(t.period || '')}</span></div>
+        <div style="margin:1rem 0 0.35rem; font-size:2.25rem; font-weight:700;">${esc(t.price)}${t.period ? ` <span class="bc-muted" style="font-size:0.85rem; font-weight:400;">/ ${esc(t.period)}</span>` : ''}</div>
         <p class="bc-muted" style="margin:0 0 1.25rem; font-size:0.9rem;">${esc(t.description || '')}</p>
         <ul style="list-style:none; padding:0; margin:0 0 1.5rem; display:grid; gap:0.5rem; flex:1; font-size:0.9rem;">${(t.features || []).map((f) => `<li>✓ ${esc(f)}</li>`).join('')}</ul>
+        ${t.ctaLabel ? `<a href="${esc(t.ctaHref || '/contact')}" class="bc-btn ${t.featured ? 'bc-btn-primary' : 'bc-btn-outline'}" style="width:100%; justify-content:center;">${esc(t.ctaLabel)}</a>` : ''}
       </div>`;
     const head = `<div class="bc-section-intro bc-section-intro-center">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || '')}</h2>${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}</div>`;
     let body = '';
 
     if (layout === 'pricing-list') {
-      body = `<div class="bc-pricing-list">${tiers
+      body = `<div class="bc-pricing-list" data-bc-no-edit="1">${tiers
         .map((t) => `<div class="bc-card bc-pricing-list-row"><div><strong>${esc(t.name)}</strong><p class="bc-muted">${esc(t.description || '')}</p></div><div><strong>${esc(t.price)}</strong><span class="bc-muted">/ ${esc(t.period || '')}</span></div></div>`)
         .join('')}</div>`;
     } else if (layout === 'pricing-compare') {
-      body = `<div class="bc-pricing-compare">${tiers
+      body = `<div class="bc-pricing-compare" data-bc-no-edit="1">${tiers
         .map((t) => `<div class="bc-card"><div><strong>${esc(t.name)}</strong><div class="bc-pricing-compare-price">${esc(t.price)} <span class="bc-muted">/ ${esc(t.period || '')}</span></div></div><div class="bc-muted">${(t.features || []).map(esc).join(' • ')}</div></div>`)
         .join('')}</div>`;
     } else if (layout === 'pricing-minimal') {
-      body = `<div class="bc-pricing-minimal">${tiers
+      body = `<div class="bc-pricing-minimal" data-bc-no-edit="1">${tiers
         .map((t) => `<div><strong>${esc(t.name)}</strong><span>${esc(t.price)}</span><p class="bc-muted">${esc(t.description || '')}</p></div>`)
         .join('')}</div>`;
     } else if (layout === 'pricing-background') {
@@ -633,20 +634,20 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
   if (type === 'faq') {
     const items = d.items || [];
     const accordionHtml = items
-      .map((it) => `<details class="bc-card bc-faq-item"><summary><span>${esc(it.question)}</span><span class="bc-muted">+</span></summary><p class="bc-muted">${esc(it.answer)}</p></details>`)
+      .map((it) => `<details class="bc-card bc-faq-item" data-bc-no-edit="1"><summary><span>${esc(it.question)}</span><span class="bc-muted">+</span></summary><p class="bc-muted">${esc(it.answer)}</p></details>`)
       .join('');
     const head = `<div class="bc-section-intro">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
 
     if (layout === 'faq-two-column') {
-      return `<section class="bc-section"><div class="bc-container">${head}<div class="bc-grid">${items
+      return `<section class="bc-section"><div class="bc-container">${head}<div class="bc-grid" data-bc-no-edit="1">${items
         .map((it) => `<div class="bc-card"><h3>${esc(it.question)}</h3><p class="bc-muted">${esc(it.answer)}</p></div>`)
         .join('')}</div></div></section>`;
     }
 
     if (layout === 'faq-editorial') {
-      return `<section class="bc-section"><div class="bc-container bc-faq-editorial">${head}${items
+      return `<section class="bc-section"><div class="bc-container bc-faq-editorial">${head}<div data-bc-no-edit="1">${items
         .map((it) => `<div class="bc-faq-editorial-row"><h3>${esc(it.question)}</h3><p class="bc-muted">${esc(it.answer)}</p></div>`)
-        .join('')}</div></section>`;
+        .join('')}</div></div></section>`;
     }
 
     if (layout === 'faq-split') {

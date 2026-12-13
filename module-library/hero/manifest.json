@@ -127,12 +127,12 @@
     },
     "primaryCtaLabel": {
       "type": "text",
-      "label": "Primaryctalabel",
+      "label": "Button Label",
       "required": false
     },
     "primaryCtaHref": {
       "type": "text",
-      "label": "Primaryctahref",
+      "label": "Button Link",
       "required": false
     }
   },

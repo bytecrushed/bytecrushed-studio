@@ -38,7 +38,7 @@ export function render({ ctx }) {
   );
 
   const valuesGrid = values.length
-    ? `<div class="bc-grid">${values
+    ? `<div class="bc-grid" data-bc-no-edit="1">${values
         .map(
           (value, index) => `<div class="bc-card">
             <span style="display:block; font-family:var(--font-mono); font-size:0.72rem; color:hsl(var(--muted-foreground)); margin-bottom:0.35rem;">${String(index + 1).padStart(2, '0')}</span>
@@ -105,7 +105,7 @@ export function render({ ctx }) {
         </div>
         <div>
           <div class="bc-prose">${prose}</div>
-          ${values.length ? `<div style="margin-top:2rem; border-top:1px solid hsl(var(--border));">
+          ${values.length ? `<div data-bc-no-edit="1" style="margin-top:2rem; border-top:1px solid hsl(var(--border));">` : ''}${values.length ? `
             ${values
               .map(
                 (value, index) => `<div style="display:grid; grid-template-columns:56px 1fr; gap:1rem; padding:1.25rem 0; border-bottom:1px solid hsl(var(--border));">

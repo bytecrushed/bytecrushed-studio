@@ -41,6 +41,14 @@ import { QuotesPage } from './pages/QuotesPage.jsx';
 import { EventsPage } from './pages/EventsPage.jsx';
 import { JobsPage } from './pages/JobsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
+import { HeroPage } from './pages/HeroPage.jsx';
+import { FeaturesPage } from './pages/FeaturesPage.jsx';
+import { StatsPage } from './pages/StatsPage.jsx';
+import { TestimonialsPage } from './pages/TestimonialsPage.jsx';
+import { TeamPage } from './pages/TeamPage.jsx';
+import { PricingPage } from './pages/PricingPage.jsx';
+import { FaqPage } from './pages/FaqPage.jsx';
+import { AboutPage } from './pages/AboutPage.jsx';
 
 const WORKSPACE_NAV = [
   { id: '', label: 'Overview', icon: LayoutDashboard },
@@ -54,6 +62,14 @@ const PAGE_COMPONENTS = {
   edit: EditPage,
   media: MediaPage,
   settings: SettingsPage,
+  hero: HeroPage,
+  features: FeaturesPage,
+  stats: StatsPage,
+  testimonials: TestimonialsPage,
+  team: TeamPage,
+  pricing: PricingPage,
+  faq: FaqPage,
+  about: AboutPage,
   contact: ContactPage,
   booking: BookingPage,
   gallery: GalleryPage,
