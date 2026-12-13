@@ -164,6 +164,18 @@ function mediaExtension(mime) {
   return map[String(mime || '').toLowerCase()] || '';
 }
 
+function isBlockedImportHost(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  if (!host) return true;
+  if (host === 'localhost' || host.endsWith('.localhost')) return true;
+  if (host === '0.0.0.0' || host === '::1' || host === '[::1]') return true;
+  if (/^127\\./.test(host) || /^10\\./.test(host) || /^192\\.168\\./.test(host) || /^169\\.254\\./.test(host)) return true;
+  const private172 = host.match(/^172\\.(\\d+)\\./);
+  if (private172 && Number(private172[1]) >= 16 && Number(private172[1]) <= 31) return true;
+  if (host.includes(':') && (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80'))) return true;
+  return false;
+}
+
 function assetUrl(file) {
   try {
     const stat = fs.statSync(path.join(PUBLIC_DIR, file));
@@ -1121,6 +1133,96 @@ const server = http.createServer(async (req, res) => {
         writeMedia(media);
         return sendJson(res, 200, { ok: true, item });
       }
+      if (pathname === '/api/owner/media/import' && req.method === 'POST') {
+        const body = await parseBody(req);
+        const rawUrl = String(body.url || '').trim();
+        if (!rawUrl) return sendJson(res, 400, { error: 'Image URL is required' });
+        let parsedUrl;
+        try {
+          parsedUrl = new URL(rawUrl);
+        } catch {
+          return sendJson(res, 400, { error: 'Invalid image URL' });
+        }
+        if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+          return sendJson(res, 400, { error: 'Only http and https image URLs are supported' });
+        }
+        if (parsedUrl.username || parsedUrl.password || isBlockedImportHost(parsedUrl.hostname)) {
+          return sendJson(res, 400, { error: 'That image host is not allowed' });
+        }
+
+        let remote;
+        try {
+          remote = await fetch(parsedUrl.toString(), {
+            redirect: 'follow',
+            signal: AbortSignal.timeout(20000),
+            headers: { 'User-Agent': 'ByteCrushedStudio/1.0 (owner media import)' }
+          });
+        } catch {
+          return sendJson(res, 502, { error: 'Could not download that image' });
+        }
+        if (!remote.ok) {
+          return sendJson(res, 502, { error: 'Image download failed (' + remote.status + ')' });
+        }
+        try {
+          const finalUrl = new URL(remote.url || parsedUrl.toString());
+          if (isBlockedImportHost(finalUrl.hostname)) {
+            return sendJson(res, 400, { error: 'That image host is not allowed' });
+          }
+        } catch {
+          return sendJson(res, 502, { error: 'Invalid image response' });
+        }
+
+        const contentType = String(remote.headers.get('content-type') || '')
+          .split(';')[0]
+          .trim()
+          .toLowerCase();
+        if (!contentType.startsWith('image/')) {
+          return sendJson(res, 415, { error: 'That URL is not an image' });
+        }
+        const ext = mediaExtension(contentType);
+        if (!ext || ext === 'svg') {
+          return sendJson(res, 415, { error: 'That image type is not supported' });
+        }
+        const declaredSize = Number(remote.headers.get('content-length') || 0);
+        if (declaredSize > 12 * 1024 * 1024) {
+          return sendJson(res, 413, { error: 'Image too large (max 12MB)' });
+        }
+
+        let buffer;
+        try {
+          buffer = Buffer.from(await remote.arrayBuffer());
+        } catch {
+          return sendJson(res, 502, { error: 'Could not read that image' });
+        }
+        if (!buffer.length) return sendJson(res, 400, { error: 'Empty image' });
+        if (buffer.length > 12 * 1024 * 1024) {
+          return sendJson(res, 413, { error: 'Image too large (max 12MB)' });
+        }
+
+        ensureDir(MEDIA_DIR);
+        const stamp = Date.now();
+        const random = crypto.randomBytes(4).toString('hex');
+        const filename = 'media-' + stamp + '-' + random + '.' + ext;
+        fs.writeFileSync(path.join(MEDIA_DIR, filename), buffer);
+        const item = {
+          id: 'media-' + stamp + '-' + random,
+          filename,
+          url: mediaPublicUrl(filename),
+          name: String(body.name || 'Stock photo').trim() || 'Stock photo',
+          alt: String(body.alt || '').trim(),
+          creator: String(body.creator || '').trim(),
+          credit: String(body.attribution || body.credit || '').trim(),
+          sourceUrl: String(body.sourceUrl || '').trim(),
+          license: String(body.license || '').trim(),
+          mime: contentType,
+          size: buffer.length,
+          createdAt: new Date().toISOString()
+        };
+        const media = readMedia();
+        media.unshift(item);
+        writeMedia(media);
+        return sendJson(res, 200, { ok: true, item });
+      }
       if (pathname.startsWith('/api/owner/media/') && (req.method === 'PATCH' || req.method === 'PUT')) {
         const id = decodeURIComponent(pathname.slice('/api/owner/media/'.length));
         const body = await parseBody(req);
@@ -1617,7 +1719,7 @@ const server = http.createServer(async (req, res) => {
           <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap;">
             <div>
               <h1>Edit Website</h1>
-              <p class="bc-muted">Click any text on the page to edit it. Click an image to change its URL. Use <strong>Save changes</strong> when you are done.</p>
+              <p class="bc-muted">Click any text on the page to edit it. Click an image to replace it from your media library or search free stock photos. Use <strong>Save changes</strong> when you are done.</p>
             </div>
             <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
               <label class="bc-inline-page-label"><span>Page</span>
@@ -1638,13 +1740,28 @@ const server = http.createServer(async (req, res) => {
                 <button type="button" id="bc-media-modal-close" class="bc-btn bc-btn-ghost" aria-label="Close">×</button>
               </div>
               <div class="bc-media-dialog-body">
-                <div class="bc-media-toolbar">
-                  <input id="bc-media-modal-search" class="bc-input" placeholder="Search media..." />
-                  <label class="bc-btn bc-btn-primary" style="cursor:pointer;">Upload<input type="file" id="bc-media-modal-upload" accept="image/*" style="display:none;" /></label>
-                  <input id="bc-media-modal-url" class="bc-input" placeholder="Or paste an image URL" />
-                  <button type="button" id="bc-media-modal-use-url" class="bc-btn bc-btn-outline">Use URL</button>
+                <div class="bc-media-tabs" role="tablist" aria-label="Image source">
+                  <button type="button" class="bc-media-tab active" data-media-tab="library" role="tab" aria-selected="true">My media</button>
+                  <button type="button" class="bc-media-tab" data-media-tab="stock" role="tab" aria-selected="false">Free stock photos</button>
                 </div>
-                <div id="bc-media-modal-grid" class="bc-media-grid"></div>
+                <div id="bc-media-library-panel" class="bc-media-panel">
+                  <div class="bc-media-toolbar">
+                    <input id="bc-media-modal-search" class="bc-input" placeholder="Search media..." />
+                    <label class="bc-btn bc-btn-primary" style="cursor:pointer;">Upload<input type="file" id="bc-media-modal-upload" accept="image/*" style="display:none;" /></label>
+                    <input id="bc-media-modal-url" class="bc-input" placeholder="Or paste an image URL" />
+                    <button type="button" id="bc-media-modal-use-url" class="bc-btn bc-btn-outline">Use URL</button>
+                  </div>
+                  <div id="bc-media-modal-grid" class="bc-media-grid"></div>
+                </div>
+                <div id="bc-media-stock-panel" class="bc-media-panel" style="display:none;">
+                  <div class="bc-media-toolbar">
+                    <input id="bc-media-stock-search" class="bc-input" placeholder="Search free stock photos, e.g. coffee shop..." />
+                    <button type="button" id="bc-media-stock-go" class="bc-btn bc-btn-primary">Search</button>
+                  </div>
+                  <p class="bc-media-note">Powered by <a class="bc-link" href="https://openverse.org" target="_blank" rel="noopener">Openverse</a>. Results allow commercial use and modification. Check the licence and credit the creator before publishing.</p>
+                  <div id="bc-media-stock-status" class="bc-media-status" role="status"></div>
+                  <div id="bc-media-stock-grid" class="bc-media-grid"></div>
+                </div>
                 <label class="bc-label"><span>Alt text</span><input id="bc-media-modal-alt" class="bc-input" placeholder="Describe the image" /></label>
               </div>
               <div class="bc-media-dialog-actions">
@@ -1675,14 +1792,130 @@ const server = http.createServer(async (req, res) => {
               var mediaApply = document.getElementById('bc-media-modal-apply');
               var mediaItems = [];
               var picker = { path: '', selector: '', url: '', alt: '' };
+              var mediaTabs = Array.prototype.slice.call(document.querySelectorAll('[data-media-tab]'));
+              var libraryPanel = document.getElementById('bc-media-library-panel');
+              var stockPanel = document.getElementById('bc-media-stock-panel');
+              var stockSearch = document.getElementById('bc-media-stock-search');
+              var stockGo = document.getElementById('bc-media-stock-go');
+              var stockStatus = document.getElementById('bc-media-stock-status');
+              var stockGrid = document.getElementById('bc-media-stock-grid');
+              var stockResults = [];
+              var selectedStockIndex = -1;
+              var stockImporting = false;
 
               function escapeHtml(value) {
                 return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
                   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
                 });
               }
+              function setMediaTab(tab) {
+                mediaTabs.forEach(function(btn) {
+                  var active = btn.getAttribute('data-media-tab') === tab;
+                  btn.classList.toggle('active', active);
+                  btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                libraryPanel.style.display = tab === 'stock' ? 'none' : '';
+                stockPanel.style.display = tab === 'stock' ? '' : 'none';
+                if (tab === 'stock') stockSearch.focus();
+              }
+              function setStockStatus(text, state) {
+                stockStatus.textContent = text || '';
+                stockStatus.setAttribute('data-state', state || '');
+              }
+              function stockLicense(item) {
+                var license = String(item.license || '').toUpperCase();
+                if (!license) return '';
+                return license + (item.license_version ? ' ' + item.license_version : '');
+              }
+              function renderStock() {
+                if (!stockResults.length) {
+                  stockGrid.innerHTML = '';
+                  return;
+                }
+                stockGrid.innerHTML = stockResults.map(function(item, index) {
+                  var thumb = item.thumbnail || item.url || '';
+                  var selected = index === selectedStockIndex ? ' selected' : '';
+                  var disabled = stockImporting ? ' disabled' : '';
+                  var meta = [item.creator || 'Unknown creator', stockLicense(item)]
+                    .filter(function(part) { return Boolean(part); })
+                    .join(' • ');
+                  return '<button type="button" class="bc-media-pick bc-stock-pick' + selected + '" data-stock-index="' + index + '"' + disabled + ' title="' + escapeHtml(item.title || 'Stock photo') + '">' +
+                    '<span class="bc-media-pick-thumb"><img src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(item.title || '') + '" loading="lazy" /></span>' +
+                    '<span class="bc-media-pick-name">' + escapeHtml(item.title || 'Untitled') + '</span>' +
+                    '<span class="bc-stock-meta">' + escapeHtml(meta) + '</span>' +
+                  '</button>';
+                }).join('');
+              }
+              async function searchStock() {
+                var q = String(stockSearch.value || '').trim();
+                if (!q) {
+                  setStockStatus('Type something to search for.', '');
+                  stockSearch.focus();
+                  return;
+                }
+                stockGo.disabled = true;
+                selectedStockIndex = -1;
+                stockResults = [];
+                stockGrid.innerHTML = '';
+                setStockStatus('Searching Openverse...', 'loading');
+                try {
+                  var searchUrl = 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
+                    '&page_size=12&license_type=commercial,modification&mature=false';
+                  var res = await fetch(searchUrl, { headers: { 'Accept': 'application/json' } });
+                  if (!res.ok) throw new Error('Search failed');
+                  var data = await res.json();
+                  stockResults = (data.results || []).filter(function(item) {
+                    return item && (item.thumbnail || item.url);
+                  });
+                  renderStock();
+                  setStockStatus(
+                    stockResults.length
+                      ? 'Pick a photo to import it into your media library.'
+                      : 'No results. Try a different search.',
+                    ''
+                  );
+                } catch (err) {
+                  setStockStatus('Could not search stock photos. Check your connection and try again.', 'error');
+                } finally {
+                  stockGo.disabled = false;
+                }
+              }
+              async function importStock(item) {
+                if (!item || stockImporting) return;
+                stockImporting = true;
+                updateMediaApply();
+                renderStock();
+                setStockStatus('Importing photo...', 'loading');
+                var alt = String(mediaAltInput.value || '').trim();
+                if (!alt || alt === String(picker.originalAlt || '').trim()) {
+                  alt = item.title || 'Stock photo';
+                }
+                try {
+                  var res = await window.bcOwnerFetch('/api/owner/media/import', 'POST', {
+                    url: item.url,
+                    name: item.title || 'Stock photo',
+                    alt: alt,
+                    creator: item.creator || '',
+                    attribution: item.attribution || '',
+                    sourceUrl: item.foreign_landing_url || '',
+                    license: [item.license, item.license_version].filter(Boolean).join(' ')
+                  });
+                  var imported = res.item;
+                  mediaItems.unshift(imported);
+                  selectMedia(imported.url, imported.alt || alt);
+                  renderMedia();
+                  setStockStatus('Added to your media library. Click Apply to use it.', '');
+                } catch (err) {
+                  selectedStockIndex = -1;
+                  setStockStatus(err.message || 'Could not import that photo.', 'error');
+                } finally {
+                  stockImporting = false;
+                  updateMediaApply();
+                  renderStock();
+                }
+              }
               function updateMediaApply() {
-                mediaApply.disabled = !picker.url;
+                mediaApply.disabled = !picker.url || stockImporting;
               }
               function selectMedia(url, alt) {
                 picker.url = url || '';
@@ -1703,9 +1936,11 @@ const server = http.createServer(async (req, res) => {
                 }
                 mediaGrid.innerHTML = items.map(function(item) {
                   var selected = item.url === picker.url ? ' selected' : '';
+                  var credit = [item.creator, item.license].filter(Boolean).join(' • ');
                   return '<button type="button" class="bc-media-pick' + selected + '" data-url="' + escapeHtml(item.url) + '" data-alt="' + escapeHtml(item.alt || '') + '">' +
                     '<span class="bc-media-pick-thumb"><img src="' + escapeHtml(window.bcAssetUrl(item.url)) + '" alt="' + escapeHtml(item.alt || '') + '" /></span>' +
                     '<span class="bc-media-pick-name">' + escapeHtml(item.name || '') + '</span>' +
+                    (credit ? '<span class="bc-stock-meta">' + escapeHtml(credit) + '</span>' : '') +
                   '</button>';
                 }).join('');
               }
@@ -1727,12 +1962,17 @@ const server = http.createServer(async (req, res) => {
                   path: d.path || currentPath,
                   selector: d.selector || '',
                   url: (d.value && d.value.url) || '',
-                  alt: (d.value && d.value.alt) || ''
+                  alt: (d.value && d.value.alt) || '',
+                  originalAlt: (d.value && d.value.alt) || ''
                 };
                 mediaModal.style.display = 'flex';
                 mediaSearch.value = '';
                 mediaUrlInput.value = picker.url;
                 mediaAltInput.value = picker.alt;
+                selectedStockIndex = -1;
+                stockImporting = false;
+                setStockStatus('');
+                setMediaTab('library');
                 updateMediaApply();
                 loadMedia();
               }
@@ -1743,6 +1983,28 @@ const server = http.createServer(async (req, res) => {
               document.getElementById('bc-media-modal-close').addEventListener('click', closeMediaPicker);
               document.getElementById('bc-media-modal-cancel').addEventListener('click', closeMediaPicker);
               mediaSearch.addEventListener('input', renderMedia);
+              mediaTabs.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                  setMediaTab(btn.getAttribute('data-media-tab'));
+                });
+              });
+              stockGo.addEventListener('click', searchStock);
+              stockSearch.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  searchStock();
+                }
+              });
+              stockGrid.addEventListener('click', function(e) {
+                var card = e.target.closest('[data-stock-index]');
+                if (!card || stockImporting) return;
+                var index = Number(card.getAttribute('data-stock-index'));
+                var item = stockResults[index];
+                if (!item) return;
+                selectedStockIndex = index;
+                renderStock();
+                importStock(item);
+              });
               mediaUrlInput.addEventListener('input', function() { selectMedia(mediaUrlInput.value, mediaAltInput.value); });
               mediaAltInput.addEventListener('input', function() { picker.alt = mediaAltInput.value; });
               document.getElementById('bc-media-modal-use-url').addEventListener('click', function() {
@@ -2676,7 +2938,23 @@ function buildInlineEditJs() {
     style.textContent = '[data-bc-editable="1"]{outline:1px dashed rgba(37,99,235,0.35);outline-offset:2px;cursor:text;}[data-bc-editable="1"]:hover{outline:2px dashed rgba(37,99,235,0.75);}[data-bc-editable="1"]:focus{outline:2px solid rgba(37,99,235,0.95);background:rgba(37,99,235,0.04);}img[data-bc-edit-image="1"]{cursor:pointer;}img[data-bc-edit-image="1"]:hover{outline:2px dashed rgba(37,99,235,0.75);outline-offset:2px;}';
     document.head.appendChild(style);
 
+    function requestImageChange(img) {
+      post({
+        type: 'bc-inline-image-request',
+        path: sitePath(),
+        selector: cssPath(img),
+        value: { url: img.getAttribute('src') || '', alt: img.getAttribute('alt') || '' }
+      });
+    }
+
     document.addEventListener('click', function (e) {
+      var image = e.target.closest('img[data-bc-edit-image="1"]');
+      if (image) {
+        e.preventDefault();
+        e.stopPropagation();
+        requestImageChange(image);
+        return;
+      }
       var editable = e.target.closest('[contenteditable="true"]');
       var link = e.target.closest('a[href]');
       if (editable) {
@@ -2768,22 +3046,11 @@ function buildInlineEditJs() {
       });
     });
 
-    if (isHome) {
-      Array.prototype.slice.call(document.querySelectorAll('main img')).forEach(function (img) {
-        if (img.closest('header, footer, nav')) return;
-        img.setAttribute('data-bc-edit-image', '1');
-        img.addEventListener('click', function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          post({
-            type: 'bc-inline-image-request',
-            path: sitePath(),
-            selector: cssPath(img),
-            value: { url: img.getAttribute('src') || '', alt: img.getAttribute('alt') || '' }
-          });
-        });
-      });
-    }
+    Array.prototype.slice.call(document.querySelectorAll('main img')).forEach(function (img) {
+      if (img.closest('header, footer, nav, .bc-owner-ui, [data-bc-no-edit]')) return;
+      img.setAttribute('data-bc-edit-image', '1');
+      if (!img.getAttribute('title')) img.setAttribute('title', 'Click to change image');
+    });
 
     post({ type: 'bc-inline-ready', path: sitePath() });
   }
@@ -2846,6 +3113,20 @@ body.bc-owner-body {
 .bc-media-dialog-body { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; }
 .bc-media-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .bc-media-toolbar .bc-input { flex: 1; min-width: 140px; }
+.bc-media-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.bc-media-tab { border: 1px solid hsl(var(--border)); background: transparent; color: hsl(var(--muted-foreground)); border-radius: 9999px; padding: 0.35rem 0.75rem; font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; }
+.bc-media-tab:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.bc-media-tab.active { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.bc-media-panel { display: flex; flex-direction: column; gap: 0.75rem; }
+.bc-media-panel .bc-media-grid { margin-top: 0; }
+.bc-media-note { margin: 0; font-size: 0.72rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
+.bc-media-note .bc-link { color: hsl(var(--primary)); }
+.bc-media-status { min-height: 1.1rem; font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
+.bc-media-status[data-state="loading"] { color: hsl(var(--primary)); }
+.bc-media-status[data-state="error"] { color: hsl(var(--destructive)); }
+.bc-media-pick:disabled { opacity: 0.6; cursor: wait; }
+.bc-stock-pick .bc-media-pick-name { padding-bottom: 0.1rem; }
+.bc-stock-meta { display: block; padding: 0 0.5rem 0.45rem; font-size: 0.68rem; line-height: 1.3; color: hsl(var(--muted-foreground)); }
 .bc-media-pick { display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); background: hsl(var(--background)); overflow: hidden; cursor: pointer; text-align: left; }
 .bc-media-pick.selected { border-color: hsl(var(--primary)); box-shadow: 0 0 0 2px hsl(var(--primary) / 0.25); }
 .bc-media-pick-thumb { aspect-ratio: 4 / 3; display: block; background: hsl(var(--muted) / 0.4); overflow: hidden; }
