@@ -35,6 +35,7 @@ import { ContactPage } from './pages/ContactPage.jsx';
 import { BookingPage } from './pages/BookingPage.jsx';
 import { GalleryPage } from './pages/GalleryPage.jsx';
 import { BlogPage } from './pages/BlogPage.jsx';
+import { BlogEditorPage } from './pages/BlogEditorPage.jsx';
 import { StorePage } from './pages/StorePage.jsx';
 import { QuotesPage } from './pages/QuotesPage.jsx';
 import { EventsPage } from './pages/EventsPage.jsx';
@@ -227,13 +228,16 @@ export function OwnerApp() {
     return <LoginScreen onAuthenticated={loadBootstrap} />;
   }
 
-  const ActivePage = PAGE_COMPONENTS[route] || OverviewPage;
-  const activeModule = modules.find((mod) => mod.id === route);
+  const routeRoot = route.split('/')[0];
+  const isBlogEditor = routeRoot === 'blog' && route !== 'blog';
+  const ActivePage = isBlogEditor ? BlogEditorPage : PAGE_COMPONENTS[route] || OverviewPage;
+  const activeModule = modules.find((mod) => mod.id === routeRoot);
   const activeLabel =
-    WORKSPACE_NAV.find((item) => item.id === route)?.label ||
-    MODULE_META[route]?.label ||
+    WORKSPACE_NAV.find((item) => item.id === routeRoot)?.label ||
+    MODULE_META[routeRoot]?.label ||
     activeModule?.name ||
     'Overview';
+  const isActiveRoute = (id) => (id === '' ? route === '' : route === id || route.startsWith(`${id}/`));
 
   const navButton = (item, active) => {
     const Icon = item.icon;
@@ -300,18 +304,18 @@ export function OwnerApp() {
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4">
             <div className="space-y-1">
               {!collapsed ? <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Workspace</div> : null}
-              {WORKSPACE_NAV.map((item) => navButton(item, route === item.id))}
+              {WORKSPACE_NAV.map((item) => navButton(item, isActiveRoute(item.id)))}
             </div>
             {operations.length ? (
               <div className="space-y-1">
                 {!collapsed ? <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Operations</div> : null}
-                {operations.map((mod) => navButton({ ...mod, badge: bootstrap?.stats?.badges?.[mod.id] }, route === mod.id))}
+                {operations.map((mod) => navButton({ ...mod, badge: bootstrap?.stats?.badges?.[mod.id] }, isActiveRoute(mod.id)))}
               </div>
             ) : null}
             {content.length ? (
               <div className="space-y-1">
                 {!collapsed ? <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Content</div> : null}
-                {content.map((mod) => navButton({ ...mod, badge: bootstrap?.stats?.badges?.[mod.id] }, route === mod.id))}
+                {content.map((mod) => navButton({ ...mod, badge: bootstrap?.stats?.badges?.[mod.id] }, isActiveRoute(mod.id)))}
               </div>
             ) : null}
           </div>
@@ -349,7 +353,16 @@ export function OwnerApp() {
 
         <main className="min-w-0 flex-1">
           <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-            <ActivePage bootstrap={bootstrap} project={bootstrap?.project} modules={modules} navigate={navigate} reload={loadBootstrap} />
+            <ActivePage
+              key={route || 'overview'}
+              bootstrap={bootstrap}
+              project={bootstrap?.project}
+              modules={modules}
+              navigate={navigate}
+              reload={loadBootstrap}
+              postId={isBlogEditor && route.split('/')[1] !== 'new' ? route.split('/')[1] : null}
+              route={route}
+            />
           </div>
         </main>
       </div>

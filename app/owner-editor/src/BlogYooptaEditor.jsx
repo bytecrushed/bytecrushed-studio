@@ -1,5 +1,5 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import YooptaEditor, { createYooptaEditor, useYooptaEditor } from '@yoopta/editor';
+import YooptaEditor, { buildBlockData, createYooptaEditor, useYooptaEditor } from '@yoopta/editor';
 import Paragraph from '@yoopta/paragraph';
 import { HeadingOne, HeadingTwo, HeadingThree } from '@yoopta/headings';
 import { BulletedList, NumberedList, TodoList } from '@yoopta/lists';
@@ -27,6 +27,20 @@ import {
   Underline as UnderlineIcon,
   Strikethrough as StrikeIcon,
   Code as CodeIcon,
+  Highlighter,
+  Pilcrow,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  ListTodo,
+  Quote,
+  Image as ImageIcon,
+  Table as TableIcon,
+  Minus,
+  Undo2,
+  Redo2,
   Plus,
   GripVertical,
   Copy,
@@ -87,6 +101,87 @@ function buildPlugins(onUpload) {
     Accordion,
     Embed
   ]);
+}
+
+function DocumentToolbar({ editor }) {
+  const [activeBlock, setActiveBlock] = useState('Paragraph');
+  const [activeMarks, setActiveMarks] = useState({});
+
+  useEffect(() => {
+    const refresh = () => {
+      const block = editor.getBlock ? editor.getBlock({ at: editor.path?.current }) : null;
+      setActiveBlock(block?.type || 'Paragraph');
+      const next = {};
+      MARKS.forEach((mark) => {
+        try { next[mark.type] = Boolean(editor.formats?.[mark.type]?.isActive?.()); } catch { next[mark.type] = false; }
+      });
+      setActiveMarks(next);
+    };
+    refresh();
+    editor.on('change', refresh);
+    editor.on('path-change', refresh);
+    return () => {
+      editor.off('change', refresh);
+      editor.off('path-change', refresh);
+    };
+  }, [editor]);
+
+  const toggleMark = (type) => {
+    try { editor.formats?.[type]?.toggle?.(); } catch { /* ignore */ }
+  };
+  const setBlock = (type) => {
+    try { editor.toggleBlock(type, { preserveContent: true, focus: true }); } catch { /* ignore */ }
+  };
+  const insert = (type) => {
+    try { editor.insertBlock(type, { focus: true }); } catch { /* ignore */ }
+  };
+
+  const ToolButton = ({ label, active, onClick, children }) => (
+    <button
+      type="button"
+      className={`bc-doc-tool${active ? ' active' : ''}`}
+      title={label}
+      aria-label={label}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+
+  return (
+    <div className="bc-doc-toolbar" role="toolbar" aria-label="Document formatting">
+      <div className="bc-doc-toolgroup">
+        <ToolButton label="Undo" onClick={() => editor.undo?.()}><Undo2 size={15} /></ToolButton>
+        <ToolButton label="Redo" onClick={() => editor.redo?.()}><Redo2 size={15} /></ToolButton>
+      </div>
+      <div className="bc-doc-toolgroup">
+        <ToolButton label="Paragraph" active={activeBlock === 'Paragraph'} onClick={() => setBlock('Paragraph')}><Pilcrow size={15} /></ToolButton>
+        <ToolButton label="Heading 1" active={activeBlock === 'HeadingOne'} onClick={() => setBlock('HeadingOne')}><Heading1 size={15} /></ToolButton>
+        <ToolButton label="Heading 2" active={activeBlock === 'HeadingTwo'} onClick={() => setBlock('HeadingTwo')}><Heading2 size={15} /></ToolButton>
+        <ToolButton label="Heading 3" active={activeBlock === 'HeadingThree'} onClick={() => setBlock('HeadingThree')}><Heading3 size={15} /></ToolButton>
+      </div>
+      <div className="bc-doc-toolgroup">
+        <ToolButton label="Bold" active={activeMarks.bold} onClick={() => toggleMark('bold')}><BoldIcon size={15} /></ToolButton>
+        <ToolButton label="Italic" active={activeMarks.italic} onClick={() => toggleMark('italic')}><ItalicIcon size={15} /></ToolButton>
+        <ToolButton label="Underline" active={activeMarks.underline} onClick={() => toggleMark('underline')}><UnderlineIcon size={15} /></ToolButton>
+        <ToolButton label="Strikethrough" active={activeMarks.strike} onClick={() => toggleMark('strike')}><StrikeIcon size={15} /></ToolButton>
+        <ToolButton label="Inline code" active={activeMarks.code} onClick={() => toggleMark('code')}><CodeIcon size={15} /></ToolButton>
+        <ToolButton label="Highlight" active={activeMarks.highlight} onClick={() => toggleMark('highlight')}><Highlighter size={15} /></ToolButton>
+      </div>
+      <div className="bc-doc-toolgroup">
+        <ToolButton label="Bulleted list" active={activeBlock === 'BulletedList'} onClick={() => setBlock('BulletedList')}><List size={15} /></ToolButton>
+        <ToolButton label="Numbered list" active={activeBlock === 'NumberedList'} onClick={() => setBlock('NumberedList')}><ListOrdered size={15} /></ToolButton>
+        <ToolButton label="Checklist" active={activeBlock === 'TodoList'} onClick={() => setBlock('TodoList')}><ListTodo size={15} /></ToolButton>
+        <ToolButton label="Blockquote" active={activeBlock === 'Blockquote'} onClick={() => setBlock('Blockquote')}><Quote size={15} /></ToolButton>
+      </div>
+      <div className="bc-doc-toolgroup">
+        <ToolButton label="Insert image" onClick={() => insert('Image')}><ImageIcon size={15} /></ToolButton>
+        <ToolButton label="Insert table" onClick={() => insert('Table')}><TableIcon size={15} /></ToolButton>
+        <ToolButton label="Insert divider" onClick={() => insert('Divider')}><Minus size={15} /></ToolButton>
+      </div>
+    </div>
+  );
 }
 
 function EditorFloatingToolbar() {
@@ -230,21 +325,6 @@ function EditorBlockActions() {
   );
 }
 
-const QUICK_BLOCKS = [
-  { type: 'HeadingTwo', label: 'H2' },
-  { type: 'HeadingThree', label: 'H3' },
-  { type: 'BulletedList', label: '• List' },
-  { type: 'NumberedList', label: '1. List' },
-  { type: 'Blockquote', label: 'Quote' },
-  { type: 'Callout', label: 'Callout' },
-  { type: 'Code', label: 'Code' },
-  { type: 'Image', label: 'Image' },
-  { type: 'Table', label: 'Table' },
-  { type: 'Accordion', label: 'Accordion' },
-  { type: 'Embed', label: 'Embed' },
-  { type: 'Divider', label: 'Divider' }
-];
-
 export const BlogYooptaEditor = React.forwardRef(function BlogYooptaEditor(
   { contentJson = null, contentHtml = '', onUpload = null, onChange = null, placeholder = "Write your article... Type '/' for blocks" },
   ref
@@ -253,6 +333,7 @@ export const BlogYooptaEditor = React.forwardRef(function BlogYooptaEditor(
   const editor = useMemo(() => createYooptaEditor({ plugins, marks: MARKS }), [plugins]);
   const latestValueRef = useRef({});
   const hydratedRef = useRef(false);
+  const [wordCount, setWordCount] = useState(0);
 
   useEffect(() => {
     if (hydratedRef.current) return;
@@ -267,7 +348,15 @@ export const BlogYooptaEditor = React.forwardRef(function BlogYooptaEditor(
         if (deserialized && Object.keys(deserialized).length > 0) {
           editor.setEditorValue(deserialized);
           latestValueRef.current = deserialized;
+        } else {
+          const block = buildBlockData({ type: 'Paragraph' });
+          editor.setEditorValue({ [block.id]: block });
+          latestValueRef.current = { [block.id]: block };
         }
+      } else {
+        const block = buildBlockData({ type: 'Paragraph' });
+        editor.setEditorValue({ [block.id]: block });
+        latestValueRef.current = { [block.id]: block };
       }
     } catch (err) {
       console.warn('[bcYooptaEditor] Failed to hydrate initial content:', err);
@@ -281,9 +370,16 @@ export const BlogYooptaEditor = React.forwardRef(function BlogYooptaEditor(
         const currentJson = editor.getEditorValue ? editor.getEditorValue() : latestValueRef.current;
         let serializedHtml = '';
         try {
-          serializedHtml = htmlExport.serialize(editor, currentJson || {});
+          serializedHtml = editor.getHTML ? editor.getHTML(currentJson || {}) : htmlExport.serialize(editor, currentJson || {});
         } catch (err) {
           console.warn('[bcYooptaEditor] HTML serialization error:', err);
+        }
+        try {
+          const parsed = new DOMParser().parseFromString(serializedHtml, 'text/html');
+          const clipboard = parsed.getElementById('yoopta-clipboard');
+          if (clipboard) serializedHtml = clipboard.innerHTML;
+        } catch {
+          // keep the serialized output if the wrapper cannot be unwrapped
         }
         return {
           contentJson: currentJson || {},
@@ -294,48 +390,36 @@ export const BlogYooptaEditor = React.forwardRef(function BlogYooptaEditor(
     [editor]
   );
 
-  const handleQuickInsert = (blockType) => {
-    try {
-      const current = editor.getEditorValue ? editor.getEditorValue() : {};
-      const nextOrder = Object.keys(current || {}).length;
-      editor.insertBlock(blockType, { at: nextOrder, focus: true });
-    } catch (err) {
-      console.warn('[bcYooptaEditor] Quick insert failed:', blockType, err);
-    }
-  };
-
   return (
-    <div className="bc-yoopta-shell">
-      <div className="bc-yoopta-header">
-        <div className="bc-yoopta-quickbar">
-          {QUICK_BLOCKS.map((item) => (
-            <button
-              key={item.type}
-              type="button"
-              className="bc-yoopta-quickbtn"
-              onClick={() => handleQuickInsert(item.type)}
-            >
-              + {item.label}
-            </button>
-          ))}
+    <div className="bc-doc-shell">
+      <DocumentToolbar editor={editor} />
+      <div className="bc-doc-scroll">
+        <div className="bc-doc-page">
+          <YooptaEditor
+            editor={editor}
+            placeholder={placeholder}
+            onChange={(value) => {
+              latestValueRef.current = value;
+              try {
+                const plain = editor.getPlainText ? editor.getPlainText(value) : '';
+                setWordCount(String(plain || '').trim().split(/\s+/).filter(Boolean).length);
+              } catch {
+                // ignore word count failures
+              }
+              if (typeof onChange === 'function') {
+                onChange(value);
+              }
+            }}
+          >
+            <EditorFloatingToolbar />
+            <EditorSlashMenu />
+            <EditorBlockActions />
+          </YooptaEditor>
         </div>
-        <span className="bc-yoopta-hint">Tip: Type <code>/</code> for commands</span>
       </div>
-      <div className="bc-yoopta-canvas">
-        <YooptaEditor
-          editor={editor}
-          placeholder={placeholder}
-          onChange={(value) => {
-            latestValueRef.current = value;
-            if (typeof onChange === 'function') {
-              onChange(value);
-            }
-          }}
-        >
-          <EditorFloatingToolbar />
-          <EditorSlashMenu />
-          <EditorBlockActions />
-        </YooptaEditor>
+      <div className="bc-doc-footer">
+        <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
+        <span>Type <code>/</code> for blocks · Select text for formatting</span>
       </div>
     </div>
   );

@@ -160,7 +160,9 @@ function serveOwnerApp(res, project) {
   const title = escapeHtml(project?.siteSettings?.siteTitle || project?.businessDetails?.businessName || project?.name || 'Owner Portal');
   html = html.replace('<title>Website Owner Portal</title>', \`<title>\${title} — Owner Portal</title>\`);
   html = html.replace('<html lang="en"', \`<html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}"\`);
-  html = html.replace('</head>', \`<style id="studio-theme-css">\${OWNER_THEME_CSS}</style>\n</head>\`);
+  const vendorFile = path.join(PUBLIC_DIR, 'vendor', 'yoopta-editor.js');
+  const vendorVersion = fs.existsSync(vendorFile) ? String(Math.floor(fs.statSync(vendorFile).mtimeMs)) : '1';
+  html = html.replace('</head>', \`<script>window.__BC_VENDOR_VERSION=\${JSON.stringify(vendorVersion)};</script><style id="studio-theme-css">\${OWNER_THEME_CSS}</style>\n</head>\`);
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   return res.end(html);
 }
@@ -1810,6 +1812,9 @@ const server = http.createServer(async (req, res) => {
             })),
           nav,
           stats,
+          pages: INLINE_PAGES
+            .filter((page) => isInlinePageAvailable(page, modules))
+            .map((page) => ({ id: page.id, label: page.label, path: page.path })),
           mediaCount: collectSiteMedia().length,
           pageCount: INLINE_PAGES.filter((page) => isInlinePageAvailable(page, modules)).length
         });
@@ -3174,7 +3179,51 @@ const server = http.createServer(async (req, res) => {
           return sendHtml(
             res,
             200,
-            \`<!DOCTYPE html><html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><style>\${OWNER_THEME_CSS}</style><link rel="stylesheet" href="\${assetUrl('/owner.css')}" /><style>body{margin:0}.op-app{min-height:100dvh}.bc-owner-body{background:hsl(var(--background));color:hsl(var(--foreground));}</style></head><body class="bc-owner-body"><div id="op-app" class="op-app">\${contentHtml}</div><script src="\${assetUrl('/owner.js')}"></script></body></html>\`
+            \`<!DOCTYPE html><html lang="en" class="\${OWNER_THEME_MODE === 'dark' ? 'dark' : ''}" data-studio-mode="\${OWNER_THEME_MODE}"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><style>\${OWNER_THEME_CSS}</style><link rel="stylesheet" href="\${assetUrl('/owner.css')}" /><style>body{margin:0}.op-app{min-height:100dvh}.bc-owner-body{background:hsl(var(--background));color:hsl(var(--foreground));}.op-studio-bar{display:none!important}</style></head><body class="bc-owner-body"><div id="op-app" class="op-app">\${contentHtml}</div><script src="\${assetUrl('/owner.js')}"></script><script>
+(function(){
+  function sendState(){
+    var statusEl=document.getElementById('bc-inline-status');
+    var pageEl=document.getElementById('bc-inline-page');
+    var text=statusEl?statusEl.textContent:'Ready';
+    var m=text.match(/Unsaved \\((\\d+)\\)/);
+    try { window.parent.postMessage({ type:'bc-edit-state', status:text, pending:m?Number(m[1]):0, page:pageEl?pageEl.value:'/' }, '*'); } catch(_) {}
+  }
+  window.addEventListener('message', function(e){
+    if (e.origin !== window.location.origin) return;
+    var d=e.data||{};
+    if (d.type !== 'bc-edit-cmd') return;
+    if (d.cmd === 'set-page') {
+      var sel=document.getElementById('bc-inline-page');
+      if (sel) { sel.value=d.path; sel.dispatchEvent(new Event('change',{bubbles:true})); }
+      sendState();
+      return;
+    }
+    if (d.cmd === 'set-viewport') {
+      var btn=document.querySelector('[data-viewport="'+d.viewport+'"]');
+      if (btn) btn.click();
+      sendState();
+      return;
+    }
+    if (d.cmd === 'save') {
+      var save=document.getElementById('bc-inline-save');
+      if (save) save.click();
+      setTimeout(sendState, 300);
+      return;
+    }
+    if (d.cmd === 'site-details') {
+      var details=document.getElementById('bc-site-details-btn');
+      if (details) details.click();
+      return;
+    }
+    sendState();
+  });
+  var statusEl=document.getElementById('bc-inline-status');
+  if (statusEl && window.MutationObserver) new MutationObserver(sendState).observe(statusEl,{childList:true,characterData:true,subtree:true});
+  var pageEl=document.getElementById('bc-inline-page');
+  if (pageEl) pageEl.addEventListener('change', sendState);
+  setTimeout(sendState, 500);
+})();
+</script></body></html>\`
           );
         }
         return sendHtml(
