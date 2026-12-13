@@ -42,7 +42,7 @@ export function SettingsPage({ project, bootstrap, navigate, reload }) {
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 2xl:grid-cols-2">
       <SectionCard title="Visitor appearance" description="Choose how the public website responds to the visitor's colour preference.">
         <div className="grid gap-3 sm:grid-cols-3">
           {MODES.map((option) => {
