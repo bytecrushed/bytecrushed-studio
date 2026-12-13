@@ -130,7 +130,7 @@ export function EditPage({ bootstrap, navigate }) {
           ref={iframeRef}
           title="Website visual editor"
           src={`${prefix}/manage/edit?embed=1`}
-          className="h-[calc(100dvh-10rem)] min-h-[620px] w-full border-0"
+          className="h-[calc(100dvh-16rem)] min-h-[360px] w-full border-0 sm:h-[calc(100dvh-14rem)] lg:h-[calc(100dvh-12rem)]"
         />
       </div>
     </div>
