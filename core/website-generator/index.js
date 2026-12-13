@@ -2030,6 +2030,14 @@ const server = http.createServer(async (req, res) => {
               <span id="bc-inline-status" class="bc-inline-status">Ready</span>
             </div>
           </div>
+          <div class="bc-inline-toolbar">
+            <div class="bc-inline-viewports" role="group" aria-label="Preview size">
+              <button type="button" class="bc-inline-viewport active" data-viewport="desktop" aria-pressed="true">1080p <span>1920×1080</span></button>
+              <button type="button" class="bc-inline-viewport" data-viewport="tablet" aria-pressed="false">Tablet <span>768×1024</span></button>
+              <button type="button" class="bc-inline-viewport" data-viewport="mobile" aria-pressed="false">Mobile <span>390×844</span></button>
+            </div>
+            <span id="bc-inline-viewport-tag" class="bc-inline-viewport-tag">1920 × 1080</span>
+          </div>
           <div class="bc-inline-frame-wrap">
             <iframe id="bc-inline-frame" class="bc-inline-frame" title="Inline website editor"></iframe>
           </div>
@@ -2082,6 +2090,41 @@ const server = http.createServer(async (req, res) => {
               var saveBtn = document.getElementById('bc-inline-save');
               var pending = {};
               var currentPath = select.value;
+              var viewportButtons = Array.prototype.slice.call(document.querySelectorAll('[data-viewport]'));
+              var viewportTag = document.getElementById('bc-inline-viewport-tag');
+              var VIEWPORTS = {
+                desktop: { width: 1920, height: 1080, tag: '1920 × 1080' },
+                tablet: { width: 768, height: 1024, tag: '768 × 1024' },
+                mobile: { width: 390, height: 844, tag: '390 × 844' }
+              };
+              var currentViewport = 'desktop';
+              try {
+                var storedViewport = window.localStorage.getItem('bc-inline-viewport');
+                if (storedViewport && VIEWPORTS[storedViewport]) currentViewport = storedViewport;
+              } catch (err) {}
+
+              function applyViewport(name, persist) {
+                var key = VIEWPORTS[name] ? name : 'desktop';
+                var vp = VIEWPORTS[key];
+                currentViewport = key;
+                frame.style.width = vp.width + 'px';
+                frame.style.height = vp.height + 'px';
+                viewportButtons.forEach(function(btn) {
+                  var active = btn.getAttribute('data-viewport') === key;
+                  btn.classList.toggle('active', active);
+                  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+                if (viewportTag) viewportTag.textContent = vp.tag;
+                if (persist) {
+                  try { window.localStorage.setItem('bc-inline-viewport', key); } catch (err) {}
+                }
+              }
+              viewportButtons.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                  applyViewport(btn.getAttribute('data-viewport'), true);
+                });
+              });
+              applyViewport(currentViewport, false);
 
               var mediaModal = document.getElementById('bc-media-modal');
               var mediaGrid = document.getElementById('bc-media-modal-grid');
@@ -3411,8 +3454,16 @@ body.bc-owner-body {
 .bc-edit-tab.active { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .bc-edit-panel { display: none; }
 .bc-edit-panel.active { display: block; }
-.bc-inline-frame-wrap { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; background: hsl(var(--background)); }
-.bc-inline-frame { display: block; width: 100%; height: calc(100vh - 220px); min-height: 520px; border: 0; background: #fff; }
+.bc-inline-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin: 0.9rem 0 0.6rem; }
+.bc-inline-viewports { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: hsl(var(--muted) / 0.3); border: 1px solid hsl(var(--border)); border-radius: 9999px; max-width: 100%; overflow-x: auto; }
+.bc-inline-viewport { border: 0; background: transparent; color: hsl(var(--muted-foreground)); font: inherit; font-size: 0.78rem; font-weight: 500; padding: 0.35rem 0.7rem; border-radius: 9999px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.bc-inline-viewport span { font-size: 0.65rem; opacity: 0.65; }
+.bc-inline-viewport:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
+.bc-inline-viewport.active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.bc-inline-viewport.active span { opacity: 0.85; }
+.bc-inline-viewport-tag { font-size: 0.72rem; color: hsl(var(--muted-foreground)); font-family: var(--font-mono, monospace); }
+.bc-inline-frame-wrap { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: auto; background: hsl(var(--muted) / 0.25); max-height: calc(100vh - 280px); min-height: 420px; padding: 0.75rem; }
+.bc-inline-frame { display: block; margin: 0 auto; border: 0; background: #fff; }
 .bc-inline-status { font-size: 0.8rem; font-weight: 500; color: hsl(var(--muted-foreground)); }
 .bc-inline-status[data-state="saved"] { color: hsl(var(--primary)); }
 .bc-inline-status[data-state="save failed"] { color: hsl(var(--destructive)); }
