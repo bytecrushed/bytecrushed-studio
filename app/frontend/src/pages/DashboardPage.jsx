@@ -3,7 +3,7 @@ import { ArrowRight, Blocks, Eye, FolderPlus, Hammer, Palette, Server, Settings 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-export function DashboardPage({ projects, modules, templates, onOpenProject, onNavigateGlobal, onOpenCreate }) {
+export function DashboardPage({ projects, modules, onOpenProject, onNavigateGlobal, onOpenCreate }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -16,7 +16,7 @@ export function DashboardPage({ projects, modules, templates, onOpenProject, onN
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Client Websites</CardDescription>
@@ -25,18 +25,6 @@ export function DashboardPage({ projects, modules, templates, onOpenProject, onN
           <CardContent>
             <Button variant="link" className="px-0" onClick={() => onNavigateGlobal('projects')}>
               View all websites <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Templates</CardDescription>
-            <CardTitle className="text-3xl">{(templates || []).length}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Button variant="link" className="px-0" onClick={() => onNavigateGlobal('templates')}>
-              Browse site templates <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </CardContent>
         </Card>
@@ -117,7 +105,7 @@ export function DashboardPage({ projects, modules, templates, onOpenProject, onN
               <div>
                 <div className="font-medium">Global Studio</div>
                 <p className="text-xs text-muted-foreground">
-                  Studio theme, Templates, Modules, Cloudflare Tunnel server connection, and Resend email delivery apply across all websites.
+                  Studio theme, Modules, Cloudflare Tunnel server connection, and Resend email delivery apply across all websites.
                 </p>
               </div>
             </div>

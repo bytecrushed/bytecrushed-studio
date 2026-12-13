@@ -11,7 +11,6 @@ import {
   stopPreview
 } from '../../core/preview-system/index.js';
 import {
-  applyTemplateToProject,
   createProject,
   deleteProject,
   getProject,
@@ -24,12 +23,6 @@ import {
   updateProjectModuleConfig,
   writeProjectFile
 } from '../../core/project-manager/index.js';
-import {
-  deleteTemplate,
-  discoverTemplates,
-  getTemplateById,
-  upsertTemplate
-} from '../../core/template-engine/index.js';
 import {
   cleanupPlaceholders,
   deletePlaceholder,
@@ -67,7 +60,6 @@ import {
   generateWebsite,
   renderDesignPreviewHtml,
   renderModuleLayoutPreviewHtml,
-  renderTemplatePreviewHtml,
   renderVirtualSitePreviewHtml
 } from '../../core/website-generator/index.js';
 import {
@@ -137,17 +129,6 @@ export function createApiRouter() {
     res.json(mod);
   });
 
-  // Site Templates
-  router.get('/templates', (_req, res) => {
-    res.json(discoverTemplates());
-  });
-
-  router.get('/templates/:id', (req, res) => {
-    const tpl = getTemplateById(req.params.id);
-    if (!tpl) return res.status(404).json({ error: 'Template not found' });
-    res.json(tpl);
-  });
-
   router.get('/wizard/preview', async (req, res) => {
     try {
       let modulesList = null;
@@ -188,7 +169,6 @@ export function createApiRouter() {
         themeBackgrounds = null;
       }
       const html = await renderVirtualSitePreviewHtml({
-        templateId: req.query.templateId ? String(req.query.templateId) : null,
         modulesList,
         moduleConfig,
         pathname: req.query.path ? String(req.query.path) : '/',
@@ -215,78 +195,6 @@ export function createApiRouter() {
       res.send(html);
     } catch (err) {
       res.status(400).send(`<pre>${err.message}</pre>`);
-    }
-  });
-
-  router.get('/templates/:id/preview', async (req, res) => {
-    try {
-      let templateThemeTokens = null;
-      if (req.query.themeTokens) {
-        try {
-          templateThemeTokens = JSON.parse(String(req.query.themeTokens)) || null;
-        } catch {
-          templateThemeTokens = null;
-        }
-      }
-      let templateThemeLight = null;
-      let templateThemeDark = null;
-      let templateThemeAccents = null;
-      let templateThemeBackgrounds = null;
-      try {
-        if (req.query.themeLight) templateThemeLight = JSON.parse(String(req.query.themeLight));
-        if (req.query.themeDark) templateThemeDark = JSON.parse(String(req.query.themeDark));
-        if (req.query.themeAccents) {
-          templateThemeAccents = JSON.parse(String(req.query.themeAccents));
-        }
-        if (req.query.themeBackgrounds) {
-          templateThemeBackgrounds = JSON.parse(String(req.query.themeBackgrounds));
-        }
-      } catch {
-        templateThemeLight = null;
-        templateThemeDark = null;
-        templateThemeAccents = null;
-        templateThemeBackgrounds = null;
-      }
-      const html = await renderTemplatePreviewHtml({
-        templateId: req.params.id,
-        pathname: req.query.path ? String(req.query.path) : '/',
-        themeId: req.query.themeId ? String(req.query.themeId) : null,
-        themeMode: req.query.mode
-          ? String(req.query.mode)
-          : req.query.themeMode
-            ? String(req.query.themeMode)
-            : null,
-        themeLight: templateThemeLight,
-        themeDark: templateThemeDark,
-        themeAccents: templateThemeAccents,
-        themeBackgrounds: templateThemeBackgrounds,
-        foundationStyleId: req.query.foundationStyleId ? String(req.query.foundationStyleId) : null,
-        typeStyleId: req.query.typeStyleId ? String(req.query.typeStyleId) : null,
-        themeTokens: templateThemeTokens,
-        homeMode: req.query.homeMode ? String(req.query.homeMode) : null,
-        separatePages: req.query.separatePages ? String(req.query.separatePages) : null
-      });
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.send(html);
-    } catch (err) {
-      res.status(404).send(`<pre>${err.message}</pre>`);
-    }
-  });
-
-  router.post('/templates', (req, res) => {
-    try {
-      const template = upsertTemplate(req.body || {});
-      res.status(201).json({ template });
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
-  router.delete('/templates/:id', (req, res) => {
-    try {
-      res.json(deleteTemplate(req.params.id));
-    } catch (err) {
-      res.status(400).json({ error: err.message });
     }
   });
 
@@ -325,18 +233,6 @@ export function createApiRouter() {
     try {
       stopPreview(req.params.slug);
       res.json(deleteProject(req.params.slug));
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
-  router.post('/projects/:slug/apply-template', async (req, res) => {
-    try {
-      await ensureLayoutPlaceholders();
-      const { templateId, applyTheme = true, overwriteData = false } = req.body || {};
-      const result = applyTemplateToProject(req.params.slug, { templateId, applyTheme, overwriteData });
-      const generation = generateWebsite(req.params.slug);
-      res.json({ ...result, project: getProject(req.params.slug), generation });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }

@@ -8,11 +8,10 @@ import { ModuleLibraryPage } from '@/pages/ModuleLibraryPage';
 import { PlaceholderGalleryPage } from '@/pages/PlaceholderGalleryPage';
 import { PreviewPage } from '@/pages/PreviewPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
-import { TemplatesPage } from '@/pages/TemplatesPage';
 import { WebsiteBuilderPage } from '@/pages/WebsiteBuilderPage';
 import { api } from '@/lib/api';
 
-const VALID_GLOBAL_TABS = new Set(['dashboard', 'projects', 'templates', 'modules', 'placeholders', 'settings']);
+const VALID_GLOBAL_TABS = new Set(['dashboard', 'projects', 'modules', 'placeholders', 'settings']);
 const VALID_PROJECT_TABS = new Set(['builder', 'preview', 'hosting', 'developer']);
 
 function parseLocationHash() {
@@ -62,12 +61,10 @@ export function App() {
   const [projects, setProjects] = useState([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [modules, setModules] = useState([]);
-  const [templates, setTemplates] = useState([]);
   const [studioTheme, setStudioTheme] = useState(null);
   const [foundationStylesConfig, setFoundationStylesConfig] = useState(null);
   const [typeStylesConfig, setTypeStylesConfig] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [createTemplateId, setCreateTemplateId] = useState('');
 
   // Each page change should start at the top of the new page instead of
   // inheriting the previous page's scroll offset.
@@ -112,11 +109,10 @@ export function App() {
   }, []);
 
   const refreshAll = async () => {
-    const [projRes, modRes, tplRes, foundationRes, typeRes, studioThemeRes] =
+    const [projRes, modRes, foundationRes, typeRes, studioThemeRes] =
       await Promise.all([
         api.getProjects(),
         api.getModules(),
-        api.getTemplates(),
         api.getFoundationStyles(),
         api.getTypeStyles(),
         api.getStudioTheme()
@@ -125,7 +121,6 @@ export function App() {
     setProjects(list);
     setProjectsLoaded(true);
     setModules(modRes.modules || []);
-    setTemplates(tplRes.templates || []);
     setFoundationStylesConfig(foundationRes);
     setTypeStylesConfig(typeRes);
     setStudioTheme(studioThemeRes.studioTheme);
@@ -181,18 +176,6 @@ export function App() {
     await refreshAll();
   };
 
-  const handleApplyTemplate = async (slug, payload) => {
-    const res = await api.applyTemplate(slug, payload);
-    await refreshAll();
-    return res;
-  };
-
-  const handleUseTemplate = (templateId) => {
-    setCreateTemplateId(templateId);
-    navigateGlobal('projects');
-    setCreateOpen(true);
-  };
-
   const handleGenerate = async (slug, opts) => {
     const res = await api.generateWebsite(slug, opts);
     await refreshAll();
@@ -237,14 +220,12 @@ export function App() {
             <WebsiteBuilderPage
               project={openProjectObj}
               modules={modules}
-              templates={templates}
               foundationStyles={foundationStylesConfig?.foundationStyles}
               typeStyles={typeStylesConfig?.typeStyles}
               onUpdateProject={handleUpdateProject}
               onInstallModule={handleInstallModule}
               onRemoveModule={handleRemoveModule}
               onUpdateModuleConfig={handleUpdateModuleConfig}
-              onApplyTemplate={handleApplyTemplate}
               onGenerate={handleGenerate}
               onOpenProjectTab={changeProjectTab}
             />
@@ -271,7 +252,6 @@ export function App() {
             <DashboardPage
               projects={projects}
               modules={modules}
-              templates={templates}
               onOpenProject={openProject}
               onNavigateGlobal={navigateGlobal}
               onOpenCreate={handleOpenCreate}
@@ -282,7 +262,6 @@ export function App() {
             <ProjectsPage
               projects={projects}
               modules={modules}
-              templates={templates}
               foundationStyles={foundationStylesConfig?.foundationStyles}
               typeStyles={typeStylesConfig?.typeStyles}
               onOpenProject={openProject}
@@ -290,16 +269,6 @@ export function App() {
               onDeleteProject={handleDeleteProject}
               createOpen={createOpen}
               setCreateOpen={setCreateOpen}
-              initialTemplateId={createTemplateId}
-              onClearInitialTemplate={() => setCreateTemplateId('')}
-            />
-          )}
-
-          {globalTab === 'templates' && (
-            <TemplatesPage
-              templates={templates}
-              modules={modules}
-              onUseTemplate={handleUseTemplate}
             />
           )}
 

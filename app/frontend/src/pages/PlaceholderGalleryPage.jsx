@@ -72,7 +72,7 @@ export function PlaceholderGalleryPage() {
             </CardContent>
           </Card>
         ))}
-        {!items.length && <p className="text-sm text-muted-foreground">No placeholders yet. Images are added automatically as templates and modules request them.</p>}
+        {!items.length && <p className="text-sm text-muted-foreground">No placeholders yet. Images are added automatically as modules request them.</p>}
       </div>
     </div>
   );

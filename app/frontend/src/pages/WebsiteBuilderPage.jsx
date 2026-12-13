@@ -28,8 +28,7 @@ import {
   Tablet,
   Trash2,
   Type,
-  Users,
-  Wand2
+  Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,7 +37,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScaledPreviewFrame } from '@/components/ScaledPreviewFrame';
-import { TemplatePreviewDialog } from '@/components/TemplatePreviewDialog';
 import { ColorSeedSwatches, ThemeColorsDialog } from '@/components/ThemeColorEditor';
 import { DEFAULT_THEME_SEEDS } from '@/lib/themeDefaults';
 import { groupModulesByCategory } from '@/lib/moduleCategories';
@@ -124,14 +122,12 @@ function resolveBaseLayoutId(config, group, layouts) {
 export function WebsiteBuilderPage({
   project,
   modules,
-  templates,
   foundationStyles,
   typeStyles,
   onUpdateProject,
   onInstallModule,
   onRemoveModule,
   onUpdateModuleConfig,
-  onApplyTemplate,
   onGenerate,
   onOpenProjectTab
 }) {
@@ -157,8 +153,6 @@ export function WebsiteBuilderPage({
   const [layoutPickerGroup, setLayoutPickerGroup] = useState('');
   const [previewLayoutId, setPreviewLayoutId] = useState('');
   const [layoutPreviewViewport, setLayoutPreviewViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
-  const [templateModalOpen, setTemplateModalOpen] = useState(false);
-  const [previewTemplate, setPreviewTemplate] = useState(null);
   const [homeModalOpen, setHomeModalOpen] = useState(false);
   const [homeSectionsDraft, setHomeSectionsDraft] = useState([]);
   const [addSectionOpen, setAddSectionOpen] = useState(false);
@@ -170,8 +164,6 @@ export function WebsiteBuilderPage({
   const [modulesTab, setModulesTab] = useState('installed'); // 'installed' | 'available'
   const [moduleSearch, setModuleSearch] = useState('');
   const [moduleTier, setModuleTier] = useState('all'); // 'all' | 'basic' | 'functional'
-
-  const activeTemplate = (templates || []).find((t) => t.id === activeProject?.templateId) || null;
 
   useEffect(() => {
     if (activeProject) {
@@ -713,22 +705,6 @@ export function WebsiteBuilderPage({
     }
   };
 
-  const handleApplyTemplatePreset = async (tplId) => {
-    if (!onApplyTemplate) return;
-    setBusy(true);
-    try {
-      const res = await onApplyTemplate(activeProject.slug, {
-        templateId: tplId,
-        applyTheme: true,
-        overwriteData: false
-      });
-      if (res?.generation) setGenReport(res.generation);
-      setTemplateModalOpen(false);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const modalLayouts = layoutModalMod
     ? (layoutModalMod.layouts || []).filter(
         (layout) => !layoutPickerGroup || (layout.group || 'header') === layoutPickerGroup
@@ -759,20 +735,12 @@ export function WebsiteBuilderPage({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Website Builder — {activeProject.name}</h1>
-            {activeTemplate && (
-              <Badge variant="secondary">Template: {activeTemplate.name}</Badge>
-            )}
           </div>
           <p className="text-sm text-muted-foreground">
             Configure modules, preview & switch layouts without losing content, and assemble both Public and Owner interfaces.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(templates || []).length > 0 && (
-            <Button variant="outline" disabled={busy} onClick={() => setTemplateModalOpen(true)}>
-              <Wand2 className="h-4 w-4" /> Apply Template
-            </Button>
-          )}
           <Button variant="outline" disabled={busy} onClick={() => handleBuild(false)}>
             <RefreshCw className="h-4 w-4" /> Rebuild Website
           </Button>
@@ -1403,58 +1371,6 @@ export function WebsiteBuilderPage({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={templateModalOpen} onOpenChange={setTemplateModalOpen}>
-        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Apply Site Template to {activeProject.name}</DialogTitle>
-            <DialogDescription>
-              Installs any missing modules from the template and applies its layout & theme configuration while preserving existing module content.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(templates || [])
-              .filter((tpl) => tpl.id !== 'blank')
-              .map((tpl) => (
-                <div key={tpl.id} className="flex flex-col justify-between rounded-md border p-3">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-sm">{tpl.name}</span>
-                      <Badge variant="secondary" className="text-[10px]">
-                        {tpl.modules.length} mods
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{tpl.description}</p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {tpl.modules.map((m) => (
-                        <Badge key={m} variant="outline" className="text-[10px]">
-                          {m}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="mt-3 flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setPreviewTemplate(tpl)}
-                    >
-                      <Eye className="h-3.5 w-3.5" /> Preview
-                    </Button>
-                    <Button
-                      size="sm"
-                      className="flex-1"
-                      disabled={busy}
-                      onClick={() => handleApplyTemplatePreset(tpl.id)}
-                    >
-                      <Wand2 className="h-3.5 w-3.5" /> Apply
-                    </Button>
-                  </div>
-                </div>
-              ))}
-          </div>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={homeModalOpen} onOpenChange={setHomeModalOpen}>
         <DialogContent className="flex h-[90vh] w-[calc(100vw-24px)] max-w-[1600px] flex-col gap-3">
           <DialogHeader className="shrink-0 pr-8">
@@ -1798,14 +1714,6 @@ export function WebsiteBuilderPage({
         }}
       />
 
-      <TemplatePreviewDialog
-        template={previewTemplate}
-        targetProject={activeProject}
-        onClose={() => setPreviewTemplate(null)}
-        onApplyTemplate={async (_slug, payload) => {
-          await handleApplyTemplatePreset(payload.templateId);
-        }}
-      />
     </div>
   );
 }

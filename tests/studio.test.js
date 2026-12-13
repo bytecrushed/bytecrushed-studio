@@ -5,25 +5,16 @@ import test from 'node:test';
 import { discoverModules, resolveModules } from '../core/module-engine/index.js';
 import { startPreview, stopPreview } from '../core/preview-system/index.js';
 import {
-  applyTemplateToProject,
   createProject,
   deleteProject,
-  getProject,
   getProjectDir,
   updateProject,
   updateProjectModuleConfig,
   writeProjectFile
 } from '../core/project-manager/index.js';
 import {
-  deleteTemplate,
-  discoverTemplates,
-  getTemplateById,
-  upsertTemplate
-} from '../core/template-engine/index.js';
-import {
   generateWebsite,
-  renderModuleLayoutPreviewHtml,
-  renderTemplatePreviewHtml
+  renderModuleLayoutPreviewHtml
 } from '../core/website-generator/index.js';
 import {
   autoConfigureCloudflareDns,
@@ -51,7 +42,7 @@ import {
 
 const TEST_SLUG = 'test-e2e-site';
 
-const BASIC_IDS = ['base', 'home', 'contact'];
+const BASIC_IDS = ['base', 'home', 'about', 'contact'];
 
 const FUNCTIONAL_IDS = [
   'gallery',
@@ -80,10 +71,19 @@ test('Module library discovers 3 basic & 8 functional modules with Home sectionC
   }
 
   const homeMod = byId.get('home');
-  assert.ok(Array.isArray(homeMod.sectionCatalog) && homeMod.sectionCatalog.length === 10, 'home should define 10 customizable content sections');
+  assert.ok(Array.isArray(homeMod.sectionCatalog) && homeMod.sectionCatalog.length === 11, 'home should define 11 customizable content sections');
 
   for (const mod of modules) {
-    assert.ok(Array.isArray(mod.layouts) && mod.layouts.length >= 3, `${mod.id} should define at least 3 layouts`);
+    if (mod.id === 'home') {
+      for (const section of mod.sectionCatalog) {
+        assert.ok(
+          Array.isArray(section.layouts) && section.layouts.length > 0,
+          `home section ${section.id} should define at least 1 layout`
+        );
+      }
+    } else {
+      assert.ok(Array.isArray(mod.layouts) && mod.layouts.length >= 3, `${mod.id} should define at least 3 layouts`);
+    }
     const defaultsStr = JSON.stringify(mod.defaultConfig || {});
     assert.ok(!defaultsStr.includes('unsplash.com'), `${mod.id} defaults must not contain random stock URLs`);
   }
@@ -277,182 +277,66 @@ test('End-to-end Home section customization, SQLite login module, and functional
   }
 });
 
-test('Site templates validate against module library and configure modules, layouts, and seed data', async () => {
-  const { templates, invalid } = discoverTemplates();
-  assert.equal(invalid.length, 0, `Invalid templates: ${JSON.stringify(invalid)}`);
-
-  const expectedIds = [
-    'business-website',
-    'online-store',
-    'appointments-booking',
-    'quotes-estimates',
-    'portfolio-gallery',
-    'blog-articles',
-    'events-rsvp',
-    'member-portal',
-    'blank'
-  ];
-  for (const id of expectedIds) {
-    const tpl = templates.find((t) => t.id === id);
-    assert.ok(tpl, `Missing built-in template "${id}"`);
-    assert.ok(tpl.bestFor && tpl.bestFor.length > 0, `Template "${id}" must define bestFor guidance`);
-    assert.equal(tpl.themeId, 'bytecrushed-default', `Template "${id}" must use default theme`);
-    assert.equal(tpl.themeMode, 'light', `Template "${id}" must use light mode`);
-    assert.ok(!JSON.stringify(tpl).includes('unsplash.com'), `Template "${id}" must not contain stock URLs`);
-    for (const [modId, cfg] of Object.entries(tpl.moduleConfig || {})) {
-      assert.equal(cfg?.layout, undefined, `Template "${id}" must not hardcode layout for module "${modId}"`);
-      if (Array.isArray(cfg?.sections)) {
-        for (const sec of cfg.sections) {
-          assert.equal(sec?.layout, undefined, `Template "${id}" must not hardcode layout for home section "${sec?.id}"`);
-        }
-      }
-    }
+test('Projects assemble from modules with seeded configs and filtered links', async () => {
+  const slug = 'test-module-seeding';
+  const dir = getProjectDir(slug);
+  const bareSlug = 'test-module-bare';
+  const bareDir = getProjectDir(bareSlug);
+  for (const d of [dir, bareDir]) {
+    if (fs.existsSync(d)) fs.rmSync(d, { recursive: true, force: true });
   }
 
-  // Create project from appointments-booking template while customizing out "contact"
-  const tplSlug = 'test-template-booking';
-  const tplDir = getProjectDir(tplSlug);
-  const blankSlug = 'test-template-apply';
-  const blankDir = getProjectDir(blankSlug);
-
-  if (fs.existsSync(tplDir)) fs.rmSync(tplDir, { recursive: true, force: true });
-  if (fs.existsSync(blankDir)) fs.rmSync(blankDir, { recursive: true, force: true });
-
   try {
-    const bookingTpl = getTemplateById('appointments-booking');
-    const customMods = bookingTpl.modules.filter((m) => m !== 'contact');
-
     const created = createProject({
       name: 'Glow Wellness Studio',
-      slug: tplSlug,
-      templateId: 'appointments-booking',
-      modules: customMods,
+      slug,
+      modules: ['base', 'home', 'booking'],
       moduleConfig: {
-        base: { layout: 'centered-editorial' },
-        home: { layout: 'layered-showcase' },
+        base: { headerLayout: 'classic', footerLayout: 'minimal', mobileLayout: 'sheet' },
+        home: {
+          layout: 'layered-showcase',
+          sections: [
+            { id: 'hero', enabled: true },
+            { id: 'features', enabled: true }
+          ]
+        },
         booking: { layout: 'step-scheduler' }
       }
     });
 
-    assert.equal(created.templateId, 'appointments-booking');
-    assert.equal(created.themeId, 'bytecrushed-default');
-    assert.equal(created.themeMode, 'light');
-    assert.equal(created.modules.base.config.layout, 'centered-editorial');
+    assert.equal(created.templateId, undefined);
+    assert.equal(created.themeId, 'site-theme');
+    assert.equal(created.modules.base.config.headerLayout, 'classic');
+    assert.equal(created.modules.base.config.footerLayout, 'minimal');
+    assert.equal(created.modules.base.config.mobileLayout, 'sheet');
     assert.equal(created.modules.home.config.layout, 'layered-showcase');
-    assert.equal(created.modules.booking.config.layout, 'step-scheduler');
     assert.equal(created.modules.home.config.sections[0].id, 'hero');
+    assert.equal(created.modules.booking.config.layout, 'step-scheduler');
     assert.equal(created.modules.contact, undefined);
 
-    const baseData = JSON.parse(fs.readFileSync(path.join(tplDir, 'data', 'base.json'), 'utf8'));
+    const baseData = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'base.json'), 'utf8'));
     assert.equal(baseData.header.brandName, 'Glow Wellness Studio');
-    assert.equal(baseData.header.ctaHref, '/book');
     assert.ok(baseData.header.navItems.every((i) => i.href !== '/contact'), 'Removed module link must be filtered out');
 
-    const homeData = JSON.parse(fs.readFileSync(path.join(tplDir, 'data', 'home.json'), 'utf8'));
-    assert.equal(homeData.hero.primaryCtaHref, '/book');
+    const homeData = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'home.json'), 'utf8'));
+    assert.equal(homeData.hero.heading, 'Hero Heading');
 
-    generateWebsite(tplSlug);
-    const preview = await startPreview(tplSlug);
+    generateWebsite(slug);
+    const preview = await startPreview(slug);
     const html = await (await fetch(`${preview.url}/`)).text();
     assert.ok(html.includes('Glow Wellness Studio'));
-    assert.ok(html.includes('href="/book"'));
-    stopPreview(tplSlug);
+    stopPreview(slug);
 
-    // Apply a template onto a blank project without overwriting existing customized data
-    createProject({
-      name: 'Starter Blank Site',
-      slug: blankSlug,
-      templateId: 'blank'
-    });
-    const customBase = JSON.parse(fs.readFileSync(path.join(blankDir, 'data', 'base.json'), 'utf8'));
-    customBase.header.brandName = 'Custom Preserved Brand';
-    fs.writeFileSync(path.join(blankDir, 'data', 'base.json'), JSON.stringify(customBase, null, 2));
-
-    const applied = applyTemplateToProject(blankSlug, {
-      templateId: 'member-portal',
-      applyTheme: true,
-      overwriteData: false
-    });
-    assert.equal(applied.project.templateId, 'member-portal');
-    assert.equal(applied.project.themeId, 'bytecrushed-default');
-    assert.equal(applied.project.themeMode, 'light');
-    assert.equal(applied.project.modules.home.config.layout, 'split-agency');
-    assert.equal(applied.project.modules.login.config.layout, 'split-auth');
-    assert.ok(applied.addedModules.includes('home'));
-    assert.ok(applied.addedModules.includes('login'));
-
-    const preservedBase = JSON.parse(fs.readFileSync(path.join(blankDir, 'data', 'base.json'), 'utf8'));
-    assert.equal(preservedBase.header.brandName, 'Custom Preserved Brand');
-
-    // Newly installed home module received template seed data
-    const portalHome = JSON.parse(fs.readFileSync(path.join(blankDir, 'data', 'home.json'), 'utf8'));
-    assert.equal(portalHome.hero.primaryCtaHref, '/pricing');
-
-    // Custom template CRUD + built-in protection
-    const custom = upsertTemplate({
-      id: 'test-custom-agency',
-      name: 'Test Custom Agency',
-      category: 'custom',
-      description: 'Temporary custom template',
-      modules: ['base', 'home', 'contact'],
-      moduleConfig: { home: { layout: 'layered-showcase' } }
-    });
-    assert.equal(custom.id, 'test-custom-agency');
-    assert.throws(() => deleteTemplate('business-website'), /built-in/i);
-    assert.deepEqual(deleteTemplate('test-custom-agency'), { deleted: 'test-custom-agency' });
-    assert.equal(getProject(blankSlug).templateId, 'member-portal');
-
-    // Live template preview renders every built-in template and its declared routes directly
-    for (const tpl of templates) {
-      assert.ok(Array.isArray(tpl.previewRoutes) && tpl.previewRoutes.length >= 1, `${tpl.id} must expose previewRoutes`);
-      for (const route of tpl.previewRoutes) {
-        const reqPath = route.path.startsWith('/#') ? '/' : route.path;
-        const htmlOut = await renderTemplatePreviewHtml({ templateId: tpl.id, pathname: reqPath });
-        assert.ok(htmlOut.includes('bc-site-header'), `${tpl.id} (${route.path}) should render header`);
-        assert.ok(htmlOut.includes('bc-site-footer'), `${tpl.id} (${route.path}) should render footer`);
-        assert.ok(htmlOut.includes('bc-template-preview-nav'), `${tpl.id} (${route.path}) should include preview nav script`);
-      }
-    }
-
-    // Preview respects themeMode override, homeMode override, and renders Owner Portal preview notice on /manage
-    const darkStorePreview = await renderTemplatePreviewHtml({
-      templateId: 'online-store',
-      pathname: '/shop',
-      themeMode: 'dark'
-    });
-    assert.ok(darkStorePreview.includes('class="dark"'));
-    assert.ok(darkStorePreview.includes('Lorem Ipsum Store'));
-
-    const onePageStorePreview = await renderTemplatePreviewHtml({
-      templateId: 'online-store',
-      pathname: '/',
-      homeMode: 'single-page'
-    });
-    assert.ok(onePageStorePreview.includes('id="section-store"'));
-    assert.ok(onePageStorePreview.includes('id="section-contact"'));
-    assert.ok(onePageStorePreview.includes('href="/#section-store"'));
-
-    const customStorePreview = await renderTemplatePreviewHtml({
-      templateId: 'online-store',
-      pathname: '/',
-      homeMode: 'custom',
-      separatePages: ['store']
-    });
-    assert.ok(!customStorePreview.includes('id="section-store"'));
-    assert.ok(customStorePreview.includes('id="section-contact"'));
-    assert.ok(customStorePreview.includes('href="/shop"'));
-    assert.ok(customStorePreview.includes('href="/#section-contact"'));
-
-    const managePreview = await renderTemplatePreviewHtml({
-      templateId: 'appointments-booking',
-      pathname: '/manage'
-    });
-    assert.ok(managePreview.includes('Owner Management Preview'));
+    // A project with no module selection still gets the required base module and schema defaults
+    const bare = createProject({ name: 'Bare Site', slug: bareSlug });
+    assert.deepEqual(Object.keys(bare.modules), ['base']);
+    assert.equal(bare.modules.base.config.headerLayout, 'header-classic');
+    assert.equal(bare.modules.base.config.footerLayout, 'footer-minimal');
+    assert.equal(bare.modules.base.config.mobileLayout, 'mobile-sheet');
   } finally {
-    stopPreview(tplSlug);
-    if (fs.existsSync(tplDir)) deleteProject(tplSlug);
-    if (fs.existsSync(blankDir)) deleteProject(blankSlug);
-    if (getTemplateById('test-custom-agency')) deleteTemplate('test-custom-agency');
+    stopPreview(slug);
+    if (fs.existsSync(dir)) deleteProject(slug);
+    if (fs.existsSync(bareDir)) deleteProject(bareSlug);
   }
 });
 
@@ -462,11 +346,11 @@ test('Homepage routing supports single-page scroll, multi-page, and custom per-p
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
   try {
-    // 1) Create with business-website template + explicit single-page homepageConfig set at creation
+    // 1) Create with explicit single-page homepageConfig at creation
     const proj = createProject({
       name: 'Scrollable Launch',
       slug,
-      templateId: 'business-website',
+      modules: ['base', 'home', 'contact'],
       homepageConfig: { mode: 'single-page', separatePages: [] },
       moduleConfig: {
         home: {
@@ -642,8 +526,8 @@ test('Managed Hosting & Cloudflare Tunnel provisions tunnel, syncs multi-site in
     assert.equal(provisioned.tunnelId, 'tun-abc-999');
     assert.equal(provisioned.tunnelTarget, 'tun-abc-999.cfargotunnel.com');
 
-    createProject({ name: 'UK Bakery', slug: slugA, templateId: 'business-website' });
-    createProject({ name: 'UK Shop', slug: slugB, templateId: 'online-store' });
+    createProject({ name: 'UK Bakery', slug: slugA, modules: ['base', 'home', 'contact'] });
+    createProject({ name: 'UK Shop', slug: slugB, modules: ['base', 'store', 'contact'] });
 
     updateProjectHosting(slugA, {
       domain: 'example-business.co.uk',
@@ -801,7 +685,7 @@ test('Global dev-managed Stripe payments: verify, checkout session, status sync,
     createProject({
       name: 'Stripe Bakery Shop',
       slug: shopSlug,
-      templateId: 'online-store',
+      modules: ['base', 'store', 'contact'],
       ownerPassword: 'shop-owner-pass'
     });
     generateWebsite(shopSlug);
@@ -935,7 +819,7 @@ test('Unified preview & staging host automatically serves websites at /<slug>/ w
     createProject({
       name: 'Client Staging Site',
       slug,
-      templateId: 'online-store',
+      modules: ['base', 'store', 'contact'],
       ownerPassword: 'staging-owner-pass'
     });
     generateWebsite(slug);

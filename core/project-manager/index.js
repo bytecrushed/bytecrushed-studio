@@ -19,9 +19,8 @@ import {
 import {
   buildModuleSeedData,
   getSchemaDefaultsForModule,
-  getTemplateById,
   normalizeHomepageConfig
-} from '../template-engine/index.js';
+} from '../module-seeding/index.js';
 import {
   DEFAULT_THEME_PALETTE,
   DEFAULT_THEME_SEEDS,
@@ -279,7 +278,6 @@ export function createProject({
   name,
   slug,
   description = '',
-  templateId = null,
   modules = null,
   moduleOrder = null,
   moduleConfig = {},
@@ -300,14 +298,6 @@ export function createProject({
     throw new Error('Project name is required');
   }
 
-  let template = null;
-  if (templateId) {
-    template = getTemplateById(templateId);
-    if (!template) {
-      throw new Error(`Template "${templateId}" not found`);
-    }
-  }
-
   const projectSlug = slug ? slugify(slug) : slugify(name);
   const RESERVED_SLUGS = new Set(['api', 'assets', 'health', 'favicon-ico', 'robots-txt']);
   if (RESERVED_SLUGS.has(projectSlug)) {
@@ -320,14 +310,9 @@ export function createProject({
   }
 
   const requestedModules =
-    Array.isArray(modules) && modules.length > 0
-      ? modules
-      : template
-        ? template.modules
-        : ['base'];
+    Array.isArray(modules) && modules.length > 0 ? modules : ['base'];
 
-  const effectiveHomeSections =
-    moduleConfig?.home?.sections || template?.moduleConfig?.home?.sections || null;
+  const effectiveHomeSections = moduleConfig?.home?.sections || null;
   const resolved = resolveModules(requestedModules, {
     moduleConfig: effectiveHomeSections ? { home: { sections: effectiveHomeSections } } : moduleConfig
   });
@@ -341,16 +326,12 @@ export function createProject({
 
   const now = new Date().toISOString();
   const trimmedName = name.trim();
-  const effectiveThemeId = themeId || template?.themeId || 'site-theme';
-  const effectiveFoundationStyleId =
-    foundationStyleId || template?.foundationStyleId || 'minimal';
-  const effectiveTypeStyleId =
-    typeStyleId || template?.typeStyleId || 'editorial-contrast';
+  const effectiveThemeId = themeId || 'site-theme';
+  const effectiveFoundationStyleId = foundationStyleId || 'minimal';
+  const effectiveTypeStyleId = typeStyleId || 'editorial-contrast';
   const effectiveThemeMode = normalizeThemeMode(themeMode, 'auto');
-  const effectiveThemeAccents =
-    themeAccents || template?.accents || DEFAULT_THEME_SEEDS.accents;
-  const effectiveThemeBackgrounds =
-    themeBackgrounds || template?.backgrounds || DEFAULT_THEME_SEEDS.backgrounds;
+  const effectiveThemeAccents = themeAccents || DEFAULT_THEME_SEEDS.accents;
+  const effectiveThemeBackgrounds = themeBackgrounds || DEFAULT_THEME_SEEDS.backgrounds;
   const generatedColors =
     themeAccents || themeBackgrounds
       ? generateThemeColors({
@@ -362,15 +343,12 @@ export function createProject({
   const effectiveThemeLight =
     generatedColors?.light ||
     themeLight ||
-    template?.light ||
     DEFAULT_THEME_PALETTE.light;
   const effectiveThemeDark =
     generatedColors?.dark ||
     themeDark ||
-    template?.dark ||
     DEFAULT_THEME_PALETTE.dark;
   const effectiveThemeTokens = {
-    ...structuredClone(template?.themeTokens || {}),
     ...(themeTokens && typeof themeTokens === 'object' ? structuredClone(themeTokens) : {})
   };
   const installedModules = {};
@@ -381,7 +359,6 @@ export function createProject({
     const mergedConfig = {
       ...structuredClone(mod.defaultConfig || {}),
       ...schemaDefaults,
-      ...(template?.moduleConfig?.[mod.id] ? structuredClone(template.moduleConfig[mod.id]) : {}),
       ...(moduleConfig?.[mod.id] ? structuredClone(moduleConfig[mod.id]) : {})
     };
     installedModules[mod.id] = {
@@ -396,11 +373,9 @@ export function createProject({
 
     const seedData = buildModuleSeedData({
       mod,
-      template,
       projectName: trimmedName,
       installedModuleIds: resolved.moduleIds,
-      moduleConfig: mergedConfig,
-      allModuleConfigs: moduleConfig
+      moduleConfig: mergedConfig
     });
     writeJson(path.join(projectDir, 'data', `${mod.id}.json`), seedData);
   }
@@ -420,7 +395,6 @@ export function createProject({
     name: trimmedName,
     slug: projectSlug,
     description: description.trim(),
-    templateId: template?.id || null,
     themeId: effectiveThemeId,
     themeMode: effectiveThemeMode,
     foundationStyleId: effectiveFoundationStyleId,
@@ -463,116 +437,8 @@ export function createProject({
   };
 
   writeJson(path.join(projectDir, 'project.json'), projectConfig);
-  logInfo(`Created project "${projectSlug}"${template ? ` from template "${template.id}"` : ''}`);
+  logInfo(`Created project "${projectSlug}"`);
   return getProject(projectSlug);
-}
-
-export function applyTemplateToProject(
-  slug,
-  { templateId, applyTheme = true, overwriteData = false } = {}
-) {
-  const projectDir = getProjectDir(slug);
-  const projectFile = path.join(projectDir, 'project.json');
-  const existing = readJson(projectFile);
-  if (!existing) throw new Error(`Project "${slug}" not found`);
-
-  const template = getTemplateById(templateId);
-  if (!template) throw new Error(`Template "${templateId}" not found`);
-
-  const existingIds = Object.keys(existing.modules || {});
-  const orderedRequested = [
-    ...template.modules,
-    ...existingIds.filter((id) => !template.modules.includes(id))
-  ];
-  const effectiveHomeSections =
-    template.moduleConfig?.home?.sections || existing.modules?.home?.config?.sections || null;
-  const resolved = resolveModules(orderedRequested, {
-    moduleConfig: effectiveHomeSections ? { home: { sections: effectiveHomeSections } } : {}
-  });
-  if (resolved.errors.length > 0) {
-    throw new Error(`Module resolution failed: ${resolved.errors.join('; ')}`);
-  }
-
-  ensureDir(path.join(projectDir, 'data'));
-  ensureDir(path.join(projectDir, 'modules'));
-
-  const now = new Date().toISOString();
-  const nextModules = {};
-  const addedModules = [];
-
-  for (const mod of resolved.modules) {
-    const prev = existing.modules?.[mod.id];
-    if (!prev) {
-      copyModuleIntoProject(mod.id, projectDir);
-      addedModules.push(mod.id);
-    }
-
-    const schemaDefaults = getSchemaDefaultsForModule(mod);
-    const templateCfg = template.moduleConfig?.[mod.id]
-      ? structuredClone(template.moduleConfig[mod.id])
-      : {};
-    const mergedConfig = prev
-      ? { ...schemaDefaults, ...(prev.config || {}), ...templateCfg }
-      : { ...structuredClone(mod.defaultConfig || {}), ...schemaDefaults, ...templateCfg };
-
-    nextModules[mod.id] = prev
-      ? { ...prev, config: mergedConfig }
-      : {
-          id: mod.id,
-          name: mod.name,
-          version: mod.version,
-          required: Boolean(mod.required),
-          enabled: true,
-          installedAt: now,
-          config: mergedConfig
-        };
-
-    const dataFile = path.join(projectDir, 'data', `${mod.id}.json`);
-    if (overwriteData || !fs.existsSync(dataFile)) {
-      const seedData = buildModuleSeedData({
-        mod,
-        template,
-        projectName: existing.siteSettings?.siteTitle || existing.name,
-        installedModuleIds: resolved.moduleIds,
-        moduleConfig: mergedConfig
-      });
-      writeJson(dataFile, seedData);
-    }
-  }
-
-  const normalized = normalizeProjectModules(nextModules, existing.moduleOrder);
-  existing.modules = normalized.modules;
-  existing.moduleOrder = normalized.moduleOrder;
-  existing.templateId = template.id;
-  if (applyTheme) {
-    existing.themeId = template.themeId || existing.themeId;
-    existing.foundationStyleId = template.foundationStyleId || existing.foundationStyleId || 'minimal';
-    existing.typeStyleId = template.typeStyleId || existing.typeStyleId || 'editorial-contrast';
-    existing.themeAccents = template.accents || existing.themeAccents || DEFAULT_THEME_SEEDS.accents;
-    existing.themeBackgrounds =
-      template.backgrounds || existing.themeBackgrounds || DEFAULT_THEME_SEEDS.backgrounds;
-    const generated = generateThemeColors({
-      accents: existing.themeAccents,
-      backgrounds: existing.themeBackgrounds,
-      foundation: getFoundationStyle(existing.foundationStyleId)
-    });
-    existing.themeLight = generated.light;
-    existing.themeDark = generated.dark;
-    existing.themeTokens = {
-      ...(existing.themeTokens || {}),
-      ...(template.themeTokens || {})
-    };
-    existing.themeMode = template.themeMode || existing.themeMode;
-  }
-  existing.updatedAt = now;
-  writeJson(projectFile, existing);
-  logInfo(`Applied template "${template.id}" to project "${slug}"`, { addedModules });
-
-  return {
-    project: getProject(slug),
-    template,
-    addedModules
-  };
 }
 
 export function updateProject(slug, updates = {}) {
@@ -721,7 +587,6 @@ export function installModuleInProject(slug, moduleId) {
       if (!fs.existsSync(dataFile)) {
         const seedData = buildModuleSeedData({
           mod: m,
-          template: null,
           projectName: existing.siteSettings?.siteTitle || existing.name,
           installedModuleIds: resolved.moduleIds,
           moduleConfig: mergedConfig
@@ -838,8 +703,7 @@ export function updateProjectModuleConfig(slug, moduleId, configUpdates) {
           if (!fs.existsSync(dataFile)) {
             const seedData = buildModuleSeedData({
               mod: m,
-              template: null,
-              projectName: existing.siteSettings?.siteTitle || existing.name,
+                  projectName: existing.siteSettings?.siteTitle || existing.name,
               installedModuleIds: resolved.moduleIds,
               moduleConfig: mergedConfig
             });

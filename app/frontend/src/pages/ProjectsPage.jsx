@@ -8,18 +8,14 @@ import { WebsiteSetupWizard } from '@/components/WebsiteSetupWizard';
 export function ProjectsPage({
   projects,
   modules,
-  templates,
   foundationStyles,
   typeStyles,
   onOpenProject,
   onCreateProject,
   onDeleteProject,
   createOpen,
-  setCreateOpen,
-  initialTemplateId,
-  onClearInitialTemplate
+  setCreateOpen
 }) {
-  const templatesById = new Map((templates || []).map((t) => [t.id, t]));
 
   return (
     <div className="space-y-6">
@@ -49,11 +45,6 @@ export function ProjectsPage({
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
                   <CardTitle className="text-lg">{p.name}</CardTitle>
-                  {p.templateId && (
-                    <Badge variant="outline" className="text-[10px]">
-                      {templatesById.get(p.templateId)?.name || p.templateId}
-                    </Badge>
-                  )}
                 </div>
                 <CardDescription>{p.description || 'No description'}</CardDescription>
               </CardHeader>
@@ -100,12 +91,9 @@ export function ProjectsPage({
       <WebsiteSetupWizard
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        templates={templates}
         modules={modules}
         foundationStyles={foundationStyles}
         typeStyles={typeStyles}
-        initialTemplateId={initialTemplateId}
-        onClearInitialTemplate={onClearInitialTemplate}
         onCreateProject={onCreateProject}
       />
     </div>

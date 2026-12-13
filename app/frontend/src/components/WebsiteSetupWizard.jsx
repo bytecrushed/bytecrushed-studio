@@ -9,7 +9,6 @@ import {
   Globe,
   Layers,
   LayoutGrid,
-  LayoutTemplate,
   Monitor,
   Palette,
   Rocket,
@@ -74,7 +73,7 @@ function SelectedCheck({ active }) {
 }
 
 const WIZARD_STEPS = [
-  { id: 'template', num: 1, title: 'Template & Identity', short: 'Template', icon: LayoutTemplate },
+  { id: 'identity', num: 1, title: 'Site Identity', short: 'Identity', icon: Sparkles },
   { id: 'modules', num: 2, title: 'Site Modules', short: 'Modules', icon: Layers },
   { id: 'home', num: 3, title: 'Home Sections', short: 'Home Page', icon: LayoutGrid },
   { id: 'layouts', num: 4, title: 'Layouts & Routing', short: 'Layouts', icon: SlidersHorizontal },
@@ -84,12 +83,9 @@ const WIZARD_STEPS = [
 export function WebsiteSetupWizard({
   open,
   onClose,
-  templates = [],
   modules = [],
   foundationStyles = {},
   typeStyles = {},
-  initialTemplateId = '',
-  onClearInitialTemplate,
   onCreateProject
 }) {
   const [stepIdx, setStepIdx] = useState(0);
@@ -98,7 +94,6 @@ export function WebsiteSetupWizard({
   const [description, setDescription] = useState('');
   const [debouncedIdentity, setDebouncedIdentity] = useState({ name: '', description: '' });
 
-  const [templateId, setTemplateId] = useState('business-website');
   const [selectedModules, setSelectedModules] = useState(['base', 'home', 'contact']);
   const [selectedLayouts, setSelectedLayouts] = useState({});
   const [homeSections, setHomeSections] = useState([]);
@@ -131,10 +126,8 @@ export function WebsiteSetupWizard({
 
   const previewIframeRef = useRef(null);
 
-  const templatesById = useMemo(() => new Map((templates || []).map((t) => [t.id, t])), [templates]);
   const modulesById = useMemo(() => new Map((modules || []).map((m) => [m.id, m])), [modules]);
   const homeCatalog = modulesById.get('home')?.sectionCatalog || [];
-  const selectedTemplate = templatesById.get(templateId) || null;
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -143,73 +136,22 @@ export function WebsiteSetupWizard({
     return () => clearTimeout(t);
   }, [name, description]);
 
-  const buildDefaultHomeSections = (tpl) => {
-    const tplSecs = tpl?.moduleConfig?.home?.sections;
-    if (Array.isArray(tplSecs) && tplSecs.length > 0) {
-      const seen = new Set();
-      const list = [];
-      for (const s of tplSecs) {
-        const meta = homeCatalog.find((c) => c.id === s.id);
-        if (!meta || seen.has(s.id)) continue;
-        seen.add(s.id);
-        list.push({
-          id: s.id,
-          enabled: s.id === 'hero',
-          layout: s.layout || meta.layouts?.[0]?.id || ''
-        });
-      }
-      for (const meta of homeCatalog) {
-        if (!seen.has(meta.id)) {
-          list.push({ id: meta.id, enabled: false, layout: meta.layouts?.[0]?.id || '' });
-        }
-      }
-      if (!list.some((section) => section.id === 'hero')) {
-        const hero = homeCatalog.find((meta) => meta.id === 'hero');
-        if (hero) {
-          list.unshift({
-            id: 'hero',
-            enabled: true,
-            layout: hero.layouts?.[0]?.id || ''
-          });
-        }
-      }
-      return list;
-    }
-    return homeCatalog.map((meta) => ({
+  const buildDefaultHomeSections = () =>
+    homeCatalog.map((meta) => ({
       id: meta.id,
       enabled: meta.id === 'hero',
       layout: meta.layouts?.[0]?.id || ''
     }));
-  };
-
-  const applyTemplateChoice = (tpl) => {
-    if (!tpl) return;
-    setTemplateId(tpl.id);
-    setSelectedModules(Array.from(new Set(['base', ...(tpl.modules || [])])));
-    setHomeSections(buildDefaultHomeSections(tpl));
-    setThemeAccents(tpl.accents?.length ? [...tpl.accents] : [...DEFAULT_THEME_SEEDS.accents]);
-    setThemeBackgrounds(
-      tpl.backgrounds?.length ? [...tpl.backgrounds] : [...DEFAULT_THEME_SEEDS.backgrounds]
-    );
-    setFoundationStyleId(tpl.foundationStyleId || 'minimal');
-    setTypeStyleId(tpl.typeStyleId || 'editorial-contrast');
-    setThemeRadius(tpl.themeTokens?.radius || '0.5rem');
-    setThinLines(tpl.themeTokens?.thinLines !== false);
-    setThemeMode(tpl.themeMode === 'dark' ? 'dark' : 'light');
-    setPreviewPath('/');
-  };
 
   useEffect(() => {
-    if (!open || !templates?.length) return;
+    if (!open) return;
     setStepIdx(0);
     setError('');
-    const targetId = initialTemplateId || templateId || templates[0]?.id;
-    const tpl = templatesById.get(targetId) || templates[0];
-    if (tpl) applyTemplateChoice(tpl);
-    if (initialTemplateId && onClearInitialTemplate) {
-      onClearInitialTemplate();
+    setSelectedModules((prev) => (prev.includes('home') ? prev : ['base', 'home', 'contact']));
+    if (homeCatalog.length > 0) {
+      setHomeSections((prev) => (prev.length > 0 ? prev : buildDefaultHomeSections()));
     }
-  }, [open, initialTemplateId, templates?.length, homeCatalog.length]);
+  }, [open, homeCatalog.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -342,7 +284,7 @@ export function WebsiteSetupWizard({
       }
       let nextHome = homeSections;
       if (id === 'home' && homeSections.length === 0) {
-        nextHome = buildDefaultHomeSections(selectedTemplate);
+        nextHome = buildDefaultHomeSections();
         setHomeSections(nextHome);
       }
       return expandWithRequiredModules([...prev, id], nextHome);
@@ -425,7 +367,6 @@ export function WebsiteSetupWizard({
   const isHomeStep = currentStep.id === 'home';
 
   const previewQuery = new URLSearchParams({
-    templateId: templateId || '',
     modules: selectedModules.join(','),
     moduleConfig: JSON.stringify(effectiveModuleConfig),
     path: isHomeStep ? '/' : activePreviewPath,
@@ -546,7 +487,6 @@ export function WebsiteSetupWizard({
       await onCreateProject({
         name: name.trim(),
         description: description.trim(),
-        templateId: selectedTemplate ? selectedTemplate.id : null,
         modules: selectedModules,
         moduleConfig: effectiveModuleConfig,
         homepageConfig: {
@@ -589,12 +529,12 @@ export function WebsiteSetupWizard({
     selectedLayoutModules[0] ||
     null;
 
-  const autoNavItems = [
-    'Home',
-    ...selectedModules
+  const autoNavItems = (() => {
+    const pageModules = selectedModules
       .filter((id) => id !== 'base' && id !== 'home' && id !== 'login' && MODULE_PAGE_ROUTES[id])
-      .map((id) => MODULE_PAGE_ROUTES[id].label)
-  ];
+      .map((id) => MODULE_PAGE_ROUTES[id].label);
+    return hasHome ? ['Home', ...pageModules] : pageModules;
+  })();
 
   return (
     <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : null)}>
@@ -663,12 +603,12 @@ export function WebsiteSetupWizard({
               </div>
             )}
 
-            {/* STEP 1: TEMPLATE & IDENTITY */}
-            {currentStep.id === 'template' && (
+            {/* STEP 1: SITE IDENTITY */}
+            {currentStep.id === 'identity' && (
               <>
                 <div className="space-y-3 rounded-lg border bg-background p-4 shadow-sm">
                   <div>
-                    <h2 className="text-sm font-semibold">1. Business Identity</h2>
+                    <h2 className="text-sm font-semibold">Business Identity</h2>
                     <p className="text-xs text-muted-foreground">
                       Your business name updates the live website header &amp; footer preview immediately.
                     </p>
@@ -787,58 +727,6 @@ export function WebsiteSetupWizard({
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div>
-                    <h2 className="text-sm font-semibold">2. Choose Starting Template</h2>
-                    <p className="text-xs text-muted-foreground">
-                      Templates pre-select a clean bundle of modules — click any card to preview it live on the right.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2.5">
-                    {templates.map((tpl) => {
-                      const active = templateId === tpl.id;
-                      const nonBaseMods = (tpl.modules || []).filter((m) => m !== 'base');
-                      return (
-                        <button
-                          key={tpl.id}
-                          type="button"
-                          onClick={() => applyTemplateChoice(tpl)}
-                          className={`group rounded-lg border p-3.5 text-left transition-all ${
-                            active
-                              ? 'border-primary bg-primary/5 ring-1 ring-primary/30 shadow-sm'
-                              : 'bg-background hover:border-primary/40 hover:bg-accent/30'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-2 text-sm font-semibold">
-                              {active && <SelectedCheck active />}
-                              <span>{tpl.name}</span>
-                            </span>
-                            <Badge variant={active ? 'default' : 'secondary'} className="text-[10px]">
-                              {tpl.modules.length} {tpl.modules.length === 1 ? 'module' : 'modules'}
-                            </Badge>
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {tpl.bestFor || tpl.description}
-                          </p>
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {nonBaseMods.length === 0 ? (
-                              <Badge variant="outline" className="text-[10px] font-normal">
-                                Base Foundation Only
-                              </Badge>
-                            ) : (
-                              nonBaseMods.map((modId) => (
-                                <Badge key={modId} variant="outline" className="text-[10px] font-normal">
-                                  {modulesById.get(modId)?.name || modId}
-                                </Badge>
-                              ))
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </>
             )}
 
@@ -1437,8 +1325,6 @@ export function WebsiteSetupWizard({
                   <div className="grid grid-cols-2 gap-y-1.5 text-muted-foreground">
                     <span>Business Name:</span>
                     <span className="font-medium text-foreground">{name.trim() || 'Not set'}</span>
-                    <span>Template:</span>
-                    <span className="font-medium text-foreground">{selectedTemplate?.name || 'Custom'}</span>
                     <span>Modules:</span>
                     <span className="font-medium text-foreground">{selectedModules.length} installed</span>
                     {hasHome && (

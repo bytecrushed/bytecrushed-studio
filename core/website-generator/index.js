@@ -25,9 +25,8 @@ import {
   MODULE_ROUTE_BY_ID,
   buildModuleSeedData,
   getSchemaDefaultsForModule,
-  getTemplateById,
   normalizeHomepageConfig
-} from '../template-engine/index.js';
+} from '../module-seeding/index.js';
 import {
   DEFAULT_THEME_PALETTE,
   generateCssFromTheme,
@@ -7728,497 +7727,7 @@ export async function renderModuleLayoutPreviewHtml({
   }
 }
 
-export async function renderTemplatePreviewHtml({
-  templateId,
-  pathname = '/',
-  themeId = null,
-  themeMode = null,
-  themeLight = null,
-  themeDark = null,
-  themeAccents = null,
-  themeBackgrounds = null,
-  foundationStyleId = null,
-  typeStyleId = null,
-  themeTokens = null,
-  homeMode = null,
-  separatePages = null
-}) {
-  const template = getTemplateById(templateId);
-  if (!template) {
-    throw new Error(`Template "${templateId}" not found`);
-  }
-
-  const resolved = resolveModules(template.modules);
-  if (resolved.errors.length > 0) {
-    throw new Error(`Template module resolution failed: ${resolved.errors.join('; ')}`);
-  }
-
-  const normalizedPath =
-    typeof pathname === 'string' && pathname.startsWith('/') ? pathname : '/';
-  const effectiveThemeId = themeId || template.themeId || 'bytecrushed-default';
-  const effectiveMode =
-    themeMode === 'dark' || themeMode === 'light' || themeMode === 'auto'
-      ? themeMode
-      : template.themeMode === 'dark'
-        ? 'dark'
-        : 'light';
-
-  const baseHomepageConfig = normalizeHomepageConfig(template.homepageConfig);
-  const parsedSeparatePages =
-    Array.isArray(separatePages)
-      ? separatePages
-      : typeof separatePages === 'string' && separatePages.trim()
-        ? separatePages.split(',').map((s) => s.trim()).filter(Boolean)
-        : baseHomepageConfig.separatePages;
-  const effectiveHomepageConfig = normalizeHomepageConfig({
-    mode: homeMode || baseHomepageConfig.mode,
-    separatePages: parsedSeparatePages
-  });
-
-  const templateFoundationId = foundationStyleId || template.foundationStyleId || 'minimal';
-  const generatedTemplateColors =
-    themeAccents || themeBackgrounds
-      ? generateThemeColors({
-          accents: themeAccents || template.accents,
-          backgrounds: themeBackgrounds || template.backgrounds,
-          foundation: getFoundationStyle(templateFoundationId)
-        })
-      : null;
-  const themeBundle = resolveProjectDesign(
-    {
-      themeId: effectiveThemeId,
-      themeLight: generatedTemplateColors?.light || themeLight || template.light,
-      themeDark: generatedTemplateColors?.dark || themeDark || template.dark,
-      foundationStyleId: template.foundationStyleId,
-      typeStyleId: template.typeStyleId,
-      themeTokens: template.themeTokens,
-      themeMode: effectiveMode
-    },
-    { foundationStyleId, typeStyleId, themeTokens }
-  );
-  const theme = themeBundle.theme;
-  const themeCss = generateCssFromTheme(theme, themeBundle.palette);
-  const designCss = generateDesignCss(themeBundle.foundationStyle, themeBundle.typeStyle);
-  const designImports = (designCss.match(/@import[^\n]+\n?/g) || []).join('\n');
-  const designRest = designCss.replace(/@import[^\n]+\n?/g, '');
-  const siteCss = buildSiteCss();
-  const siteJs = buildSiteJs();
-  const bodyClass = theme.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
-
-  const virtualProject = {
-    id: `template-preview-${template.id}`,
-    name: template.name,
-    slug: template.id,
-    description: template.description || '',
-    templateId: template.id,
-    themeId: effectiveThemeId,
-    themeMode: effectiveMode,
-    homepageConfig: effectiveHomepageConfig,
-    siteSettings: {
-      siteTitle: template.name,
-      tagline: template.description || 'Built with ByteCrushed Studio',
-      language: 'en'
-    },
-    modules: {}
-  };
-
-  const seededData = new Map();
-  const loadedModules = [];
-
-  for (const mod of resolved.modules) {
-    const schemaDefaults = getSchemaDefaultsForModule(mod);
-    const mergedConfig = {
-      ...structuredClone(mod.defaultConfig || {}),
-      ...schemaDefaults,
-      ...(template.moduleConfig?.[mod.id] ? structuredClone(template.moduleConfig[mod.id]) : {})
-    };
-    const registration = {
-      id: mod.id,
-      name: mod.name,
-      version: mod.version,
-      required: Boolean(mod.required),
-      enabled: true,
-      config: mergedConfig
-    };
-    virtualProject.modules[mod.id] = registration;
-
-    const seed = buildModuleSeedData({
-      mod,
-      template,
-      projectName: template.name,
-      installedModuleIds: resolved.moduleIds,
-      moduleConfig: mergedConfig
-    });
-    seededData.set(mod.id, seed);
-
-    const modDir = path.join(MODULE_LIBRARY_DIR, mod.id);
-    const sharedMod = mod.shared?.entryPoint
-      ? await import(pathToFileURL(path.join(modDir, mod.shared.entryPoint)).href)
-      : null;
-    const publicMod = mod.entryPoints?.public
-      ? await import(pathToFileURL(path.join(modDir, mod.entryPoints.public)).href)
-      : null;
-
-    loadedModules.push({
-      id: mod.id,
-      manifest: mod,
-      registration,
-      shared: sharedMod,
-      public: publicMod
-    });
-  }
-
-  const previewDb = new DatabaseSync(':memory:');
-  try {
-    const ROUTE_TO_MOD = Object.fromEntries(
-      Object.entries(MODULE_ROUTE_BY_ID).map(([id, href]) => [href, id])
-    );
-    const installedSet = new Set(loadedModules.map((m) => m.id));
-    const isModuleSeparatePage = (modId) => {
-      if (!MODULE_ROUTE_BY_ID[modId]) return false;
-      if (effectiveHomepageConfig.mode === 'single-page') return false;
-      if (effectiveHomepageConfig.mode === 'custom') {
-        return effectiveHomepageConfig.separatePages.includes(modId);
-      }
-      return true;
-    };
-    const isHrefAvailable = (href) => {
-      if (!href || typeof href !== 'string') return false;
-      const trimmed = href.trim();
-      if (!trimmed) return false;
-      if (trimmed === '/' || /^https?:\/\//i.test(trimmed) || trimmed.startsWith('mailto:') || trimmed.startsWith('tel:')) {
-        return true;
-      }
-      const cleanPath = trimmed.split('?')[0].split('#')[0];
-      if (cleanPath === '/account' || cleanPath === '/verify-email') {
-        return installedSet.has('login');
-      }
-      const ownerMod = ROUTE_TO_MOD[cleanPath];
-      if (ownerMod) return installedSet.has(ownerMod);
-      const secMatch = trimmed.match(/^\/?#section-([a-z0-9-]+)$/i);
-      if (secMatch) {
-        const targetId = secMatch[1];
-        if (MODULE_ROUTE_BY_ID[targetId]) return installedSet.has(targetId);
-        const homeMod = loadedModules.find((m) => m.id === 'home');
-        if (!homeMod) return false;
-        const catalog = Array.isArray(homeMod.manifest?.sectionCatalog) ? homeMod.manifest.sectionCatalog : [];
-        if (catalog.some((s) => s.id === targetId)) {
-          const cfgSecs = homeMod.registration?.config?.sections;
-          if (Array.isArray(cfgSecs) && cfgSecs.length > 0) {
-            return cfgSecs.some((s) => s.id === targetId && s.enabled);
-          }
-          return Boolean(catalog.find((s) => s.id === targetId)?.defaultEnabled);
-        }
-      }
-      return true;
-    };
-    const resolveModuleHref = (href) => {
-      if (!href || typeof href !== 'string') return href;
-      const ownerMod = ROUTE_TO_MOD[href];
-      if (ownerMod && installedSet.has(ownerMod) && !isModuleSeparatePage(ownerMod)) {
-        return `/#section-${ownerMod}`;
-      }
-      return href;
-    };
-
-    const getBusinessDetails = () => {
-      const biz = virtualProject.businessDetails || {};
-      const baseData = seededData.get('base') || {};
-      const contactData = seededData.get('contact') || {};
-      const baseHeader = baseData?.header || {};
-      const baseFooter = baseData?.footer || {};
-      const contactSettings = contactData?.settings || {};
-      const siteTitle = virtualProject.siteSettings?.siteTitle || virtualProject.name || 'Website';
-      return {
-        businessName: biz.businessName || (baseHeader.brandName && baseHeader.brandName !== 'Lorem Studio' ? baseHeader.brandName : siteTitle),
-        tagline: biz.tagline ?? baseFooter.brandDescription ?? virtualProject.siteSettings?.tagline ?? '',
-        brandLogo: biz.brandLogo || baseHeader.brandLogo || { url: baseHeader.logoUrl || '', alt: '' },
-        contactEmail: biz.contactEmail ?? contactSettings.contactEmail ?? baseFooter.contactEmail ?? '',
-        contactPhone: biz.contactPhone ?? contactSettings.contactPhone ?? baseFooter.contactPhone ?? '',
-        address: biz.address ?? contactSettings.address ?? baseFooter.address ?? '',
-        openingHours: biz.openingHours ?? contactSettings.openingHours ?? '',
-        copyrightText: biz.copyrightText || baseFooter.copyrightText || `© ${new Date().getFullYear()} ${siteTitle}. All rights reserved.`,
-        showSocials: typeof biz.showSocials === 'boolean' ? biz.showSocials : baseFooter.showSocials !== false,
-        socialLinks: Array.isArray(biz.socialLinks) ? biz.socialLinks : (Array.isArray(baseFooter.socialLinks) ? baseFooter.socialLinks : [])
-      };
-    };
-
-    const previewPlaceholderCounters = {};
-    const ctx = {
-      project: virtualProject,
-      modules: loadedModules,
-      dataDir: '',
-      db: previewDb,
-      moduleRoutes: MODULE_ROUTE_BY_ID,
-      isModuleSeparatePage,
-      isHrefAvailable,
-      resolveModuleHref,
-      getBusinessDetails,
-      readModuleData(id, fallback = {}) {
-        if (seededData.has(id)) return seededData.get(id);
-        return fallback;
-      },
-      writeModuleData(id, data) {
-        seededData.set(id, data);
-        return data;
-      },
-      getModule(id) {
-        return loadedModules.find((m) => m.id === id) || null;
-      },
-      getModuleLayout(id) {
-        const mod = loadedModules.find((m) => m.id === id);
-        const configured = mod?.registration?.config?.layout;
-        if (configured) return configured;
-        const defaultLayout = (mod?.manifest?.layouts || []).find((l) => l.default);
-        return defaultLayout?.id || mod?.manifest?.layouts?.[0]?.id || 'default';
-      },
-      renderImageSlot(slotValue, slotDef = {}, className = '') {
-        const ratio = slotDef.aspectRatio || '16 / 9';
-        const fit = slotDef.objectFit || 'cover';
-        const pos = slotDef.objectPosition || 'center';
-        let url = slotValue?.url || '';
-        let alt = slotValue?.alt || slotDef.label || '';
-        if (!url) {
-          const placeholderUrl = placeholderPreviewUrl(slotDef, previewPlaceholderCounters);
-          if (placeholderUrl) {
-            url = placeholderUrl;
-            alt = alt || slotDef.placeholderPool?.[0]?.alt || '';
-          }
-        }
-        if (url) {
-          return `<div class="bc-image-slot ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};">
-            <img src="${escapeHtmlServer(url)}" alt="${escapeHtmlServer(alt)}" style="width:100%; height:100%; object-fit:${escapeHtmlServer(fit)}; object-position:${escapeHtmlServer(pos)}; display:block;" />
-          </div>`;
-        }
-        return `<div class="bc-image-slot bc-image-slot-empty ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};" aria-hidden="true">
-          <div class="bc-image-slot-ornament"></div>
-        </div>`;
-      },
-      escapeHtml: escapeHtmlServer
-    };
-
-    const baseMod = loadedModules.find((m) => m.id === 'base');
-    const mockReq = { headers: {} };
-    const headerHtml = baseMod?.public?.renderHeader
-      ? await baseMod.public.renderHeader({ req: mockReq, pathname: normalizedPath, ctx })
-      : '';
-    const footerHtml = baseMod?.public?.renderFooter
-      ? await baseMod.public.renderFooter({ ctx })
-      : '';
-    const overlayParts = [];
-    for (const mod of loadedModules) {
-      if (mod.id === 'base') continue;
-      if (typeof mod.public?.renderGlobalOverlay === 'function') {
-        const part = await mod.public.renderGlobalOverlay({ req: mockReq, pathname: normalizedPath, ctx });
-        if (part) overlayParts.push(part);
-      }
-    }
-    const overlaysHtml = overlayParts.join('\n');
-
-    let pageTitle = template.name;
-    let bodyHtml = '';
-    const reqUrl = new URL(`http://localhost${normalizedPath}`);
-
-    if (normalizedPath === '/') {
-      const sectionParts = [];
-      const homeMod = loadedModules.find((m) => m.id === 'home');
-      if (homeMod?.public?.render) {
-        const rendered = await homeMod.public.render({ req: mockReq, pathname: '/', reqUrl, ctx });
-        const html = typeof rendered === 'string' ? rendered : rendered.html;
-        sectionParts.push(`<div id="section-home" class="bc-home-section">${html}</div>`);
-      }
-      for (const mod of loadedModules) {
-        if (mod.id === 'base' || mod.id === 'home') continue;
-        if (isModuleSeparatePage(mod.id)) continue;
-        if (mod.public?.renderSection) {
-          const html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
-          sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
-        } else if (mod.public?.render) {
-          const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
-          const rendered = await mod.public.render({
-            req: mockReq,
-            pathname: modRoute,
-            reqUrl: new URL(`http://localhost${modRoute}`),
-            ctx
-          });
-          const html = typeof rendered === 'string' ? rendered : rendered.html;
-          sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
-        }
-      }
-      if (sectionParts.length > 0) {
-        bodyHtml = sectionParts.join('\n');
-        pageTitle = `Home — ${template.name}`;
-      } else {
-        const modLinks = loadedModules
-          .filter((m) => m.id !== 'base')
-          .map((m) => `<div class="bc-card"><h3>${escapeHtmlServer(m.manifest.name)}</h3><p>${escapeHtmlServer(m.manifest.description)}</p></div>`)
-          .join('');
-        bodyHtml = `
-          <section class="bc-hero">
-            <div class="bc-container">
-              <span class="bc-eyebrow">Template Preview</span>
-              <h1 class="bc-display">${escapeHtmlServer(template.name)}</h1>
-              <p class="bc-lead">${escapeHtmlServer(template.description || '')}</p>
-            </div>
-          </section>
-          ${modLinks ? `<section class="bc-section"><div class="bc-container bc-grid">${modLinks}</div></section>` : ''}
-        `;
-      }
-    } else if (normalizedPath === '/manage' || normalizedPath.startsWith('/manage/')) {
-      const cards = loadedModules
-        .map(
-          (m) => `<div class="bc-card">
-            <span class="bc-badge">${escapeHtmlServer(m.manifest.category)}</span>
-            <h3 style="margin:0.65rem 0 0.35rem;">${escapeHtmlServer(m.manifest.name)}</h3>
-            <p class="bc-muted" style="margin:0; font-size:0.9rem;">${escapeHtmlServer(m.manifest.description)}</p>
-          </div>`
-        )
-        .join('');
-      pageTitle = `Owner Portal Preview — ${template.name}`;
-      bodyHtml = `
-        <section class="bc-section">
-          <div class="bc-container">
-            <span class="bc-eyebrow">Owner Management Preview</span>
-            <h1 class="bc-h1">Included Owner Portal Modules</h1>
-            <p class="bc-lead">Create a project from <strong>${escapeHtmlServer(template.name)}</strong> to sign in and edit these modules in the full Owner Portal.</p>
-            <div class="bc-grid">${cards}</div>
-            <div style="margin-top:2rem;">
-              <a href="/" class="bc-btn bc-btn-outline">← Back to Template Home</a>
-            </div>
-          </div>
-        </section>`;
-    } else {
-      let matched = false;
-      for (const mod of loadedModules) {
-        if (mod.id === 'base') continue;
-        if (mod.public?.matchRoute && mod.public.matchRoute(normalizedPath, ctx)) {
-          if (mod.id !== 'home') {
-            const defaultModRoute = MODULE_ROUTE_BY_ID[mod.id];
-            if (defaultModRoute && normalizedPath === defaultModRoute && !isModuleSeparatePage(mod.id)) {
-              return renderTemplatePreviewHtml({
-                templateId,
-                pathname: '/',
-                themeId: effectiveThemeId,
-                themeMode: effectiveMode,
-                themeLight: themeBundle.palette?.light || null,
-                themeDark: themeBundle.palette?.dark || null,
-                foundationStyleId: themeBundle.foundationStyle?.id || null,
-                typeStyleId: themeBundle.typeStyle?.id || null,
-                themeTokens: theme?.tokens || null,
-                homeMode: effectiveHomepageConfig.mode,
-                separatePages: effectiveHomepageConfig.separatePages
-              });
-            }
-          }
-          const rendered = await mod.public.render({ req: mockReq, pathname: normalizedPath, reqUrl, ctx });
-          bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
-          const title = typeof rendered === 'object' && rendered.title ? rendered.title : mod.manifest.name;
-          pageTitle = `${title} — ${template.name}`;
-          matched = true;
-          break;
-        }
-      }
-      if (!matched) {
-        pageTitle = `Not Found — ${template.name}`;
-        bodyHtml = `<section class="bc-section"><div class="bc-container"><h1 class="bc-h1">Page Not Included in Template</h1><p class="bc-lead">The route <code>${escapeHtmlServer(normalizedPath)}</code> is not provided by this template's modules.</p><a href="/" class="bc-btn bc-btn-primary">Back to Home</a></div></section>`;
-      }
-    }
-
-    const previewNavScript = `
-(function() {
-  const templateId = ${JSON.stringify(template.id)};
-  const themeId = ${JSON.stringify(effectiveThemeId)};
-  const mode = ${JSON.stringify(effectiveMode)};
-  const homeMode = ${JSON.stringify(effectiveHomepageConfig.mode)};
-  const separatePages = ${JSON.stringify(effectiveHomepageConfig.separatePages.join(','))};
-  const currentPath = ${JSON.stringify(normalizedPath)};
-
-  function buildPreviewHref(pathPart, hashPart) {
-    return '/api/templates/' + encodeURIComponent(templateId) +
-      '/preview?path=' + encodeURIComponent(pathPart) +
-      '&themeId=' + encodeURIComponent(themeId) +
-      '&mode=' + encodeURIComponent(mode) +
-      '&homeMode=' + encodeURIComponent(homeMode) +
-      (separatePages ? '&separatePages=' + encodeURIComponent(separatePages) : '') +
-      (hashPart ? '#' + hashPart : '');
-  }
-
-  function scrollToId(id) {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  try {
-    const initHash = window.location.hash ? window.location.hash.slice(1) : '';
-    window.parent.postMessage({
-      type: 'bc-template-preview-nav',
-      templateId,
-      path: initHash && currentPath === '/' ? '/#' + initHash : currentPath
-    }, '*');
-  } catch (_) {}
-
-  window.addEventListener('message', function(event) {
-    const data = event.data;
-    if (data && data.type === 'bc-template-preview-scroll' && data.sectionId && currentPath === '/') {
-      scrollToId(data.sectionId);
-    }
-  });
-
-  document.addEventListener('click', function(e) {
-    const link = e.target.closest('a[href]');
-    if (!link) return;
-    const href = link.getAttribute('href') || '';
-    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || /^https?:\\/\\//i.test(href)) {
-      return;
-    }
-    if (href.startsWith('/#')) {
-      e.preventDefault();
-      const targetId = href.slice(2);
-      if (currentPath === '/') {
-        scrollToId(targetId);
-        try {
-          window.parent.postMessage({ type: 'bc-template-preview-nav', templateId, path: href }, '*');
-        } catch (_) {}
-      } else {
-        window.location.href = buildPreviewHref('/', targetId);
-      }
-      return;
-    }
-    if (href.startsWith('/')) {
-      e.preventDefault();
-      window.location.href = buildPreviewHref(href, '');
-    }
-  });
-})();`;
-
-    const bodyClass =
-      themeBundle.theme?.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
-    return `<!DOCTYPE html>
-<html lang="en" class="${effectiveMode === 'dark' ? 'dark' : ''}" data-theme-mode="${effectiveMode}">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtmlServer(pageTitle)}</title>
-  <style>${designImports}</style>
-  <style>${themeCss}\n${siteCss}\n${designRest}</style>
-</head>
-<body class="${bodyClass}">
-  ${headerHtml}
-  <main class="bc-main">
-    ${bodyHtml}
-  </main>
-  ${footerHtml}
-  ${overlaysHtml}
-  <script>${siteJs}\n${previewNavScript}</script>
-</body>
-</html>`;
-  } finally {
-    previewDb.close();
-  }
-}
-
 export async function renderVirtualSitePreviewHtml({
-  templateId = null,
   modulesList = null,
   moduleConfig = {},
   pathname = '/',
@@ -8241,11 +7750,10 @@ export async function renderVirtualSitePreviewHtml({
   focusSection = '',
   onlySection = ''
 } = {}) {
-  const template = templateId ? getTemplateById(templateId) : null;
   const requestedModules =
     Array.isArray(modulesList) && modulesList.length > 0
       ? modulesList
-      : template?.modules || ['base', 'home', 'contact'];
+      : ['base', 'home', 'contact'];
 
   const resolved = resolveModules(requestedModules, { moduleConfig });
   if (resolved.errors.length > 0) {
@@ -8253,7 +7761,7 @@ export async function renderVirtualSitePreviewHtml({
   }
 
   const normalizedPath = typeof pathname === 'string' && pathname.startsWith('/') ? pathname : '/';
-  const effectiveThemeId = themeId || template?.themeId || 'bytecrushed-default';
+  const effectiveThemeId = themeId || 'bytecrushed-default';
   const effectiveMode = themeMode === 'dark' || themeMode === 'auto' ? themeMode : 'light';
   const parsedSeparate = Array.isArray(separatePages)
     ? separatePages
@@ -8265,25 +7773,25 @@ export async function renderVirtualSitePreviewHtml({
     separatePages: parsedSeparate
   });
 
-  const displayTitle = String(siteName || '').trim() || template?.name || 'Your Business Name';
+  const displayTitle = String(siteName || '').trim() || 'Your Business Name';
   const displayTagline = String(siteTagline || '').trim() || 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
 
-  const virtualFoundationId = foundationStyleId || template?.foundationStyleId || 'minimal';
+  const virtualFoundationId = foundationStyleId || 'minimal';
   const generatedVirtualColors =
     themeAccents || themeBackgrounds
       ? generateThemeColors({
-          accents: themeAccents || template?.accents,
-          backgrounds: themeBackgrounds || template?.backgrounds,
+          accents: themeAccents || DEFAULT_THEME_SEEDS.accents,
+          backgrounds: themeBackgrounds || DEFAULT_THEME_SEEDS.backgrounds,
           foundation: getFoundationStyle(virtualFoundationId)
         })
       : null;
   const themeBundle = resolveProjectDesign({
     themeId: effectiveThemeId,
-    themeLight: generatedVirtualColors?.light || themeLight || template?.light,
-    themeDark: generatedVirtualColors?.dark || themeDark || template?.dark,
+    themeLight: generatedVirtualColors?.light || themeLight,
+    themeDark: generatedVirtualColors?.dark || themeDark,
     foundationStyleId: virtualFoundationId,
-    typeStyleId: typeStyleId || template?.typeStyleId,
-    themeTokens: { ...(template?.themeTokens || {}), ...(themeTokens || {}) },
+    typeStyleId: typeStyleId || 'editorial-contrast',
+    themeTokens: { ...(themeTokens || {}) },
     themeMode: effectiveMode
   });
   const theme = themeBundle.theme;
@@ -8301,7 +7809,6 @@ export async function renderVirtualSitePreviewHtml({
     name: displayTitle,
     slug: 'wizard-preview',
     description: displayTagline,
-    templateId: template?.id || null,
     themeId: effectiveThemeId,
     themeMode: effectiveMode,
     themeLight: themeBundle.palette?.light || null,
@@ -8361,7 +7868,6 @@ export async function renderVirtualSitePreviewHtml({
 
     const seed = buildModuleSeedData({
       mod,
-      template,
       projectName: displayTitle,
       installedModuleIds: resolved.moduleIds,
       moduleConfig: mergedConfig
@@ -8534,34 +8040,50 @@ export async function renderVirtualSitePreviewHtml({
     const reqUrl = new URL(`http://localhost${normalizedPath}`);
 
     if (onlySection || normalizedPath === '/') {
-      const sectionParts = [];
       const homeMod = loadedModules.find((m) => m.id === 'home');
-      if (homeMod?.public?.render) {
-        const rendered = await homeMod.public.render({ req: mockReq, pathname: '/', reqUrl, ctx });
-        const html = typeof rendered === 'string' ? rendered : rendered.html;
-        sectionParts.push(onlySection ? html : `<div id="section-home" class="bc-home-section">${html}</div>`);
-      }
-      if (!onlySection) {
-        for (const mod of loadedModules) {
-          if (mod.id === 'base' || mod.id === 'home') continue;
-          if (isModuleSeparatePage(mod.id)) continue;
-          if (mod.public?.renderSection) {
-            const html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
-            sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
-          } else if (mod.public?.render) {
-            const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
-            const rendered = await mod.public.render({
-              req: mockReq,
-              pathname: modRoute,
-              reqUrl: new URL(`http://localhost${modRoute}`),
-              ctx
-            });
-            const html = typeof rendered === 'string' ? rendered : rendered.html;
-            sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+      if (!onlySection && !homeMod) {
+        const landingMod = loadedModules.find(
+          (m) => m.id !== 'base' && m.id !== 'login' && m.public?.render
+        );
+        if (landingMod) {
+          const landingRoute = MODULE_ROUTE_BY_ID[landingMod.id] || '/';
+          const rendered = await landingMod.public.render({
+            req: mockReq,
+            pathname: landingRoute,
+            reqUrl: new URL(`http://localhost${landingRoute}`),
+            ctx
+          });
+          bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
+        }
+      } else {
+        const sectionParts = [];
+        if (homeMod?.public?.render) {
+          const rendered = await homeMod.public.render({ req: mockReq, pathname: '/', reqUrl, ctx });
+          const html = typeof rendered === 'string' ? rendered : rendered.html;
+          sectionParts.push(onlySection ? html : `<div id="section-home" class="bc-home-section">${html}</div>`);
+        }
+        if (!onlySection) {
+          for (const mod of loadedModules) {
+            if (mod.id === 'base' || mod.id === 'home') continue;
+            if (isModuleSeparatePage(mod.id)) continue;
+            if (mod.public?.renderSection) {
+              const html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
+              sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+            } else if (mod.public?.render) {
+              const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
+              const rendered = await mod.public.render({
+                req: mockReq,
+                pathname: modRoute,
+                reqUrl: new URL(`http://localhost${modRoute}`),
+                ctx
+              });
+              const html = typeof rendered === 'string' ? rendered : rendered.html;
+              sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+            }
           }
         }
+        bodyHtml = sectionParts.join('\n');
       }
-      bodyHtml = sectionParts.join('\n');
     } else {
       let matched = false;
       for (const mod of loadedModules) {

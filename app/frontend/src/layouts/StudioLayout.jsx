@@ -12,7 +12,6 @@ import {
   Hammer,
   Images,
   LayoutDashboard,
-  LayoutTemplate,
   Menu,
   Moon,
   Server,
@@ -27,7 +26,6 @@ import { cn } from '@/lib/utils';
 const GLOBAL_NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'projects', label: 'Websites', icon: FolderKanban },
-  { id: 'templates', label: 'Templates', icon: LayoutTemplate },
   { id: 'modules', label: 'Modules', icon: Blocks },
   { id: 'placeholders', label: 'Placeholders', icon: Images },
   { id: 'settings', label: 'Global Settings', icon: Settings }
