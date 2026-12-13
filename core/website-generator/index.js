@@ -1678,6 +1678,12 @@ const server = http.createServer(async (req, res) => {
         return res.end();
       }
 
+      // About content is edited inline through Edit Website.
+      if (segment === 'about') {
+        res.writeHead(302, { Location: '/manage/edit' });
+        return res.end();
+      }
+
       // Site Settings: basics, contact info, and global brand assets
       if (segment === 'settings') {
         const biz = project.businessDetails || {};
@@ -3343,14 +3349,18 @@ function buildInlineEditJs() {
     document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
 
     var isHome = sitePath() === '/';
+    var isAbout = sitePath() === '/about';
     var selector = isHome
       ? 'main h1, main h2, main h3, main h4, main h5, main h6, main p, main blockquote, main summary, main figcaption, main li, main span.bc-eyebrow, main a.bc-btn, main button.bc-btn'
-      : 'main .bc-display, main .bc-eyebrow, main .bc-lead';
+      : isAbout
+        ? 'main .bc-display, main .bc-eyebrow, main .bc-lead, main .bc-prose p, main .bc-card .bc-h2, main .bc-card p.bc-muted, main .bc-split strong, main .bc-split p.bc-muted'
+        : 'main .bc-display, main .bc-eyebrow, main .bc-lead';
     var all = Array.prototype.slice.call(document.querySelectorAll(selector));
     var nodes = all.filter(function (el) {
       if (!el.textContent || !el.textContent.trim()) return false;
       if (el.closest('header, footer, nav, .bc-owner-ui')) return false;
-      if (!isHome && el.closest('.bc-card, article, figure, table, .bc-grid, form')) return false;
+      if (!isHome && !isAbout && el.closest('.bc-card, article, figure, table, .bc-grid, form')) return false;
+      if (isAbout && el.closest('form')) return false;
       return !all.some(function (other) { return other !== el && other.contains(el); });
     });
 
