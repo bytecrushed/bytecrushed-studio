@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { StudioLayout } from '@/layouts/StudioLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DeveloperAccessPage } from '@/pages/DeveloperAccessPage';
@@ -68,6 +68,12 @@ export function App() {
   const [typeStylesConfig, setTypeStylesConfig] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [createTemplateId, setCreateTemplateId] = useState('');
+
+  // Each page change should start at the top of the new page instead of
+  // inheriting the previous page's scroll offset.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [globalTab, openProjectSlug, projectTab]);
 
   const navigateGlobal = (tab) => {
     const nextTab = VALID_GLOBAL_TABS.has(tab) ? tab : 'dashboard';

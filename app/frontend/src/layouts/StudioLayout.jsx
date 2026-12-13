@@ -65,6 +65,7 @@ export function StudioLayout({
   children
 }) {
   const inProject = Boolean(openProject);
+  const pageKey = openProject ? `site:${openProject.slug}:${projectTab}` : `global:${globalTab}`;
   const [collapsed, setCollapsed] = useState(readCollapsedPreference);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
@@ -81,14 +82,26 @@ export function StudioLayout({
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
-    const previousOverflow = document.body.style.overflow;
+    const root = document.documentElement;
+    const previousHtmlOverflow = root.style.overflow;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - root.clientWidth;
+
+    root.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setMobileOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      root.style.overflow = previousHtmlOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen]);
@@ -459,7 +472,11 @@ export function StudioLayout({
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+            <div key={pageKey} className="bc-page-enter">
+              {children}
+            </div>
+          </main>
         </div>
       </div>
     </div>
