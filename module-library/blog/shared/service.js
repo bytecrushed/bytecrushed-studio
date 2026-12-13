@@ -19,10 +19,16 @@ export function isPostPublic(post, now = Date.now()) {
   return false;
 }
 
+function normalizeContentJson(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value;
+}
+
 function normalizePost(post) {
   const status = postStatus(post);
   return {
     ...post,
+    contentJson: normalizeContentJson(post?.contentJson),
     status,
     published: status === 'published' || (status === 'scheduled' && isDue(post)),
     seoTitle: post?.seoTitle || '',
@@ -35,12 +41,51 @@ function stripHtml(value) {
   return String(value || '').replace(/<[^>]+>/g, ' ');
 }
 
+const ALLOWED_EMBED_HOSTS = [
+  'youtube.com',
+  'www.youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+  'player.vimeo.com',
+  'vimeo.com',
+  'www.loom.com',
+  'loom.com',
+  'www.figma.com',
+  'figma.com',
+  'codepen.io',
+  'open.spotify.com',
+  'www.dailymotion.com',
+  'geo.dailymotion.com'
+];
+
+function isAllowedEmbedSrc(src) {
+  try {
+    const parsed = new URL(String(src || '').trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return ALLOWED_EMBED_HOSTS.some((allowed) => host === allowed || host.endsWith('.' + allowed));
+  } catch {
+    return false;
+  }
+}
+
 export function sanitizeBlogHtml(input) {
-  return String(input || '')
+  let html = String(input || '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<(object|embed|applet|base|meta|link)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(object|embed|applet|base|meta|link)\b[^>]*\/?>/gi, '')
     .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/javascript:/gi, '');
+    .replace(/(?:javascript|vbscript|data\s*:\s*text\/html)\s*:/gi, '');
+
+  html = html.replace(/<iframe\b([^>]*)>[\s\S]*?<\/iframe>/gi, (match, attrs) => {
+    const srcMatch = String(attrs || '').match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const src = srcMatch ? (srcMatch[1] || srcMatch[2] || srcMatch[3] || '') : '';
+    if (!isAllowedEmbedSrc(src)) return '';
+    return match;
+  });
+
+  return html;
 }
 
 export function getReadingTime(content) {
@@ -147,12 +192,20 @@ export function upsertPost(ctx, postInput) {
     ? (existing.status === 'published' && existing.publishedAt ? existing.publishedAt : new Date().toISOString())
     : (publishAt || existing.publishedAt || '');
 
+  const contentJson =
+    postInput.contentJson !== undefined
+      ? normalizeContentJson(postInput.contentJson)
+      : postInput.content !== undefined
+        ? null
+        : normalizeContentJson(existing.contentJson);
+
   const record = {
     id,
     title: String(postInput.title || 'Untitled Post').trim(),
     slug,
     excerpt: String(postInput.excerpt || ''),
     content: sanitizeBlogHtml(postInput.content),
+    contentJson,
     category: String(postInput.category || 'General').trim(),
     tags,
     coverImage,

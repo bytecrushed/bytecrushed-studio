@@ -86,17 +86,17 @@ const LEGACY_BASE_FOOTER_LAYOUTS = {
 const LEGACY_BASE_MOBILE_LAYOUTS = {
   'foundation-default': 'mobile-sheet',
   'classic-bar': 'mobile-sheet',
-  'centered-editorial': 'mobile-drawer',
-  'split-statement': 'mobile-drawer',
+  'centered-editorial': 'mobile-sheet',
+  'split-statement': 'mobile-sheet',
   'overlay-masthead': 'mobile-sheet',
   'utility-rail': 'mobile-sheet',
-  'fullscreen-masthead': 'mobile-fullscreen'
+  'fullscreen-masthead': 'mobile-sheet'
 };
 
 function normalizeBaseLayoutId(layoutId, group) {
   if (group === 'header' && layoutId === 'header-foundation') return 'header-classic';
   if (group === 'footer' && layoutId === 'footer-foundation') return 'footer-minimal';
-  if (group === 'mobile' && layoutId === 'mobile-foundation') return 'mobile-sheet';
+  if (group === 'mobile') return 'mobile-sheet';
   return layoutId;
 }
 

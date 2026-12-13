@@ -34,12 +34,11 @@ function renderOneSection(type, layout, sectionData, ctx) {
 
   if (type === 'hero') {
     const slotDef = slots.heroImage || { aspectRatio: '16 / 10', label: 'Hero Image' };
-    const imgSlot = ctx.renderImageSlot(d.heroImage, slotDef);
-    const heroHead = `
-      ${heroEyebrow(d.eyebrow)}
-      <h1 class="bc-display">${esc(d.heading || '')}</h1>
-      ${d.subheading ? `<p class="bc-lead">${esc(d.subheading)}</p>` : ''}
-    `;
+    const headingText = esc(d.heading || '');
+    const subheadingText = String(d.subheading || '').trim();
+    const eyebrowText = String(d.eyebrow || '').trim();
+    const eyebrowHtml = heroEyebrow(eyebrowText);
+    const leadHtml = subheadingText ? `<p class="bc-lead">${esc(subheadingText)}</p>` : '';
     const ctaLabel = String(d.primaryCtaLabel || '').trim();
     const ctaHref = String(d.primaryCtaHref || '').trim();
     const ctas = ctaLabel
@@ -51,65 +50,130 @@ function renderOneSection(type, layout, sectionData, ctx) {
           }
         </div>`
       : '';
+    const hasMetaFooter = Boolean(subheadingText || ctas);
 
-    if (layout === 'poster-overlay') {
+    if (layout === 'poster-grid') {
       return `<section class="bc-hero bc-hero-poster">
         ${bgImage(d.heroImage, { ...slotDef, aspectRatio: 'auto' }, 'bc-hero-poster-media')}
-        <div class="bc-container bc-hero-poster-content">
-          ${heroEyebrow(d.eyebrow)}
-          <h1 class="bc-display">${esc(d.heading || '')}</h1>
-          ${ctas ? `<div style="margin-top:1.5rem;">${ctas}</div>` : ''}
+        <div class="bc-container bc-hero-poster-shell">
+          ${eyebrowHtml ? `<div class="bc-hero-poster-rail">${eyebrowHtml}</div>` : '<div class="bc-hero-poster-rail bc-hero-poster-rail-empty" aria-hidden="true"></div>'}
+          <div class="bc-hero-poster-grid">
+            <div class="bc-hero-poster-title">
+              <h1 class="bc-display">${headingText}</h1>
+            </div>
+            ${hasMetaFooter ? `<div class="bc-hero-poster-side">${leadHtml}${ctas}</div>` : ''}
+          </div>
         </div>
       </section>`;
     }
 
-    if (layout === 'fullscreen-center') {
-      return `<section class="bc-hero bc-bg-section bc-hero-fullscreen">
-        ${bgLayer(d.heroImage, slotDef)}
-        <div class="bc-container bc-bg-content bc-hero-center">
-          ${heroHead}
-          ${ctas}
+    if (layout === 'monolith-split') {
+      return `<section class="bc-hero bc-hero-monolith">
+        <div class="bc-hero-monolith-grid">
+          <div class="bc-hero-monolith-copy">
+            ${eyebrowHtml ? `<div class="bc-hero-monolith-rail">${eyebrowHtml}</div>` : ''}
+            <div class="bc-hero-monolith-head">
+              <h1 class="bc-display">${headingText}</h1>
+            </div>
+            ${hasMetaFooter ? `<div class="bc-hero-monolith-footer">${leadHtml}${ctas}</div>` : ''}
+          </div>
+          <div class="bc-hero-monolith-media">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: 'auto' }, 'bc-hero-monolith-img')}
+          </div>
         </div>
       </section>`;
     }
 
-    if (layout === 'background-panel') {
-      return `<section class="bc-hero bc-bg-section bc-hero-panel-section">
+    if (layout === 'magazine-masthead') {
+      return `<section class="bc-hero bc-hero-masthead">
+        <div class="bc-container">
+          ${eyebrowHtml ? `<div class="bc-hero-masthead-rail">${eyebrowHtml}</div>` : ''}
+          <div class="bc-hero-masthead-head">
+            <h1 class="bc-display">${headingText}</h1>
+          </div>
+          ${
+            hasMetaFooter
+              ? `<div class="bc-hero-masthead-strip">
+                  <div class="bc-hero-masthead-lead">${leadHtml}</div>
+                  ${ctas ? `<div class="bc-hero-masthead-cta">${ctas}</div>` : ''}
+                </div>`
+              : ''
+          }
+          <div class="bc-hero-masthead-media">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '21 / 9' }, 'bc-hero-masthead-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'floating-dossier') {
+      return `<section class="bc-hero bc-bg-section bc-hero-dossier-section">
         ${bgLayer(d.heroImage, slotDef)}
-        <div class="bc-container bc-hero-panel-wrap">
-          <div class="bc-hero-panel">
-            ${heroHead}
-            ${ctas}
+        <div class="bc-container bc-hero-dossier-grid">
+          <div class="bc-hero-dossier">
+            ${eyebrowHtml ? `<div class="bc-hero-dossier-top">${eyebrowHtml}</div>` : ''}
+            <div class="bc-hero-dossier-body">
+              <h1 class="bc-display">${headingText}</h1>
+            </div>
+            ${hasMetaFooter ? `<div class="bc-hero-dossier-footer">${leadHtml}${ctas}</div>` : ''}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'centered-stage') {
+      return `<section class="bc-hero bc-bg-section bc-hero-stage">
+        ${bgLayer(d.heroImage, slotDef)}
+        <div class="bc-container bc-bg-content bc-hero-stage-wrap">
+          <div class="bc-hero-stage-frame">
+            <div class="bc-hero-stage-main">
+              ${eyebrowHtml ? `<div class="bc-hero-stage-tag">${eyebrowHtml}</div>` : ''}
+              <h1 class="bc-display">${headingText}</h1>
+            </div>
+            ${hasMetaFooter ? `<div class="bc-hero-stage-bar">${leadHtml}${ctas}</div>` : ''}
           </div>
         </div>
       </section>`;
     }
 
     if (layout === 'type-manifesto') {
-      return `<section class="bc-hero bc-hero-manifesto"><div class="bc-container">
-        ${heroHead}
-        ${ctas}
-      </div></section>`;
+      return `<section class="bc-hero bc-hero-manifesto">
+        <div class="bc-container">
+          ${eyebrowHtml ? `<div class="bc-hero-manifesto-rail">${eyebrowHtml}</div>` : ''}
+          <div class="bc-hero-manifesto-head">
+            <h1 class="bc-display">${headingText}</h1>
+          </div>
+          ${
+            hasMetaFooter
+              ? `<div class="bc-hero-manifesto-grid">
+                  <div class="bc-hero-manifesto-spacer" aria-hidden="true"></div>
+                  <div class="bc-hero-manifesto-detail">${leadHtml}${ctas}</div>
+                </div>`
+              : ''
+          }
+        </div>
+      </section>`;
     }
 
-    if (layout === 'minimal-stack') {
-      return `<section class="bc-hero bc-hero-minimal"><div class="bc-container">
-        ${heroHead}
-        ${ctas}
-      </div></section>`;
-    }
-
-    if (layout === 'offset-editorial') {
-      return `<section class="bc-hero bc-hero-offset"><div class="bc-container bc-hero-offset-grid">
-        <div>${heroHead}${ctas}</div>
-        <div class="bc-hero-offset-image">${imgSlot}</div>
-      </div></section>`;
-    }
-
-    return `<section class="bc-hero"><div class="bc-container bc-split">
-      <div>${heroHead}${ctas}</div>
-      <div>${imgSlot}</div>
-    </div></section>`;
+    // Default: editorial-frame
+    return `<section class="bc-hero bc-hero-frame">
+      <div class="bc-container">
+        <div class="bc-hero-frame-shell">
+          ${eyebrowHtml ? `<div class="bc-hero-frame-rail">${eyebrowHtml}</div>` : ''}
+          <div class="bc-hero-frame-grid">
+            <div class="bc-hero-frame-copy">
+              <div class="bc-hero-frame-head">
+                <h1 class="bc-display">${headingText}</h1>
+              </div>
+              ${hasMetaFooter ? `<div class="bc-hero-frame-footer">${leadHtml}${ctas}</div>` : ''}
+            </div>
+            <div class="bc-hero-frame-media-col">
+              ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: 'auto' }, 'bc-hero-frame-media')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`;
   }
 
   if (type === 'features') {
@@ -271,41 +335,82 @@ function renderOneSection(type, layout, sectionData, ctx) {
   if (type === 'images') {
     const items = Array.isArray(d.items) && d.items.length > 0 ? d.items : [{}, {}, {}, {}, {}, {}];
     const slotDef = slots.homeImage || { aspectRatio: '4 / 3', label: 'Showcase Image' };
-    const imageAt = (i, ratio = '4 / 3', className = '') =>
-      ctx.renderImageSlot(items[i]?.image, { ...slotDef, aspectRatio: ratio }, className);
 
-    if (layout === 'image-masonry') {
+    const partitionRows = (list) => {
+      const rows = [];
+      let i = 0;
+      const n = list.length;
+      while (i < n) {
+        const remaining = n - i;
+        if (remaining === 1) {
+          rows.push(list.slice(i, i + 1));
+          i += 1;
+        } else if (remaining === 2 || remaining === 4) {
+          rows.push(list.slice(i, i + 2));
+          i += 2;
+        } else {
+          rows.push(list.slice(i, i + 3));
+          i += 3;
+        }
+      }
+      return rows;
+    };
+
+    const renderBalancedRows = (list, itemClass = 'bc-image-grid-item') => {
+      const rows = partitionRows(list);
+      const hasThreeColRow = rows.some((row) => row.length === 3);
+      return rows
+        .map((row) => {
+          const ratio =
+            row.length === 1
+              ? '16 / 9'
+              : row.length === 2
+                ? hasThreeColRow
+                  ? '16 / 9'
+                  : '4 / 3'
+                : '4 / 3';
+          return `<div class="bc-image-grid-row" data-cols="${row.length}" style="--bc-cols:${row.length};">${row
+            .map((item) => ctx.renderImageSlot(item?.image, { ...slotDef, aspectRatio: ratio }, itemClass))
+            .join('')}</div>`;
+        })
+        .join('');
+    };
+
+    if (layout === 'image-strip') {
+      const ratio = items.length === 1 ? '16 / 9' : '4 / 3';
       return `<section class="bc-section"><div class="bc-container">
-        <div class="bc-image-masonry">${items
-          .map((item, i) => ctx.renderImageSlot(item.image, { ...slotDef, aspectRatio: i % 3 === 0 ? '4 / 5' : i % 3 === 1 ? '1 / 1' : '4 / 3' }, 'bc-image-masonry-item'))
+        <div class="bc-image-strip" data-count="${items.length}">${items
+          .map((item) => ctx.renderImageSlot(item?.image, { ...slotDef, aspectRatio: ratio }, 'bc-image-strip-item'))
           .join('')}</div>
       </div></section>`;
     }
 
-    if (layout === 'image-strip') {
-      return `<section class="bc-section"><div class="bc-container">
-        <div class="bc-image-strip">${items.map((item) => ctx.renderImageSlot(item.image, slotDef, 'bc-image-strip-item')).join('')}</div>
-      </div></section>`;
-    }
-
-    if (layout === 'image-full') {
-      return `<section class="bc-image-full">${imageAt(0, 'auto', 'bc-image-full-media')}</section>`;
-    }
-
-    if (layout === 'image-duo') {
-      return `<section class="bc-section"><div class="bc-container">
-        <div class="bc-image-duo">${imageAt(0, '4 / 3')}${imageAt(1, '4 / 5')}</div>
-      </div></section>`;
-    }
-
     if (layout === 'image-collage') {
+      if (items.length === 1) {
+        return `<section class="bc-section"><div class="bc-container">
+          <div class="bc-image-collage">
+            ${ctx.renderImageSlot(items[0]?.image, { ...slotDef, aspectRatio: '16 / 9' }, 'bc-image-collage-lead')}
+          </div>
+        </div></section>`;
+      }
+      if (items.length === 2) {
+        return `<section class="bc-section"><div class="bc-container">
+          <div class="bc-image-collage bc-image-collage-pair">
+            ${ctx.renderImageSlot(items[0]?.image, { ...slotDef, aspectRatio: '3 / 2' }, 'bc-image-collage-lead')}
+            ${ctx.renderImageSlot(items[1]?.image, { ...slotDef, aspectRatio: '4 / 3' }, 'bc-image-collage-fill')}
+          </div>
+        </div></section>`;
+      }
       return `<section class="bc-section"><div class="bc-container">
-        <div class="bc-image-collage">${imageAt(0, '4 / 3', 'bc-image-collage-lead')}${imageAt(1, '1 / 1')}${imageAt(2, '1 / 1')}</div>
+        <div class="bc-image-collage">
+          ${ctx.renderImageSlot(items[0]?.image, { ...slotDef, aspectRatio: '16 / 9' }, 'bc-image-collage-lead')}
+          ${renderBalancedRows(items.slice(1), 'bc-image-collage-item')}
+        </div>
       </div></section>`;
     }
 
     return `<section class="bc-section"><div class="bc-container">
-      <div class="bc-image-grid">${items.map((item) => ctx.renderImageSlot(item.image, slotDef, 'bc-image-grid-item')).join('')}</div>
+      <div class="bc-image-grid">${renderBalancedRows(items, 'bc-image-grid-item')}</div>
     </div></section>`;
   }
 

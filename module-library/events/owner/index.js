@@ -4,139 +4,167 @@ export function renderOwnerPage({ ctx }) {
   const { events = [] } = getEventsData(ctx);
 
   return `
-    <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-      <div>
-        <h1>Events & RSVP</h1>
-        <p class="bc-muted">Create events, set capacities, manage banner image slots, and view RSVPs.</p>
-      </div>
-      <button type="button" id="bc-new-evt-btn" class="bc-btn bc-btn-primary">+ New Event</button>
-    </div>
-
-    <div class="bc-panel">
-      <table class="bc-table">
-        <thead><tr><th>Event</th><th>Date & Time</th><th>Capacity</th><th>RSVPs</th><th>Actions</th></tr></thead>
-        <tbody id="bc-evt-tbody"></tbody>
-      </table>
-    </div>
-
-    <div class="bc-panel" id="bc-evt-editor" style="display:none;">
-      <h2 style="margin-top:0;">Event Editor</h2>
-      <form id="bc-evt-form" class="bc-form">
-        <input type="hidden" name="id" />
-        <div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:0.75rem;">
-          <label class="bc-label"><span>Title</span><input type="text" name="title" class="bc-input" required /></label>
-          <label class="bc-label"><span>Date</span><input type="date" name="date" class="bc-input" required /></label>
-          <label class="bc-label"><span>Time</span><input type="text" name="time" class="bc-input" placeholder="18:00" /></label>
-          <label class="bc-label"><span>Capacity</span><input type="number" name="capacity" class="bc-input" value="30" required /></label>
-        </div>
-        <label class="bc-label"><span>Location</span><input type="text" name="location" class="bc-input" /></label>
-        <label class="bc-label"><span>Description</span><textarea name="description" rows="2" class="bc-textarea"></textarea></label>
-        <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:0.85rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-            <strong style="font-size:0.875rem;">Event Banner Image Slot</strong>
-            <div class="bc-row-actions">
-              <label class="bc-btn bc-btn-outline" style="cursor:pointer; padding:0.3rem 0.6rem; font-size:0.75rem;">Upload<input type="file" id="bc-eimg-upload" accept="image/*" style="display:none;" /></label>
-              <button type="button" id="bc-eimg-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
-            </div>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
-            <input type="text" id="bc-eimg-url" class="bc-input" placeholder="Image URL or upload" />
-          </div>
-        </div>
-        <div class="bc-form-actions">
-          <button type="submit" class="bc-btn bc-btn-primary">Save Event</button>
-          <button type="button" id="bc-cancel-evt" class="bc-btn bc-btn-outline">Cancel</button>
-          <span id="bc-evt-status" class="bc-status-msg"></span>
-        </div>
-      </form>
-    </div>
+    <div class="op-kpi-grid" id="op-evt-kpis"></div>
+    <div id="bc-events-list"></div>
 
     <script>
-      (function() {
+      document.addEventListener('DOMContentLoaded', function() {
+        const esc = window.bcEscapeHtml;
         let events = ${JSON.stringify(events)};
-        const tbody = document.getElementById('bc-evt-tbody');
-        const editor = document.getElementById('bc-evt-editor');
-        const form = document.getElementById('bc-evt-form');
-        const imgUrl = document.getElementById('bc-eimg-url');
+        const listEl = document.getElementById('bc-events-list');
 
-        document.getElementById('bc-eimg-upload').addEventListener('change', (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = () => { imgUrl.value = r.result; };
-          r.readAsDataURL(f);
+        window.bcMountTopbar({
+          actionsHtml: '<button type="button" id="bc-new-evt-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>New Event</span></button>',
+          mobileActionsHtml: '<button type="button" id="bc-new-evt-mob" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Event</span></button>'
         });
-        document.getElementById('bc-eimg-clear').addEventListener('click', () => { imgUrl.value = ''; });
 
-        function renderTable() {
-          tbody.innerHTML = events.map((ev) => {
-            const seats = (ev.rsvps || []).reduce((s, r) => s + (r.seats || 1), 0);
-            return \`
-              <tr>
-                <td><strong>\${ev.title}</strong></td>
-                <td>\${ev.date} \${ev.time || ''}</td>
-                <td>\${ev.capacity}</td>
-                <td>\${seats} reserved</td>
-                <td class="bc-row-actions">
-                  <button type="button" class="bc-btn bc-btn-outline" data-edit="\${ev.id}">Edit</button>
-                  <button type="button" class="bc-btn bc-btn-danger" data-del="\${ev.id}">Delete</button>
-                </td>
-              </tr>
-            \`;
-          }).join('');
+        function reservedCount(ev) {
+          return (ev.rsvps || []).reduce(function(s, r) { return s + Number(r.seats || 1); }, 0);
         }
 
-        document.getElementById('bc-new-evt-btn').addEventListener('click', () => {
-          editor.style.display = 'block';
-          form.reset();
-          form.id.value = '';
-          imgUrl.value = '';
-        });
-        document.getElementById('bc-cancel-evt').addEventListener('click', () => { editor.style.display = 'none'; });
+        function render() {
+          const totalSeats = events.reduce(function(s, e) { return s + Number(e.capacity || 0); }, 0);
+          const totalRsvps = events.reduce(function(s, e) { return s + reservedCount(e); }, 0);
+          document.getElementById('op-evt-kpis').innerHTML =
+            '<div class="op-kpi-card"><div class="op-kpi-top"><span>Scheduled Events</span>' + window.bcIcon('events') + '</div><div class="op-kpi-val">' + events.length + '</div><div class="op-kpi-sub">Published listings</div></div>' +
+            '<div class="op-kpi-card"><div class="op-kpi-top"><span>Total RSVPs</span>' + window.bcIcon('login') + '</div><div class="op-kpi-val">' + totalRsvps + '</div><div class="op-kpi-sub">' + (totalSeats ? ('Across ' + totalSeats + ' capacity') : 'Guest reservations') + '</div></div>';
 
-        tbody.addEventListener('click', async (e) => {
-          if (e.target.dataset.edit) {
-            const ev = events.find((x) => x.id === e.target.dataset.edit);
-            if (ev) {
-              editor.style.display = 'block';
-              form.id.value = ev.id;
-              form.title.value = ev.title;
-              form.date.value = ev.date;
-              form.time.value = ev.time || '';
-              form.capacity.value = ev.capacity;
-              form.location.value = ev.location || '';
-              form.description.value = ev.description || '';
-              imgUrl.value = ev.eventImage?.url || '';
+          if (!events.length) {
+            listEl.innerHTML = '<div class="op-surface op-empty"><span class="op-empty-icon">' + window.bcIcon('events') + '</span><h3>No events scheduled</h3><p>Create upcoming events, workshops, or launches and track guest RSVPs.</p></div>';
+            return;
+          }
+
+          listEl.innerHTML = '<div class="op-list">' + events.map(function(ev) {
+            const seats = reservedCount(ev);
+            const cap = Math.max(1, Number(ev.capacity || 30));
+            const pct = Math.min(100, Math.round((seats / cap) * 100));
+            const img = ev.eventImage && ev.eventImage.url;
+            const full = seats >= cap;
+            return '<div class="op-list-row" data-evid="' + esc(ev.id) + '">' +
+              '<span class="op-avatar">' + (img ? '<img src="' + esc(window.bcAssetUrl(img)) + '" alt="" />' : window.bcIcon('events')) + '</span>' +
+              '<div class="op-row-main">' +
+                '<div class="op-row-title"><span class="op-row-title-text">' + esc(ev.title) + '</span></div>' +
+                '<div class="op-row-sub">' + esc([ev.date, ev.time, ev.location].filter(Boolean).join(' · ')) + '</div>' +
+              '</div>' +
+              '<div class="op-row-end">' +
+                '<div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; min-width:84px;">' +
+                  '<span class="op-pill ' + (full ? 'op-pill-warning' : 'op-pill-brand') + ' op-mono">' + seats + ' / ' + Number(ev.capacity || 0) + '</span>' +
+                  '<div style="width:74px; height:4px; border-radius:99px; background:var(--op-bg-muted); overflow:hidden;"><div style="width:' + pct + '%; height:100%; background:var(--op-brand);"></div></div>' +
+                '</div>' +
+                window.bcIcon('chevronRight', 'op-row-chevron') +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
+        }
+
+        function openEventDrawer(ev) {
+          const rsvps = (ev && Array.isArray(ev.rsvps)) ? ev.rsvps : [];
+          const seats = ev ? reservedCount(ev) : 0;
+
+          window.bcDrawer.open({
+            size: 'lg',
+            title: ev ? ev.title : 'New Event',
+            subtitle: ev ? (seats + ' / ' + Number(ev.capacity || 0) + ' seats reserved') : 'Publish an event & collect RSVPs',
+            html:
+              (ev ? '<div class="op-filter-pills" style="margin-bottom:4px;">' +
+                '<button type="button" class="op-filter-pill active" data-evtab="details">Event Details</button>' +
+                '<button type="button" class="op-filter-pill" data-evtab="guests">Guest List (' + rsvps.length + ')</button>' +
+              '</div>' : '') +
+              '<div id="op-ev-pane-details" class="bc-form">' +
+                window.bcRenderImageSlot({ id: 'op-ev-img', label: 'Event Banner Image', url: ev?.eventImage?.url || '' }) +
+                '<label class="bc-label"><span>Event Title</span><input class="bc-input" id="op-ev-title" value="' + esc(ev?.title || '') + '" required /></label>' +
+                '<div class="op-grid-3">' +
+                  '<label class="bc-label"><span>Date</span><input type="date" class="bc-input" id="op-ev-date" value="' + esc(ev?.date || '') + '" required /></label>' +
+                  '<label class="bc-label"><span>Time</span><input class="bc-input" id="op-ev-time" value="' + esc(ev?.time || '') + '" placeholder="18:30" /></label>' +
+                  '<label class="bc-label"><span>Capacity</span><input type="number" min="1" class="bc-input" id="op-ev-cap" value="' + Number(ev?.capacity || 30) + '" /></label>' +
+                '</div>' +
+                '<label class="bc-label"><span>Location / Venue</span><input class="bc-input" id="op-ev-loc" value="' + esc(ev?.location || '') + '" placeholder="Venue address or Online" /></label>' +
+                '<label class="bc-label"><span>Description</span><textarea class="bc-textarea" rows="3" id="op-ev-desc">' + esc(ev?.description || '') + '</textarea></label>' +
+              '</div>' +
+              '<div id="op-ev-pane-guests" style="display:none;">' +
+                (!rsvps.length
+                  ? '<div class="op-surface op-empty" style="margin:0;"><h3>No RSVPs yet</h3><p>Guests who reserve seats on your Events page will be listed here.</p></div>'
+                  : '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="bc-btn bc-btn-outline bc-btn-sm" id="op-ev-csv">Export Guest List CSV</button></div>' +
+                    '<div class="op-list">' + rsvps.map(function(g) {
+                      return '<div class="op-list-row" style="cursor:default;">' +
+                        '<div class="op-row-main">' +
+                          '<div class="op-row-title"><span>' + esc(g.name || 'Guest') + '</span></div>' +
+                          '<div class="op-row-sub">' + esc(g.email || '') + '</div>' +
+                        '</div>' +
+                        '<span class="op-pill op-pill-brand op-mono">' + Number(g.seats || 1) + ' seat' + (Number(g.seats || 1) === 1 ? '' : 's') + '</span>' +
+                      '</div>';
+                    }).join('') + '</div>') +
+              '</div>',
+            footerHtml:
+              (ev ? '<button type="button" class="bc-btn bc-btn-danger" id="op-ev-del" style="margin-right:auto;">Delete</button>' : '') +
+              '<button type="button" class="bc-btn bc-btn-outline" id="op-ev-cancel">Cancel</button>' +
+              '<button type="button" class="bc-btn bc-btn-primary" id="op-ev-save">' + (ev ? 'Save Event' : 'Create Event') + '</button>',
+            onMount: function(body, foot) {
+              body.querySelectorAll('[data-evtab]').forEach(function(tabBtn) {
+                tabBtn.addEventListener('click', function() {
+                  const t = tabBtn.getAttribute('data-evtab');
+                  body.querySelectorAll('[data-evtab]').forEach(function(b) { b.classList.toggle('active', b === tabBtn); });
+                  body.querySelector('#op-ev-pane-details').style.display = t === 'guests' ? 'none' : '';
+                  body.querySelector('#op-ev-pane-guests').style.display = t === 'guests' ? '' : 'none';
+                });
+              });
+              body.querySelector('#op-ev-csv')?.addEventListener('click', function() {
+                const rows = [['Name', 'Email', 'Seats', 'Created']];
+                rsvps.forEach(function(g) { rows.push([g.name, g.email, g.seats || 1, g.createdAt || '']); });
+                const csv = rows.map(function(r) { return r.map(function(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(','); }).join('\\n');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+                a.download = (ev.title || 'event') + '-guests.csv';
+                a.click();
+              });
+              foot.querySelector('#op-ev-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
+              foot.querySelector('#op-ev-del')?.addEventListener('click', async function() {
+                const ok = await window.bcConfirm({ title: 'Delete Event?', message: 'Delete "' + ev.title + '" and its RSVP list?', confirmText: 'Delete Event', danger: true });
+                if (!ok) return;
+                await window.bcOwnerFetch('/api/owner/events/' + encodeURIComponent(ev.id), 'DELETE');
+                events = events.filter(function(x) { return x.id !== ev.id; });
+                render();
+                window.bcDrawer.close();
+                window.bcToast('Event deleted');
+              });
+              foot.querySelector('#op-ev-save').addEventListener('click', async function() {
+                const title = body.querySelector('#op-ev-title').value.trim();
+                const date = body.querySelector('#op-ev-date').value;
+                if (!title || !date) { window.bcToast.error('Title and date are required'); return; }
+                try {
+                  const res = await window.bcOwnerFetch('/api/owner/events', 'POST', {
+                    id: ev ? ev.id : undefined,
+                    title: title,
+                    date: date,
+                    time: body.querySelector('#op-ev-time').value.trim(),
+                    capacity: Number(body.querySelector('#op-ev-cap').value || 30),
+                    location: body.querySelector('#op-ev-loc').value.trim(),
+                    description: body.querySelector('#op-ev-desc').value.trim(),
+                    eventImage: { url: body.querySelector('#op-ev-img').value }
+                  });
+                  const saved = res.data || res;
+                  const idx = events.findIndex(function(x) { return x.id === saved.id; });
+                  if (idx >= 0) events[idx] = saved;
+                  else events.push(saved);
+                  render();
+                  window.bcDrawer.close();
+                  window.bcToast(ev ? 'Event updated' : 'Event created');
+                } catch (err) { window.bcToast.error(err.message); }
+              });
             }
-          }
-          if (e.target.dataset.del) {
-            await window.bcOwnerFetch('/api/owner/events/' + encodeURIComponent(e.target.dataset.del), 'DELETE');
-            events = events.filter((x) => x.id !== e.target.dataset.del);
-            renderTable();
-          }
-        });
-
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const res = await window.bcOwnerFetch('/api/owner/events', 'POST', {
-            id: form.id.value || undefined,
-            title: form.title.value,
-            date: form.date.value,
-            time: form.time.value,
-            capacity: Number(form.capacity.value),
-            location: form.location.value,
-            description: form.description.value,
-            eventImage: { url: imgUrl.value }
           });
-          const idx = events.findIndex((x) => x.id === res.data.id);
-          if (idx >= 0) events[idx] = res.data;
-          else events.push(res.data);
-          renderTable();
-          document.getElementById('bc-evt-status').textContent = 'Event saved!';
+        }
+
+        document.getElementById('bc-new-evt-btn')?.addEventListener('click', function() { openEventDrawer(null); });
+        document.getElementById('bc-new-evt-mob')?.addEventListener('click', function() { openEventDrawer(null); });
+        listEl.addEventListener('click', function(e) {
+          const row = e.target.closest('[data-evid]');
+          if (!row) return;
+          openEventDrawer(events.find(function(x) { return x.id === row.getAttribute('data-evid'); }));
         });
 
-        renderTable();
-      })();
+        render();
+      });
     </script>
   `;
 }

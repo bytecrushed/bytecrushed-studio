@@ -4,6 +4,7 @@ dist/
 *.log
 .env
 app/frontend/dist/
+app/owner-editor/dist/
 projects/*/node_modules/
 projects/*/releases/
 projects/*/current

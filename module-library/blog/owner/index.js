@@ -1,347 +1,428 @@
 import { deletePost, getBlogData, saveBlogSettings, upsertPost } from '../shared/service.js';
 
 export function renderEditPage({ ctx }) {
-  const data = getBlogData(ctx);
-  const esc = ctx.escapeHtml;
-
-  return `
-    <div class="bc-owner-header">
-      <h1>Blog Page Text</h1>
-      <p class="bc-muted">Edit the blog heading and intro copy. Articles are written and published on the Blog feature page.</p>
-    </div>
-
-    <div class="bc-panel">
-      <form id="bc-blog-settings-form" class="bc-form">
-        <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
-          <label class="bc-label"><span>Eyebrow Label</span><input type="text" name="blogEyebrow" class="bc-input" value="${esc(data.blogEyebrow || '')}" /></label>
-          <label class="bc-label"><span>Blog Heading</span><input type="text" name="blogTitle" class="bc-input" value="${esc(data.blogTitle || '')}" required /></label>
-        </div>
-        <label class="bc-label"><span>Intro Description</span><textarea name="blogDescription" rows="2" class="bc-textarea">${esc(data.blogDescription || '')}</textarea></label>
-        <div class="bc-form-actions">
-          <button type="submit" class="bc-btn bc-btn-primary">Save Changes</button>
-          <span id="bc-blog-settings-status" class="bc-status-msg"></span>
-        </div>
-      </form>
-    </div>
-
-    <script>
-      (function() {
-        document.getElementById('bc-blog-settings-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', Object.fromEntries(fd.entries()));
-          document.getElementById('bc-blog-settings-status').textContent = 'Saved!';
-        });
-      })();
-    </script>
-  `;
+  return renderOwnerPage({ ctx });
 }
 
 export function renderOwnerPage({ ctx }) {
   const data = getBlogData(ctx);
   const { posts = [], postsPerPage = 9 } = data;
   const esc = ctx.escapeHtml;
+  const resolveAsset = (file) => (typeof ctx.assetUrl === 'function' ? ctx.assetUrl(file) : file);
+  const yooptaCssUrl = resolveAsset('/vendor/yoopta-editor.css');
+  const yooptaJsUrl = resolveAsset('/vendor/yoopta-editor.js');
 
   return `
-    <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-      <div>
-        <h1>Blog & Articles</h1>
-        <p class="bc-muted">Write, schedule, and publish articles. Blog page text is managed in <a href="/manage/edit" class="bc-link">Edit Website</a>.</p>
+    <link rel="stylesheet" href="${esc(yooptaCssUrl)}" />
+
+    <!-- ARTICLES LIST VIEW -->
+    <div id="op-blog-list-view">
+      <div class="op-toolbar">
+        <div class="op-toolbar-left">
+          <div class="op-filter-pills" id="op-post-pills">
+            <button type="button" class="op-filter-pill active" data-pfilter="">All Articles</button>
+            <button type="button" class="op-filter-pill" data-pfilter="published">Published</button>
+            <button type="button" class="op-filter-pill" data-pfilter="scheduled">Scheduled</button>
+            <button type="button" class="op-filter-pill" data-pfilter="draft">Drafts</button>
+          </div>
+        </div>
+        <div class="op-toolbar-right">
+          <div class="op-search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="bc-post-search" class="bc-input" placeholder="Search articles..." />
+          </div>
+        </div>
       </div>
-      <button type="button" id="bc-new-post-btn" class="bc-btn bc-btn-primary">+ New Article</button>
+      <div id="bc-posts-list"></div>
     </div>
 
-    <div class="bc-panel">
-      <div style="display:flex; align-items:end; gap:0.75rem; flex-wrap:wrap;">
-        <label class="bc-label" style="max-width:160px;"><span>Posts per page</span><input id="bc-blog-per-page" type="number" min="1" max="50" class="bc-input" value="${Number(postsPerPage) || 9}" /></label>
-        <button type="button" id="bc-blog-save-settings" class="bc-btn bc-btn-outline">Save</button>
-        <span id="bc-blog-settings-status" class="bc-status-msg"></span>
-      </div>
-    </div>
-
-    <div class="bc-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem;">
-        <h2 style="margin:0;">Articles (${posts.length})</h2>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <input id="bc-post-search" class="bc-input" placeholder="Search articles..." style="max-width:220px;" />
-          <select id="bc-post-status-filter" class="bc-select" style="max-width:160px;">
-            <option value="">All statuses</option>
+    <!-- DISTRACTION-FREE EDITORIAL STUDIO VIEW -->
+    <div id="op-blog-studio-view" style="display:none;">
+      <div class="op-surface" style="padding:10px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:15;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" id="bc-cancel-post" class="bc-btn bc-btn-ghost bc-btn-sm">← Articles</button>
+          <select id="bc-post-status" class="bc-select" style="width:auto; min-height:31px; height:31px; padding:0 10px; font-size:12.5px; font-weight:600;">
+            <option value="draft">Draft</option>
             <option value="published">Published</option>
             <option value="scheduled">Scheduled</option>
-            <option value="draft">Draft</option>
           </select>
+          <input type="datetime-local" id="bc-post-publish-at" class="bc-input" style="display:none; width:auto; height:31px; min-height:31px; font-size:12px;" />
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="op-post-props-sheet-btn" class="bc-btn bc-btn-outline bc-btn-sm">Properties &amp; Cover</button>
+          <a id="op-post-view-live" href="/blog" target="_blank" class="bc-btn bc-btn-ghost bc-btn-sm" style="display:none;">View ↗</a>
+          <button type="button" id="op-post-delete-btn" class="bc-btn bc-btn-danger bc-btn-sm" style="display:none;">Delete</button>
+          <button type="button" id="op-post-save-btn" class="bc-btn bc-btn-primary bc-btn-sm">Save Article</button>
         </div>
       </div>
-      <table class="bc-table">
-        <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Publish date</th><th>Actions</th></tr></thead>
-        <tbody id="bc-posts-tbody"></tbody>
-      </table>
-    </div>
 
-    <div class="bc-panel" id="bc-post-editor" style="display:none;">
-      <h2 id="bc-post-editor-title" style="margin-top:0;">Article Editor</h2>
-      <form id="bc-post-form" class="bc-form">
-        <input type="hidden" name="id" />
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <label class="bc-label"><span>Title</span><input type="text" name="title" class="bc-input" required /></label>
-          <label class="bc-label"><span>URL Slug</span><input type="text" name="slug" class="bc-input" placeholder="auto-generated-from-title" /></label>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem;">
-          <label class="bc-label"><span>Category</span><input type="text" name="category" class="bc-input" value="General" /></label>
-          <label class="bc-label"><span>Tags (comma-separated)</span><input type="text" name="tags" class="bc-input" placeholder="news, tips" /></label>
-          <label class="bc-label"><span>Author</span><input type="text" name="author" class="bc-input" value="Editorial Team" /></label>
+      <div style="display:grid; grid-template-columns:minmax(0, 1fr) 310px; gap:16px; align-items:start;" id="op-blog-studio-cols">
+        <style>
+          @media (max-width: 980px) {
+            #op-blog-studio-cols { grid-template-columns: 1fr !important; }
+            #op-blog-props-rail { display: none !important; }
+          }
+          @media (min-width: 981px) {
+            #op-post-props-sheet-btn { display: none !important; }
+          }
+        </style>
+
+        <!-- Center Writing Canvas -->
+        <div class="op-surface" style="padding:28px clamp(18px, 4vw, 44px); min-height:68dvh;">
+          <input type="hidden" id="op-post-id" />
+          <input type="text" id="op-post-title" placeholder="Article title..." style="width:100%; border:0; outline:none; background:transparent; color:var(--op-fg); font:750 clamp(22px, 3vw, 30px)/1.2 var(--op-font-sans); letter-spacing:-0.025em; margin-bottom:10px;" />
+          <textarea id="op-post-excerpt" rows="2" placeholder="Add a brief summary or lead excerpt..." style="width:100%; border:0; border-bottom:1px solid var(--op-border); outline:none; background:transparent; color:var(--op-fg-muted); font:400 15px/1.5 var(--op-font-sans); resize:none; padding-bottom:12px; margin-bottom:18px;"></textarea>
+          <div id="bc-yoopta-root" class="bc-yoopta-root"></div>
+          <textarea id="bc-post-content-fallback" rows="14" class="bc-textarea" style="display:none;" placeholder="Write article content..."></textarea>
         </div>
 
-        <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:0.85rem; margin-bottom:0.5rem;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-            <strong style="font-size:0.875rem;">Cover Image</strong>
-            <div class="bc-row-actions">
-              <label class="bc-btn bc-btn-outline" style="cursor:pointer; padding:0.3rem 0.6rem; font-size:0.75rem;">Upload to Media<input type="file" id="bc-cover-upload" accept="image/*" style="display:none;" /></label>
-              <button type="button" id="bc-cover-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
+        <!-- Desktop / Wide Tablet Properties Inspector Rail -->
+        <aside id="op-blog-props-rail" class="op-surface" style="padding:15px; display:flex; flex-direction:column; gap:13px; position:sticky; top:68px;">
+          <strong style="font-size:12px; text-transform:uppercase; letter-spacing:0.05em; color:var(--op-fg-muted);">Article Properties</strong>
+          <div id="op-cover-slot-mount"></div>
+          <label class="bc-label"><span>URL Slug</span><input class="bc-input op-mono" id="op-post-slug" placeholder="auto-from-title" /></label>
+          <label class="bc-label"><span>Category</span><input class="bc-input" id="op-post-category" value="General" /></label>
+          <label class="bc-label"><span>Tags (comma-separated)</span><input class="bc-input" id="op-post-tags" placeholder="insights, news" /></label>
+          <label class="bc-label"><span>Author</span><input class="bc-input" id="op-post-author" value="Editorial Team" /></label>
+          <details class="bc-accordion">
+            <summary><span>SEO &amp; Sharing</span><span class="bc-muted" style="font-size:11px;">Optional ▾</span></summary>
+            <div class="bc-accordion-body">
+              <label class="bc-label"><span>SEO Title</span><input class="bc-input" id="op-post-seo-title" placeholder="Defaults to title" /></label>
+              <label class="bc-label"><span>SEO Description</span><textarea class="bc-textarea" rows="2" id="op-post-seo-desc" placeholder="Defaults to excerpt"></textarea></label>
+              <label class="bc-label"><span>Canonical URL</span><input class="bc-input" id="op-post-canonical" placeholder="https://..." /></label>
             </div>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
-            <input type="text" id="bc-cover-url" class="bc-input" placeholder="Image URL or media library URL" />
-          </div>
-        </div>
-
-        <label class="bc-label"><span>Excerpt</span><textarea name="excerpt" rows="2" class="bc-textarea"></textarea></label>
-
-        <div>
-          <div class="bc-label" style="margin-bottom:0.35rem;"><span>Article Content</span></div>
-          <div class="bc-rte-toolbar" data-rte-toolbar>
-            <button type="button" data-cmd="bold"><strong>B</strong></button>
-            <button type="button" data-cmd="italic"><em>I</em></button>
-            <button type="button" data-cmd="underline"><u>U</u></button>
-            <button type="button" data-cmd="formatBlock" data-value="h2">H2</button>
-            <button type="button" data-cmd="formatBlock" data-value="h3">H3</button>
-            <button type="button" data-cmd="formatBlock" data-value="p">P</button>
-            <button type="button" data-cmd="insertUnorderedList">• List</button>
-            <button type="button" data-cmd="insertOrderedList">1. List</button>
-            <button type="button" data-cmd="formatBlock" data-value="blockquote">Quote</button>
-            <button type="button" data-cmd="createLink">Link</button>
-            <button type="button" data-cmd="removeFormat">Clear</button>
-          </div>
-          <div id="bc-post-content" class="bc-rte" contenteditable="true" role="textbox" aria-multiline="true"></div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <label class="bc-label"><span>Status</span>
-            <select name="status" id="bc-post-status" class="bc-select">
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="scheduled">Scheduled</option>
-            </select>
-          </label>
-          <label class="bc-label" id="bc-post-publish-wrap" style="display:none;"><span>Publish at</span><input type="datetime-local" name="publishAt" id="bc-post-publish-at" class="bc-input" /></label>
-        </div>
-
-        <details class="bc-accordion">
-          <summary><span>SEO & Sharing</span><span class="bc-muted" style="font-size:0.78rem; font-weight:400;">Optional ▾</span></summary>
-          <div class="bc-accordion-body">
-            <label class="bc-label"><span>SEO Title</span><input type="text" name="seoTitle" class="bc-input" placeholder="Defaults to the article title" /></label>
-            <label class="bc-label"><span>SEO Description</span><textarea name="seoDescription" rows="2" class="bc-textarea" placeholder="Defaults to the excerpt"></textarea></label>
-            <label class="bc-label"><span>Canonical URL</span><input type="url" name="canonical" class="bc-input" placeholder="https://example.com/blog/article" /></label>
-          </div>
-        </details>
-
-        <div class="bc-form-actions">
-          <button type="submit" class="bc-btn bc-btn-primary">Save Article</button>
-          <button type="button" id="bc-cancel-post" class="bc-btn bc-btn-outline">Cancel</button>
-          <span id="bc-post-status-msg" class="bc-status-msg"></span>
-        </div>
-      </form>
+          </details>
+        </aside>
+      </div>
     </div>
 
+    <script src="${esc(yooptaJsUrl)}"></script>
     <script>
-      (function() {
-        function esc(value) {
-          return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-          });
-        }
+      document.addEventListener('DOMContentLoaded', function() {
+        const esc = window.bcEscapeHtml;
         let posts = ${JSON.stringify(posts)};
-        const tbody = document.getElementById('bc-posts-tbody');
-        const editor = document.getElementById('bc-post-editor');
-        const form = document.getElementById('bc-post-form');
-        const contentEditor = document.getElementById('bc-post-content');
-        const coverUrl = document.getElementById('bc-cover-url');
-        const searchInput = document.getElementById('bc-post-search');
-        const statusFilter = document.getElementById('bc-post-status-filter');
+        let blogMeta = {
+          postsPerPage: ${Number(postsPerPage) || 9},
+          blogEyebrow: ${JSON.stringify(data.blogEyebrow || '')},
+          blogTitle: ${JSON.stringify(data.blogTitle || '')},
+          blogDescription: ${JSON.stringify(data.blogDescription || '')}
+        };
+        let statusFilter = '';
+        let yooptaInstance = null;
+
+        const listView = document.getElementById('op-blog-list-view');
+        const studioView = document.getElementById('op-blog-studio-view');
+        const listEl = document.getElementById('bc-posts-list');
+        const yooptaRoot = document.getElementById('bc-yoopta-root');
+        const fallbackTextarea = document.getElementById('bc-post-content-fallback');
         const statusSelect = document.getElementById('bc-post-status');
-        const publishWrap = document.getElementById('bc-post-publish-wrap');
         const publishAtInput = document.getElementById('bc-post-publish-at');
-        const perPageInput = document.getElementById('bc-blog-per-page');
-        const settingsStatus = document.getElementById('bc-blog-settings-status');
 
-        function statusOf(post) {
-          if (post.status === 'published' || post.status === 'scheduled' || post.status === 'draft') return post.status;
-          return post.published ? 'published' : 'draft';
+        function mountDefaultTopbar() {
+          window.bcMountTopbar({
+            actionsHtml:
+              '<button type="button" id="op-blog-settings-btn" class="bc-btn bc-btn-outline bc-btn-sm">' + window.bcIcon('settings') + '<span>Blog Settings</span></button>' +
+              '<button type="button" id="bc-new-post-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Write Article</span></button>',
+            mobileActionsHtml:
+              '<button type="button" id="op-blog-settings-mob" class="op-icon-btn" title="Blog Settings">' + window.bcIcon('settings') + '</button>' +
+              '<button type="button" id="bc-new-post-mob" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Write</span></button>'
+          });
+          document.getElementById('bc-new-post-btn')?.addEventListener('click', function() { openEditor(null); });
+          document.getElementById('bc-new-post-mob')?.addEventListener('click', function() { openEditor(null); });
+          document.getElementById('op-blog-settings-btn')?.addEventListener('click', openBlogSettingsDrawer);
+          document.getElementById('op-blog-settings-mob')?.addEventListener('click', openBlogSettingsDrawer);
         }
-        function statusLabel(post) {
-          const status = statusOf(post);
-          if (status === 'scheduled') return 'Scheduled';
-          if (status === 'published') return 'Published';
-          return 'Draft';
+        mountDefaultTopbar();
+
+        function statusOf(p) {
+          if (p.status === 'published' || p.status === 'scheduled' || p.status === 'draft') return p.status;
+          return p.published ? 'published' : 'draft';
         }
-        function fmtDate(value) {
-          if (!value) return '—';
-          const date = new Date(value);
-          return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        function statusTone(st) {
+          if (st === 'published') return 'op-pill-success';
+          if (st === 'scheduled') return 'op-pill-info';
+          return '';
         }
-        function toLocalInput(value) {
-          if (!value) return '';
-          const date = new Date(value);
-          if (Number.isNaN(date.getTime())) return '';
-          const pad = (n) => String(n).padStart(2, '0');
-          return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        function fmtDate(v) {
+          if (!v) return '—';
+          const d = new Date(v);
+          return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
         }
-        function toggleSchedule() {
-          publishWrap.style.display = statusSelect.value === 'scheduled' ? '' : 'none';
+        function toLocalInput(v) {
+          if (!v) return '';
+          const d = new Date(v);
+          if (Number.isNaN(d.getTime())) return '';
+          const pad = function(n) { return String(n).padStart(2, '0'); };
+          return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
         }
 
-        function renderTable() {
-          const q = String(searchInput.value || '').trim().toLowerCase();
-          const status = statusFilter.value;
-          const filtered = posts.filter((post) => {
-            if (status && statusOf(post) !== status) return false;
+        function renderList() {
+          const q = String(document.getElementById('bc-post-search').value || '').trim().toLowerCase();
+          const filtered = posts.filter(function(p) {
+            if (statusFilter && statusOf(p) !== statusFilter) return false;
             if (!q) return true;
-            return [post.title, post.category, post.excerpt, ...(post.tags || [])].join(' ').toLowerCase().includes(q);
+            return [p.title, p.category, p.excerpt, (p.tags || []).join(' ')].join(' ').toLowerCase().includes(q);
           });
           if (!filtered.length) {
-            tbody.innerHTML = '<tr><td colspan="5" class="bc-muted">No articles match this view.</td></tr>';
+            listEl.innerHTML = '<div class="op-surface op-empty"><span class="op-empty-icon">' + window.bcIcon('blog') + '</span><h3>No articles match</h3><p>Start writing articles, announcements, or guides for your readers.</p></div>';
             return;
           }
-          tbody.innerHTML = filtered.map((post) => \`
-            <tr>
-              <td><strong>\${esc(post.title)}</strong></td>
-              <td>\${esc(post.category)}</td>
-              <td><span class="bc-badge">\${statusLabel(post)}</span></td>
-              <td>\${fmtDate(post.publishAt || post.publishedAt)}</td>
-              <td class="bc-row-actions">
-                <button type="button" class="bc-btn bc-btn-outline" data-edit="\${esc(post.id)}">Edit</button>
-                <a href="/blog/\${esc(post.slug)}" target="_blank" class="bc-btn bc-btn-ghost">View ↗</a>
-                <button type="button" class="bc-btn bc-btn-danger" data-del="\${esc(post.id)}">Delete</button>
-              </td>
-            </tr>
-          \`).join('');
+          listEl.innerHTML = '<div class="op-list">' + filtered.map(function(p) {
+            const st = statusOf(p);
+            const cover = typeof p.coverImage === 'string' ? p.coverImage : (p.coverImage && p.coverImage.url);
+            const sub = [p.category || 'General', p.author || 'Editorial', fmtDate(p.publishAt || p.publishedAt)].filter(Boolean).join(' · ');
+            return '<div class="op-list-row" data-post-id="' + esc(p.id) + '">' +
+              '<span class="op-avatar" style="width:46px; height:36px; border-radius:7px;">' + (cover ? '<img src="' + esc(window.bcAssetUrl(cover)) + '" alt="" />' : window.bcIcon('blog')) + '</span>' +
+              '<div class="op-row-main">' +
+                '<div class="op-row-title"><span class="op-row-title-text">' + esc(p.title || 'Untitled Article') + '</span></div>' +
+                '<div class="op-row-sub">' + esc(sub) + '</div>' +
+              '</div>' +
+              '<div class="op-row-end">' +
+                '<span class="op-pill ' + statusTone(st) + '">' + esc(st.charAt(0).toUpperCase() + st.slice(1)) + '</span>' +
+                window.bcIcon('chevronRight', 'op-row-chevron') +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
         }
+
+        function unmountYoopta() {
+          if (yooptaInstance) {
+            try { yooptaInstance.unmount(); } catch (_) {}
+            yooptaInstance = null;
+          }
+          yooptaRoot.innerHTML = '';
+        }
+
+        function mountYoopta(post) {
+          unmountYoopta();
+          if (window.bcYooptaEditor && typeof window.bcYooptaEditor.mount === 'function') {
+            fallbackTextarea.style.display = 'none';
+            yooptaRoot.style.display = '';
+            yooptaInstance = window.bcYooptaEditor.mount(yooptaRoot, {
+              contentJson: post?.contentJson || null,
+              contentHtml: post?.content || '',
+              onUpload: async function(file) { return window.bcMediaUpload(file); },
+              placeholder: "Start writing... Type '/' for headings, callouts, images, and lists"
+            });
+          } else {
+            yooptaRoot.style.display = 'none';
+            fallbackTextarea.style.display = '';
+            fallbackTextarea.value = post?.content || '';
+          }
+        }
+
+        function syncScheduleInput() {
+          publishAtInput.style.display = statusSelect.value === 'scheduled' ? '' : 'none';
+        }
+        statusSelect.addEventListener('change', syncScheduleInput);
 
         function openEditor(post) {
-          editor.style.display = 'block';
-          form.id.value = post?.id || '';
-          form.title.value = post?.title || '';
-          form.slug.value = post?.slug || '';
-          form.category.value = post?.category || 'General';
-          form.tags.value = (post?.tags || []).join(', ');
-          form.author.value = post?.author || 'Editorial Team';
-          coverUrl.value = typeof post?.coverImage === 'string' ? post.coverImage : (post?.coverImage?.url || '');
-          form.excerpt.value = post?.excerpt || '';
-          form.seoTitle.value = post?.seoTitle || '';
-          form.seoDescription.value = post?.seoDescription || '';
-          form.canonical.value = post?.canonical || '';
-          contentEditor.innerHTML = post?.content || '';
+          listView.style.display = 'none';
+          studioView.style.display = '';
+          document.getElementById('op-post-id').value = post?.id || '';
+          document.getElementById('op-post-title').value = post?.title || '';
+          document.getElementById('op-post-excerpt').value = post?.excerpt || '';
+          document.getElementById('op-post-slug').value = post?.slug || '';
+          document.getElementById('op-post-category').value = post?.category || 'General';
+          document.getElementById('op-post-tags').value = (post?.tags || []).join(', ');
+          document.getElementById('op-post-author').value = post?.author || 'Editorial Team';
+          document.getElementById('op-post-seo-title').value = post?.seoTitle || '';
+          document.getElementById('op-post-seo-desc').value = post?.seoDescription || '';
+          document.getElementById('op-post-canonical').value = post?.canonical || '';
+
+          const cover = typeof post?.coverImage === 'string' ? post.coverImage : (post?.coverImage?.url || '');
+          const coverMount = document.getElementById('op-cover-slot-mount');
+          coverMount.innerHTML = window.bcRenderImageSlot({ id: 'op-post-cover-url', label: 'Cover Image', url: cover });
+          window.bcWireImageSlots(coverMount);
+
           statusSelect.value = post ? statusOf(post) : 'draft';
           publishAtInput.value = toLocalInput(post?.publishAt);
-          toggleSchedule();
-          editor.scrollIntoView({ behavior: 'smooth' });
+          syncScheduleInput();
+
+          const liveBtn = document.getElementById('op-post-view-live');
+          const delBtn = document.getElementById('op-post-delete-btn');
+          if (post && post.slug) {
+            liveBtn.style.display = '';
+            liveBtn.href = (window.bcSitePrefix || '') + '/blog/' + encodeURIComponent(post.slug);
+          } else {
+            liveBtn.style.display = 'none';
+          }
+          delBtn.style.display = post ? '' : 'none';
+
+          mountYoopta(post);
+          if (!post) document.getElementById('op-post-title').focus();
         }
 
-        document.getElementById('bc-cover-upload').addEventListener('change', async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          try {
-            const item = await window.bcMediaUpload(file, form.title.value || 'Cover image');
-            coverUrl.value = item.url;
-          } catch (err) {
-            window.alert(err.message || 'Upload failed');
+        function closeEditor() {
+          unmountYoopta();
+          studioView.style.display = 'none';
+          listView.style.display = '';
+        }
+
+        async function saveCurrentArticle() {
+          const title = document.getElementById('op-post-title').value.trim();
+          if (!title) {
+            document.getElementById('op-post-title').focus();
+            window.bcToast.error('Please enter an article title');
+            return;
           }
-          e.target.value = '';
-        });
-        document.getElementById('bc-cover-clear').addEventListener('click', () => {
-          coverUrl.value = '';
-        });
-
-        document.querySelector('[data-rte-toolbar]').addEventListener('click', (e) => {
-          const button = e.target.closest('button[data-cmd]');
-          if (!button) return;
-          e.preventDefault();
-          let value = button.getAttribute('data-value') || null;
-          if (button.getAttribute('data-cmd') === 'createLink') {
-            value = window.prompt('Link URL', 'https://');
-            if (!value) return;
-          }
-          document.execCommand(button.getAttribute('data-cmd'), false, value);
-          contentEditor.focus();
-        });
-
-        statusSelect.addEventListener('change', toggleSchedule);
-        searchInput.addEventListener('input', renderTable);
-        statusFilter.addEventListener('change', renderTable);
-
-        document.getElementById('bc-blog-save-settings').addEventListener('click', async () => {
-          try {
-            await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', { postsPerPage: Number(perPageInput.value) || 9 });
-            settingsStatus.textContent = 'Saved!';
-          } catch (err) {
-            settingsStatus.textContent = err.message || 'Save failed';
-          }
-        });
-
-        document.getElementById('bc-new-post-btn').addEventListener('click', () => openEditor(null));
-        document.getElementById('bc-cancel-post').addEventListener('click', () => { editor.style.display = 'none'; });
-
-        tbody.addEventListener('click', async (e) => {
-          const editId = e.target.getAttribute('data-edit');
-          if (editId) openEditor(posts.find((post) => post.id === editId));
-          const deleteId = e.target.getAttribute('data-del');
-          if (deleteId) {
-            if (!window.confirm('Delete this article?')) return;
-            await window.bcOwnerFetch('/api/owner/blog/' + encodeURIComponent(deleteId), 'DELETE');
-            posts = posts.filter((post) => post.id !== deleteId);
-            renderTable();
-          }
-        });
-
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
           const status = statusSelect.value;
           let publishAt = '';
           if (status === 'scheduled') {
-            const value = publishAtInput.value ? new Date(publishAtInput.value) : new Date(Date.now() + 60 * 60 * 1000);
-            publishAt = value.toISOString();
+            const dt = publishAtInput.value ? new Date(publishAtInput.value) : new Date(Date.now() + 3600000);
+            publishAt = dt.toISOString();
+          }
+          let contentHtml = fallbackTextarea.value;
+          let contentJson = undefined;
+          if (yooptaInstance) {
+            const val = yooptaInstance.getValue();
+            contentHtml = val.contentHtml || '';
+            contentJson = val.contentJson || null;
           }
           const payload = {
-            id: form.id.value || undefined,
-            title: form.title.value,
-            slug: form.slug.value,
-            category: form.category.value,
-            tags: form.tags.value,
-            author: form.author.value,
-            coverImage: { url: coverUrl.value },
-            excerpt: form.excerpt.value,
-            content: contentEditor.innerHTML,
-            status,
-            publishAt,
-            seoTitle: form.seoTitle.value,
-            seoDescription: form.seoDescription.value,
-            canonical: form.canonical.value
+            id: document.getElementById('op-post-id').value || undefined,
+            title: title,
+            slug: document.getElementById('op-post-slug').value.trim(),
+            category: document.getElementById('op-post-category').value.trim() || 'General',
+            tags: document.getElementById('op-post-tags').value,
+            author: document.getElementById('op-post-author').value.trim(),
+            coverImage: { url: (document.getElementById('op-post-cover-url') || {}).value || '' },
+            excerpt: document.getElementById('op-post-excerpt').value.trim(),
+            content: contentHtml,
+            contentJson: contentJson,
+            status: status,
+            publishAt: publishAt,
+            seoTitle: document.getElementById('op-post-seo-title').value.trim(),
+            seoDescription: document.getElementById('op-post-seo-desc').value.trim(),
+            canonical: document.getElementById('op-post-canonical').value.trim()
           };
           try {
             const res = await window.bcOwnerFetch('/api/owner/blog', 'POST', payload);
             const saved = res.data || res;
-            const idx = posts.findIndex((post) => post.id === saved.id);
+            document.getElementById('op-post-id').value = saved.id;
+            document.getElementById('op-post-slug').value = saved.slug || '';
+            const idx = posts.findIndex(function(p) { return p.id === saved.id; });
             if (idx >= 0) posts[idx] = saved;
             else posts.unshift(saved);
-            renderTable();
-            document.getElementById('bc-post-status-msg').textContent = 'Article saved!';
+            renderList();
+            document.getElementById('op-post-delete-btn').style.display = '';
+            if (saved.slug) {
+              const liveBtn = document.getElementById('op-post-view-live');
+              liveBtn.style.display = '';
+              liveBtn.href = (window.bcSitePrefix || '') + '/blog/' + encodeURIComponent(saved.slug);
+            }
+            window.bcToast('Article saved');
           } catch (err) {
-            document.getElementById('bc-post-status-msg').textContent = err.message || 'Save failed';
+            window.bcToast.error(err.message || 'Save failed');
+          }
+        }
+
+        // Mobile / Portrait Tablet Properties Bottom Sheet inside Studio
+        document.getElementById('op-post-props-sheet-btn').addEventListener('click', function() {
+          const curCover = (document.getElementById('op-post-cover-url') || {}).value || '';
+          window.bcDrawer.open({
+            title: 'Article Properties',
+            subtitle: 'Cover image, taxonomy, and SEO',
+            html:
+              window.bcRenderImageSlot({ id: 'op-sh-cover', label: 'Cover Image', url: curCover }) +
+              '<label class="bc-label"><span>URL Slug</span><input class="bc-input op-mono" id="op-sh-slug" value="' + esc(document.getElementById('op-post-slug').value) + '" /></label>' +
+              '<div class="op-grid-2">' +
+                '<label class="bc-label"><span>Category</span><input class="bc-input" id="op-sh-cat" value="' + esc(document.getElementById('op-post-category').value) + '" /></label>' +
+                '<label class="bc-label"><span>Author</span><input class="bc-input" id="op-sh-auth" value="' + esc(document.getElementById('op-post-author').value) + '" /></label>' +
+              '</div>' +
+              '<label class="bc-label"><span>Tags (comma-separated)</span><input class="bc-input" id="op-sh-tags" value="' + esc(document.getElementById('op-post-tags').value) + '" /></label>' +
+              '<label class="bc-label"><span>SEO Title</span><input class="bc-input" id="op-sh-stitle" value="' + esc(document.getElementById('op-post-seo-title').value) + '" /></label>' +
+              '<label class="bc-label"><span>SEO Description</span><textarea class="bc-textarea" rows="2" id="op-sh-sdesc">' + esc(document.getElementById('op-post-seo-desc').value) + '</textarea></label>',
+            footerHtml: '<button type="button" class="bc-btn bc-btn-primary bc-btn-full" id="op-sh-apply">Apply Properties</button>',
+            onMount: function(body, foot) {
+              foot.querySelector('#op-sh-apply').addEventListener('click', function() {
+                const nextCover = body.querySelector('#op-sh-cover').value;
+                const coverMount = document.getElementById('op-cover-slot-mount');
+                coverMount.innerHTML = window.bcRenderImageSlot({ id: 'op-post-cover-url', label: 'Cover Image', url: nextCover });
+                window.bcWireImageSlots(coverMount);
+                document.getElementById('op-post-slug').value = body.querySelector('#op-sh-slug').value;
+                document.getElementById('op-post-category').value = body.querySelector('#op-sh-cat').value;
+                document.getElementById('op-post-author').value = body.querySelector('#op-sh-auth').value;
+                document.getElementById('op-post-tags').value = body.querySelector('#op-sh-tags').value;
+                document.getElementById('op-post-seo-title').value = body.querySelector('#op-sh-stitle').value;
+                document.getElementById('op-post-seo-desc').value = body.querySelector('#op-sh-sdesc').value;
+                window.bcDrawer.close();
+              });
+            }
+          });
+        });
+
+        function openBlogSettingsDrawer() {
+          window.bcDrawer.open({
+            title: 'Blog Settings & Header',
+            html:
+              '<label class="bc-label"><span>Articles Per Page</span><input type="number" min="1" max="50" class="bc-input" id="op-bs-pp" value="' + Number(blogMeta.postsPerPage || 9) + '" /></label>' +
+              '<label class="bc-label"><span>Eyebrow Label</span><input class="bc-input" id="op-bs-eye" value="' + esc(blogMeta.blogEyebrow) + '" /></label>' +
+              '<label class="bc-label"><span>Blog Page Heading</span><input class="bc-input" id="op-bs-title" value="' + esc(blogMeta.blogTitle) + '" /></label>' +
+              '<label class="bc-label"><span>Intro Description</span><textarea class="bc-textarea" rows="3" id="op-bs-desc">' + esc(blogMeta.blogDescription) + '</textarea></label>',
+            footerHtml:
+              '<button type="button" class="bc-btn bc-btn-outline" id="op-bs-cancel">Cancel</button>' +
+              '<button type="button" class="bc-btn bc-btn-primary" id="op-bs-save">Save Settings</button>',
+            onMount: function(body, foot) {
+              foot.querySelector('#op-bs-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
+              foot.querySelector('#op-bs-save').addEventListener('click', async function() {
+                const next = {
+                  postsPerPage: Number(body.querySelector('#op-bs-pp').value) || 9,
+                  blogEyebrow: body.querySelector('#op-bs-eye').value,
+                  blogTitle: body.querySelector('#op-bs-title').value,
+                  blogDescription: body.querySelector('#op-bs-desc').value
+                };
+                try {
+                  await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', next);
+                  blogMeta = next;
+                  window.bcDrawer.close();
+                  window.bcToast('Blog settings saved');
+                } catch (err) { window.bcToast.error(err.message); }
+              });
+            }
+          });
+        }
+
+        document.getElementById('bc-cancel-post').addEventListener('click', closeEditor);
+        document.getElementById('op-post-save-btn').addEventListener('click', saveCurrentArticle);
+        document.getElementById('op-post-delete-btn').addEventListener('click', async function() {
+          const id = document.getElementById('op-post-id').value;
+          if (!id) return;
+          const ok = await window.bcConfirm({ title: 'Delete Article?', message: 'Permanently delete this article?', confirmText: 'Delete Article', danger: true });
+          if (!ok) return;
+          await window.bcOwnerFetch('/api/owner/blog/' + encodeURIComponent(id), 'DELETE');
+          posts = posts.filter(function(p) { return p.id !== id; });
+          closeEditor();
+          renderList();
+          window.bcToast('Article deleted');
+        });
+
+        window.addEventListener('keydown', function(e) {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && studioView.style.display !== 'none') {
+            e.preventDefault();
+            saveCurrentArticle();
           }
         });
 
-        renderTable();
-      })();
+        document.getElementById('op-post-pills').addEventListener('click', function(e) {
+          const btn = e.target.closest('[data-pfilter]');
+          if (!btn) return;
+          statusFilter = btn.getAttribute('data-pfilter');
+          document.querySelectorAll('[data-pfilter]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+          renderList();
+        });
+        document.getElementById('bc-post-search').addEventListener('input', renderList);
+        listEl.addEventListener('click', function(e) {
+          const row = e.target.closest('[data-post-id]');
+          if (!row) return;
+          openEditor(posts.find(function(p) { return p.id === row.getAttribute('data-post-id'); }));
+        });
+
+        renderList();
+        if (new URLSearchParams(window.location.search).get('new') === '1') {
+          openEditor(null);
+        }
+      });
     </script>
   `;
 }

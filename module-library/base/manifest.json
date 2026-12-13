@@ -43,7 +43,7 @@
       "id": "header-masthead",
       "group": "header",
       "name": "Masthead",
-      "description": "Edge-to-edge oversized masthead with text-only navigation and fullscreen mobile menu."
+      "description": "Edge-to-edge oversized masthead with text-only navigation."
     },
     {
       "id": "mobile-sheet",
@@ -51,30 +51,6 @@
       "name": "Sheet",
       "description": "Inline panel that opens beneath the header.",
       "default": true
-    },
-    {
-      "id": "mobile-drawer",
-      "group": "mobile",
-      "name": "Drawer",
-      "description": "Side panel that slides in from the right with a backdrop."
-    },
-    {
-      "id": "mobile-fullscreen",
-      "group": "mobile",
-      "name": "Fullscreen",
-      "description": "Full-screen overlay menu with large links."
-    },
-    {
-      "id": "mobile-bottom",
-      "group": "mobile",
-      "name": "Bottom Sheet",
-      "description": "Sheet that rises from the bottom of the screen."
-    },
-    {
-      "id": "mobile-compact",
-      "group": "mobile",
-      "name": "Compact Grid",
-      "description": "Two-column inline link grid beneath the header."
     },
     {
       "id": "footer-none",

@@ -16,6 +16,10 @@ import {
   safeWriteProjectFile,
   writeStudioManifest
 } from '../module-engine/index.js';
+import {
+  PREVIEW_VIEWPORTS,
+  buildScaledPreviewClientJs
+} from '../preview-system/scaled-preview.js';
 import { getProjectDir } from '../project-manager/index.js';
 import {
   MODULE_ROUTE_BY_ID,
@@ -890,6 +894,7 @@ function createModuleContext(project, modules) {
     isHrefAvailable,
     resolveModuleHref,
     getBusinessDetails,
+    assetUrl,
     renderModuleIcon(moduleId, className) {
       const meta = OWNER_NAV_META[moduleId] || { icon: 'page' };
       return ownerIcon(meta.icon, className || 'bc-module-icon');
@@ -1060,74 +1065,113 @@ function renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, overl
 }
 
 function renderOwnerLogin({ project, error = '' }) {
-  const ownerThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
+  const title = project.siteSettings?.siteTitle || project.businessDetails?.businessName || project.name || 'Website';
+  const monogram = String(title).trim().slice(0, 2).toUpperCase() || 'BC';
+  const logoUrl = project.businessDetails?.brandLogo?.url || '';
   return \`<!DOCTYPE html>
-<html lang="en" class="\${ownerThemeMode === 'dark' ? 'dark' : ''}" data-theme-mode="\${ownerThemeMode}">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Owner Login — \${escapeHtml(project.name)}</title>
-  <link rel="stylesheet" href="\${assetUrl('/theme.css')}" />
-  <link rel="stylesheet" href="\${assetUrl('/design.css')}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sign In — \${escapeHtml(title)}</title>
+  <script>
+    (function() {
+      try {
+        var p = localStorage.getItem('bc-op-theme') || 'auto';
+        var d = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (d) { document.documentElement.classList.add('op-dark'); document.documentElement.setAttribute('data-op-theme', 'dark'); }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
 </head>
 <body class="bc-owner-login-body">
   <div class="bc-login-card">
-    <div class="bc-login-badge">Owner Management</div>
-    <h1>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</h1>
-    <p class="bc-muted">Enter the owner password to manage your website content and installed modules.</p>
+    <div class="op-login-mark">\${logoUrl ? \`<img src="\${escapeHtml(logoUrl)}" alt="" />\` : escapeHtml(monogram)}</div>
+    <div class="bc-login-badge">Owner Portal</div>
+    <h1>\${escapeHtml(title)}</h1>
+    <p class="bc-muted" style="margin:0 0 16px; font-size:13px;">Enter your owner password to access your workspace.</p>
     \${error ? \`<div class="bc-alert-error">\${escapeHtml(error)}</div>\` : ''}
     <form method="POST" action="/api/owner/auth-login" class="bc-form">
       <label class="bc-label">
-        <span>Owner Password</span>
-        <input type="password" name="password" required autofocus placeholder="Enter owner password" class="bc-input" />
+        <span>Password</span>
+        <div style="position:relative; display:flex; align-items:center;">
+          <input id="op-login-pw" type="password" name="password" required autofocus placeholder="Enter owner password" class="bc-input" style="padding-right:40px;" />
+          <button type="button" id="op-pw-toggle" class="op-icon-btn" aria-label="Show password" style="position:absolute; right:4px;">\${ownerIcon('eye')}</button>
+        </div>
       </label>
-      <button type="submit" class="bc-btn bc-btn-primary bc-btn-full">Sign In to Manage</button>
+      <button type="submit" class="bc-btn bc-btn-primary bc-btn-full" style="height:40px; font-weight:600;">Unlock Workspace</button>
     </form>
     <div class="bc-login-footer">
-      <a href="/" class="bc-link">← Back to Public Website</a>
+      <a href="/" class="bc-link">← Return to Public Website</a>
     </div>
   </div>
+  <script>
+    (function() {
+      var btn = document.getElementById('op-pw-toggle');
+      var inp = document.getElementById('op-login-pw');
+      if (btn && inp) {
+        btn.addEventListener('click', function() {
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+          inp.focus();
+        });
+      }
+    })();
+  </script>
 </body>
 </html>\`;
 }
 
 const OWNER_ICON_PATHS = {
+  overview: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
   pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
   settings: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  media: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   gallery: '<rect width="16" height="16" x="6" y="2" rx="2"/><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/>',
   quotes: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
   contact: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
-  login: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  login: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   blog: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V5"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
-  booking: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+  booking: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>',
   store: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
   events: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
   jobs: '<rect width="20" height="14" x="2" y="6" rx="2"/><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
-  page: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>'
+  page: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  apps: '<rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/>',
+  sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
 };
 
 function ownerIcon(name, className) {
   const paths = OWNER_ICON_PATHS[name] || OWNER_ICON_PATHS.page;
-  return '<svg class="' + (className || 'bc-icon') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
+  return '<svg class="' + (className || 'bc-icon') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
 }
 
 const OWNER_NAV_META = {
-  edit: { label: 'Edit Website', icon: 'pencil' },
-  settings: { label: 'Site Settings', icon: 'settings' },
-  media: { label: 'Media', icon: 'gallery' },
-  home: { label: 'Home', icon: 'home' },
-  about: { label: 'About', icon: 'page' },
-  gallery: { label: 'Gallery', icon: 'gallery' },
-  quotes: { label: 'Quotes', icon: 'quotes' },
-  contact: { label: 'Contact', icon: 'contact' },
-  login: { label: 'Account', icon: 'login' },
-  blog: { label: 'Blog', icon: 'blog' },
-  booking: { label: 'Booking', icon: 'booking' },
-  store: { label: 'Shop', icon: 'store' },
-  events: { label: 'Events', icon: 'events' },
-  jobs: { label: 'Careers', icon: 'jobs' }
+  overview: { label: 'Overview', shortLabel: 'Home', icon: 'overview', group: 'workspace' },
+  edit: { label: 'Edit Website', shortLabel: 'Editor', icon: 'pencil', group: 'workspace' },
+  media: { label: 'Media Library', shortLabel: 'Media', icon: 'media', group: 'workspace' },
+  settings: { label: 'Site Settings', shortLabel: 'Settings', icon: 'settings', group: 'workspace' },
+  store: { label: 'Shop', shortLabel: 'Shop', icon: 'store', group: 'operations', priority: 1 },
+  booking: { label: 'Bookings', shortLabel: 'Bookings', icon: 'booking', group: 'operations', priority: 2 },
+  contact: { label: 'Inquiries', shortLabel: 'Inbox', icon: 'contact', group: 'operations', priority: 3 },
+  quotes: { label: 'Quotes', shortLabel: 'Quotes', icon: 'quotes', group: 'operations', priority: 4 },
+  jobs: { label: 'Careers', shortLabel: 'Careers', icon: 'jobs', group: 'operations', priority: 5 },
+  blog: { label: 'Articles', shortLabel: 'Blog', icon: 'blog', group: 'content', priority: 6 },
+  gallery: { label: 'Gallery', shortLabel: 'Gallery', icon: 'gallery', group: 'content', priority: 7 },
+  events: { label: 'Events', shortLabel: 'Events', icon: 'events', group: 'content', priority: 8 },
+  login: { label: 'Members', shortLabel: 'Members', icon: 'login', group: 'content', priority: 9 },
+  home: { label: 'Home', shortLabel: 'Home', icon: 'home', group: 'content' },
+  about: { label: 'About', shortLabel: 'About', icon: 'page', group: 'content' }
 };
 
 const INLINE_PAGES = [
@@ -1144,6 +1188,151 @@ const INLINE_PAGES = [
   { id: 'login', label: 'Account', path: '/login' }
 ];
 
+function computeOwnerStats(modules) {
+  const badges = {};
+  const summaries = {};
+  const attention = [];
+  const hasMod = (id) => modules.some((m) => m.id === id);
+
+  if (hasMod('store')) {
+    const store = readJson(path.join(DATA_DIR, 'store.json'), {});
+    const orders = Array.isArray(store.orders) ? store.orders : [];
+    const products = Array.isArray(store.products) ? store.products : [];
+    const reviews = Array.isArray(store.reviews) ? store.reviews : [];
+    const openOrders = orders.filter((o) => o.status === 'pending' || o.status === 'paid' || o.status === 'awaiting_payment');
+    const pendingReviews = reviews.filter((r) => !r.approved);
+    const count = openOrders.length + pendingReviews.length;
+    if (count > 0) badges.store = count;
+    summaries.store = \`\${products.length} product\${products.length === 1 ? '' : 's'} · \${orders.length} order\${orders.length === 1 ? '' : 's'}\`;
+    openOrders.slice(0, 4).forEach((o) => {
+      attention.push({
+        icon: 'store',
+        title: \`Order from \${o.customerName || 'Customer'}\`,
+        sub: \`\${o.id} · \${(o.items || []).length} item(s)\`,
+        pill: o.status === 'paid' ? 'Ready to ship' : 'Pending',
+        tone: o.status === 'paid' ? 'info' : 'warning',
+        href: '/manage/store?tab=orders'
+      });
+    });
+    if (pendingReviews.length) {
+      attention.push({
+        icon: 'store',
+        title: \`\${pendingReviews.length} product review\${pendingReviews.length === 1 ? '' : 's'} awaiting moderation\`,
+        sub: 'Approve or remove customer reviews',
+        pill: 'Moderate',
+        tone: 'warning',
+        href: '/manage/store?tab=reviews'
+      });
+    }
+  }
+
+  if (hasMod('booking')) {
+    const bk = readJson(path.join(DATA_DIR, 'booking.json'), {});
+    const bookings = Array.isArray(bk.bookings) ? bk.bookings : [];
+    const pending = bookings.filter((b) => !b.status || b.status === 'pending');
+    if (pending.length > 0) badges.booking = pending.length;
+    summaries.booking = \`\${bookings.length} booking\${bookings.length === 1 ? '' : 's'}\`;
+    pending.slice(0, 3).forEach((b) => {
+      attention.push({
+        icon: 'booking',
+        title: \`Booking: \${b.name || 'Client'}\`,
+        sub: \`\${b.serviceName || 'Appointment'} · \${b.date || ''} \${b.time || ''}\`.trim(),
+        pill: 'Confirm',
+        tone: 'warning',
+        href: '/manage/booking'
+      });
+    });
+  }
+
+  if (hasMod('contact')) {
+    const ct = readJson(path.join(DATA_DIR, 'contact.json'), {});
+    const subs = Array.isArray(ct.submissions) ? ct.submissions : [];
+    if (subs.length > 0) badges.contact = subs.length;
+    summaries.contact = \`\${subs.length} inquir\${subs.length === 1 ? 'y' : 'ies'}\`;
+    subs.slice(0, 3).forEach((s) => {
+      attention.push({
+        icon: 'contact',
+        title: s.subject || \`Message from \${s.name || 'Visitor'}\`,
+        sub: \`\${s.name || ''} <\${s.email || ''}>\`.trim(),
+        pill: 'Inquiry',
+        tone: 'brand',
+        href: '/manage/contact'
+      });
+    });
+  }
+
+  if (hasMod('quotes')) {
+    const qt = readJson(path.join(DATA_DIR, 'quotes.json'), {});
+    const reqs = Array.isArray(qt.requests) ? qt.requests : [];
+    const open = reqs.filter((r) => !r.status || r.status === 'new' || r.status === 'pending');
+    if (open.length > 0) badges.quotes = open.length;
+    summaries.quotes = \`\${reqs.length} request\${reqs.length === 1 ? '' : 's'}\`;
+    open.slice(0, 3).forEach((r) => {
+      attention.push({
+        icon: 'quotes',
+        title: \`Quote request from \${r.name || 'Lead'}\`,
+        sub: \`Estimate $\${Number(r.estimate || 0)} · \${r.email || ''}\`,
+        pill: 'New Quote',
+        tone: 'warning',
+        href: '/manage/quotes?tab=requests'
+      });
+    });
+  }
+
+  if (hasMod('jobs')) {
+    const jb = readJson(path.join(DATA_DIR, 'jobs.json'), {});
+    const roles = Array.isArray(jb.jobs) ? jb.jobs : [];
+    const apps = Array.isArray(jb.applications) ? jb.applications : [];
+    const fresh = apps.filter((a) => !a.status || a.status === 'new');
+    if (fresh.length > 0) badges.jobs = fresh.length;
+    summaries.jobs = \`\${roles.filter((r) => r.open !== false).length} open role\${roles.length === 1 ? '' : 's'} · \${apps.length} applicant\${apps.length === 1 ? '' : 's'}\`;
+    fresh.slice(0, 3).forEach((a) => {
+      attention.push({
+        icon: 'jobs',
+        title: \`Applicant: \${a.name || 'Candidate'}\`,
+        sub: a.jobTitle || 'Open Role',
+        pill: 'New',
+        tone: 'info',
+        href: '/manage/jobs?tab=candidates'
+      });
+    });
+  }
+
+  if (hasMod('blog')) {
+    const bl = readJson(path.join(DATA_DIR, 'blog.json'), {});
+    const posts = Array.isArray(bl.posts) ? bl.posts : [];
+    const pub = posts.filter((p) => p.status === 'published' || (p.published && !p.status)).length;
+    summaries.blog = \`\${pub} published · \${posts.length - pub} draft\`;
+  }
+
+  if (hasMod('gallery')) {
+    const gl = readJson(path.join(DATA_DIR, 'gallery.json'), {});
+    const imgs = Array.isArray(gl.images) ? gl.images : [];
+    summaries.gallery = \`\${imgs.length} photo\${imgs.length === 1 ? '' : 's'}\`;
+  }
+
+  if (hasMod('events')) {
+    const ev = readJson(path.join(DATA_DIR, 'events.json'), {});
+    const list = Array.isArray(ev.events) ? ev.events : [];
+    const rsvps = list.reduce((sum, e) => sum + (e.rsvps || []).reduce((s, r) => s + (r.seats || 1), 0), 0);
+    summaries.events = \`\${list.length} event\${list.length === 1 ? '' : 's'} · \${rsvps} RSVP\${rsvps === 1 ? '' : 's'}\`;
+  }
+
+  if (hasMod('login')) {
+    let userCount = 0;
+    try {
+      const row = getDb().prepare("SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name='users'").get();
+      if (row && row.c > 0) {
+        userCount = Number(getDb().prepare('SELECT COUNT(*) as c FROM users').get()?.c || 0);
+      }
+    } catch {}
+    summaries.login = \`\${userCount} member\${userCount === 1 ? '' : 's'}\`;
+  }
+
+  const totalAttention = Object.values(badges).reduce((a, b) => a + Number(b || 0), 0);
+  return { badges, summaries, attention, totalAttention };
+}
+
 async function renderOwnerShell({
   project,
   modules,
@@ -1154,80 +1343,225 @@ async function renderOwnerShell({
   ctx,
   pathname = '/manage'
 }) {
-  const ownerThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
-  const baseMod = modules.find((m) => m.id === 'base');
+  const siteTitle = project.siteSettings?.siteTitle || project.businessDetails?.businessName || project.name || 'Website';
+  const monogram = String(siteTitle).trim().slice(0, 2).toUpperCase() || 'BC';
+  const logoUrl = project.businessDetails?.brandLogo?.url || '';
+  const stats = computeOwnerStats(modules);
 
-  const primaryNav = [
-    { id: 'settings', href: '/manage/settings', label: 'Site Settings', icon: 'settings' },
-    { id: 'edit', href: '/manage/edit', label: 'Edit Website', icon: 'pencil' },
-    { id: 'media', href: '/manage/media', label: 'Media', icon: 'gallery' }
+  const workspaceNav = [
+    { id: 'overview', href: '/manage', label: 'Overview', shortLabel: 'Home', icon: 'overview', badge: stats.totalAttention || 0 },
+    { id: 'edit', href: '/manage/edit', label: 'Edit Website', shortLabel: 'Editor', icon: 'pencil', badge: 0 },
+    { id: 'media', href: '/manage/media', label: 'Media', shortLabel: 'Media', icon: 'media', badge: 0 },
+    { id: 'settings', href: '/manage/settings', label: 'Site Settings', shortLabel: 'Settings', icon: 'settings', badge: 0 }
   ];
-  const featureNav = modules
-    .filter((m) => m.id !== 'base' && m.id !== 'home' && m.owner && typeof m.owner.renderOwnerPage === 'function')
+
+  const installedFeatureMods = modules
+    .filter((m) => m.id !== 'base' && m.id !== 'home' && m.id !== 'about' && m.owner && typeof m.owner.renderOwnerPage === 'function')
     .map((m) => {
-      const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, icon: 'page' };
-      return { id: m.id, href: \`/manage/\${m.id}\`, label: meta.label, icon: meta.icon };
+      const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, shortLabel: m.manifest.name, icon: 'page', group: 'content', priority: 99 };
+      return {
+        id: m.id,
+        href: \`/manage/\${m.id}\`,
+        label: meta.label,
+        shortLabel: meta.shortLabel || meta.label,
+        icon: meta.icon,
+        group: meta.group || 'content',
+        priority: meta.priority || 50,
+        badge: stats.badges[m.id] || 0,
+        summary: stats.summaries[m.id] || ''
+      };
     });
-  const ownerNavItems = [...primaryNav, ...featureNav].map((item) => ({
-    id: item.id,
-    href: item.href,
-    label: item.label,
-    active: activeModuleId === item.id,
-    iconHtml: \`<span class="bc-nav-icon">\${ownerIcon(item.icon, 'bc-nav-svg')}</span>\`
-  }));
 
-  const ownerActionsHtml = \`
-    <div class="bc-owner-header-actions">
-      <a href="/" target="_blank" rel="noopener" class="bc-btn bc-btn-outline">View Site ↗</a>
-      <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
-        <button type="submit" class="bc-btn bc-btn-ghost">Sign Out</button>
-      </form>
-    </div>\`;
-  const ownerMobileExtraHtml = \`
-    <a href="/" target="_blank" rel="noopener" class="bc-mobile-link">View Public Site ↗</a>
-    <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
-      <button type="submit" class="bc-owner-mobile-signout">Sign Out</button>
-    </form>\`;
+  const opsNav = installedFeatureMods.filter((m) => m.group === 'operations');
+  const contentNav = installedFeatureMods.filter((m) => m.group !== 'operations');
 
-  const headerHtml = baseMod?.public?.renderHeader
-    ? await baseMod.public.renderHeader({
-        req,
-        pathname,
-        ctx,
-        ownerNav: {
-          items: ownerNavItems,
-          brandHref: '/manage/settings',
-          actionsHtml: ownerActionsHtml,
-          mobileExtraHtml: ownerMobileExtraHtml
-        }
-      })
-    : \`<header class="bc-owner-header-bar" style="border-bottom:1px solid hsl(var(--border)); background:hsl(var(--card));">
-        <div class="bc-container" style="display:flex; align-items:center; justify-content:space-between; min-height:64px;">
-          <strong>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</strong>
-          <a href="/manage/settings" class="bc-btn bc-btn-outline">Owner Portal</a>
-        </div>
-      </header>\`;
+  function renderNavItem(item) {
+    const active = activeModuleId === item.id ? ' active' : '';
+    const badgeHtml = item.badge > 0 ? \`<span class="op-nav-badge">\${item.badge}</span>\` : '';
+    return \`<a href="\${item.href}" class="op-nav-item\${active}" title="\${escapeHtml(item.label)}">
+      <span class="op-nav-icon">\${ownerIcon(item.icon)}</span>
+      <span class="op-nav-label">\${escapeHtml(item.label)}</span>
+      \${badgeHtml}
+    </a>\`;
+  }
 
-  const activeMeta = OWNER_NAV_META[activeModuleId];
-  const mainHtml = activeMeta
-    ? String(contentHtml).replace(/<h1([^>]*)>/, '<h1$1><span class="bc-owner-header-icon">' + ownerIcon(activeMeta.icon, 'bc-owner-header-svg') + '</span>')
-    : contentHtml;
+  // Phone 5-tab thumb bar: Home + top 2 prioritized modules (falling back to Edit / Settings) + Media + Modules ⊞
+  const sortedForMobile = [...installedFeatureMods].sort((a, b) => (b.badge - a.badge) || (a.priority - b.priority));
+  const midSlots = sortedForMobile.slice(0, 2);
+  if (midSlots.length < 2) midSlots.push({ id: 'edit', href: '/manage/edit', shortLabel: 'Editor', icon: 'pencil', badge: 0 });
+  if (midSlots.length < 2) midSlots.push({ id: 'settings', href: '/manage/settings', shortLabel: 'Settings', icon: 'settings', badge: 0 });
+
+  const bottomTabs = [
+    { id: 'overview', href: '/manage', shortLabel: 'Home', icon: 'overview', badge: stats.totalAttention || 0 },
+    midSlots[0],
+    midSlots[1],
+    { id: 'media', href: '/manage/media', shortLabel: 'Media', icon: 'media', badge: 0 }
+  ];
+
+  const activeMeta = OWNER_NAV_META[activeModuleId] || { label: 'Workspace', icon: 'overview' };
+
+  const commands = [
+    ...workspaceNav.map((n) => ({ label: n.label, href: n.href, icon: n.icon, group: 'Workspace' })),
+    ...installedFeatureMods.map((n) => ({ label: n.label, href: n.href, icon: n.icon, group: n.group === 'operations' ? 'Operations' : 'Content' })),
+    { label: 'Open Public Website', href: '/', icon: 'external', group: 'Quick Action', external: true },
+    { label: 'Toggle Portal Dark / Light Theme', action: 'theme', icon: 'moon', group: 'Preferences', keywords: 'dark light theme mode' }
+  ];
+
+  const launcherTilesHtml = [...workspaceNav, ...installedFeatureMods].map((item) => {
+    const active = activeModuleId === item.id ? ' active' : '';
+    const badge = item.badge > 0 ? \`<span class="op-launcher-badge">\${item.badge}</span>\` : '';
+    return \`<a href="\${item.href}" class="op-launcher-tile\${active}">
+      \${badge}
+      <span class="op-squircle">\${ownerIcon(item.icon)}</span>
+      <span>\${escapeHtml(item.shortLabel || item.label)}</span>
+    </a>\`;
+  }).join('');
 
   return \`<!DOCTYPE html>
-<html lang="en" class="\${ownerThemeMode === 'dark' ? 'dark' : ''}" data-theme-mode="\${ownerThemeMode}">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manage — \${escapeHtml(project.name)}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>\${escapeHtml(activeMeta.label)} — \${escapeHtml(siteTitle)}</title>
+  <script>
+    (function() {
+      try {
+        var p = localStorage.getItem('bc-op-theme') || 'auto';
+        var d = p === 'dark' || (p !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (d) { document.documentElement.classList.add('op-dark'); document.documentElement.setAttribute('data-op-theme', 'dark'); }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="\${assetUrl('/theme.css')}" />
   <link rel="stylesheet" href="\${assetUrl('/design.css')}" />
   <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
 </head>
 <body class="bc-owner-body">
-  \${headerHtml}
-  <main class="bc-owner-main">
-    \${mainHtml}
-  </main>
+  <div class="op-app" id="op-app">
+    <div class="op-rail-backdrop" id="op-rail-backdrop"></div>
+
+    <aside class="op-sidebar" id="op-sidebar" aria-label="Workspace navigation">
+      <div class="op-sidebar-head">
+        <a href="/manage" class="op-brand-pill" title="\${escapeHtml(siteTitle)}">
+          <span class="op-brand-mark">\${logoUrl ? \`<img src="\${escapeHtml(logoUrl)}" alt="" />\` : escapeHtml(monogram)}</span>
+          <span class="op-brand-text">
+            <span class="op-brand-name">\${escapeHtml(siteTitle)}</span>
+            <span class="op-brand-sub"><span class="op-live-dot"></span>Owner OS</span>
+          </span>
+        </a>
+        <a href="/" target="_blank" rel="noopener" class="op-icon-btn op-sidebar-ext" title="Open Public Website">\${ownerIcon('external')}</a>
+      </div>
+
+      <button type="button" class="op-cmd-trigger" data-op-cmd-open aria-label="Search or jump to">
+        <span class="op-cmd-trigger-left">\${ownerIcon('search')}<span class="op-cmd-trigger-text">Jump to...</span></span>
+        <span class="op-kbd">⌘K</span>
+      </button>
+
+      <div class="op-nav-scroll">
+        <div class="op-nav-group">
+          <div class="op-nav-group-label">Workspace</div>
+          <div class="op-nav-list">\${workspaceNav.map(renderNavItem).join('')}</div>
+        </div>
+        \${opsNav.length ? \`
+        <div class="op-nav-group">
+          <div class="op-nav-group-label">Operations</div>
+          <div class="op-nav-list">\${opsNav.map(renderNavItem).join('')}</div>
+        </div>\` : ''}
+        \${contentNav.length ? \`
+        <div class="op-nav-group">
+          <div class="op-nav-group-label">Content &amp; Access</div>
+          <div class="op-nav-list">\${contentNav.map(renderNavItem).join('')}</div>
+        </div>\` : ''}
+      </div>
+
+      <div class="op-sidebar-foot">
+        <button type="button" class="op-icon-btn" data-op-rail-toggle title="Toggle sidebar">\${ownerIcon('sidebar')}</button>
+        <button type="button" class="bc-btn bc-btn-ghost bc-btn-sm" data-op-theme-toggle style="gap:5px;">\${ownerIcon('moon')}<span class="op-foot-label">Theme</span></button>
+        <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
+          <button type="submit" class="op-icon-btn" title="Sign Out" aria-label="Sign Out">\${ownerIcon('logout')}</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="op-window">
+      <!-- Desktop & Tablet App Topbar -->
+      <header class="op-topbar">
+        <div class="op-topbar-left">
+          <div class="op-topbar-title-wrap">
+            <span class="op-topbar-icon">\${ownerIcon(activeMeta.icon)}</span>
+            <h1 class="op-topbar-title">\${escapeHtml(activeMeta.label)}</h1>
+          </div>
+          <span class="op-topbar-sep" id="op-topbar-sep" style="display:none;"></span>
+          <div class="op-topbar-tabs" id="op-topbar-tabs" role="tablist"></div>
+        </div>
+        <div class="op-topbar-actions" id="op-topbar-actions">
+          <a href="/" target="_blank" rel="noopener" class="bc-btn bc-btn-outline bc-btn-sm">\${ownerIcon('external')}<span>Live Site</span></a>
+        </div>
+      </header>
+
+      <!-- Phone Native Frosted App Bar -->
+      <header class="op-mobile-bar">
+        <div class="op-mobile-bar-left">
+          <span class="op-topbar-icon">\${ownerIcon(activeMeta.icon)}</span>
+          <span class="op-mobile-title">\${escapeHtml(activeMeta.label)}</span>
+        </div>
+        <div class="op-mobile-actions">
+          <div id="op-mobile-actions" style="display:inline-flex; align-items:center; gap:6px;"></div>
+          <button type="button" class="op-icon-btn" data-op-cmd-open aria-label="Search">\${ownerIcon('search')}</button>
+        </div>
+      </header>
+      <div class="op-mobile-tabs-bar" id="op-mobile-tabs" role="tablist"></div>
+
+      <div class="op-workspace" id="op-workspace">
+        <main class="bc-owner-main">
+          \${contentHtml}
+        </main>
+      </div>
+
+      <!-- Phone Fixed 5-Tab Bottom Navigation -->
+      <nav class="op-bottom-nav" aria-label="Primary mobile navigation">
+        \${bottomTabs.map((t) => \`
+          <a href="\${t.href}" class="op-bottom-tab\${activeModuleId === t.id ? ' active' : ''}">
+            \${t.badge > 0 ? \`<span class="op-bottom-dot">\${t.badge}</span>\` : ''}
+            \${ownerIcon(t.icon)}
+            <span>\${escapeHtml(t.shortLabel || t.label)}</span>
+          </a>
+        \`).join('')}
+        <button type="button" class="op-bottom-tab" data-op-open-launcher>
+          \${ownerIcon('apps')}
+          <span>Modules</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Phone Squircle Launcher Template -->
+  <template id="op-launcher-template">
+    <div class="op-launcher-grid">\${launcherTilesHtml}</div>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px; padding-top:14px; border-top:1px solid var(--op-border);">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <a href="/" target="_blank" rel="noopener" class="bc-btn bc-btn-outline">\${ownerIcon('external')}<span>Live Website</span></a>
+        <button type="button" class="bc-btn bc-btn-outline" data-op-launcher-theme>\${ownerIcon('moon')}<span>Portal Theme</span></button>
+      </div>
+      <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
+        <button type="submit" class="bc-btn bc-btn-danger bc-btn-full">\${ownerIcon('logout')}<span>Sign Out</span></button>
+      </form>
+    </div>
+  </template>
+
+  <!-- Command Palette (⌘K) -->
+  <div class="op-cmd-backdrop" id="op-cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="op-cmd-dialog">
+      <div class="op-cmd-input-row">
+        \${ownerIcon('search')}
+        <input id="op-cmd-input" class="op-cmd-input" placeholder="Jump to module, tool, or action..." autocomplete="off" />
+        <span class="op-kbd">ESC</span>
+      </div>
+      <div class="op-cmd-list" id="op-cmd-list"></div>
+    </div>
+  </div>
+
+  <script>window.__OP_COMMANDS = \${JSON.stringify(commands)};</script>
   <script src="\${assetUrl('/owner.js')}"></script>
 </body>
 </html>\`;
@@ -1248,6 +1582,32 @@ const server = http.createServer(async (req, res) => {
         const ext = path.extname(filePath);
         const ct = ext === '.css' ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8';
         res.writeHead(200, { 'Content-Type': ct });
+        return fs.createReadStream(filePath).pipe(res);
+      }
+    }
+
+    // Vendor static assets (e.g. /vendor/yoopta-editor.js, /vendor/yoopta-editor.css)
+    if (pathname.startsWith('/vendor/')) {
+      const vendorRoot = path.join(PUBLIC_DIR, 'vendor');
+      const filePath = path.normalize(path.join(PUBLIC_DIR, pathname.slice(1)));
+      if (!filePath.startsWith(vendorRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Forbidden');
+      }
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        const ext = path.extname(filePath).toLowerCase();
+        const mimeMap = {
+          '.js': 'application/javascript; charset=utf-8',
+          '.css': 'text/css; charset=utf-8',
+          '.json': 'application/json; charset=utf-8',
+          '.map': 'application/json; charset=utf-8',
+          '.svg': 'image/svg+xml',
+          '.woff2': 'font/woff2'
+        };
+        res.writeHead(200, {
+          'Content-Type': mimeMap[ext] || 'application/octet-stream',
+          'Cache-Control': 'public, max-age=3600'
+        });
         return fs.createReadStream(filePath).pipe(res);
       }
     }
@@ -1281,8 +1641,8 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // Owner Auth Endpoints (use /api/owner/auth-login & /manage/sign-in so "login" module routes never collide)
-    if (pathname === '/api/owner/auth-login' && req.method === 'POST') {
+    // Owner Auth Endpoints (use /api/owner/auth-login & /manage/sign-in; also accept unauthenticated /api/owner/login)
+    if ((pathname === '/api/owner/auth-login' || (pathname === '/api/owner/login' && !getAuthenticatedOwner(req, project))) && req.method === 'POST') {
       const body = await parseBody(req);
       const password = String(body.password || '');
       const valid = verifyPassword(password, project.ownerAuth?.passwordHash);
@@ -1310,7 +1670,7 @@ const server = http.createServer(async (req, res) => {
       if ((req.headers.accept || '').includes('application/json')) {
         return sendJson(res, 200, { ok: true, role: project.ownerAuth?.role || 'owner' }, { 'Set-Cookie': setCookies });
       }
-      res.writeHead(302, { Location: '/manage/settings', 'Set-Cookie': setCookies });
+      res.writeHead(302, { Location: '/manage', 'Set-Cookie': setCookies });
       return res.end();
     }
 
@@ -1328,7 +1688,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/manage/sign-in') {
       const owner = getAuthenticatedOwner(req, project);
       if (owner) {
-        res.writeHead(302, { Location: '/manage/settings' });
+        res.writeHead(302, { Location: '/manage' });
         return res.end();
       }
       return sendHtml(res, 200, renderOwnerLogin({ project }));
@@ -1665,114 +2025,364 @@ const server = http.createServer(async (req, res) => {
       }
 
       const subPath = pathname.replace(/^\\/manage\\/?/, '');
-      const segment = subPath.split('/')[0] || 'settings';
+      const segment = subPath.split('/')[0] || 'overview';
 
-      if (!subPath || subPath === 'home') {
-        res.writeHead(302, { Location: '/manage/settings' });
-        return res.end();
-      }
-
-      // Base shell details are edited through Site Settings.
+      // /manage/base -> /manage/settings
       if (segment === 'base') {
         res.writeHead(302, { Location: '/manage/settings' });
         return res.end();
       }
 
-      // About content is edited inline through Edit Website.
+      // /manage/about -> deep-link directly to About in Visual Editor
       if (segment === 'about') {
-        res.writeHead(302, { Location: '/manage/edit' });
+        res.writeHead(302, { Location: '/manage/edit?page=/about' });
         return res.end();
       }
 
-      // Site Settings: basics, contact info, and global brand assets
+      // /manage/home -> Home Section Studio (when home module has renderEditPage) or Visual Editor
+      if (subPath === 'home') {
+        const homeMod = modules.find((m) => m.id === 'home');
+        if (homeMod?.owner?.renderEditPage) {
+          const contentHtml = await homeMod.owner.renderEditPage({ req, pathname, ctx, owner });
+          return sendHtml(res, 200, await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'edit',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          }));
+        }
+        res.writeHead(302, { Location: '/manage/edit?page=/' });
+        return res.end();
+      }
+
+      // Overview / Command Center (/manage)
+      if (!subPath || segment === 'overview') {
+        const stats = computeOwnerStats(modules);
+        const siteTitle = project.siteSettings?.siteTitle || project.businessDetails?.businessName || project.name || 'Website';
+        const mediaCount = collectSiteMedia().length;
+        const featureMods = modules.filter((m) => m.id !== 'base' && m.id !== 'home' && m.id !== 'about' && m.owner?.renderOwnerPage);
+        const pageCount = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render)).length;
+
+        const quickActions = [
+          { label: 'Edit Pages', href: '/manage/edit', icon: 'pencil' },
+          ...(modules.some((m) => m.id === 'home') ? [{ label: 'Home Sections', href: '/manage/home', icon: 'home' }] : []),
+          { label: 'Upload Media', href: '/manage/media', icon: 'upload' },
+          ...(modules.some((m) => m.id === 'store') ? [{ label: 'New Product', href: '/manage/store?tab=products&new=1', icon: 'store' }] : []),
+          ...(modules.some((m) => m.id === 'blog') ? [{ label: 'Write Article', href: '/manage/blog?new=1', icon: 'blog' }] : []),
+          { label: 'Site Settings', href: '/manage/settings', icon: 'settings' }
+        ];
+
+        const attentionHtml = stats.attention.length
+          ? \`<div class="op-list">
+              \${stats.attention.map((item) => \`
+                <a href="\${item.href}" class="op-list-row">
+                  <span class="op-avatar">\${ownerIcon(item.icon)}</span>
+                  <span class="op-row-main">
+                    <span class="op-row-title"><span class="op-row-title-text">\${escapeHtml(item.title)}</span></span>
+                    <span class="op-row-sub">\${escapeHtml(item.sub)}</span>
+                  </span>
+                  <span class="op-row-end">
+                    <span class="op-pill op-pill-\${escapeHtml(item.tone || 'brand')}">\${escapeHtml(item.pill)}</span>
+                    \${ownerIcon('chevronRight', 'op-row-chevron')}
+                  </span>
+                </a>
+              \`).join('')}
+            </div>\`
+          : \`<div class="op-surface op-empty" style="margin-bottom:0;">
+              <span class="op-empty-icon">\${ownerIcon('check')}</span>
+              <h3>Everything is up to date</h3>
+              <p>Incoming orders, bookings, inquiries, quotes, and applications will appear here as soon as they arrive.</p>
+            </div>\`;
+
+        const modulesListHtml = featureMods.length
+          ? \`<div class="op-list">
+              \${featureMods.map((m) => {
+                const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, icon: 'page' };
+                const badge = stats.badges[m.id] || 0;
+                const sum = stats.summaries[m.id] || m.manifest.description || '';
+                return \`<a href="/manage/\${m.id}" class="op-list-row">
+                  <span class="op-avatar">\${ownerIcon(meta.icon)}</span>
+                  <span class="op-row-main">
+                    <span class="op-row-title"><span class="op-row-title-text">\${escapeHtml(meta.label)}</span></span>
+                    <span class="op-row-sub">\${escapeHtml(sum)}</span>
+                  </span>
+                  <span class="op-row-end">
+                    \${badge > 0 ? \`<span class="op-pill op-pill-brand">\${badge}</span>\` : ''}
+                    \${ownerIcon('chevronRight', 'op-row-chevron')}
+                  </span>
+                </a>\`;
+              }).join('')}
+            </div>\`
+          : \`<div class="op-surface"><p class="bc-muted" style="margin:0;">No additional feature modules installed.</p></div>\`;
+
+        const contentHtml = \`
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+            <div>
+              <div class="bc-muted" style="font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em;">Website Management Overview</div>
+              <h2 style="margin:2px 0 0; font-size:20px; font-weight:700; letter-spacing:-0.02em;">\${escapeHtml(siteTitle)}</h2>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              \${quickActions.slice(0, 4).map((a) => \`<a href="\${a.href}" class="bc-btn bc-btn-outline bc-btn-sm">\${ownerIcon(a.icon)}<span>\${escapeHtml(a.label)}</span></a>\`).join('')}
+            </div>
+          </div>
+
+          <div class="op-kpi-grid">
+            <div class="op-kpi-card">
+              <div class="op-kpi-top"><span>Needs Attention</span>\${ownerIcon('overview')}</div>
+              <div class="op-kpi-val">\${stats.totalAttention}</div>
+              <div class="op-kpi-sub">\${stats.totalAttention === 0 ? 'All queues clear' : 'Actionable items'}</div>
+            </div>
+            <a href="/manage/edit" class="op-kpi-card">
+              <div class="op-kpi-top"><span>Live Pages</span>\${ownerIcon('pencil')}</div>
+              <div class="op-kpi-val">\${pageCount}</div>
+              <div class="op-kpi-sub">Tap to edit visually</div>
+            </a>
+            <a href="/manage/media" class="op-kpi-card">
+              <div class="op-kpi-top"><span>Media Assets</span>\${ownerIcon('media')}</div>
+              <div class="op-kpi-val">\${mediaCount}</div>
+              <div class="op-kpi-sub">Photos &amp; graphics</div>
+            </a>
+            <a href="/manage/settings" class="op-kpi-card">
+              <div class="op-kpi-top"><span>Active Modules</span>\${ownerIcon('apps')}</div>
+              <div class="op-kpi-val">\${featureMods.length}</div>
+              <div class="op-kpi-sub">Settings &amp; brand</div>
+            </a>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:18px; align-items:start;">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:9px;">
+                <strong style="font-size:13px;">Action Queue</strong>
+                \${stats.totalAttention > 0 ? \`<span class="op-pill op-pill-warning">\${stats.totalAttention} pending</span>\` : ''}
+              </div>
+              \${attentionHtml}
+            </div>
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:9px;">
+                <strong style="font-size:13px;">Modules &amp; Workspaces</strong>
+                <a href="/manage/settings" class="bc-link" style="font-size:12px;">Site Settings →</a>
+              </div>
+              \${modulesListHtml}
+            </div>
+          </div>
+          <script>
+            document.addEventListener('DOMContentLoaded', function() {
+              if (window.bcMountTopbar) {
+                window.bcMountTopbar({
+                  actionsHtml: '<a href="/manage/edit" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('pencil') + '<span>Edit Website</span></a><a href="/" target="_blank" rel="noopener" class="bc-btn bc-btn-outline bc-btn-sm">' + window.bcIcon('external') + '<span>Live Site</span></a>',
+                  mobileActionsHtml: '<a href="/manage/edit" class="op-icon-btn" title="Edit Website">' + window.bcIcon('pencil') + '</a><a href="/" target="_blank" rel="noopener" class="op-icon-btn" title="Live Site">' + window.bcIcon('external') + '</a>'
+                });
+              }
+            });
+          </script>
+        \`;
+        return sendHtml(res, 200, await renderOwnerShell({
+          project,
+          modules,
+          activeModuleId: 'overview',
+          contentHtml,
+          owner,
+          req,
+          ctx,
+          pathname
+        }));
+      }
+
+      // Site Settings: categorized System-Settings-style panels
       if (segment === 'settings') {
         const biz = project.businessDetails || {};
         const logo = biz.brandLogo || {};
         const currentThemeMode =
           project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
-        const socialLines = (biz.socialLinks || [])
-          .map((s) => (s.platform || '') + ' | ' + (s.href || ''))
-          .join('\\n');
+        const baseMod = modules.find((m) => m.id === 'base');
+        const autoNav = baseMod?.shared?.getEffectiveNavigation ? baseMod.shared.getEffectiveNavigation(ctx) : [];
         const contentHtml = \`
-          <div class="bc-owner-header">
-            <h1>Site Settings</h1>
-            <p class="bc-muted">Edit your basic site details, contact information, and global brand assets. Changes apply across the whole site.</p>
-          </div>
-          <form id="bc-settings-form" class="bc-form">
-            <div class="bc-panel">
-              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Basic Information</h2>
-              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Used in the browser title, site header, and footer.</p>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
-                <label class="bc-label"><span>Site Title</span><input class="bc-input" name="siteTitle" value="\${escapeHtml(project.siteSettings?.siteTitle || project.name)}" required /></label>
-                <label class="bc-label"><span>Business Name</span><input class="bc-input" name="businessName" value="\${escapeHtml(biz.businessName || project.siteSettings?.siteTitle || project.name)}" /></label>
+          <form id="bc-settings-form" style="max-width:780px; margin:0 auto;">
+            <div data-op-tab-panel="brand" class="op-surface">
+              <div style="margin-bottom:14px;">
+                <h2 style="margin:0; font-size:15.5px;">Header &amp; Branding</h2>
+                <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Site identity shown in browser tabs, the navigation bar, and global footer.</p>
               </div>
-              <label class="bc-label" style="margin-top:0.75rem;"><span>Tagline</span><input class="bc-input" name="tagline" value="\${escapeHtml(project.siteSettings?.tagline || biz.tagline || '')}" /></label>
-              <label class="bc-label" style="margin-top:0.75rem;"><span>Copyright Text</span><input class="bc-input" name="copyrightText" value="\${escapeHtml(biz.copyrightText || '')}" /></label>
-            </div>
-
-            <div class="bc-panel">
-              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Contact Information</h2>
-              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Shown on the Contact page, footer, and anywhere your business details appear.</p>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
-                <label class="bc-label"><span>Contact Email</span><input class="bc-input" type="email" name="contactEmail" value="\${escapeHtml(biz.contactEmail || '')}" /></label>
-                <label class="bc-label"><span>Contact Phone</span><input class="bc-input" name="contactPhone" value="\${escapeHtml(biz.contactPhone || '')}" /></label>
+              <div class="bc-form">
+                <div class="op-grid-2">
+                  <label class="bc-label"><span>Site Title</span><input class="bc-input" name="siteTitle" value="\${escapeHtml(project.siteSettings?.siteTitle || project.name)}" required /></label>
+                  <label class="bc-label"><span>Business Name</span><input class="bc-input" name="businessName" value="\${escapeHtml(biz.businessName || project.siteSettings?.siteTitle || project.name)}" /></label>
+                </div>
+                <label class="bc-label"><span>Tagline / Brand Summary</span><input class="bc-input" name="tagline" value="\${escapeHtml(project.siteSettings?.tagline || biz.tagline || '')}" /></label>
+                <div id="op-settings-logo-mount"></div>
+                <div class="op-switch-row">
+                  <div class="op-switch-copy">
+                    <span class="op-switch-title">Logo already contains brand name</span>
+                    <span class="op-switch-desc">Hide adjacent text title in the header when a wordmark logo is set.</span>
+                  </div>
+                  <label class="op-switch">
+                    <input type="checkbox" name="brandLogoIncludesBrandName" \${logo.includesBrandName ? 'checked' : ''} />
+                    <span class="op-switch-track"></span>
+                  </label>
+                </div>
+                <label class="bc-label"><span>Footer Copyright Text</span><input class="bc-input" name="copyrightText" value="\${escapeHtml(biz.copyrightText || '')}" /></label>
               </div>
-              <label class="bc-label" style="margin-top:0.75rem;"><span>Address</span><input class="bc-input" name="address" value="\${escapeHtml(biz.address || '')}" /></label>
-              <label class="bc-label" style="margin-top:0.75rem;"><span>Opening Hours</span><input class="bc-input" name="openingHours" value="\${escapeHtml(biz.openingHours || '')}" placeholder="Mon–Fri 09:00–17:00" /></label>
-              <label class="bc-label" style="margin-top:0.75rem;"><span>Social Links (one per line: Platform | https://url)</span><textarea class="bc-textarea" name="socialLinks" rows="3">\${escapeHtml(socialLines)}</textarea></label>
-              <label style="display:flex; align-items:center; gap:0.5rem; margin-top:0.75rem; font-size:0.9rem;">
-                <input type="checkbox" name="showSocials" \${biz.showSocials !== false ? 'checked' : ''} /> Show social links in footer
-              </label>
             </div>
 
-            <div class="bc-panel">
-              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Display Mode</h2>
-              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Choose how the public site appears. Auto follows the visitor’s device setting.</p>
-              <label class="bc-label"><span>Site appearance</span>
-                <select class="bc-select" name="themeMode">
-                  <option value="auto" \${currentThemeMode === 'auto' ? 'selected' : ''}>Auto — follow device</option>
-                  <option value="light" \${currentThemeMode === 'light' ? 'selected' : ''}>Light</option>
-                  <option value="dark" \${currentThemeMode === 'dark' ? 'selected' : ''}>Dark</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="bc-panel">
-              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Global Assets</h2>
-              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Your logo appears in the site header. Leave it blank to use your business name as text.</p>
-              <div style="display:grid; grid-template-columns:1fr; gap:0.75rem;">
-                <label class="bc-label"><span>Logo URL</span><input class="bc-input" name="brandLogoUrl" value="\${escapeHtml(logo.url || '')}" placeholder="https://... or /uploads/..." /></label>
+            <div data-op-tab-panel="contact" class="op-surface" style="display:none;">
+              <div style="margin-bottom:14px;">
+                <h2 style="margin:0; font-size:15.5px;">Footer &amp; Contact Info</h2>
+                <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Single source of truth shared automatically with your footer and Contact page.</p>
               </div>
-              <label class="bc-label" style="margin-top:0.75rem;"><span>Does the logo include your brand name?</span>
-                <select class="bc-select" name="brandLogoIncludesBrandName">
-                  <option value="no" \${logo.includesBrandName ? '' : 'selected'}>No — show the brand name next to the logo (recommended)</option>
-                  <option value="yes" \${logo.includesBrandName ? 'selected' : ''}>Yes — the logo already contains the name</option>
-                </select>
-              </label>
-              \${logo.url ? \`<div style="margin-top:0.85rem; padding:0.85rem; border:1px solid hsl(var(--border)); border-radius:0.5rem; background:hsl(var(--muted) / 0.35);">
-                <div class="bc-muted" style="font-size:0.78rem; margin-bottom:0.4rem;">Logo preview</div>
-                <img src="\${escapeHtml(logo.url)}" alt="\${escapeHtml(logo.alt || 'Logo')}" style="max-height:56px; max-width:220px; object-fit:contain;" />
-              </div>\` : ''}
+              <div class="bc-form">
+                <div class="op-grid-2">
+                  <label class="bc-label"><span>Public Contact Email</span><input class="bc-input" type="email" name="contactEmail" value="\${escapeHtml(biz.contactEmail || '')}" placeholder="hello@yourdomain.com" /></label>
+                  <label class="bc-label"><span>Telephone</span><input class="bc-input" name="contactPhone" value="\${escapeHtml(biz.contactPhone || '')}" placeholder="+44 20 7946 0000" /></label>
+                </div>
+                <label class="bc-label"><span>Business Address</span><input class="bc-input" name="address" value="\${escapeHtml(biz.address || '')}" placeholder="Street, City, Postcode" /></label>
+                <label class="bc-label"><span>Opening Hours</span><input class="bc-input" name="openingHours" value="\${escapeHtml(biz.openingHours || '')}" placeholder="Mon–Fri 09:00–17:30" /></label>
+              </div>
             </div>
 
-            <div class="bc-form-actions">
-              <button type="submit" class="bc-btn bc-btn-primary">Save Settings</button>
-              <span id="bc-settings-status" class="bc-status-msg"></span>
+            <div data-op-tab-panel="socials" class="op-surface" style="display:none;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+                <div>
+                  <h2 style="margin:0; font-size:15.5px;">Social Profiles</h2>
+                  <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Add social links displayed in your website footer.</p>
+                </div>
+                <button type="button" id="op-add-social" class="bc-btn bc-btn-outline bc-btn-sm">+ Add Profile</button>
+              </div>
+              <div class="bc-form">
+                <div class="op-switch-row">
+                  <div class="op-switch-copy">
+                    <span class="op-switch-title">Display social icons in footer</span>
+                    <span class="op-switch-desc">Toggle visibility without deleting saved profile URLs.</span>
+                  </div>
+                  <label class="op-switch">
+                    <input type="checkbox" name="showSocials" \${biz.showSocials !== false ? 'checked' : ''} />
+                    <span class="op-switch-track"></span>
+                  </label>
+                </div>
+                <div id="op-socials-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+            </div>
+
+            <div data-op-tab-panel="appearance" class="op-surface" style="display:none;">
+              <div style="margin-bottom:14px;">
+                <h2 style="margin:0; font-size:15.5px;">Visitor Appearance &amp; Navigation</h2>
+                <p class="bc-muted" style="margin:3px 0 0; font-size:12.5px;">Control the public website colour mode and inspect auto-generated navigation.</p>
+              </div>
+              <div class="bc-form">
+                <div class="op-grid-3" id="op-theme-cards">
+                  \${[
+                    { id: 'auto', title: 'Auto (System)', desc: 'Matches visitor device' },
+                    { id: 'light', title: 'Light Mode', desc: 'Always bright surfaces' },
+                    { id: 'dark', title: 'Dark Mode', desc: 'Always dark surfaces' }
+                  ].map((opt) => \`
+                    <label style="border:1.5px solid \${currentThemeMode === opt.id ? 'var(--op-brand)' : 'var(--op-border)'}; background:\${currentThemeMode === opt.id ? 'var(--op-brand-soft)' : 'var(--op-bg-subtle)'}; border-radius:var(--op-radius); padding:12px; cursor:pointer; display:flex; flex-direction:column; gap:3px;" data-theme-card="\${opt.id}">
+                      <div style="display:flex; align-items:center; justify-content:space-between;">
+                        <strong style="font-size:13px;">\${opt.title}</strong>
+                        <input type="radio" name="themeMode" value="\${opt.id}" \${currentThemeMode === opt.id ? 'checked' : ''} />
+                      </div>
+                      <span class="bc-muted" style="font-size:11.5px;">\${opt.desc}</span>
+                    </label>
+                  \`).join('')}
+                </div>
+
+                \${autoNav.length ? \`
+                <div style="margin-top:8px; padding:13px; border:1px solid var(--op-border); border-radius:var(--op-radius); background:var(--op-bg-subtle);">
+                  <div style="font-size:12px; font-weight:600; margin-bottom:8px;">Auto-Generated Header &amp; Footer Navigation</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    \${autoNav.map((n, i) => \`<span class="op-pill">\${i + 1}. \${escapeHtml(n.label)} <span class="bc-muted op-mono" style="font-size:10.5px;">\${escapeHtml(n.href)}</span></span>\`).join('')}
+                  </div>
+                </div>\` : ''}
+              </div>
             </div>
           </form>
+
           <script>
-            (function() {
-              function parseSocialLines(text) {
-                return String(text || '').split('\\\\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(line) {
-                  var parts = line.split('|');
-                  return { platform: (parts[0] || '').trim(), href: (parts.slice(1).join('|') || '').trim() };
-                }).filter(function(s) { return s.platform || s.href; });
+            document.addEventListener('DOMContentLoaded', function() {
+              var form = document.getElementById('bc-settings-form');
+              var logoUrlInit = \${JSON.stringify(logo.url || '')};
+              var socials = \${JSON.stringify(Array.isArray(biz.socialLinks) ? biz.socialLinks : [])};
+
+              var logoMount = document.getElementById('op-settings-logo-mount');
+              logoMount.innerHTML = window.bcRenderImageSlot({
+                id: 'op-brand-logo-url',
+                name: 'brandLogoUrl',
+                label: 'Brand Logo',
+                url: logoUrlInit,
+                ratio: '3 / 1'
+              });
+              window.bcWireImageSlots(logoMount);
+
+              window.bcMountTopbar({
+                tabs: [
+                  { id: 'brand', label: 'Identity & Brand' },
+                  { id: 'contact', label: 'Contact & Hours' },
+                  { id: 'socials', label: 'Social Profiles', count: socials.length || '' },
+                  { id: 'appearance', label: 'Appearance & Nav' }
+                ],
+                actionsHtml: '<button type="button" id="op-save-settings-top" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('check') + '<span>Save Settings</span></button>',
+                mobileActionsHtml: '<button type="button" id="op-save-settings-mob" class="bc-btn bc-btn-primary bc-btn-sm">Save</button>'
+              });
+
+              var socialsEl = document.getElementById('op-socials-list');
+              var platforms = ['Instagram', 'LinkedIn', 'X / Twitter', 'Facebook', 'YouTube', 'TikTok', 'GitHub', 'Website'];
+              function renderSocials() {
+                if (!socials.length) {
+                  socialsEl.innerHTML = '<p class="bc-muted" style="margin:4px 0; font-size:12.5px;">No social profiles added yet. Click "+ Add Profile".</p>';
+                  return;
+                }
+                socialsEl.innerHTML = socials.map(function(s, idx) {
+                  var opts = platforms.map(function(p) {
+                    return '<option value="' + window.bcEscapeHtml(p) + '"' + ((s.platform || '').toLowerCase() === p.toLowerCase() ? ' selected' : '') + '>' + window.bcEscapeHtml(p) + '</option>';
+                  }).join('');
+                  if (s.platform && !platforms.some(function(p) { return p.toLowerCase() === s.platform.toLowerCase(); })) {
+                    opts = '<option value="' + window.bcEscapeHtml(s.platform) + '" selected>' + window.bcEscapeHtml(s.platform) + '</option>' + opts;
+                  }
+                  return '<div style="display:grid; grid-template-columns:150px minmax(0,1fr) auto; gap:8px; align-items:center;">' +
+                    '<select class="bc-select" data-sidx="' + idx + '" data-sfield="platform">' + opts + '</select>' +
+                    '<input class="bc-input" data-sidx="' + idx + '" data-sfield="href" value="' + window.bcEscapeHtml(s.href || '') + '" placeholder="https://..." />' +
+                    '<button type="button" class="op-icon-btn" data-sdel="' + idx + '" aria-label="Remove">' + window.bcIcon('trash') + '</button>' +
+                  '</div>';
+                }).join('');
               }
-              document.getElementById('bc-settings-form').addEventListener('submit', async function(e) {
-                e.preventDefault();
-                var fd = new FormData(e.target);
-                var status = document.getElementById('bc-settings-status');
-                status.textContent = 'Saving...';
+              renderSocials();
+
+              document.getElementById('op-add-social').addEventListener('click', function() {
+                socials.push({ platform: 'Instagram', href: '' });
+                renderSocials();
+              });
+              socialsEl.addEventListener('input', function(e) {
+                var idx = Number(e.target.getAttribute('data-sidx'));
+                var f = e.target.getAttribute('data-sfield');
+                if (!Number.isNaN(idx) && f && socials[idx]) socials[idx][f] = e.target.value;
+              });
+              socialsEl.addEventListener('change', function(e) {
+                var idx = Number(e.target.getAttribute('data-sidx'));
+                var f = e.target.getAttribute('data-sfield');
+                if (!Number.isNaN(idx) && f && socials[idx]) socials[idx][f] = e.target.value;
+              });
+              socialsEl.addEventListener('click', function(e) {
+                var btn = e.target.closest('[data-sdel]');
+                if (!btn) return;
+                socials.splice(Number(btn.getAttribute('data-sdel')), 1);
+                renderSocials();
+              });
+
+              document.querySelectorAll('[data-theme-card]').forEach(function(card) {
+                card.addEventListener('click', function() {
+                  var id = card.getAttribute('data-theme-card');
+                  document.querySelectorAll('[data-theme-card]').forEach(function(c) {
+                    var on = c.getAttribute('data-theme-card') === id;
+                    c.style.borderColor = on ? 'var(--op-brand)' : 'var(--op-border)';
+                    c.style.background = on ? 'var(--op-brand-soft)' : 'var(--op-bg-subtle)';
+                  });
+                });
+              });
+
+              async function saveSettings() {
+                var fd = new FormData(form);
                 var payload = {
                   siteTitle: fd.get('siteTitle'),
                   tagline: fd.get('tagline'),
@@ -1787,30 +2397,26 @@ const server = http.createServer(async (req, res) => {
                     copyrightText: fd.get('copyrightText'),
                     showSocials: fd.get('showSocials') === 'on',
                     brandLogo: {
-                      url: fd.get('brandLogoUrl'),
-                      includesBrandName: fd.get('brandLogoIncludesBrandName') === 'yes'
+                      url: document.getElementById('op-brand-logo-url').value,
+                      includesBrandName: fd.get('brandLogoIncludesBrandName') === 'on'
                     },
-                    socialLinks: parseSocialLines(fd.get('socialLinks'))
+                    socialLinks: socials.filter(function(s) { return (s.href || '').trim(); })
                   }
                 };
                 try {
-                  var res = await fetch('/api/owner/settings', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                  });
-                  if (res.ok) {
-                    status.textContent = 'Saved! Reloading...';
-                    setTimeout(function() { location.reload(); }, 400);
-                  } else {
-                    var data = await res.json().catch(function() { return {}; });
-                    status.textContent = data.error || 'Save failed';
-                  }
+                  await window.bcOwnerFetch('/api/owner/settings', 'POST', payload);
+                  window.bcToast('Site settings saved');
                 } catch (err) {
-                  status.textContent = 'Save failed';
+                  window.bcToast.error(err.message || 'Save failed');
                 }
-              });
-            })();
+              }
+
+              form.addEventListener('submit', function(e) { e.preventDefault(); saveSettings(); });
+              var topBtn = document.getElementById('op-save-settings-top');
+              var mobBtn = document.getElementById('op-save-settings-mob');
+              if (topBtn) topBtn.addEventListener('click', saveSettings);
+              if (mobBtn) mobBtn.addEventListener('click', saveSettings);
+            });
           </script>
         \`;
         return sendHtml(
@@ -1828,159 +2434,267 @@ const server = http.createServer(async (req, res) => {
           })
         );
       }
-      // Media Library
+
+      // Media Library — Unlocked across Desktop, Tablet, and Phone!
       if (segment === 'media') {
         const contentHtml = \`
-          <div class="bc-mobile-only bc-panel">
-            <h2 style="margin:0 0 0.35rem;">Media Library</h2>
-            <p class="bc-muted" style="margin:0;">The media library is available on tablet and desktop. Open this page on a larger screen to manage images.</p>
-          </div>
-          <div class="bc-desktop-only">
-          <div class="bc-owner-header">
-            <h1>Media Library</h1>
-            <p class="bc-muted">Upload, organize, and reuse images across your website. Large images are resized automatically.</p>
-          </div>
-          <div class="bc-panel">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
-              <input id="bc-media-search" class="bc-input" placeholder="Search media..." style="max-width:320px;" />
-              <label class="bc-btn bc-btn-primary" style="cursor:pointer;">Upload Images<input type="file" id="bc-media-upload" accept="image/*" multiple style="display:none;" /></label>
+          <input type="file" id="bc-media-upload" accept="image/*" multiple style="display:none;" />
+
+          <div data-op-tab-panel="library">
+            <div class="op-toolbar">
+              <div class="op-toolbar-left">
+                <div class="op-filter-pills" id="op-media-filters">
+                  <button type="button" class="op-filter-pill active" data-mfilter="all">All Assets</button>
+                  <button type="button" class="op-filter-pill" data-mfilter="library">Uploaded</button>
+                  <button type="button" class="op-filter-pill" data-mfilter="site">Site &amp; Placeholders</button>
+                </div>
+              </div>
+              <div class="op-toolbar-right">
+                <div class="op-search-box">
+                  \${ownerIcon('search')}
+                  <input id="bc-media-search" class="bc-input" placeholder="Search images..." />
+                </div>
+              </div>
             </div>
-            <div id="bc-media-status" class="bc-status-msg" style="margin-top:0.5rem;"></div>
-            <div id="bc-media-grid" class="bc-media-grid"></div>
+            <div id="bc-media-grid" class="bc-media-grid op-photo-grid-mobile"></div>
           </div>
+
+          <div data-op-tab-panel="stock" style="display:none;">
+            <div class="op-surface">
+              <div class="bc-media-toolbar" style="margin-bottom:8px;">
+                <input id="op-stock-q" class="bc-input" placeholder="Search commercial-ready stock photos (e.g. architecture, office, food)..." />
+                <button type="button" id="op-stock-go" class="bc-btn bc-btn-primary">Search Openverse</button>
+              </div>
+              <p class="bc-media-note">Tap any photo below to import a local high-resolution copy directly into your Media Library.</p>
+              <div id="op-stock-status" class="bc-media-status" style="margin:6px 0;"></div>
+              <div id="op-stock-grid" class="bc-media-grid"></div>
+            </div>
+          </div>
+
           <script>
-            (function() {
+            document.addEventListener('DOMContentLoaded', function() {
               var media = [];
+              var sourceFilter = 'all';
               var searchEl = document.getElementById('bc-media-search');
               var gridEl = document.getElementById('bc-media-grid');
-              var statusEl = document.getElementById('bc-media-status');
               var uploadEl = document.getElementById('bc-media-upload');
+              var esc = window.bcEscapeHtml;
 
-              function setStatus(text) { statusEl.textContent = text || ''; }
-              function esc(value) {
-                return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
-                  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-                });
+              var topbar = window.bcMountTopbar({
+                tabs: [
+                  { id: 'library', label: 'Library', count: '' },
+                  { id: 'stock', label: 'Free Stock Photos' }
+                ],
+                actionsHtml: '<button type="button" id="op-media-up-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('upload') + '<span>Upload Images</span></button>',
+                mobileActionsHtml: '<button type="button" id="op-media-up-mob" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Upload</span></button>'
+              });
+
+              document.getElementById('op-media-up-btn')?.addEventListener('click', function() { uploadEl.click(); });
+              document.getElementById('op-media-up-mob')?.addEventListener('click', function() { uploadEl.click(); });
+
+              function fmtBytes(bytes) {
+                var n = Number(bytes || 0);
+                if (!n) return '';
+                if (n < 1024) return n + ' B';
+                if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+                return (n / (1024 * 1024)).toFixed(1) + ' MB';
               }
+
               function visible() {
                 var q = String(searchEl.value || '').trim().toLowerCase();
-                if (!q) return media;
                 return media.filter(function(item) {
-                  return (item.name || '').toLowerCase().indexOf(q) !== -1 || (item.alt || '').toLowerCase().indexOf(q) !== -1;
+                  var isBuiltin = Boolean(item.builtin || item.source === 'placeholder' || item.source === 'site');
+                  if (sourceFilter === 'library' && isBuiltin) return false;
+                  if (sourceFilter === 'site' && !isBuiltin) return false;
+                  if (!q) return true;
+                  return (item.name || '').toLowerCase().includes(q) || (item.alt || '').toLowerCase().includes(q);
                 });
               }
+
               function render() {
+                topbar.updateCount('library', media.length);
                 var items = visible();
                 if (!items.length) {
-                  gridEl.innerHTML = '<p class="bc-muted">No media yet. Upload your first image.</p>';
+                  gridEl.innerHTML = '<div class="op-surface op-empty" style="grid-column:1/-1;"><span class="op-empty-icon">' + window.bcIcon('media') + '</span><h3>No images in this view</h3><p>Upload photos from your device or import commercial-use photography from Free Stock Photos.</p></div>';
                   return;
                 }
                 gridEl.innerHTML = items.map(function(item) {
-                  var builtin = Boolean(item.builtin || item.source === 'placeholder' || item.source === 'site');
-                  var sourceLabel = item.source === 'placeholder' ? 'Placeholder' : (item.source === 'site' ? 'Site image' : '');
-                  var nameHtml = builtin
-                    ? '<div class="bc-media-name-line"><span class="bc-badge">' + esc(sourceLabel) + '</span><span class="bc-media-name-text">' + esc(item.name || '') + '</span></div>'
-                    : '<input class="bc-input" data-name="' + esc(item.id) + '" value="' + esc(item.name) + '" placeholder="File name" />';
-                  var editHtml = item.external
-                    ? ''
-                    : '<button type="button" class="bc-btn bc-btn-outline" data-edit-url="' + esc(item.url) + '" data-edit-name="' + esc(item.name) + '">Edit</button>';
-                  var deleteHtml = builtin
-                    ? ''
-                    : '<button type="button" class="bc-btn bc-btn-danger" data-del="' + esc(item.id) + '">Delete</button>';
-                  return '<div class="bc-media-card">' +
-                    '<div class="bc-media-thumb"><img src="' + esc(window.bcAssetUrl(item.url)) + '" alt="' + esc(item.alt || '') + '" /></div>' +
-                    '<div class="bc-media-meta">' +
-                      nameHtml +
-                      '<div class="bc-row-actions">' +
-                        editHtml +
-                        '<button type="button" class="bc-btn bc-btn-outline" data-copy="' + esc(item.url) + '">Copy URL</button>' +
-                        deleteHtml +
-                      '</div>' +
-                    '</div>' +
-                  '</div>';
+                  var tag = item.source === 'placeholder' ? 'Placeholder' : (item.source === 'site' ? 'Site asset' : (fmtBytes(item.size) || 'Uploaded'));
+                  return '<button type="button" class="bc-media-card" data-mid="' + esc(item.id) + '">' +
+                    '<span class="bc-media-thumb"><img src="' + esc(window.bcAssetUrl(item.url)) + '" alt="' + esc(item.alt || '') + '" loading="lazy" /></span>' +
+                    '<span class="bc-media-pick-name">' + esc(item.name || 'Image') + '</span>' +
+                    '<span class="bc-stock-meta">' + esc(tag) + '</span>' +
+                  '</button>';
                 }).join('');
               }
-              async function load() {
-                setStatus('Loading...');
-                try {
-                  var res = await fetch('/api/owner/media');
-                  var data = await res.json();
-                  media = data.media || [];
-                  render();
-                  setStatus('');
-                } catch (err) { setStatus('Could not load media'); }
+
+              function openAssetInspector(item) {
+                if (!item) return;
+                var builtin = Boolean(item.builtin || item.source === 'placeholder' || item.source === 'site');
+                var metaText = [item.mime || 'Image', fmtBytes(item.size), item.creator ? ('By ' + item.creator) : ''].filter(Boolean).join(' · ');
+                window.bcDrawer.open({
+                  title: item.name || 'Image Details',
+                  subtitle: metaText || (builtin ? 'Built-in site asset' : 'Uploaded media'),
+                  html:
+                    '<div style="border-radius:var(--op-radius); overflow:hidden; border:1px solid var(--op-border); background:var(--op-bg-muted); max-height:300px; display:flex; align-items:center; justify-content:center;">' +
+                      '<img src="' + esc(window.bcAssetUrl(item.url)) + '" alt="' + esc(item.alt || '') + '" style="max-width:100%; max-height:300px; object-fit:contain; display:block;" />' +
+                    '</div>' +
+                    (builtin
+                      ? '<div class="op-pill" style="align-self:flex-start;">Built-in Asset (read-only)</div>'
+                      : '<label class="bc-label"><span>Image Name &amp; Alt Description</span><input id="op-ins-name" class="bc-input" value="' + esc(item.name || '') + '" /></label>') +
+                    '<label class="bc-label"><span>Asset URL</span><div style="display:flex; gap:6px;"><input class="bc-input op-mono" readonly value="' + esc(item.url) + '" style="font-size:12px;" /><button type="button" class="bc-btn bc-btn-outline" id="op-ins-copy">' + window.bcIcon('copy') + '<span>Copy</span></button></div></label>',
+                  footerHtml:
+                    (!builtin ? '<button type="button" class="bc-btn bc-btn-danger" id="op-ins-del" style="margin-right:auto;">' + window.bcIcon('trash') + '<span>Delete</span></button>' : '') +
+                    (!item.external ? '<button type="button" class="bc-btn bc-btn-outline" id="op-ins-crop">' + window.bcIcon('crop') + '<span>Crop &amp; Adjust</span></button>' : '') +
+                    (!builtin ? '<button type="button" class="bc-btn bc-btn-primary" id="op-ins-save">Save Name</button>' : '<button type="button" class="bc-btn bc-btn-primary" id="op-ins-done">Done</button>'),
+                  onMount: function(body, foot) {
+                    body.querySelector('#op-ins-copy')?.addEventListener('click', async function() {
+                      try {
+                        await navigator.clipboard.writeText(location.origin + item.url);
+                        window.bcToast('Image URL copied');
+                      } catch (_) { window.bcToast(item.url); }
+                    });
+                    foot.querySelector('#op-ins-done')?.addEventListener('click', function() { window.bcDrawer.close(); });
+                    foot.querySelector('#op-ins-crop')?.addEventListener('click', function() {
+                      window.bcOpenImageEditor({
+                        url: window.bcAssetUrl(item.url),
+                        name: item.name || 'image',
+                        onSaved: function(newItem) {
+                          media.unshift(newItem);
+                          render();
+                          openAssetInspector(newItem);
+                        }
+                      });
+                    });
+                    foot.querySelector('#op-ins-save')?.addEventListener('click', async function() {
+                      var nextName = body.querySelector('#op-ins-name').value.trim();
+                      try {
+                        var res = await window.bcOwnerFetch('/api/owner/media/' + encodeURIComponent(item.id), 'PATCH', { name: nextName });
+                        if (res.item) { item.name = res.item.name; item.alt = res.item.alt; }
+                        render();
+                        window.bcDrawer.close();
+                        window.bcToast('Image renamed');
+                      } catch (err) { window.bcToast.error(err.message || 'Could not rename'); }
+                    });
+                    foot.querySelector('#op-ins-del')?.addEventListener('click', async function() {
+                      var ok = await window.bcConfirm({ title: 'Delete Image?', message: 'Remove "' + (item.name || 'this image') + '" from your Media Library?', confirmText: 'Delete Image', danger: true });
+                      if (!ok) return;
+                      try {
+                        await window.bcOwnerFetch('/api/owner/media/' + encodeURIComponent(item.id), 'DELETE');
+                        media = media.filter(function(m) { return m.id !== item.id; });
+                        render();
+                        window.bcDrawer.close();
+                        window.bcToast('Image deleted');
+                      } catch (err) { window.bcToast.error(err.message || 'Delete failed'); }
+                    });
+                  }
+                });
               }
+
+              document.getElementById('op-media-filters').addEventListener('click', function(e) {
+                var pill = e.target.closest('[data-mfilter]');
+                if (!pill) return;
+                sourceFilter = pill.getAttribute('data-mfilter');
+                document.querySelectorAll('[data-mfilter]').forEach(function(b) { b.classList.toggle('active', b === pill); });
+                render();
+              });
+
+              searchEl.addEventListener('input', render);
+              gridEl.addEventListener('click', function(e) {
+                var card = e.target.closest('[data-mid]');
+                if (!card) return;
+                var found = media.find(function(m) { return m.id === card.getAttribute('data-mid'); });
+                if (found) openAssetInspector(found);
+              });
+
               uploadEl.addEventListener('change', async function() {
                 var files = Array.prototype.slice.call(uploadEl.files || []);
                 if (!files.length) return;
-                setStatus('Uploading ' + files.length + ' image' + (files.length === 1 ? '' : 's') + '...');
+                window.bcToast('Uploading ' + files.length + ' image' + (files.length === 1 ? '' : 's') + '...');
                 try {
                   for (var i = 0; i < files.length; i++) {
                     var item = await window.bcMediaUpload(files[i]);
                     media.unshift(item);
                   }
                   uploadEl.value = '';
+                  topbar.setTab('library');
                   render();
-                  setStatus('Uploaded');
-                } catch (err) { setStatus(err.message || 'Upload failed'); }
+                  window.bcToast('Upload complete');
+                } catch (err) { window.bcToast.error(err.message || 'Upload failed'); }
               });
-              searchEl.addEventListener('input', render);
-              gridEl.addEventListener('change', async function(e) {
-                var nameId = e.target.getAttribute('data-name');
-                if (!nameId) return;
-                var item = media.find(function(m) { return m.id === nameId; });
-                if (!item) return;
+
+              // Stock photo tab
+              var stockQ = document.getElementById('op-stock-q');
+              var stockGo = document.getElementById('op-stock-go');
+              var stockStatus = document.getElementById('op-stock-status');
+              var stockGrid = document.getElementById('op-stock-grid');
+              var stockList = [];
+              var importing = false;
+
+              async function runStockSearch() {
+                var q = String(stockQ.value || '').trim();
+                if (!q) { stockQ.focus(); return; }
+                stockGo.disabled = true;
+                stockStatus.textContent = 'Searching Openverse...';
                 try {
-                  var res = await fetch('/api/owner/media/' + encodeURIComponent(item.id), {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name: e.target.value })
+                  var res = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) + '&page_size=16&license_type=commercial,modification&mature=false');
+                  var data = await res.json();
+                  stockList = (data.results || []).filter(function(i) { return i && (i.thumbnail || i.url); });
+                  stockGrid.innerHTML = stockList.map(function(item, idx) {
+                    return '<button type="button" class="bc-media-pick" data-simport="' + idx + '">' +
+                      '<span class="bc-media-pick-thumb"><img src="' + esc(item.thumbnail || item.url) + '" alt="' + esc(item.title || '') + '" loading="lazy" /></span>' +
+                      '<span class="bc-media-pick-name">' + esc(item.title || 'Stock photo') + '</span>' +
+                      '<span class="bc-stock-meta">' + esc(item.creator || 'Openverse') + '</span>' +
+                    '</button>';
+                  }).join('');
+                  stockStatus.textContent = stockList.length ? 'Tap any result to import it into your library.' : 'No stock photos found.';
+                } catch (_) {
+                  stockStatus.textContent = 'Could not reach Openverse.';
+                } finally {
+                  stockGo.disabled = false;
+                }
+              }
+              stockGo.addEventListener('click', runStockSearch);
+              stockQ.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); runStockSearch(); } });
+              stockGrid.addEventListener('click', async function(e) {
+                var btn = e.target.closest('[data-simport]');
+                if (!btn || importing) return;
+                var item = stockList[Number(btn.getAttribute('data-simport'))];
+                if (!item) return;
+                importing = true;
+                window.bcToast('Importing photo...');
+                try {
+                  var res = await window.bcOwnerFetch('/api/owner/media/import', 'POST', {
+                    url: item.url,
+                    name: item.title || 'Stock photo',
+                    creator: item.creator || '',
+                    attribution: item.attribution || '',
+                    sourceUrl: item.foreign_landing_url || '',
+                    license: [item.license, item.license_version].filter(Boolean).join(' ')
                   });
-                  var data = await res.json().catch(function() { return {}; });
-                  if (data.item) {
-                    item.name = data.item.name;
-                    item.alt = data.item.alt;
-                  } else {
-                    item.name = e.target.value;
-                  }
-                  setStatus('Saved');
-                } catch (err) { setStatus('Save failed'); }
-              });
-              gridEl.addEventListener('click', async function(e) {
-                var editUrl = e.target.getAttribute('data-edit-url');
-                if (editUrl) {
-                  window.bcOpenImageEditor({
-                    url: window.bcAssetUrl(editUrl),
-                    name: e.target.getAttribute('data-edit-name') || 'image',
-                    onSaved: function(item) {
-                      media.unshift(item);
-                      render();
-                      setStatus('Edited image saved');
-                    }
-                  });
-                  return;
-                }
-                var copy = e.target.getAttribute('data-copy');
-                if (copy) {
-                  try { await navigator.clipboard.writeText(location.origin + copy); setStatus('URL copied'); }
-                  catch (err) { setStatus(copy); }
-                  return;
-                }
-                var del = e.target.getAttribute('data-del');
-                if (del) {
-                  if (!window.confirm('Delete this image? It will be removed from the media library.')) return;
-                  try {
-                    await fetch('/api/owner/media/' + encodeURIComponent(del), { method: 'DELETE' });
-                    media = media.filter(function(m) { return m.id !== del; });
-                    render();
-                    setStatus('Deleted');
-                  } catch (err) { setStatus('Delete failed'); }
+                  media.unshift(res.item);
+                  render();
+                  topbar.setTab('library');
+                  window.bcToast('Photo added to Media Library');
+                } catch (err) {
+                  window.bcToast.error(err.message || 'Import failed');
+                } finally {
+                  importing = false;
                 }
               });
-              load();
-            })();
+
+              (async function load() {
+                try {
+                  var res = await fetch('/api/owner/media');
+                  var data = await res.json();
+                  media = data.media || [];
+                  render();
+                } catch (_) {
+                  gridEl.innerHTML = '<p class="bc-muted">Could not load media library.</p>';
+                }
+              })();
+            });
           </script>
-          </div>
         \`;
         return sendHtml(
           res,
@@ -1998,7 +2712,7 @@ const server = http.createServer(async (req, res) => {
         );
       }
 
-      // Edit Website: click-to-edit on the live site
+      // Edit Website: Full Live Studio Canvas on Desktop & Tablet (>= 768px) + Native Quick-Editor Sheets on Phone (< 768px)
       if (segment === 'edit') {
         const pages = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render));
         if (!pages.length) {
@@ -2006,423 +2720,194 @@ const server = http.createServer(async (req, res) => {
             project,
             modules,
             activeModuleId: 'edit',
-            contentHtml: '<div class="bc-panel"><h2>Nothing to edit yet</h2><p class="bc-muted">Install a module with a public page to edit it here.</p></div>',
+            contentHtml: '<div class="op-surface op-empty"><h3>Nothing to edit yet</h3><p>Install a module with a public page to edit it here.</p></div>',
             owner,
             req,
             ctx,
             pathname
           }));
         }
+        const requestedPage = reqUrl.searchParams.get('page') || '';
+        const initialPage = pages.some((p) => p.path === requestedPage) ? requestedPage : pages[0].path;
+        const hasHome = modules.some((m) => m.id === 'home');
         const pageOptions = pages
-          .map((p) => \`<option value="\${escapeHtml(p.path)}">\${escapeHtml(p.label)}</option>\`)
+          .map((p) => \`<option value="\${escapeHtml(p.path)}" \${p.path === initialPage ? 'selected' : ''}>\${escapeHtml(p.label)} (\${escapeHtml(p.path)})</option>\`)
           .join('');
+
+        // Gather structured quick-edit schemas for Phone (< 768px) so phone owners can edit copy & images cleanly!
+        const phonePageCards = pages.map((p) => {
+          const meta = OWNER_NAV_META[p.id] || { label: p.label, icon: 'page' };
+          return { id: p.id, label: p.label, path: p.path, icon: meta.icon };
+        });
+        const phoneEditableData = {};
+        if (modules.some((m) => m.id === 'contact')) phoneEditableData.contact = readJson(path.join(DATA_DIR, 'contact.json'), {}).settings || {};
+        if (modules.some((m) => m.id === 'blog')) {
+          const bl = readJson(path.join(DATA_DIR, 'blog.json'), {});
+          phoneEditableData.blog = { blogEyebrow: bl.blogEyebrow || '', blogTitle: bl.blogTitle || '', blogDescription: bl.blogDescription || '' };
+        }
+        if (modules.some((m) => m.id === 'gallery')) {
+          const gl = readJson(path.join(DATA_DIR, 'gallery.json'), {});
+          phoneEditableData.gallery = { galleryEyebrow: gl.galleryEyebrow || '', galleryTitle: gl.galleryTitle || '', galleryDescription: gl.galleryDescription || '' };
+        }
+        if (modules.some((m) => m.id === 'booking')) phoneEditableData.booking = readJson(path.join(DATA_DIR, 'booking.json'), {}).settings || {};
+        if (modules.some((m) => m.id === 'quotes')) phoneEditableData.quotes = readJson(path.join(DATA_DIR, 'quotes.json'), {}).settings || {};
+        if (modules.some((m) => m.id === 'login')) phoneEditableData.login = readJson(path.join(DATA_DIR, 'login.json'), {}).settings || {};
+
         const contentHtml = \`
-          <div class="bc-mobile-only bc-panel">
-            <h2 style="margin:0 0 0.35rem;">Edit Website</h2>
-            <p class="bc-muted" style="margin:0;">The visual editor is available on tablet and desktop. Open this page on a larger screen to edit text and images.</p>
-          </div>
-          <div class="bc-desktop-only">
-          <div class="bc-owner-header bc-inline-header">
-            <h1>Edit Website</h1>
-            <div class="bc-inline-controls">
-              <label class="bc-inline-page-label"><span>Page</span>
-                <select id="bc-inline-page" class="bc-select" style="width:auto; min-width:170px;">\${pageOptions}</select>
-              </label>
-              <button type="button" id="bc-inline-save" class="bc-btn bc-btn-primary" disabled>Save changes</button>
-              <a id="bc-inline-open" class="bc-btn bc-btn-outline" href="/" target="_blank">Open page ↗</a>
-              <span id="bc-inline-status" class="bc-inline-status">Ready</span>
-              <div class="bc-inline-viewports" role="group" aria-label="Preview size">
-                <button type="button" class="bc-inline-viewport active" data-viewport="desktop" aria-pressed="true">1080p <span>1920×1080</span></button>
-                <button type="button" class="bc-inline-viewport" data-viewport="tablet" aria-pressed="false">Tablet <span>768×1024</span></button>
-                <button type="button" class="bc-inline-viewport" data-viewport="mobile" aria-pressed="false">Mobile <span>390×844</span></button>
-              </div>
-              <span id="bc-inline-viewport-tag" class="bc-inline-viewport-tag">1920 × 1080</span>
+          <!-- Phone (< 768px): Native Page & Section Quick-Edit Workspace -->
+          <div class="op-phone-only">
+            <div class="op-surface" style="margin-bottom:12px; padding:14px;">
+              <div style="font-weight:700; font-size:14.5px; margin-bottom:3px;">Pages &amp; Sections</div>
+              <p class="bc-muted" style="margin:0; font-size:12.5px;">Tap a page to edit headings, copy, and image slots, or open the full interactive canvas on a tablet or desktop.</p>
+            </div>
+            <div class="op-list" id="op-phone-pages-list">
+              \${phonePageCards.map((p) => \`
+                <button type="button" class="op-list-row" data-phone-page="\${escapeHtml(p.id)}" data-phone-path="\${escapeHtml(p.path)}" style="width:100%; border-left:0; border-right:0; border-top:0; background:transparent; text-align:left; font-family:inherit;">
+                  <span class="op-avatar">\${ownerIcon(p.icon)}</span>
+                  <span class="op-row-main">
+                    <span class="op-row-title"><span class="op-row-title-text">\${escapeHtml(p.label)}</span></span>
+                    <span class="op-row-sub op-mono">\${escapeHtml(p.path)}</span>
+                  </span>
+                  <span class="op-row-end">
+                    <span class="op-pill">\${p.id === 'home' ? 'Sections' : 'Edit'}</span>
+                    \${ownerIcon('chevronRight', 'op-row-chevron')}
+                  </span>
+                </button>
+              \`).join('')}
             </div>
           </div>
-          <div class="bc-inline-frame-wrap">
-            <iframe id="bc-inline-frame" class="bc-inline-frame" title="Inline website editor"></iframe>
-          </div>
-          <div id="bc-media-modal" class="bc-media-modal" style="display:none;">
-            <div class="bc-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bc-media-dialog-title">
-              <div class="bc-media-dialog-head">
-                <h3 id="bc-media-dialog-title">Choose Image</h3>
-                <button type="button" id="bc-media-modal-close" class="bc-btn bc-btn-ghost" aria-label="Close">×</button>
+
+          <!-- Tablet & Desktop (>= 768px): Full Edge-to-Edge Live Visual Studio Canvas -->
+          <div class="op-tablet-desktop-only op-bleed">
+            <div class="op-studio-bar">
+              <div class="op-studio-group">
+                <select id="bc-inline-page" class="bc-select" aria-label="Page to edit" style="width:auto; min-width:168px; height:34px; font-weight:600;">\${pageOptions}</select>
+                \${hasHome ? '<a href="/manage/home" id="op-home-sections-link" class="bc-btn bc-btn-outline bc-btn-sm">' + ownerIcon('home') + '<span>Home Sections</span></a>' : ''}
               </div>
-              <div class="bc-media-dialog-body">
-                <div class="bc-media-tabs" role="tablist" aria-label="Image source">
-                  <button type="button" class="bc-media-tab active" data-media-tab="library" role="tab" aria-selected="true">My media</button>
-                  <button type="button" class="bc-media-tab" data-media-tab="stock" role="tab" aria-selected="false">Free stock photos</button>
+
+              <div class="op-studio-group">
+                <div class="bc-inline-viewports" role="group" aria-label="Preview size">
+                  ${Object.values(PREVIEW_VIEWPORTS)
+                    .map(
+                      (vp, idx) =>
+                        `<button type="button" class="bc-inline-viewport${idx === 0 ? ' active' : ''}" data-viewport="${vp.id}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${vp.shortLabel} <span>${vp.width}×${vp.height}</span></button>`
+                    )
+                    .join('\n                  ')}
                 </div>
-                <div id="bc-media-library-panel" class="bc-media-panel">
-                  <div class="bc-media-toolbar">
-                    <input id="bc-media-modal-search" class="bc-input" placeholder="Search media..." />
-                    <label class="bc-btn bc-btn-primary" style="cursor:pointer;">Upload<input type="file" id="bc-media-modal-upload" accept="image/*" style="display:none;" /></label>
-                    <input id="bc-media-modal-url" class="bc-input" placeholder="Or paste an image URL" />
-                    <button type="button" id="bc-media-modal-use-url" class="bc-btn bc-btn-outline">Use URL</button>
-                  </div>
-                  <div id="bc-media-modal-grid" class="bc-media-grid"></div>
-                </div>
-                <div id="bc-media-stock-panel" class="bc-media-panel" style="display:none;">
-                  <div class="bc-media-toolbar">
-                    <input id="bc-media-stock-search" class="bc-input" placeholder="Search free stock photos, e.g. coffee shop..." />
-                    <button type="button" id="bc-media-stock-go" class="bc-btn bc-btn-primary">Search</button>
-                  </div>
-                  <p class="bc-media-note">Powered by <a class="bc-link" href="https://openverse.org" target="_blank" rel="noopener">Openverse</a>. Results allow commercial use and modification. Check the licence and credit the creator before publishing.</p>
-                  <div id="bc-media-stock-status" class="bc-media-status" role="status"></div>
-                  <div id="bc-media-stock-grid" class="bc-media-grid"></div>
-                </div>
+                <span id="bc-inline-viewport-tag" class="bc-inline-viewport-tag">${PREVIEW_VIEWPORTS.desktop.tag}</span>
               </div>
-              <div class="bc-media-dialog-actions">
-                <button type="button" id="bc-media-modal-edit" class="bc-btn bc-btn-outline">Edit selected</button>
-                <button type="button" id="bc-media-modal-cancel" class="bc-btn bc-btn-outline">Cancel</button>
-                <button type="button" id="bc-media-modal-apply" class="bc-btn bc-btn-primary" disabled>Apply</button>
+
+              <div class="op-studio-group">
+                <span id="bc-inline-status" class="bc-inline-status">Ready</span>
+                <a id="bc-inline-open" class="bc-btn bc-btn-outline bc-btn-sm" href="\${escapeHtml(initialPage)}" target="_blank" rel="noopener">\${ownerIcon('external')}<span>Open</span></a>
+                <button type="button" id="bc-inline-save" class="bc-btn bc-btn-primary bc-btn-sm" disabled>\${ownerIcon('check')}<span>Save Changes</span></button>
               </div>
             </div>
+
+            <div id="bc-inline-frame-wrap" class="bc-inline-frame-wrap">
+              <div class="bc-inline-frame-center">
+                <div id="bc-inline-frame-stage" class="bc-inline-frame-stage">
+                  <iframe id="bc-inline-frame" class="bc-inline-frame" title="Inline website editor"></iframe>
+                </div>
+              </div>
+              <div id="bc-inline-frame-badge" class="bc-inline-frame-badge"></div>
+            </div>
           </div>
+
           <script>
-            (function() {
-              var sitePrefix = '';
-              var manageIdx = window.location.pathname.indexOf('/manage');
-              if (manageIdx > 0) sitePrefix = window.location.pathname.slice(0, manageIdx);
+            document.addEventListener('DOMContentLoaded', function() {
+              var sitePrefix = window.bcSitePrefix || '';
               var select = document.getElementById('bc-inline-page');
               var frame = document.getElementById('bc-inline-frame');
               var openLink = document.getElementById('bc-inline-open');
               var statusEl = document.getElementById('bc-inline-status');
               var saveBtn = document.getElementById('bc-inline-save');
+              var homeSectionsLink = document.getElementById('op-home-sections-link');
               var pending = {};
-              var currentPath = select.value;
+              var currentPath = select ? select.value : '/';
+              var frameWrap = document.getElementById('bc-inline-frame-wrap');
+              var frameStage = document.getElementById('bc-inline-frame-stage');
+              var frameBadge = document.getElementById('bc-inline-frame-badge');
               var viewportButtons = Array.prototype.slice.call(document.querySelectorAll('[data-viewport]'));
               var viewportTag = document.getElementById('bc-inline-viewport-tag');
-              var VIEWPORTS = {
-                desktop: { width: 1920, height: 1080, tag: '1920 × 1080' },
-                tablet: { width: 768, height: 1024, tag: '768 × 1024' },
-                mobile: { width: 390, height: 844, tag: '390 × 844' }
-              };
               var currentViewport = 'desktop';
+              var previewController = null;
               try {
                 var storedViewport = window.localStorage.getItem('bc-inline-viewport');
-                if (storedViewport && VIEWPORTS[storedViewport]) currentViewport = storedViewport;
+                if (storedViewport) currentViewport = storedViewport;
               } catch (err) {}
 
-              function applyViewport(name, persist) {
-                var key = VIEWPORTS[name] ? name : 'desktop';
-                var vp = VIEWPORTS[key];
-                currentViewport = key;
-                frame.style.width = vp.width + 'px';
-                frame.style.height = vp.height + 'px';
+              function syncViewportUi(key, metrics) {
                 viewportButtons.forEach(function(btn) {
                   var active = btn.getAttribute('data-viewport') === key;
                   btn.classList.toggle('active', active);
                   btn.setAttribute('aria-pressed', active ? 'true' : 'false');
                 });
-                if (viewportTag) viewportTag.textContent = vp.tag;
+                if (viewportTag && metrics) viewportTag.textContent = metrics.badgeText;
+              }
+
+              function applyViewport(name, persist) {
+                if (previewController) {
+                  var metrics = previewController.setViewport(name);
+                  currentViewport = previewController.getViewport();
+                  syncViewportUi(currentViewport, metrics);
+                } else {
+                  currentViewport = name || 'desktop';
+                }
                 if (persist) {
-                  try { window.localStorage.setItem('bc-inline-viewport', key); } catch (err) {}
+                  try { window.localStorage.setItem('bc-inline-viewport', currentViewport); } catch (err) {}
                 }
               }
+
+              function initScaledPreview() {
+                if (previewController || !window.bcScaledPreview || !frameWrap) return;
+                if (window.innerWidth < 768) return;
+                var initial = window.bcScaledPreview.getViewport(currentViewport).id;
+                currentViewport = initial;
+                previewController = window.bcScaledPreview.attach({
+                  container: frameWrap,
+                  stage: frameStage,
+                  frame: frame,
+                  badge: frameBadge,
+                  viewport: initial,
+                  onUpdate: function(metrics) {
+                    syncViewportUi(metrics.viewport.id, metrics);
+                  }
+                });
+              }
+
               viewportButtons.forEach(function(btn) {
                 btn.addEventListener('click', function() {
                   applyViewport(btn.getAttribute('data-viewport'), true);
                 });
               });
-              applyViewport(currentViewport, false);
-
-              var mediaModal = document.getElementById('bc-media-modal');
-              var mediaGrid = document.getElementById('bc-media-modal-grid');
-              var mediaSearch = document.getElementById('bc-media-modal-search');
-              var mediaUrlInput = document.getElementById('bc-media-modal-url');
-              var mediaApply = document.getElementById('bc-media-modal-apply');
-              var mediaEdit = document.getElementById('bc-media-modal-edit');
-              var mediaItems = [];
-              var picker = { path: '', selector: '', url: '', alt: '' };
-              var mediaTabs = Array.prototype.slice.call(document.querySelectorAll('[data-media-tab]'));
-              var libraryPanel = document.getElementById('bc-media-library-panel');
-              var stockPanel = document.getElementById('bc-media-stock-panel');
-              var stockSearch = document.getElementById('bc-media-stock-search');
-              var stockGo = document.getElementById('bc-media-stock-go');
-              var stockStatus = document.getElementById('bc-media-stock-status');
-              var stockGrid = document.getElementById('bc-media-stock-grid');
-              var stockResults = [];
-              var selectedStockIndex = -1;
-              var stockImporting = false;
-
-              function escapeHtml(value) {
-                return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
-                  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-                });
-              }
-              function autoAlt(value, fallback) {
-                var text = String(value == null ? '' : value).trim();
-                if (!text) return fallback || 'Website image';
-                try {
-                  if (/^https?:\\\\/\\\\//i.test(text)) text = decodeURIComponent(new URL(text).pathname.split('/').pop() || '');
-                } catch (err) {}
-                text = text.split('?')[0].split('#')[0].split('/').pop();
-                text = text.replace(/\\\\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').replace(/\\\\s+/g, ' ').trim();
-                if (!text || /^media\\\\s+\\\\d{10,}/i.test(text) || /^(image|img|photo|untitled|download|file)$/i.test(text)) {
-                  return fallback || 'Website image';
-                }
-                return text.charAt(0).toUpperCase() + text.slice(1);
-              }
-              function setMediaTab(tab) {
-                mediaTabs.forEach(function(btn) {
-                  var active = btn.getAttribute('data-media-tab') === tab;
-                  btn.classList.toggle('active', active);
-                  btn.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
-                libraryPanel.style.display = tab === 'stock' ? 'none' : '';
-                stockPanel.style.display = tab === 'stock' ? '' : 'none';
-                if (tab === 'stock') stockSearch.focus();
-              }
-              function setStockStatus(text, state) {
-                stockStatus.textContent = text || '';
-                stockStatus.setAttribute('data-state', state || '');
-              }
-              function stockLicense(item) {
-                var license = String(item.license || '').toUpperCase();
-                if (!license) return '';
-                return license + (item.license_version ? ' ' + item.license_version : '');
-              }
-              function renderStock() {
-                if (!stockResults.length) {
-                  stockGrid.innerHTML = '';
-                  return;
-                }
-                stockGrid.innerHTML = stockResults.map(function(item, index) {
-                  var thumb = item.thumbnail || item.url || '';
-                  var selected = index === selectedStockIndex ? ' selected' : '';
-                  var disabled = stockImporting ? ' disabled' : '';
-                  var meta = [item.creator || 'Unknown creator', stockLicense(item)]
-                    .filter(function(part) { return Boolean(part); })
-                    .join(' • ');
-                  return '<button type="button" class="bc-media-pick bc-stock-pick' + selected + '" data-stock-index="' + index + '"' + disabled + ' title="' + escapeHtml(item.title || 'Stock photo') + '">' +
-                    '<span class="bc-media-pick-thumb"><img src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(item.title || '') + '" loading="lazy" /></span>' +
-                    '<span class="bc-media-pick-name">' + escapeHtml(item.title || 'Untitled') + '</span>' +
-                    '<span class="bc-stock-meta">' + escapeHtml(meta) + '</span>' +
-                  '</button>';
-                }).join('');
-              }
-              async function searchStock() {
-                var q = String(stockSearch.value || '').trim();
-                if (!q) {
-                  setStockStatus('Type something to search for.', '');
-                  stockSearch.focus();
-                  return;
-                }
-                stockGo.disabled = true;
-                selectedStockIndex = -1;
-                stockResults = [];
-                stockGrid.innerHTML = '';
-                setStockStatus('Searching Openverse...', 'loading');
-                try {
-                  var searchUrl = 'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) +
-                    '&page_size=12&license_type=commercial,modification&mature=false';
-                  var res = await fetch(searchUrl, { headers: { 'Accept': 'application/json' } });
-                  if (!res.ok) throw new Error('Search failed');
-                  var data = await res.json();
-                  stockResults = (data.results || []).filter(function(item) {
-                    return item && (item.thumbnail || item.url);
-                  });
-                  renderStock();
-                  setStockStatus(
-                    stockResults.length
-                      ? 'Pick a photo to import it into your media library.'
-                      : 'No results. Try a different search.',
-                    ''
-                  );
-                } catch (err) {
-                  setStockStatus('Could not search stock photos. Check your connection and try again.', 'error');
-                } finally {
-                  stockGo.disabled = false;
-                }
-              }
-              async function importStock(item) {
-                if (!item || stockImporting) return;
-                stockImporting = true;
-                updateMediaApply();
-                renderStock();
-                setStockStatus('Importing photo...', 'loading');
-                try {
-                  var res = await window.bcOwnerFetch('/api/owner/media/import', 'POST', {
-                    url: item.url,
-                    name: item.title || 'Stock photo',
-                    creator: item.creator || '',
-                    attribution: item.attribution || '',
-                    sourceUrl: item.foreign_landing_url || '',
-                    license: [item.license, item.license_version].filter(Boolean).join(' ')
-                  });
-                  var imported = res.item;
-                  mediaItems.unshift(imported);
-                  selectMedia(imported.url, imported.name || item.title || '');
-                  renderMedia();
-                  setStockStatus('Added to your media library. Click Apply to use it.', '');
-                } catch (err) {
-                  selectedStockIndex = -1;
-                  setStockStatus(err.message || 'Could not import that photo.', 'error');
-                } finally {
-                  stockImporting = false;
-                  updateMediaApply();
-                  renderStock();
-                }
-              }
-              function updateMediaApply() {
-                mediaApply.disabled = !picker.url || stockImporting;
-                if (mediaEdit) mediaEdit.disabled = !picker.url || /^https?:/i.test(picker.url);
-              }
-              function selectMedia(url, name) {
-                picker.url = url || '';
-                picker.alt = autoAlt(name || picker.url, 'Website image');
-                mediaUrlInput.value = picker.url;
-                updateMediaApply();
-              }
-              function renderMedia() {
-                var q = String(mediaSearch.value || '').trim().toLowerCase();
-                var items = mediaItems.filter(function(item) {
-                  if (!q) return true;
-                  return (item.name || '').toLowerCase().indexOf(q) !== -1 || (item.alt || '').toLowerCase().indexOf(q) !== -1;
-                });
-                if (!items.length) {
-                  mediaGrid.innerHTML = '<p class="bc-muted">No media yet. Upload an image or paste a URL.</p>';
-                  return;
-                }
-                mediaGrid.innerHTML = items.map(function(item) {
-                  var selected = item.url === picker.url ? ' selected' : '';
-                  var credit = [item.creator, item.license].filter(Boolean).join(' • ');
-                  var sourceLabel = item.source === 'placeholder' ? 'Placeholder' : (item.source === 'site' ? 'Site image' : '');
-                  var meta = sourceLabel || credit;
-                  return '<button type="button" class="bc-media-pick' + selected + '" data-url="' + escapeHtml(item.url) + '" data-name="' + escapeHtml(item.name || '') + '">' +
-                    '<span class="bc-media-pick-thumb"><img src="' + escapeHtml(window.bcAssetUrl(item.url)) + '" alt="' + escapeHtml(item.alt || '') + '" /></span>' +
-                    '<span class="bc-media-pick-name">' + escapeHtml(item.name || '') + '</span>' +
-                    (meta ? '<span class="bc-stock-meta">' + escapeHtml(meta) + '</span>' : '') +
-                  '</button>';
-                }).join('');
-              }
-              async function loadMedia() {
-                try {
-                  var res = await fetch('/api/owner/media');
-                  var data = await res.json();
-                  mediaItems = data.media || [];
-                  renderMedia();
-                } catch (err) {
-                  mediaGrid.innerHTML = '<p class="bc-muted">Could not load media.</p>';
-                }
-              }
-              function closeMediaPicker() {
-                mediaModal.style.display = 'none';
-              }
-              function openMediaPicker(d) {
-                picker = {
-                  path: d.path || currentPath,
-                  selector: d.selector || '',
-                  url: (d.value && d.value.url) || '',
-                  alt: ''
-                };
-                mediaModal.style.display = 'flex';
-                mediaSearch.value = '';
-                mediaUrlInput.value = picker.url;
-                selectedStockIndex = -1;
-                stockImporting = false;
-                setStockStatus('');
-                setMediaTab('library');
-                updateMediaApply();
-                loadMedia();
-              }
-
-              mediaModal.addEventListener('click', function(e) {
-                if (e.target === mediaModal) closeMediaPicker();
-              });
-              document.getElementById('bc-media-modal-close').addEventListener('click', closeMediaPicker);
-              document.getElementById('bc-media-modal-cancel').addEventListener('click', closeMediaPicker);
-              mediaSearch.addEventListener('input', renderMedia);
-              mediaTabs.forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                  setMediaTab(btn.getAttribute('data-media-tab'));
-                });
-              });
-              stockGo.addEventListener('click', searchStock);
-              stockSearch.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  searchStock();
-                }
-              });
-              stockGrid.addEventListener('click', function(e) {
-                var card = e.target.closest('[data-stock-index]');
-                if (!card || stockImporting) return;
-                var index = Number(card.getAttribute('data-stock-index'));
-                var item = stockResults[index];
-                if (!item) return;
-                selectedStockIndex = index;
-                renderStock();
-                importStock(item);
-              });
-              mediaUrlInput.addEventListener('input', function() { selectMedia(mediaUrlInput.value, ''); });
-              document.getElementById('bc-media-modal-use-url').addEventListener('click', function() {
-                selectMedia(mediaUrlInput.value.trim(), '');
-              });
-              document.getElementById('bc-media-modal-edit').addEventListener('click', function() {
-                if (!picker.url || /^https?:/i.test(picker.url)) return;
-                var found = mediaItems.find(function(item) { return item.url === picker.url; });
-                window.bcOpenImageEditor({
-                  url: window.bcAssetUrl(picker.url),
-                  name: found ? found.name : 'image',
-                  onSaved: function(item) {
-                    mediaItems.unshift(item);
-                    selectMedia(item.url, item.name || '');
-                    renderMedia();
-                  }
-                });
-              });
-              mediaGrid.addEventListener('click', function(e) {
-                var card = e.target.closest('.bc-media-pick');
-                if (!card) return;
-                selectMedia(card.getAttribute('data-url') || '', card.getAttribute('data-name') || '');
-                renderMedia();
-              });
-              document.getElementById('bc-media-modal-upload').addEventListener('change', async function(e) {
-                var file = e.target.files && e.target.files[0];
-                if (!file) return;
-                try {
-                  var item = await window.bcMediaUpload(file);
-                  mediaItems.unshift(item);
-                  selectMedia(item.url, item.name || '');
-                  renderMedia();
-                } catch (err) {
-                  window.alert(err.message || 'Upload failed');
-                }
-                e.target.value = '';
-              });
-              mediaApply.addEventListener('click', function() {
-                if (!picker.url) return;
-                var value = { url: picker.url, alt: picker.alt || autoAlt(picker.url, 'Website image') };
-                pending[picker.path + '|' + picker.selector] = {
-                  path: picker.path,
-                  selector: picker.selector,
-                  kind: 'image',
-                  value: value
-                };
-                updateSaveState();
-                try {
-                  frame.contentWindow.postMessage({ type: 'bc-inline-image-set', selector: picker.selector, value: value }, window.location.origin);
-                } catch (err) {}
-                closeMediaPicker();
+              initScaledPreview();
+              window.addEventListener('resize', function() {
+                if (!previewController && window.innerWidth >= 768) initScaledPreview();
               });
 
               function countPending() { return Object.keys(pending).length; }
               function setStatus(text) {
+                if (!statusEl) return;
                 statusEl.textContent = text;
                 statusEl.setAttribute('data-state', text.toLowerCase());
               }
               function updateSaveState() {
                 var count = countPending();
-                saveBtn.disabled = count === 0;
-                if (count > 0) setStatus('Unsaved changes (' + count + ')');
+                if (saveBtn) saveBtn.disabled = count === 0;
+                if (count > 0) setStatus('Unsaved (' + count + ')');
+              }
+              function syncHomeLink(path) {
+                if (homeSectionsLink) homeSectionsLink.style.display = path === '/' ? '' : 'none';
               }
               function loadPage(path) {
+                if (!frame || window.innerWidth < 768) return;
                 setStatus('Loading...');
                 frame.src = sitePrefix + path + '?bcInline=1';
-                openLink.href = sitePrefix + path;
+                if (openLink) openLink.href = sitePrefix + path;
+                syncHomeLink(path);
               }
+
               function saveAll() {
                 try {
                   if (frame.contentWindow && typeof frame.contentWindow.__bcCollectInline === 'function') {
@@ -2432,7 +2917,7 @@ const server = http.createServer(async (req, res) => {
                   }
                 } catch (err) {}
                 var keys = Object.keys(pending);
-                if (!keys.length) { setStatus('Nothing to save'); return; }
+                if (!keys.length) { setStatus('Ready'); return; }
                 saveBtn.disabled = true;
                 setStatus('Saving...');
                 var requests = keys.map(function(key) {
@@ -2450,26 +2935,38 @@ const server = http.createServer(async (req, res) => {
                   saveBtn.disabled = true;
                   try { frame.contentWindow.postMessage({ type: 'bc-inline-saved' }, window.location.origin); } catch (err) {}
                   setStatus('Saved');
+                  window.bcToast('Page edits saved');
                   setTimeout(function() {
                     if (statusEl.textContent === 'Saved') setStatus('Ready');
                   }, 1500);
                 }).catch(function() {
-                  setStatus('Save failed — try again');
+                  setStatus('Save failed');
+                  window.bcToast.error('Save failed — please try again');
                   saveBtn.disabled = false;
                 });
               }
 
-              select.addEventListener('change', function() {
-                if (countPending() && !window.confirm('You have unsaved changes. Discard them and switch pages?')) {
-                  select.value = currentPath;
-                  return;
+              if (select) {
+                select.addEventListener('change', async function() {
+                  if (countPending()) {
+                    var ok = await window.bcConfirm({ title: 'Discard unsaved edits?', message: 'You have unsaved inline text or image changes on this page.', confirmText: 'Discard & Switch', danger: true });
+                    if (!ok) { select.value = currentPath; return; }
+                  }
+                  pending = {};
+                  updateSaveState();
+                  loadPage(select.value);
+                });
+              }
+              if (frame) frame.addEventListener('load', function() { setStatus('Ready'); });
+              if (saveBtn) saveBtn.addEventListener('click', saveAll);
+
+              window.addEventListener('keydown', function(e) {
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && countPending() > 0) {
+                  e.preventDefault();
+                  saveAll();
                 }
-                pending = {};
-                updateSaveState();
-                loadPage(select.value);
               });
-              frame.addEventListener('load', function() { setStatus('Ready'); });
-              saveBtn.addEventListener('click', saveAll);
+
               window.addEventListener('beforeunload', function(e) {
                 if (!countPending()) return;
                 e.preventDefault();
@@ -2481,16 +2978,36 @@ const server = http.createServer(async (req, res) => {
                 var d = e.data;
                 if (!d || typeof d !== 'object') return;
                 if (d.type === 'bc-inline-ready') {
-                  if (d.path) {
+                  if (d.path && select) {
                     currentPath = d.path;
                     var hasOption = Array.prototype.some.call(select.options, function(opt) { return opt.value === d.path; });
                     if (hasOption) select.value = d.path;
-                    openLink.href = sitePrefix + d.path;
+                    if (openLink) openLink.href = sitePrefix + d.path;
+                    syncHomeLink(d.path);
                   }
-                  setStatus(countPending() ? 'Unsaved changes (' + countPending() + ')' : 'Ready');
+                  setStatus(countPending() ? 'Unsaved (' + countPending() + ')' : 'Ready');
                   return;
                 }
-                if (d.type === 'bc-inline-image-request') { openMediaPicker(d); return; }
+                if (d.type === 'bc-inline-image-request') {
+                  window.bcOpenMediaPicker({
+                    title: 'Replace Page Image',
+                    currentUrl: (d.value && d.value.url) || '',
+                    onSelect: function(picked) {
+                      var value = { url: picked.url, alt: picked.alt || 'Website image' };
+                      pending[(d.path || currentPath) + '|' + d.selector] = {
+                        path: d.path || currentPath,
+                        selector: d.selector,
+                        kind: 'image',
+                        value: value
+                      };
+                      updateSaveState();
+                      try {
+                        frame.contentWindow.postMessage({ type: 'bc-inline-image-set', selector: d.selector, value: value }, window.location.origin);
+                      } catch (_) {}
+                    }
+                  });
+                  return;
+                }
                 if (d.type !== 'bc-inline-save') return;
                 pending[d.path + '|' + d.selector] = {
                   path: d.path,
@@ -2501,10 +3018,88 @@ const server = http.createServer(async (req, res) => {
                 updateSaveState();
               });
 
-              loadPage(select.value);
-            })();
+              if (window.innerWidth >= 768) loadPage(currentPath);
+
+              // Phone (< 768px) Quick-Edit Sheets
+              var phoneData = \${JSON.stringify(phoneEditableData)};
+              var phoneList = document.getElementById('op-phone-pages-list');
+              if (phoneList) {
+                phoneList.addEventListener('click', function(e) {
+                  var row = e.target.closest('[data-phone-page]');
+                  if (!row) return;
+                  var modId = row.getAttribute('data-phone-page');
+                  var pagePath = row.getAttribute('data-phone-path');
+                  if (modId === 'home') {
+                    window.location.href = sitePrefix + '/manage/home';
+                    return;
+                  }
+                  var d = phoneData[modId];
+                  var esc = window.bcEscapeHtml;
+                  if (!d) {
+                    window.bcDrawer.open({
+                      title: row.querySelector('.op-row-title-text').textContent + ' Page',
+                      subtitle: pagePath,
+                      html: '<p style="margin:0; font-size:13.5px; color:var(--op-fg-secondary);">Open this page live to preview it, or use a tablet/desktop to click-to-edit inline text blocks.</p>' +
+                        (modId !== 'about' ? '<a href="' + esc(sitePrefix + '/manage/' + modId) + '" class="bc-btn bc-btn-primary">Manage ' + esc(row.querySelector('.op-row-title-text').textContent) + ' Items →</a>' : ''),
+                      footerHtml: '<a href="' + esc(sitePrefix + pagePath) + '" target="_blank" rel="noopener" class="bc-btn bc-btn-outline bc-btn-full">Preview Live Page ↗</a>'
+                    });
+                    return;
+                  }
+
+                  var isBlog = modId === 'blog';
+                  var isGallery = modId === 'gallery';
+                  var eyebrowKey = isBlog ? 'blogEyebrow' : (isGallery ? 'galleryEyebrow' : 'eyebrow');
+                  var headingKey = isBlog ? 'blogTitle' : (isGallery ? 'galleryTitle' : 'heading');
+                  var descKey = isBlog ? 'blogDescription' : (isGallery ? 'galleryDescription' : 'description');
+                  var endpoint = isBlog ? '/api/owner/blog/settings' : ('/api/owner/' + modId);
+
+                  var extraSlotsHtml = '';
+                  if (modId === 'contact') {
+                    extraSlotsHtml =
+                      window.bcRenderImageSlot({ id: 'ph-loc-img', label: 'Location Image', url: (d.locationImage && d.locationImage.url) || '' }) +
+                      window.bcRenderImageSlot({ id: 'ph-sup-img', label: 'Supporting Image', url: (d.supportingImage && d.supportingImage.url) || '' });
+                  } else if (modId === 'booking') {
+                    extraSlotsHtml = window.bcRenderImageSlot({ id: 'ph-bk-img', label: 'Booking Image', url: (d.bookingImage && d.bookingImage.url) || '' });
+                  }
+
+                  window.bcDrawer.open({
+                    title: 'Edit ' + row.querySelector('.op-row-title-text').textContent + ' Header',
+                    subtitle: 'Updates public page copy immediately',
+                    html:
+                      '<label class="bc-label"><span>Eyebrow Label</span><input class="bc-input" id="ph-eyebrow" value="' + esc(d[eyebrowKey] || '') + '" /></label>' +
+                      '<label class="bc-label"><span>Page Heading</span><input class="bc-input" id="ph-heading" value="' + esc(d[headingKey] || '') + '" /></label>' +
+                      '<label class="bc-label"><span>Intro Description</span><textarea class="bc-textarea" rows="3" id="ph-desc">' + esc(d[descKey] || '') + '</textarea></label>' +
+                      extraSlotsHtml,
+                    footerHtml:
+                      '<a href="' + esc(sitePrefix + pagePath) + '" target="_blank" rel="noopener" class="bc-btn bc-btn-outline" style="margin-right:auto;">Preview ↗</a>' +
+                      '<button type="button" class="bc-btn bc-btn-primary" id="ph-save-page">Save Page</button>',
+                    onMount: function(body, foot) {
+                      foot.querySelector('#ph-save-page').addEventListener('click', async function() {
+                        var payload = Object.assign({}, d);
+                        payload[eyebrowKey] = body.querySelector('#ph-eyebrow').value;
+                        payload[headingKey] = body.querySelector('#ph-heading').value;
+                        payload[descKey] = body.querySelector('#ph-desc').value;
+                        if (modId === 'contact') {
+                          payload.locationImage = { url: body.querySelector('#ph-loc-img').value };
+                          payload.supportingImage = { url: body.querySelector('#ph-sup-img').value };
+                        } else if (modId === 'booking') {
+                          payload.bookingImage = { url: body.querySelector('#ph-bk-img').value };
+                        }
+                        try {
+                          await window.bcOwnerFetch(endpoint, 'POST', payload);
+                          phoneData[modId] = payload;
+                          window.bcDrawer.close();
+                          window.bcToast('Page updated');
+                        } catch (err) {
+                          window.bcToast.error(err.message || 'Save failed');
+                        }
+                      });
+                    }
+                  });
+                });
+              }
+            });
           </script>
-          </div>
         \`;
         return sendHtml(
           res,
@@ -2789,27 +3384,151 @@ body.bc-body {
 .bc-lead { font-size: 1.125rem; color: hsl(var(--muted-foreground)); line-height: 1.65; margin: 0 0 1.75rem; max-width: 62ch; }
 .bc-prose { max-width: 68ch; font-size: 1.025rem; line-height: 1.75; color: hsl(var(--foreground) / 0.9); }
 .bc-prose p { margin: 0 0 1.25rem; }
-.bc-hero { padding: 5.5rem 0; background: linear-gradient(180deg, hsl(var(--muted) / 0.45) 0%, hsl(var(--background)) 100%); border-bottom: 1px solid hsl(var(--border)); }
+.bc-prose h1 { font-size: clamp(1.75rem, 3vw, 2.35rem); line-height: 1.2; font-weight: 700; margin: 2.25rem 0 0.85rem; color: hsl(var(--foreground)); }
+.bc-prose h2 { font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.25; font-weight: 600; margin: 2rem 0 0.75rem; color: hsl(var(--foreground)); }
+.bc-prose h3 { font-size: clamp(1.125rem, 1.8vw, 1.35rem); line-height: 1.35; font-weight: 600; margin: 1.65rem 0 0.6rem; color: hsl(var(--foreground)); }
+.bc-prose h4 { font-size: 1.05rem; line-height: 1.4; font-weight: 600; margin: 1.4rem 0 0.5rem; color: hsl(var(--foreground)); }
+.bc-prose a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 2px; }
+.bc-prose a:hover { opacity: 0.85; }
+.bc-prose ul, .bc-prose ol { margin: 0 0 1.25rem; padding-left: 1.5rem; }
+.bc-prose ul { list-style: disc; }
+.bc-prose ol { list-style: decimal; }
+.bc-prose li { margin: 0.35rem 0; }
+.bc-prose blockquote { margin: 1.5rem 0; padding: 0.75rem 1.25rem; border-left: 3px solid hsl(var(--primary)); background: hsl(var(--muted) / 0.35); border-radius: 0 var(--radius, 0.5rem) var(--radius, 0.5rem) 0; color: hsl(var(--foreground) / 0.88); font-style: italic; }
+.bc-prose blockquote p:last-child { margin-bottom: 0; }
+.bc-prose code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.88em; background: hsl(var(--muted)); color: hsl(var(--foreground)); padding: 0.15rem 0.35rem; border-radius: 4px; }
+.bc-prose pre { margin: 1.5rem 0; padding: 1rem 1.2rem; background: hsl(var(--muted) / 0.65); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow-x: auto; line-height: 1.55; }
+.bc-prose pre code { background: transparent; padding: 0; font-size: 0.875rem; }
+.bc-prose hr { border: 0; border-top: 1px solid hsl(var(--border)); margin: 2rem 0; }
+.bc-prose img { max-width: 100%; height: auto; border-radius: var(--image-radius, var(--radius, 0.5rem)); margin: 1.5rem 0; display: block; }
+.bc-prose figure { margin: 1.75rem 0; }
+.bc-prose figure img { margin: 0 auto; }
+.bc-prose figcaption { font-size: 0.85rem; color: hsl(var(--muted-foreground)); text-align: center; margin-top: 0.5rem; }
+.bc-prose table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.94rem; overflow-x: auto; display: block; }
+.bc-prose th, .bc-prose td { border: 1px solid hsl(var(--border)); padding: 0.6rem 0.85rem; text-align: left; }
+.bc-prose th { background: hsl(var(--muted) / 0.5); font-weight: 600; color: hsl(var(--foreground)); }
+.bc-prose [data-yoopta-callout], .bc-prose .yoopta-callout { margin: 1.5rem 0; padding: 1rem 1.25rem; border-radius: var(--radius, 0.5rem); border: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.45); }
+.bc-prose details { margin: 1.25rem 0; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); padding: 0.75rem 1rem; background: hsl(var(--card)); }
+.bc-prose summary { cursor: pointer; font-weight: 600; color: hsl(var(--foreground)); }
+.bc-prose iframe { max-width: 100%; border: 0; border-radius: var(--radius, 0.5rem); margin: 1.5rem 0; display: block; }
+.bc-hero { padding: 4.5rem 0; background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border)); }
 .bc-hero-actions { display: flex; gap: 0.85rem; flex-wrap: wrap; align-items: center; }
-.bc-hero-poster { position: relative; min-height: 78vh; display: flex; align-items: flex-end; padding: 0; overflow: hidden; background: linear-gradient(135deg, hsl(var(--primary) / 0.28), hsl(var(--muted))); border-bottom: 1px solid hsl(var(--border)); }
+
+/* Hero 1: Editorial Frame */
+.bc-hero-frame { padding: clamp(2rem, 4.5vw, 3.75rem) 0; background: hsl(var(--muted) / 0.25); }
+.bc-hero-frame-shell { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; box-shadow: var(--shadow-sm); }
+.bc-hero-frame-rail { padding: 0.9rem clamp(1.5rem, 3.5vw, 2.5rem); border-bottom: 1px solid hsl(var(--border)); display: flex; align-items: center; justify-content: space-between; }
+.bc-hero-frame-rail .bc-eyebrow { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+.bc-hero-frame-grid { display: grid; grid-template-columns: 1fr; }
+.bc-hero-frame-copy { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.bc-hero-frame-head { padding: clamp(2rem, 4.5vw, 3.75rem) clamp(1.5rem, 3.5vw, 2.5rem); }
+.bc-hero-frame-head .bc-display { font-size: clamp(2.75rem, 6.2vw, 5.5rem); line-height: 0.95; letter-spacing: -0.04em; margin: 0; max-width: 12ch; }
+.bc-hero-frame-footer { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: end; padding: 1.4rem clamp(1.5rem, 3.5vw, 2.5rem); border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.22); }
+.bc-hero-frame-footer .bc-lead { font-size: 0.94rem; line-height: 1.55; margin: 0; max-width: 40ch; }
+.bc-hero-frame-media-col { border-top: 1px solid hsl(var(--border)); min-height: 300px; display: flex; }
+.bc-hero-frame-media { width: 100%; height: 100%; border: 0 !important; border-radius: 0 !important; aspect-ratio: auto !important; }
+.bc-hero-frame-media img { width: 100%; height: 100%; object-fit: cover; border-radius: 0 !important; }
+
+/* Hero 2: Poster Grid */
+.bc-hero-poster { position: relative; min-height: 82vh; display: flex; padding: 0; overflow: hidden; background: linear-gradient(135deg, hsl(var(--primary) / 0.28), hsl(var(--muted))); border-bottom: 1px solid hsl(var(--border)); }
 .bc-hero-poster > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.bc-hero-poster > .bc-image-slot { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0; border-radius: 0; }
-.bc-hero-poster > .bc-image-slot img { width: 100%; height: 100%; object-fit: cover; }
-.bc-hero-poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.72) 100%); }
-.bc-hero-poster-content { position: relative; z-index: 1; padding-top: 4rem; padding-bottom: 3rem; color: #fff; }
-.bc-hero-poster-content .bc-eyebrow { color: rgba(255,255,255,0.82); }
-.bc-hero-poster-content .bc-display { color: #fff; max-width: 18ch; }
-.bc-hero-poster-content .bc-lead { color: rgba(255,255,255,0.84); max-width: 48ch; }
-.bc-hero-poster-content .bc-btn-outline { border-color: rgba(255,255,255,0.45); color: #fff; }
-.bc-hero-manifesto { padding: clamp(5rem, 12vw, 10rem) 0; background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border)); }
-.bc-hero-manifesto .bc-display { font-size: clamp(3rem, 10vw, 8rem); max-width: 12ch; letter-spacing: -0.05em; }
-.bc-hero-offset { padding: clamp(4rem, 8vw, 7rem) 0; }
-.bc-hero-offset-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: end; }
-.bc-hero-offset-image { width: 100%; }
+.bc-hero-poster > .bc-image-slot { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; }
+.bc-hero-poster > .bc-image-slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 0 !important; }
+.bc-hero-poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.12) 38%, rgba(0,0,0,0.78) 100%); }
+.bc-hero-poster-shell { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; justify-content: space-between; padding-top: clamp(2rem, 5vw, 3.5rem); padding-bottom: clamp(2.25rem, 5vw, 4rem); color: #fff; }
+.bc-hero-poster-rail { padding-bottom: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.24); }
+.bc-hero-poster-rail-empty { border-bottom: 0; padding: 0; }
+.bc-hero-poster-rail .bc-eyebrow { color: rgba(255,255,255,0.86); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+.bc-hero-poster-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; padding-top: 1.75rem; border-top: 1px solid rgba(255,255,255,0.28); align-items: end; }
+.bc-hero-poster-title .bc-display { color: #fff; font-size: clamp(3rem, 8.2vw, 7rem); line-height: 0.93; letter-spacing: -0.045em; margin: 0; max-width: 13ch; }
+.bc-hero-poster-side { display: flex; flex-direction: column; gap: 1.25rem; align-items: flex-start; }
+.bc-hero-poster-side .bc-lead { color: rgba(255,255,255,0.86); font-size: 0.94rem; line-height: 1.55; margin: 0; max-width: 36ch; }
+
+/* Hero 3: Monolith Split */
+.bc-hero-monolith { padding: 0; background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-monolith-grid { display: grid; grid-template-columns: 1fr; min-height: 76vh; }
+.bc-hero-monolith-copy { display: grid; grid-template-rows: auto 1fr auto; padding: clamp(2.25rem, 5vw, 4rem) 1.5rem; min-width: 0; }
+.bc-hero-monolith-rail { padding-bottom: 1rem; border-bottom: 1px solid hsl(var(--border)); margin-bottom: 2rem; }
+.bc-hero-monolith-rail .bc-eyebrow { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+.bc-hero-monolith-head { display: flex; align-items: center; padding: 1.25rem 0 2.25rem; }
+.bc-hero-monolith-head .bc-display { font-size: clamp(3rem, 6.4vw, 5.75rem); line-height: 0.94; letter-spacing: -0.045em; margin: 0; max-width: 11ch; }
+.bc-hero-monolith-footer { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: end; padding-top: 1.5rem; border-top: 1px solid hsl(var(--border)); }
+.bc-hero-monolith-footer .bc-lead { font-size: 0.94rem; line-height: 1.55; margin: 0; max-width: 42ch; }
+.bc-hero-monolith-media { min-height: 360px; border-top: 1px solid hsl(var(--border)); display: flex; }
+.bc-hero-monolith-img { width: 100%; height: 100%; border: 0 !important; border-radius: 0 !important; aspect-ratio: auto !important; }
+.bc-hero-monolith-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 0 !important; }
+
+/* Hero 4: Magazine Masthead */
+.bc-hero-masthead { padding: clamp(2.5rem, 6vw, 4.75rem) 0 clamp(3rem, 6vw, 5rem); background: hsl(var(--background)); }
+.bc-hero-masthead-rail { padding-bottom: 0.85rem; margin-bottom: 1.5rem; border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-masthead-rail .bc-eyebrow { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+.bc-hero-masthead-head { padding-bottom: clamp(1.75rem, 4vw, 3rem); }
+.bc-hero-masthead-head .bc-display { font-size: clamp(3.25rem, 8.8vw, 7.75rem); line-height: 0.92; letter-spacing: -0.05em; margin: 0; max-width: 100%; }
+.bc-hero-masthead-strip { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: center; padding: 1.35rem 0; border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem); }
+.bc-hero-masthead-lead .bc-lead { font-size: 0.95rem; line-height: 1.55; margin: 0; max-width: 52ch; }
+.bc-hero-masthead-media { width: 100%; }
+.bc-hero-masthead-img { width: 100%; }
+
+/* Hero 5: Floating Dossier */
+.bc-hero-dossier-section { min-height: 82vh; display: flex; align-items: flex-end; padding: clamp(3rem, 7vw, 5.5rem) 0; }
+.bc-hero-dossier-grid { position: relative; z-index: 2; width: 100%; display: grid; grid-template-columns: 1fr; }
+.bc-hero-dossier { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; box-shadow: var(--shadow-lg); max-width: 640px; }
+.bc-hero-dossier-top { padding: 0.85rem 1.75rem; border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-dossier-top .bc-eyebrow { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; color: hsl(var(--primary)); }
+.bc-hero-dossier-body { padding: clamp(1.75rem, 3.5vw, 2.75rem) 1.75rem; }
+.bc-hero-dossier-body .bc-display { font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 0.96; letter-spacing: -0.04em; margin: 0; max-width: 14ch; }
+.bc-hero-dossier-footer { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: end; padding: 1.35rem 1.75rem; border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.35); }
+.bc-hero-dossier-footer .bc-lead { color: hsl(var(--muted-foreground)); font-size: 0.92rem; line-height: 1.55; margin: 0; max-width: 42ch; }
+
+/* Hero 6: Centered Stage */
+.bc-hero-stage { min-height: 86vh; display: flex; align-items: stretch; padding: clamp(2.25rem, 5vw, 4rem) 0; }
+.bc-hero-stage-wrap { display: flex; width: 100%; }
+.bc-hero-stage-frame { width: 100%; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid rgba(255,255,255,0.24); border-radius: var(--radius, 0.5rem); overflow: hidden; background: rgba(0,0,0,0.18); backdrop-filter: blur(2px); }
+.bc-hero-stage-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1.5rem, 4vw, 3rem); }
+.bc-hero-stage-tag { margin-bottom: 1.5rem; padding: 0.35rem 0.9rem; border: 1px solid rgba(255,255,255,0.3); border-radius: 9999px; }
+.bc-hero-stage-tag .bc-eyebrow { color: rgba(255,255,255,0.9); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+.bc-hero-stage-main .bc-display { color: #fff; font-size: clamp(3rem, 8vw, 6.75rem); line-height: 0.94; letter-spacing: -0.045em; margin: 0; max-width: 14ch; }
+.bc-hero-stage-bar { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: center; padding: 1.35rem clamp(1.5rem, 3.5vw, 2.5rem); border-top: 1px solid rgba(255,255,255,0.24); background: rgba(0,0,0,0.32); }
+.bc-hero-stage-bar .bc-lead { color: rgba(255,255,255,0.86); font-size: 0.94rem; line-height: 1.55; margin: 0; max-width: 52ch; }
+
+/* Hero 7: Type Manifesto */
+.bc-hero-manifesto { padding: clamp(3.5rem, 8vw, 6.5rem) 0 clamp(3rem, 7vw, 5.5rem); background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-manifesto-rail { padding-bottom: 0.9rem; margin-bottom: clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-manifesto-rail .bc-eyebrow { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+.bc-hero-manifesto-head { padding-bottom: clamp(2.25rem, 5.5vw, 4.25rem); }
+.bc-hero-manifesto-head .bc-display { font-size: clamp(3.4rem, 10.2vw, 8.75rem); line-height: 0.91; letter-spacing: -0.052em; margin: 0; max-width: 13ch; }
+.bc-hero-manifesto-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; padding-top: 1.75rem; border-top: 1px solid hsl(var(--border)); }
+.bc-hero-manifesto-detail { display: flex; flex-direction: column; gap: 1.25rem; align-items: flex-start; }
+.bc-hero-manifesto-detail .bc-lead { font-size: 0.96rem; line-height: 1.6; margin: 0; max-width: 44ch; }
+
+@media (min-width: 640px) {
+  .bc-hero-frame-footer { grid-template-columns: 1fr auto; gap: 1.5rem; }
+  .bc-hero-dossier-footer { grid-template-columns: 1fr auto; gap: 1.5rem; }
+}
+@media (min-width: 760px) {
+  .bc-hero-stage-bar { grid-template-columns: 1fr auto; gap: 2rem; }
+}
 @media (min-width: 900px) {
+  .bc-hero-frame-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); min-height: 540px; }
+  .bc-hero-frame-copy { grid-column: span 7; }
+  .bc-hero-frame-media-col { grid-column: span 5; border-top: 0; border-left: 1px solid hsl(var(--border)); }
   .bc-hero-poster { min-height: 88vh; }
-  .bc-hero-poster-content { padding-top: 8rem; padding-bottom: 5rem; }
-  .bc-hero-offset-grid { grid-template-columns: 1.15fr 0.85fr; gap: 4rem; }
+  .bc-hero-poster-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; }
+  .bc-hero-poster-title { grid-column: span 8; padding-right: 2.5rem; }
+  .bc-hero-poster-title:only-child { grid-column: 1 / -1; padding-right: 0; }
+  .bc-hero-poster-side { grid-column: span 4; border-left: 1px solid rgba(255,255,255,0.26); padding-left: 2rem; justify-content: space-between; align-self: stretch; }
+  .bc-hero-monolith-grid { grid-template-columns: 1.06fr 0.94fr; min-height: 82vh; }
+  .bc-hero-monolith-copy { padding-left: max(1.5rem, calc((100vw - var(--container-width, 1180px)) / 2 + 1.5rem)); padding-right: clamp(2rem, 4vw, 3.75rem); }
+  .bc-hero-monolith-footer { grid-template-columns: 1fr auto; gap: 1.75rem; }
+  .bc-hero-monolith-media { border-top: 0; border-left: 1px solid hsl(var(--border)); }
+  .bc-hero-masthead-strip { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; }
+  .bc-hero-masthead-lead { grid-column: span 8; padding-right: 2rem; }
+  .bc-hero-masthead-cta { grid-column: span 4; display: flex; justify-content: flex-end; border-left: 1px solid hsl(var(--border)); padding-left: 2rem; }
+  .bc-hero-dossier-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .bc-hero-dossier { grid-column: span 7; max-width: none; }
+  .bc-hero-manifesto-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; }
+  .bc-hero-manifesto-spacer { grid-column: span 7; }
+  .bc-hero-manifesto-detail { grid-column: span 5; border-left: 1px solid hsl(var(--border)); padding-left: 2.25rem; }
 }
 .bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.75rem; }
 .bc-split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3.5rem; align-items: center; }
@@ -3015,16 +3734,6 @@ body.bc-body {
 .bc-bg-content .bc-eyebrow { color: rgba(255,255,255,0.82); }
 .bc-bg-content .bc-lead, .bc-bg-content .bc-muted, .bc-bg-content .bc-prose { color: rgba(255,255,255,0.86); }
 .bc-bg-content .bc-btn-outline { border-color: rgba(255,255,255,0.5); color: #fff; }
-.bc-hero-fullscreen { min-height: 88vh; display: flex; align-items: center; padding: clamp(5rem, 12vw, 9rem) 0; }
-.bc-hero-center { max-width: 860px; text-align: center; }
-.bc-hero-center .bc-display { font-size: clamp(2.7rem, 9vw, 6rem); max-width: 18ch; margin-left: auto; margin-right: auto; }
-.bc-hero-center .bc-lead { margin-left: auto; margin-right: auto; }
-.bc-hero-center .bc-hero-actions { justify-content: center; }
-.bc-hero-panel-section { min-height: 78vh; display: flex; align-items: flex-end; padding: 4rem 0; }
-.bc-hero-panel { max-width: 620px; background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow-lg); }
-.bc-hero-panel .bc-lead { color: hsl(var(--muted-foreground)); }
-.bc-hero-minimal { padding: clamp(4rem, 10vw, 8rem) 0; }
-.bc-hero-minimal .bc-display { max-width: 18ch; }
 .bc-feature-list { border-top: 1px solid hsl(var(--border)); }
 .bc-feature-list-row { display: grid; grid-template-columns: 70px 1fr; gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); }
 .bc-feature-list-row h3 { margin: 0 0 0.35rem; font-size: 1.15rem; }
@@ -3063,17 +3772,12 @@ body.bc-body {
 .bc-about-background-panel .bc-prose { color: hsl(var(--foreground) / 0.86); }
 .bc-about-text { max-width: 760px; margin: 0 auto; }
 .bc-about-duo { display: grid; grid-template-columns: 1fr; gap: 1rem; }
-.bc-image-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.bc-image-masonry { column-count: 1; column-gap: 1rem; }
-.bc-image-masonry > .bc-image-masonry-item { break-inside: avoid; margin: 0 0 1rem; }
-.bc-image-strip { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
-.bc-image-strip > .bc-image-strip-item { flex: 0 0 85%; scroll-snap-align: start; }
-.bc-image-full { position: relative; min-height: 72vh; overflow: hidden; background: hsl(var(--muted)); }
-.bc-image-full-media { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; }
-.bc-image-full-media img { width: 100%; height: 100%; object-fit: cover; }
-.bc-image-duo { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
-.bc-image-collage { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.bc-image-collage-lead { grid-column: 1 / -1; }
+.bc-image-grid { display: flex; flex-direction: column; gap: 1rem; }
+.bc-image-grid-row { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.bc-image-collage { display: flex; flex-direction: column; gap: 1rem; }
+.bc-image-collage-pair { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: stretch; }
+.bc-image-strip { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; -webkit-overflow-scrolling: touch; }
+.bc-image-strip > .bc-image-strip-item { flex: 1 0 82%; scroll-snap-align: start; }
 .bc-text-centered { max-width: 760px; margin: 0 auto; text-align: center; }
 .bc-text-centered .bc-prose { margin: 1.5rem auto 0; text-align: left; }
 .bc-text-split { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
@@ -3164,14 +3868,14 @@ body.bc-body {
 .bc-cta-background-inner { max-width: 780px; }
 .bc-cta-minimal { max-width: 740px; margin: 0 auto; }
 @media (min-width: 700px) {
-  .bc-image-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bc-image-masonry { column-count: 2; }
-  .bc-image-strip > .bc-image-strip-item { flex-basis: 42%; }
+  .bc-image-grid-row { grid-template-columns: repeat(var(--bc-cols, 3), minmax(0, 1fr)); }
+  .bc-image-collage-pair { grid-template-columns: 1.45fr 1fr; }
+  .bc-image-collage-pair > .bc-image-collage-fill { aspect-ratio: auto !important; height: 100%; }
+  .bc-image-strip > .bc-image-strip-item { flex-basis: 44%; }
   .bc-text-split { grid-template-columns: 0.9fr 1.1fr; }
   .bc-text-columns-body { column-count: 2; }
   .bc-about-editorial-grid { grid-template-columns: 1fr 0.85fr; }
   .bc-about-duo { grid-template-columns: 1fr 1fr; }
-  .bc-image-duo { grid-template-columns: 1.15fr 0.85fr; }
   .bc-feature-editorial-row { grid-template-columns: 60px 0.8fr 1.2fr; align-items: baseline; }
   .bc-feature-bento { grid-template-columns: 1.05fr 0.95fr; grid-template-areas: "intro image" "cards cards"; }
   .bc-feature-bento-intro { grid-area: intro; }
@@ -3189,15 +3893,13 @@ body.bc-body {
   .bc-faq-editorial-row { grid-template-columns: 0.9fr 1.1fr; gap: 1.5rem; }
 }
 @media (min-width: 1000px) {
-  .bc-image-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .bc-image-masonry { column-count: 3; }
   .bc-image-strip > .bc-image-strip-item { flex-basis: 30%; }
   .bc-quote-rail > blockquote { flex-basis: 30%; }
 }
 @media (max-width: 900px) {
   .bc-split { grid-template-columns: 1fr; gap: 2rem; }
   .bc-section { padding: 3rem 0; }
-  .bc-hero { padding: 3.5rem 0; }
+  .bc-hero:not([class*="bc-hero-"]) { padding: 3.5rem 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -3216,19 +3918,12 @@ function buildSiteJs() {
   return `document.addEventListener('click', (e) => {
   const nav = document.querySelector('[data-bc-mobile-nav]');
   if (!nav) return;
-  const overlay = nav.classList.contains('bc-mobile-nav-drawer') || nav.classList.contains('bc-mobile-nav-bottom') || nav.classList.contains('bc-mobile-nav-fullscreen');
-  const syncLock = () => {
-    if (!overlay) return;
-    document.body.classList.toggle('bc-mobile-nav-locked', nav.classList.contains('open'));
-  };
   if (e.target.closest('[data-bc-nav-toggle]')) {
     nav.classList.toggle('open');
-    syncLock();
     return;
   }
-  if (e.target.closest('[data-bc-nav-close]') || e.target.closest('[data-bc-mobile-nav] a')) {
+  if (e.target.closest('[data-bc-mobile-nav] a')) {
     nav.classList.remove('open');
-    syncLock();
   }
 });
 `;
@@ -3312,7 +4007,18 @@ function buildInlineEditJs() {
 
   function setupEditing() {
     var style = document.createElement('style');
-    style.textContent = '[data-bc-editable="1"]{outline:1px dashed rgba(37,99,235,0.35);outline-offset:2px;cursor:text;}[data-bc-editable="1"]:hover{outline:2px dashed rgba(37,99,235,0.75);}[data-bc-editable="1"]:focus{outline:2px solid rgba(37,99,235,0.95);background:rgba(37,99,235,0.04);}img[data-bc-edit-image="1"]{cursor:pointer;}img[data-bc-edit-image="1"]:hover{outline:2px dashed rgba(37,99,235,0.75);outline-offset:2px;}';
+    style.textContent = [
+      '[data-bc-editable="1"]{outline:1px dashed rgba(79,70,229,0.32);outline-offset:3px;border-radius:4px;cursor:text;transition:outline-color 140ms ease,background-color 140ms ease;}',
+      '[data-bc-editable="1"]:hover{outline:2px dashed rgba(79,70,229,0.8);background:rgba(79,70,229,0.03);}',
+      '[data-bc-editable="1"]:focus{outline:2px solid rgba(79,70,229,0.95);background:rgba(79,70,229,0.05);}',
+      'img[data-bc-edit-image="1"]{cursor:pointer;transition:outline 140ms ease,filter 140ms ease;}',
+      'img[data-bc-edit-image="1"]:hover{outline:2px solid rgba(79,70,229,0.85);outline-offset:2px;}',
+      '@media (hover: none), (pointer: coarse) {',
+      '  [data-bc-editable="1"]{outline:1.5px dashed rgba(79,70,229,0.48);outline-offset:3px;}',
+      '  img[data-bc-edit-image="1"]{outline:2px dashed rgba(79,70,229,0.55);outline-offset:2px;}',
+      '}',
+      '.bc-inline-touch-pill{position:fixed;z-index:2147483640;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#18181b;color:#fff;font:600 13px/1 -apple-system,BlinkMacSystemFont,Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.16);cursor:pointer;touch-action:manipulation;}'
+    ].join('');
     document.head.appendChild(style);
 
     function requestImageChange(img) {
@@ -3453,520 +4159,3082 @@ function buildInlineEditJs() {
 
 function buildOwnerCss() {
   return `*, *::before, *::after { box-sizing: border-box; }
-body.bc-owner-body {
-  margin: 0;
-  font-family: var(--font-body, var(--font-sans, system-ui, sans-serif));
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  min-height: 100vh;
+
+:root {
+  --op-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --op-font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --op-bg-app: #f3f4f6;
+  --op-bg-sidebar: #eceef2;
+  --op-bg-surface: #ffffff;
+  --op-bg-elevated: #ffffff;
+  --op-bg-subtle: #f8f9fb;
+  --op-bg-muted: #eef0f4;
+  --op-bg-hover: rgba(15, 23, 42, 0.045);
+  --op-bg-active: rgba(15, 23, 42, 0.08);
+  --op-fg: #0f172a;
+  --op-fg-secondary: #334155;
+  --op-fg-muted: #64748b;
+  --op-border: rgba(15, 23, 42, 0.09);
+  --op-border-strong: rgba(15, 23, 42, 0.16);
+  --op-accent: #18181b;
+  --op-accent-hover: #27272a;
+  --op-accent-fg: #ffffff;
+  --op-brand: #4f46e5;
+  --op-brand-soft: rgba(79, 70, 229, 0.11);
+  --op-success: #059669;
+  --op-success-soft: rgba(5, 150, 105, 0.12);
+  --op-warning: #d97706;
+  --op-warning-soft: rgba(217, 119, 6, 0.13);
+  --op-danger: #e11d48;
+  --op-danger-soft: rgba(225, 29, 72, 0.12);
+  --op-info: #0284c7;
+  --op-info-soft: rgba(2, 132, 199, 0.12);
+  --op-radius-xs: 6px;
+  --op-radius-sm: 8px;
+  --op-radius: 10px;
+  --op-radius-lg: 14px;
+  --op-radius-xl: 18px;
+  --op-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --op-shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --op-shadow-md: 0 10px 30px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --op-shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
+  --op-sidebar-w: 236px;
+  --op-rail-w: 64px;
+  --op-topbar-h: 52px;
 }
-.bc-nav-icon { width: 1.15rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; flex: 0 0 auto; }
-.bc-nav-svg { width: 1.05rem; height: 1.05rem; display: block; }
-.bc-owner-header-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; margin-right: 0.5rem; vertical-align: -0.2rem; color: hsl(var(--primary)); }
-.bc-owner-header-svg { width: 1.4rem; height: 1.4rem; display: block; }
-.bc-edit-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem; }
-.bc-edit-tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; font-size: 0.85rem; font-weight: 500; border: 1px solid hsl(var(--border)); border-radius: 9999px; background: hsl(var(--background)); color: hsl(var(--foreground)); cursor: pointer; }
-.bc-edit-tab:hover { background: hsl(var(--accent)); }
-.bc-edit-tab.active { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.bc-edit-panel { display: none; }
-.bc-edit-panel.active { display: block; }
-.bc-inline-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.35rem; scrollbar-width: thin; }
-.bc-inline-header::-webkit-scrollbar { height: 6px; }
-.bc-inline-header::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 3px; }
-.bc-inline-header h1 { margin: 0; flex: 0 0 auto; }
-.bc-inline-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: nowrap; flex: 0 0 auto; }
-.bc-inline-controls > * { flex: 0 0 auto; }
-.bc-inline-viewports { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: hsl(var(--muted) / 0.3); border: 1px solid hsl(var(--border)); border-radius: 9999px; max-width: 100%; overflow-x: auto; }
-.bc-inline-viewport { border: 0; background: transparent; color: hsl(var(--muted-foreground)); font: inherit; font-size: 0.78rem; font-weight: 500; padding: 0.35rem 0.7rem; border-radius: 9999px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
-.bc-inline-viewport span { font-size: 0.65rem; opacity: 0.65; }
-.bc-inline-viewport:hover { color: hsl(var(--foreground)); background: hsl(var(--accent)); }
-.bc-inline-viewport.active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.bc-inline-viewport.active span { opacity: 0.85; }
-.bc-inline-viewport-tag { font-size: 0.72rem; color: hsl(var(--muted-foreground)); font-family: var(--font-mono, monospace); white-space: nowrap; }
-.bc-inline-frame-wrap { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: auto; background: hsl(var(--muted) / 0.25); max-height: calc(100vh - 280px); min-height: 420px; padding: 0.75rem; }
-.bc-inline-frame { display: block; margin: 0 auto; border: 0; background: #fff; }
-.bc-inline-status { font-size: 0.8rem; font-weight: 500; color: hsl(var(--muted-foreground)); white-space: nowrap; }
-.bc-inline-status[data-state="saved"] { color: hsl(var(--primary)); }
-.bc-inline-status[data-state="save failed"] { color: hsl(var(--destructive)); }
-.bc-inline-page-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; }
-.bc-owner-main { padding: 2rem; max-width: 1600px; min-width: 0; width: 100%; margin: 0 auto; }
+
+html.op-dark,
+html[data-op-theme="dark"] {
+  --op-bg-app: #09090b;
+  --op-bg-sidebar: #0d0d11;
+  --op-bg-surface: #131318;
+  --op-bg-elevated: #191920;
+  --op-bg-subtle: #17171e;
+  --op-bg-muted: #20202a;
+  --op-bg-hover: rgba(255, 255, 255, 0.055);
+  --op-bg-active: rgba(255, 255, 255, 0.095);
+  --op-fg: #f4f4f5;
+  --op-fg-secondary: #d4d4d8;
+  --op-fg-muted: #8e8e99;
+  --op-border: rgba(255, 255, 255, 0.085);
+  --op-border-strong: rgba(255, 255, 255, 0.16);
+  --op-accent: #f4f4f5;
+  --op-accent-hover: #ffffff;
+  --op-accent-fg: #09090b;
+  --op-brand: #818cf8;
+  --op-brand-soft: rgba(129, 140, 248, 0.16);
+  --op-success: #34d399;
+  --op-success-soft: rgba(52, 211, 153, 0.15);
+  --op-warning: #fbbf24;
+  --op-warning-soft: rgba(251, 191, 36, 0.15);
+  --op-danger: #fb7185;
+  --op-danger-soft: rgba(251, 113, 133, 0.16);
+  --op-info: #38bdf8;
+  --op-info-soft: rgba(56, 189, 248, 0.15);
+  --op-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --op-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --op-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --op-shadow-lg: 0 28px 72px rgba(0, 0, 0, 0.72);
+}
+
+html, body.bc-owner-body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--op-font-sans);
+  background: var(--op-bg-app);
+  color: var(--op-fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Hide legacy alt inputs cleanly */
 .bc-owner-body input[name$="Alt"],
 .bc-owner-body input[id$="-alt"],
 .bc-owner-body input[data-field="alt"],
 .bc-owner-body input[data-img-alt],
 .bc-owner-body input[data-pimg-alt] { display: none !important; }
-.bc-owner-header { margin-bottom: 1.75rem; }
-.bc-owner-header h1 { margin: 0 0 0.35rem; font-size: 1.6rem; }
-.bc-owner-header h1, .bc-login-card h1 { font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif)); }
-.bc-owner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
-.bc-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; margin-top: 1rem; }
-.bc-media-card { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; background: hsl(var(--card)); display: flex; flex-direction: column; }
-.bc-media-thumb { aspect-ratio: 4 / 3; background: hsl(var(--muted) / 0.4); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.bc-media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bc-media-meta { padding: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
-.bc-media-name-line { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; font-size: 0.8rem; }
-.bc-media-name-text { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
-.bc-media-meta .bc-input { font-size: 0.8rem; padding: 0.4rem 0.55rem; }
-.bc-media-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
-.bc-media-dialog { width: 100%; max-width: 820px; max-height: 86vh; display: flex; flex-direction: column; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); box-shadow: var(--shadow-md); overflow: hidden; }
-.bc-media-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid hsl(var(--border)); }
-.bc-media-dialog-head h3 { margin: 0; font-size: 1.05rem; }
-.bc-media-dialog-body { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; }
-.bc-media-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.bc-media-toolbar .bc-input { flex: 1; min-width: 140px; }
-.bc-media-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.bc-media-tab { border: 1px solid hsl(var(--border)); background: transparent; color: hsl(var(--muted-foreground)); border-radius: 9999px; padding: 0.35rem 0.75rem; font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; }
-.bc-media-tab:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
-.bc-media-tab.active { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.bc-media-panel { display: flex; flex-direction: column; gap: 0.75rem; }
-.bc-media-panel .bc-media-grid { margin-top: 0; }
-.bc-media-note { margin: 0; font-size: 0.72rem; line-height: 1.45; color: hsl(var(--muted-foreground)); }
-.bc-media-note .bc-link { color: hsl(var(--primary)); }
-.bc-media-status { min-height: 1.1rem; font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
-.bc-media-status[data-state="loading"] { color: hsl(var(--primary)); }
-.bc-media-status[data-state="error"] { color: hsl(var(--destructive)); }
-.bc-media-pick:disabled { opacity: 0.6; cursor: wait; }
-.bc-stock-pick .bc-media-pick-name { padding-bottom: 0.1rem; }
-.bc-stock-meta { display: block; padding: 0 0.5rem 0.45rem; font-size: 0.68rem; line-height: 1.3; color: hsl(var(--muted-foreground)); }
-.bc-media-pick { display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); background: hsl(var(--background)); overflow: hidden; cursor: pointer; text-align: left; }
-.bc-media-pick.selected { border-color: hsl(var(--primary)); box-shadow: 0 0 0 2px hsl(var(--primary) / 0.25); }
-.bc-media-pick-thumb { aspect-ratio: 4 / 3; display: block; background: hsl(var(--muted) / 0.4); overflow: hidden; }
-.bc-media-pick-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bc-media-pick-name { font-size: 0.75rem; padding: 0.35rem 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: hsl(var(--muted-foreground)); }
-.bc-media-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.85rem 1.25rem; border-top: 1px solid hsl(var(--border)); }
-.bc-image-editor { position: fixed; inset: 0; z-index: 130; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
-.bc-image-editor-dialog { width: 100%; max-width: 980px; max-height: 92vh; display: flex; flex-direction: column; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); box-shadow: var(--shadow-md); overflow: hidden; }
-.bc-image-editor-body { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; }
-.bc-image-editor-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.bc-image-editor-stage { position: relative; display: inline-block; overflow: hidden; max-width: 100%; align-self: flex-start; touch-action: none; background: hsl(var(--muted) / 0.3); }
-.bc-image-editor-stage canvas { display: block; max-width: 100%; }
-.bc-image-editor-crop { position: absolute; border: 2px solid hsl(var(--primary)); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); pointer-events: none; }
-.bc-image-editor-status { font-size: 0.85rem; color: hsl(var(--muted-foreground)); }
-.bc-owner-card {
-  display: flex; flex-direction: column; gap: 0.5rem;
-  background: hsl(var(--card)); border: 1px solid hsl(var(--border));
-  border-radius: var(--radius, 0.5rem); padding: 1.25rem;
-  text-decoration: none; color: inherit; transition: border-color 0.15s;
+
+/* ==========================================================================
+   1. DESKTOP & TABLET APP SHELL (>= 768px: locked 100dvh application window)
+   ========================================================================== */
+@media (min-width: 768px) {
+  body.bc-owner-body {
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+  }
 }
-.bc-owner-card:hover { border-color: hsl(var(--primary)); }
-.bc-owner-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.bc-owner-card-head h3 { margin: 0; font-size: 1.05rem; }
-.bc-owner-card p { margin: 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); flex: 1; }
-.bc-card-cta { font-size: 0.85rem; font-weight: 500; color: hsl(var(--primary)); margin-top: 0.5rem; }
+
+.op-app {
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+}
+@media (min-width: 768px) {
+  .op-app {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+/* Left Sidebar / Icon Rail */
+.op-sidebar {
+  width: var(--op-sidebar-w);
+  flex: 0 0 var(--op-sidebar-w);
+  background: var(--op-bg-sidebar);
+  border-right: 1px solid var(--op-border);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  z-index: 45;
+  transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+}
+
+.op-sidebar-head {
+  height: var(--op-topbar-h);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--op-border);
+  flex-shrink: 0;
+}
+
+.op-brand-pill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: var(--op-fg);
+  padding: 4px;
+  border-radius: var(--op-radius-sm);
+  transition: background 120ms ease;
+}
+.op-brand-pill:hover { background: var(--op-bg-hover); }
+
+.op-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--op-accent);
+  color: var(--op-accent-fg);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: var(--op-shadow-xs);
+}
+.op-brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.op-brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.op-brand-name {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-brand-sub {
+  font-size: 11px;
+  color: var(--op-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.op-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--op-success);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.op-cmd-trigger {
+  margin: 10px 10px 6px;
+  height: 33px;
+  padding: 0 10px;
+  border-radius: var(--op-radius-sm);
+  border: 1px solid var(--op-border);
+  background: var(--op-bg-surface);
+  color: var(--op-fg-muted);
+  font: 500 12.5px/1 var(--op-font-sans);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--op-shadow-xs);
+  transition: border-color 120ms ease, color 120ms ease;
+  flex-shrink: 0;
+}
+.op-cmd-trigger:hover { border-color: var(--op-border-strong); color: var(--op-fg); }
+.op-cmd-trigger-left { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.op-kbd {
+  font: 500 10.5px/1 var(--op-font-mono);
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--op-bg-muted);
+  color: var(--op-fg-muted);
+  border: 1px solid var(--op-border);
+}
+
+.op-nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 10px 14px;
+  scrollbar-width: thin;
+}
+
+.op-nav-group { margin-top: 12px; }
+.op-nav-group:first-child { margin-top: 4px; }
+.op-nav-group-label {
+  padding: 0 8px 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--op-fg-muted);
+  white-space: nowrap;
+}
+
+.op-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.op-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: var(--op-radius-sm);
+  color: var(--op-fg-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 110ms ease, color 110ms ease;
+  white-space: nowrap;
+}
+.op-nav-item:hover {
+  background: var(--op-bg-hover);
+  color: var(--op-fg);
+}
+.op-nav-item.active {
+  background: var(--op-bg-surface);
+  color: var(--op-fg);
+  font-weight: 600;
+  box-shadow: var(--op-shadow-xs), inset 0 0 0 1px var(--op-border);
+}
+.op-nav-item.active .op-nav-icon {
+  color: var(--op-brand);
+}
+.op-nav-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--op-fg-muted);
+}
+.op-nav-item:hover .op-nav-icon { color: var(--op-fg); }
+.op-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-nav-badge {
+  font: 600 11px/1 var(--op-font-mono);
+  font-variant-numeric: tabular-nums;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--op-brand-soft);
+  color: var(--op-brand);
+  flex-shrink: 0;
+}
+
+.op-sidebar-foot {
+  padding: 8px 10px;
+  border-top: 1px solid var(--op-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Collapsed 64px Icon Rail State (Desktop toggle OR Tablet 768..1119 default) */
+.op-app.op-rail-collapsed .op-sidebar {
+  width: var(--op-rail-w);
+  flex-basis: var(--op-rail-w);
+}
+.op-app.op-rail-collapsed .op-brand-text,
+.op-app.op-rail-collapsed .op-sidebar-ext,
+.op-app.op-rail-collapsed .op-cmd-trigger-text,
+.op-app.op-rail-collapsed .op-cmd-trigger .op-kbd,
+.op-app.op-rail-collapsed .op-nav-group-label,
+.op-app.op-rail-collapsed .op-nav-label,
+.op-app.op-rail-collapsed .op-foot-label {
+  display: none !important;
+}
+.op-app.op-rail-collapsed .op-sidebar-head {
+  justify-content: center;
+  padding: 0 6px;
+}
+.op-app.op-rail-collapsed .op-brand-pill {
+  justify-content: center;
+  flex: 0;
+}
+.op-app.op-rail-collapsed .op-cmd-trigger {
+  justify-content: center;
+  padding: 0;
+  width: 40px;
+  height: 36px;
+  margin: 10px auto 4px;
+}
+.op-app.op-rail-collapsed .op-nav-scroll { padding: 6px 10px 12px; }
+.op-app.op-rail-collapsed .op-nav-item {
+  justify-content: center;
+  padding: 0;
+  width: 42px;
+  height: 40px;
+  margin: 0 auto;
+}
+.op-app.op-rail-collapsed .op-nav-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 4px;
+  font-size: 9.5px;
+  min-width: 15px;
+  text-align: center;
+}
+.op-app.op-rail-collapsed .op-sidebar-foot {
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 6px;
+}
+
+/* Tablet (768px - 1119px): 64px Icon Rail default + Floating Overlay Drawer when expanded */
+.op-rail-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: rgba(9, 9, 11, 0.35);
+  backdrop-filter: blur(2px);
+}
+@media (min-width: 768px) and (max-width: 1119px) {
+  .op-app {
+    padding-left: var(--op-rail-w);
+  }
+  .op-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--op-rail-w);
+  }
+  .op-app:not(.op-tablet-drawer-open) .op-brand-text,
+  .op-app:not(.op-tablet-drawer-open) .op-sidebar-ext,
+  .op-app:not(.op-tablet-drawer-open) .op-cmd-trigger-text,
+  .op-app:not(.op-tablet-drawer-open) .op-cmd-trigger .op-kbd,
+  .op-app:not(.op-tablet-drawer-open) .op-nav-group-label,
+  .op-app:not(.op-tablet-drawer-open) .op-nav-label,
+  .op-app:not(.op-tablet-drawer-open) .op-foot-label {
+    display: none !important;
+  }
+  .op-app:not(.op-tablet-drawer-open) .op-sidebar-head { justify-content: center; padding: 0 6px; }
+  .op-app:not(.op-tablet-drawer-open) .op-brand-pill { justify-content: center; flex: 0; }
+  .op-app:not(.op-tablet-drawer-open) .op-cmd-trigger { justify-content: center; padding: 0; width: 42px; height: 40px; margin: 10px auto 4px; }
+  .op-app:not(.op-tablet-drawer-open) .op-nav-item { justify-content: center; padding: 0; width: 44px; height: 42px; margin: 0 auto; }
+  .op-app:not(.op-tablet-drawer-open) .op-nav-badge { position: absolute; top: 4px; right: 4px; padding: 2px 4px; font-size: 9.5px; }
+  .op-app:not(.op-tablet-drawer-open) .op-sidebar-foot { flex-direction: column; gap: 6px; padding: 8px 6px; }
+
+  .op-app.op-tablet-drawer-open .op-sidebar {
+    width: 248px;
+    background: var(--op-bg-surface);
+    box-shadow: var(--op-shadow-lg);
+  }
+  .op-app.op-tablet-drawer-open .op-rail-backdrop {
+    display: block;
+  }
+}
+
+/* Main Window Pane */
+.op-window {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--op-bg-app);
+}
+
+.op-topbar {
+  height: var(--op-topbar-h);
+  padding: 0 18px;
+  background: var(--op-bg-surface);
+  border-bottom: 1px solid var(--op-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+.op-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.op-topbar-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.op-topbar-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--op-bg-muted);
+  color: var(--op-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.op-topbar-icon svg { width: 15px; height: 15px; }
+.op-topbar-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--op-fg);
+  white-space: nowrap;
+}
+.op-topbar-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--op-border);
+  flex-shrink: 0;
+}
+.op-topbar-sep:empty,
+.op-topbar-tabs:empty { display: none; }
+
+.op-topbar-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--op-radius-sm);
+  background: var(--op-bg-muted);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.op-topbar-tabs::-webkit-scrollbar { display: none; }
+
+.op-seg-tab {
+  border: 0;
+  background: transparent;
+  color: var(--op-fg-muted);
+  font: 500 12.5px/1 var(--op-font-sans);
+  padding: 6px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease;
+}
+.op-seg-tab:hover { color: var(--op-fg); }
+.op-seg-tab.active {
+  background: var(--op-bg-surface);
+  color: var(--op-fg);
+  font-weight: 600;
+  box-shadow: var(--op-shadow-xs);
+}
+.op-seg-count {
+  font: 600 10.5px/1 var(--op-font-mono);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--op-bg-active);
+  color: var(--op-fg-secondary);
+}
+.op-seg-tab.active .op-seg-count {
+  background: var(--op-brand-soft);
+  color: var(--op-brand);
+}
+
+.op-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.op-workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+
+.bc-owner-main,
+.op-page {
+  padding: 20px 24px 36px;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Full-bleed Studio Canvas (Edit Website, Home Studio, Blog Editorial Studio) */
+.op-workspace:has(.op-bleed) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.op-workspace:has(.op-bleed) > .bc-owner-main {
+  padding: 0;
+  max-width: none;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.op-bleed {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   2. PHONE NATIVE APP SHELL (< 768px)
+   ========================================================================== */
+.op-mobile-bar,
+.op-mobile-tabs-bar,
+.op-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .op-sidebar,
+  .op-topbar,
+  .op-rail-backdrop {
+    display: none !important;
+  }
+  .op-app {
+    display: block;
+    min-height: 100dvh;
+  }
+  .op-window {
+    height: auto;
+    min-height: 100dvh;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .op-workspace {
+    overflow: visible;
+  }
+  .op-workspace:has(.op-bleed) {
+    overflow: visible;
+    display: block;
+  }
+  .op-workspace:has(.op-bleed) > .bc-owner-main {
+    display: block;
+  }
+  .bc-owner-main,
+  .op-page {
+    padding: 14px 14px 28px;
+  }
+
+  .op-mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: calc(52px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 14px 0;
+    background: color-mix(in srgb, var(--op-bg-surface) 86%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--op-border);
+  }
+  .op-mobile-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+  .op-mobile-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .op-mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .op-mobile-tabs-bar:not(:empty) {
+    position: sticky;
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    z-index: 32;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: color-mix(in srgb, var(--op-bg-app) 90%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--op-border);
+  }
+  .op-mobile-tabs-bar::-webkit-scrollbar { display: none; }
+  .op-mobile-tabs-bar .op-seg-tab {
+    padding: 8px 13px;
+    font-size: 13px;
+    border-radius: 999px;
+    border: 1px solid var(--op-border);
+    background: var(--op-bg-surface);
+  }
+  .op-mobile-tabs-bar .op-seg-tab.active {
+    background: var(--op-accent);
+    color: var(--op-accent-fg);
+    border-color: var(--op-accent);
+  }
+  .op-mobile-tabs-bar .op-seg-tab.active .op-seg-count {
+    background: rgba(255, 255, 255, 0.2);
+    color: inherit;
+  }
+
+  .op-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 6px env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--op-bg-surface) 90%, transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--op-border);
+  }
+  .op-bottom-tab {
+    position: relative;
+    border: 0;
+    background: transparent;
+    color: var(--op-fg-muted);
+    text-decoration: none;
+    font: 500 10.5px/1.1 var(--op-font-sans);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .op-bottom-tab svg { width: 20px; height: 20px; }
+  .op-bottom-tab span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .op-bottom-tab.active {
+    color: var(--op-fg);
+    font-weight: 600;
+  }
+  .op-bottom-tab.active svg {
+    color: var(--op-brand);
+  }
+  .op-bottom-dot {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 17px);
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--op-brand);
+    color: #fff;
+    font: 700 9.5px/16px var(--op-font-mono);
+    text-align: center;
+  }
+}
+
+/* Tablet & Touch Target Enhancements */
+@media (min-width: 768px) and (max-width: 1023px), (pointer: coarse) {
+  :root { --op-topbar-h: 56px; }
+  .op-seg-tab { min-height: 36px; padding: 7px 13px; font-size: 13px; }
+  .bc-btn, .op-btn { min-height: 38px; }
+  .op-icon-btn { width: 38px; height: 38px; }
+  .op-row-hover-actions { opacity: 1 !important; pointer-events: auto !important; }
+}
+
+/* Squircle App Launcher Grid (Phone Modules Sheet) */
+.op-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.op-launcher-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-radius: var(--op-radius-lg);
+  background: var(--op-bg-subtle);
+  border: 1px solid var(--op-border);
+  text-decoration: none;
+  color: var(--op-fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  transition: transform 120ms ease, background 120ms ease;
+}
+.op-launcher-tile:active { transform: scale(0.97); }
+.op-launcher-tile.active {
+  border-color: var(--op-brand);
+  background: var(--op-brand-soft);
+}
+.op-squircle {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  color: var(--op-brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--op-shadow-xs);
+}
+.op-squircle svg { width: 20px; height: 20px; }
+.op-launcher-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--op-brand);
+  color: #fff;
+  font: 700 10px/18px var(--op-font-mono);
+}
+
+/* ==========================================================================
+   3. SHARED TYPOGRAPHY, BUTTONS, INPUTS, SWITCHES, PILLS & CARDS
+   ========================================================================== */
+.bc-icon, .bc-nav-svg { width: 16px; height: 16px; display: block; flex-shrink: 0; }
+.bc-muted, .op-muted { color: var(--op-fg-muted); }
+
+/* Hide redundant legacy page h1 when topbar already shows module title, or keep sleek compact subheader */
+.bc-owner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.bc-owner-header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-family: var(--op-font-sans);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bc-owner-header p { margin: 2px 0 0; font-size: 13px; color: var(--op-fg-muted); }
+
+.op-surface,
 .bc-panel {
-  background: hsl(var(--card)); border: 1px solid hsl(var(--border));
-  border-radius: var(--radius, 0.5rem); padding: 1.5rem; margin-bottom: 1.5rem;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-lg);
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--op-shadow-xs);
 }
-.bc-form { display: flex; flex-direction: column; gap: 0.75rem; }
-.bc-rte-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
-.bc-rte-toolbar button { border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); border-radius: calc(var(--radius, 0.5rem) - 2px); padding: 0.35rem 0.55rem; font-size: 0.8rem; cursor: pointer; }
-.bc-rte-toolbar button:hover { background: hsl(var(--accent)); }
-.bc-rte { min-height: 220px; padding: 0.75rem; border: 1px solid hsl(var(--input)); border-radius: var(--radius, 0.5rem); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 0.95rem; line-height: 1.7; }
-.bc-rte:focus { outline: 2px solid hsl(var(--primary) / 0.3); outline-offset: 1px; }
-.bc-rte h2 { font-size: 1.35rem; margin: 0.8rem 0 0.4rem; }
-.bc-rte h3 { font-size: 1.15rem; margin: 0.7rem 0 0.35rem; }
-.bc-rte p { margin: 0 0 0.8rem; }
-.bc-rte ul, .bc-rte ol { padding-left: 1.4rem; margin: 0 0 0.8rem; }
-.bc-rte blockquote { margin: 0 0 0.8rem; padding: 0.6rem 0.9rem; border-left: 3px solid hsl(var(--primary)); background: hsl(var(--muted) / 0.35); }
-.bc-rte a { color: hsl(var(--primary)); text-decoration: underline; }
-.bc-gallery-item { display: grid; grid-template-columns: 110px minmax(0, 1fr); grid-template-areas: "thumb fields" "actions actions"; gap: 0.75rem; align-items: start; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); padding: 0.75rem; background: hsl(var(--card)); }
-.bc-gallery-thumb { grid-area: thumb; width: 110px; aspect-ratio: 4 / 3; border-radius: calc(var(--radius, 0.5rem) - 2px); overflow: hidden; background: hsl(var(--muted) / 0.4); display: flex; align-items: center; justify-content: center; }
-.bc-gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bc-gallery-fields { grid-area: fields; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; min-width: 0; }
-.bc-gallery-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: flex-start; justify-content: flex-start; }
-.bc-label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; font-weight: 500; }
-.bc-input, .bc-textarea, .bc-select {
-  width: 100%; padding: 0.55rem 0.75rem; font-size: 0.9rem; font-family: inherit;
-  background: hsl(var(--background)); color: hsl(var(--foreground));
-  border: 1px solid hsl(var(--input)); border-radius: var(--radius, 0.5rem);
+
+.op-card-flush {
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--op-shadow-xs);
 }
-.bc-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-  padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500;
-  border-radius: var(--radius, 0.5rem); border: 1px solid transparent;
-  cursor: pointer; text-decoration: none;
+
+/* Toolbar inside workspace */
+.op-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
 }
-.bc-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.bc-btn-outline { background: transparent; border-color: hsl(var(--border)); color: hsl(var(--foreground)); }
-.bc-btn-ghost { background: transparent; color: hsl(var(--muted-foreground)); }
-.bc-btn-danger { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+.op-toolbar-left,
+.op-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.op-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+.op-filter-pills::-webkit-scrollbar { display: none; }
+
+.op-filter-pill {
+  border: 1px solid var(--op-border);
+  background: var(--op-bg-surface);
+  color: var(--op-fg-secondary);
+  border-radius: 999px;
+  height: 32px;
+  padding: 0 11px;
+  font: 500 12.5px/1 var(--op-font-sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 120ms ease;
+}
+.op-filter-pill:hover { background: var(--op-bg-hover); color: var(--op-fg); }
+.op-filter-pill.active {
+  background: var(--op-accent);
+  border-color: var(--op-accent);
+  color: var(--op-accent-fg);
+}
+
+.op-search-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 210px;
+}
+.op-search-box svg {
+  position: absolute;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--op-fg-muted);
+  pointer-events: none;
+}
+.op-search-box input {
+  padding-left: 31px !important;
+  height: 34px;
+}
+
+/* Buttons */
+.bc-btn,
+.op-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  font: 500 13px/1 var(--op-font-sans);
+  border-radius: var(--op-radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 80ms ease;
+}
+.bc-btn svg, .op-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.bc-btn:active:not(:disabled), .op-btn:active:not(:disabled) { transform: translateY(0.5px); }
+.bc-btn:disabled, .op-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.bc-btn-primary, .op-btn-primary {
+  background: var(--op-accent);
+  color: var(--op-accent-fg);
+  box-shadow: var(--op-shadow-xs);
+}
+.bc-btn-primary:hover:not(:disabled), .op-btn-primary:hover:not(:disabled) { background: var(--op-accent-hover); }
+
+.bc-btn-outline, .op-btn-outline {
+  background: var(--op-bg-surface);
+  border-color: var(--op-border-strong);
+  color: var(--op-fg);
+}
+.bc-btn-outline:hover:not(:disabled), .op-btn-outline:hover:not(:disabled) { background: var(--op-bg-hover); }
+
+.bc-btn-ghost, .op-btn-ghost {
+  background: transparent;
+  color: var(--op-fg-secondary);
+}
+.bc-btn-ghost:hover:not(:disabled), .op-btn-ghost:hover:not(:disabled) {
+  background: var(--op-bg-hover);
+  color: var(--op-fg);
+}
+
+.bc-btn-danger, .op-btn-danger {
+  background: var(--op-danger-soft);
+  border-color: color-mix(in srgb, var(--op-danger) 28%, transparent);
+  color: var(--op-danger);
+}
+.bc-btn-danger:hover:not(:disabled), .op-btn-danger:hover:not(:disabled) {
+  background: var(--op-danger);
+  color: #fff;
+}
+
+.bc-btn-sm, .op-btn-sm { height: 29px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
 .bc-btn-full { width: 100%; }
-.bc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.bc-badge {
-  display: inline-block; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: 500;
-  border-radius: 9999px; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground));
+
+.op-icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--op-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--op-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-.bc-muted { color: hsl(var(--muted-foreground)); }
-.bc-form-actions { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; }
-.bc-status-msg { font-size: 0.85rem; color: hsl(var(--primary)); font-weight: 500; }
-.bc-owner-login-body {
-  margin: 0; min-height: 100vh; padding: 1rem; display: flex; align-items: center; justify-content: center;
-  background: hsl(var(--background)); font-family: var(--font-body, var(--font-sans, system-ui, sans-serif));
-  color: hsl(var(--foreground));
+.op-icon-btn svg { width: 16px; height: 16px; }
+.op-icon-btn:hover { background: var(--op-bg-hover); color: var(--op-fg); }
+.op-icon-btn.op-icon-btn-bordered {
+  background: var(--op-bg-surface);
+  border-color: var(--op-border-strong);
+  color: var(--op-fg-secondary);
 }
-.bc-login-card {
-  width: 100%; max-width: 400px; background: hsl(var(--card));
-  border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem);
-  padding: 2rem; box-shadow: var(--shadow-md);
+
+/* Forms & Inputs */
+.bc-form, .op-form { display: flex; flex-direction: column; gap: 14px; }
+.bc-label, .op-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--op-fg-secondary);
 }
-.bc-login-badge {
-  display: inline-block; font-size: 0.72rem; font-weight: 600;
-  letter-spacing: 0.05em; color: hsl(var(--primary)); margin-bottom: 0.5rem;
+.op-field-hint { font-size: 11.5px; font-weight: 400; color: var(--op-fg-muted); margin-top: 2px; }
+
+.bc-input, .bc-textarea, .bc-select,
+.op-input, .op-textarea, .op-select {
+  width: 100%;
+  padding: 7px 11px;
+  font: 400 13.5px/1.4 var(--op-font-sans);
+  background: var(--op-bg-surface);
+  color: var(--op-fg);
+  border: 1px solid var(--op-border-strong);
+  border-radius: var(--op-radius-sm);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
-.bc-login-card h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
-.bc-alert-error {
-  background: hsl(var(--destructive) / 0.12); color: hsl(var(--destructive));
-  border: 1px solid hsl(var(--destructive) / 0.3); border-radius: var(--radius, 0.5rem);
-  padding: 0.6rem 0.85rem; font-size: 0.85rem; margin: 0.75rem 0;
+.bc-input, .bc-select, .op-input, .op-select { min-height: 36px; }
+.bc-textarea, .op-textarea { resize: vertical; min-height: 76px; }
+.bc-input:focus, .bc-textarea:focus, .bc-select:focus,
+.op-input:focus, .op-textarea:focus, .op-select:focus {
+  outline: none;
+  border-color: var(--op-brand);
+  box-shadow: 0 0 0 3px var(--op-brand-soft);
 }
-.bc-login-footer { margin-top: 1.25rem; text-align: center; font-size: 0.85rem; }
-.bc-link { color: hsl(var(--primary)); text-decoration: none; }
-.bc-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-.bc-table th, .bc-table td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid hsl(var(--border)); }
-.bc-row-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-.bc-modal-backdrop {
-  display: none; position: fixed; inset: 0; z-index: 80;
-  background: rgba(0, 0, 0, 0.5); padding: 1rem;
-  align-items: center; justify-content: center; overflow-y: auto;
+
+.op-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.op-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.op-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+/* Native Switch Row */
+.op-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  background: var(--op-bg-subtle);
 }
-.bc-modal-backdrop.open { display: flex; }
-.bc-modal {
-  width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
-  background: hsl(var(--card)); color: hsl(var(--foreground));
-  border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem);
-  box-shadow: var(--shadow-md); display: flex; flex-direction: column;
+.op-switch-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.op-switch-title { font-size: 13px; font-weight: 600; color: var(--op-fg); }
+.op-switch-desc { font-size: 12px; color: var(--op-fg-muted); }
+
+.op-switch {
+  position: relative;
+  display: inline-flex;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
 }
+.op-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.op-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--op-border-strong);
+  transition: background 150ms ease;
+}
+.op-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.op-switch input:checked + .op-switch-track { background: var(--op-brand); }
+.op-switch input:checked + .op-switch-track::after { transform: translateX(16px); }
+
+/* Semantic Badges & Status Pills */
+.bc-badge,
+.op-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  font: 600 11.5px/1 var(--op-font-sans);
+  font-variant-numeric: tabular-nums;
+  border-radius: 999px;
+  background: var(--op-bg-muted);
+  color: var(--op-fg-secondary);
+  white-space: nowrap;
+}
+.op-pill-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.op-pill-success { background: var(--op-success-soft); color: var(--op-success); }
+.op-pill-warning { background: var(--op-warning-soft); color: var(--op-warning); }
+.op-pill-danger { background: var(--op-danger-soft); color: var(--op-danger); }
+.op-pill-info { background: var(--op-info-soft); color: var(--op-info); }
+.op-pill-brand { background: var(--op-brand-soft); color: var(--op-brand); }
+.op-mono { font-family: var(--op-font-mono); font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   4. KPI BENTO, DATA LISTS, RESPONSIVE TABLES & MASTER-DETAIL SPLIT VIEW
+   ========================================================================== */
+.op-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1023px) {
+  .op-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.op-kpi-card {
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--op-shadow-xs);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+a.op-kpi-card:hover { border-color: var(--op-brand); }
+.op-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--op-fg-muted);
+}
+.op-kpi-top svg { width: 15px; height: 15px; color: var(--op-fg-muted); }
+.op-kpi-val {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.op-kpi-sub { font-size: 11.5px; color: var(--op-fg-muted); }
+
+/* Desktop Data Table + Automatic Tactile Card Lists */
+.bc-table,
+.op-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.bc-table th, .op-table th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--op-fg-muted);
+  background: var(--op-bg-subtle);
+  border-bottom: 1px solid var(--op-border);
+  white-space: nowrap;
+}
+.bc-table td, .op-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--op-border);
+  vertical-align: middle;
+}
+.bc-table tbody tr:last-child td,
+.op-table tbody tr:last-child td { border-bottom: 0; }
+.op-table tbody tr.op-row-clickable { cursor: pointer; transition: background 100ms ease; }
+.op-table tbody tr.op-row-clickable:hover { background: var(--op-bg-hover); }
+.op-table tbody tr.op-row-selected { background: var(--op-brand-soft); }
+
+/* Tactile List Rows (Works seamlessly across Desktop, Tablet & Phone!) */
+.op-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--op-shadow-xs);
+}
+.op-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--op-border);
+  cursor: pointer;
+  transition: background 100ms ease;
+  text-decoration: none;
+  color: inherit;
+}
+.op-list-row:last-child { border-bottom: 0; }
+.op-list-row:hover { background: var(--op-bg-hover); }
+.op-list-row.selected { background: var(--op-brand-soft); }
+
+.op-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--op-bg-muted);
+  border: 1px solid var(--op-border);
+  color: var(--op-fg-secondary);
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.op-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.op-avatar-round { border-radius: 999px; }
+
+.op-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.op-row-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--op-fg);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.op-row-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-row-sub {
+  font-size: 12px;
+  color: var(--op-fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-row-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.op-row-chevron { color: var(--op-fg-muted); width: 15px; height: 15px; opacity: 0.65; }
+
+/* Master-Detail 2-Pane Split View (>= 960px side-by-side; < 960px uses adaptive bcDrawer!) */
+.op-split {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.op-split-detail {
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-lg);
+  padding: 20px;
+  min-height: 420px;
+  box-shadow: var(--op-shadow-xs);
+  position: sticky;
+  top: 16px;
+}
+@media (max-width: 959px) {
+  .op-split { grid-template-columns: 1fr; }
+  .op-split-detail { display: none; }
+}
+
+/* Empty State */
+.op-empty {
+  padding: 42px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--op-fg-muted);
+}
+.op-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--op-bg-muted);
+  color: var(--op-fg-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.op-empty-icon svg { width: 20px; height: 20px; }
+.op-empty h3 { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--op-fg); }
+.op-empty p { margin: 0; font-size: 12.5px; max-width: 340px; }
+
+/* ==========================================================================
+   5. ADAPTIVE SLIDE-OVER DRAWER (Desktop/Tablet) & BOTTOM SHEET (Phone)
+   ========================================================================== */
+.op-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(9, 9, 11, 0.44);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.op-drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.op-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 91;
+  width: min(500px, 92vw);
+  background: var(--op-bg-surface);
+  border-left: 1px solid var(--op-border);
+  box-shadow: var(--op-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(104%);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.op-drawer.op-drawer-lg { width: min(640px, 94vw); }
+.op-drawer.open { transform: translateX(0); }
+
+.op-drawer-handle { display: none; }
+.op-drawer-head {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--op-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.op-drawer-title { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
+.op-drawer-sub { margin: 3px 0 0; font-size: 12px; color: var(--op-fg-muted); }
+.op-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.op-drawer-foot {
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--op-border);
+  background: var(--op-bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.op-drawer-foot:empty { display: none; }
+
+@media (max-width: 767px) {
+  .op-drawer,
+  .op-drawer.op-drawer-lg {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 92dvh;
+    border-left: 0;
+    border-top: 1px solid var(--op-border);
+    border-radius: 20px 20px 0 0;
+    transform: translateY(104%);
+  }
+  .op-drawer.open { transform: translateY(0); }
+  .op-drawer-handle {
+    display: flex;
+    justify-content: center;
+    padding: 9px 0 2px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  .op-drawer-handle::after {
+    content: '';
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--op-border-strong);
+  }
+  .op-drawer-head { padding: 10px 16px 12px; }
+  .op-drawer-body { padding: 16px; }
+  .op-drawer-foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .op-grid-2, .op-grid-3, .op-grid-4 { grid-template-columns: 1fr; }
+  .bc-input, .bc-textarea, .bc-select,
+  .op-input, .op-textarea, .op-select { font-size: 16px; min-height: 42px; }
+  .bc-btn, .op-btn { min-height: 40px; }
+}
+
+/* ==========================================================================
+   6. UNIVERSAL VISUAL IMAGE SLOT PICKER & MEDIA LIBRARY
+   ========================================================================== */
+.op-img-slot {
+  border: 1px solid var(--op-border-strong);
+  border-radius: var(--op-radius);
+  background: var(--op-bg-subtle);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.op-img-slot-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 180px;
+  background: repeating-conic-gradient(var(--op-bg-muted) 0% 25%, var(--op-bg-subtle) 0% 50%) 50% / 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+.op-img-slot-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.op-img-slot-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--op-fg-muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 18px;
+  text-align: center;
+}
+.op-img-slot-empty svg { width: 22px; height: 22px; opacity: 0.7; }
+.op-img-slot-bar {
+  padding: 8px 10px;
+  background: var(--op-bg-surface);
+  border-top: 1px solid var(--op-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.op-img-slot-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--op-fg-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-img-slot-actions { display: flex; align-items: center; gap: 4px; }
+
+/* Media Grid & Global Media Picker Modal/Sheet */
+.bc-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 767px) {
+  .bc-media-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+.bc-media-card,
+.bc-media-pick {
+  position: relative;
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  overflow: hidden;
+  background: var(--op-bg-surface);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.bc-media-card:hover,
+.bc-media-pick:hover { border-color: var(--op-border-strong); }
+.bc-media-card.selected,
+.bc-media-pick.selected {
+  border-color: var(--op-brand);
+  box-shadow: 0 0 0 2px var(--op-brand-soft);
+}
+.bc-media-thumb,
+.bc-media-pick-thumb {
+  aspect-ratio: 1 / 1;
+  background: var(--op-bg-muted);
+  display: block;
+  overflow: hidden;
+  width: 100%;
+}
+.bc-media-thumb img,
+.bc-media-pick-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bc-media-pick-name {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--op-fg);
+}
+.bc-stock-meta {
+  display: block;
+  padding: 0 9px 7px;
+  font-size: 10.5px;
+  color: var(--op-fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+  .op-photo-grid-mobile .bc-media-pick-name,
+  .op-photo-grid-mobile .bc-stock-meta { display: none; }
+  .op-photo-grid-mobile .bc-media-card { border-radius: 6px; }
+}
+
+.bc-media-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(9, 9, 11, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.bc-media-dialog {
+  width: 100%;
+  max-width: 860px;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-xl);
+  box-shadow: var(--op-shadow-lg);
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  .bc-media-modal { align-items: flex-end; padding: 0; }
+  .bc-media-dialog { max-height: 92dvh; border-radius: 20px 20px 0 0; }
+}
+.bc-media-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--op-border);
+}
+.bc-media-dialog-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.bc-media-dialog-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+.bc-media-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bc-media-toolbar .bc-input { flex: 1; min-width: 150px; }
+.bc-media-tabs { display: inline-flex; gap: 4px; padding: 3px; background: var(--op-bg-muted); border-radius: var(--op-radius-sm); align-self: flex-start; }
+.bc-media-tab {
+  border: 0;
+  background: transparent;
+  color: var(--op-fg-muted);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: 500 12.5px/1 var(--op-font-sans);
+  cursor: pointer;
+}
+.bc-media-tab.active { background: var(--op-bg-surface); color: var(--op-fg); font-weight: 600; box-shadow: var(--op-shadow-xs); }
+.bc-media-note { margin: 0; font-size: 11.5px; color: var(--op-fg-muted); }
+.bc-media-status { min-height: 16px; font-size: 12px; color: var(--op-fg-muted); }
+.bc-media-status[data-state="loading"] { color: var(--op-brand); }
+.bc-media-status[data-state="error"] { color: var(--op-danger); }
+.bc-media-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--op-border);
+  background: var(--op-bg-subtle);
+}
+
+/* Image Cropper with 24px Touch Corner Handles */
+.bc-image-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: rgba(9, 9, 11, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.bc-image-editor-dialog {
+  width: 100%;
+  max-width: 960px;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-xl);
+  box-shadow: var(--op-shadow-lg);
+  overflow: hidden;
+}
+.bc-image-editor-body { padding: 14px 18px; overflow: auto; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.bc-image-editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; }
+.bc-image-editor-stage { position: relative; display: inline-block; overflow: hidden; max-width: 100%; touch-action: none; background: var(--op-bg-muted); border-radius: var(--op-radius-sm); }
+.bc-image-editor-stage canvas { display: block; max-width: 100%; }
+.bc-image-editor-crop {
+  position: absolute;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(0,0,0,0.25);
+  pointer-events: none;
+}
+.bc-image-editor-crop::before,
+.bc-image-editor-crop::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 3px;
+}
+.bc-image-editor-crop::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; }
+.bc-image-editor-crop::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; }
+.bc-image-editor-status { font-size: 12.5px; color: var(--op-fg-muted); }
+
+/* ==========================================================================
+   7. VISUAL WEBSITE EDITOR (SCALED PREVIEW) & INLINE STUDIO
+   ========================================================================== */
+.op-studio-bar {
+  height: 48px;
+  padding: 0 14px;
+  background: var(--op-bg-surface);
+  border-bottom: 1px solid var(--op-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.op-studio-bar::-webkit-scrollbar { display: none; }
+.op-studio-group { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.bc-inline-viewports {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--op-bg-muted);
+  border-radius: var(--op-radius-sm);
+}
+.bc-inline-viewport {
+  border: 0;
+  background: transparent;
+  color: var(--op-fg-muted);
+  font: 500 12px/1 var(--op-font-sans);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.bc-inline-viewport span { font-size: 10.5px; opacity: 0.65; font-family: var(--op-font-mono); }
+.bc-inline-viewport:hover { color: var(--op-fg); }
+.bc-inline-viewport.active {
+  background: var(--op-bg-surface);
+  color: var(--op-fg);
+  font-weight: 600;
+  box-shadow: var(--op-shadow-xs);
+}
+.bc-inline-viewport-tag { font: 500 11px/1 var(--op-font-mono); color: var(--op-fg-muted); white-space: nowrap; }
+.bc-inline-status { font-size: 12px; font-weight: 500; color: var(--op-fg-muted); white-space: nowrap; }
+.bc-inline-status[data-state^="unsaved"] { color: var(--op-warning); }
+.bc-inline-status[data-state="saved"] { color: var(--op-success); }
+.bc-inline-status[data-state^="save failed"] { color: var(--op-danger); }
+
+.bc-inline-frame-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 460px;
+  height: calc(100dvh - var(--op-topbar-h) - 48px);
+  overflow: hidden;
+  background: radial-gradient(circle at 1px 1px, var(--op-border-strong) 1px, transparent 0) 0 0 / 20px 20px, var(--op-bg-app);
+}
+.bc-inline-frame-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.bc-inline-frame-stage {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--op-border-strong);
+  background: #fff;
+  box-shadow: var(--op-shadow-md);
+}
+.bc-inline-frame {
+  display: block;
+  border: 0;
+  background: #fff;
+  transform-origin: top left;
+}
+.bc-inline-frame-badge {
+  pointer-events: none;
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--op-bg-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 4px 8px;
+  font: 500 11px/1 var(--op-font-mono);
+  color: var(--op-fg-muted);
+  border: 1px solid var(--op-border);
+  box-shadow: var(--op-shadow-xs);
+}
+
+/* Phone vs Tablet/Desktop Visibility Helpers (>= 768px is Tablet + Desktop!) */
+.op-phone-only { display: none; }
+@media (max-width: 767px) {
+  .op-tablet-desktop-only { display: none !important; }
+  .op-phone-only { display: block; }
+}
+
+/* ==========================================================================
+   8. COMMAND PALETTE (⌘K), TOASTS, CONFIRM DIALOG, MENUS & LOGIN VAULT
+   ========================================================================== */
+.op-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(9, 9, 11, 0.48);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 11vh 16px 16px;
+}
+.op-cmd-backdrop.open { display: flex; }
+.op-cmd-dialog {
+  width: 100%;
+  max-width: 540px;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border-strong);
+  border-radius: var(--op-radius-xl);
+  box-shadow: var(--op-shadow-lg);
+  overflow: hidden;
+}
+.op-cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 48px;
+  border-bottom: 1px solid var(--op-border);
+}
+.op-cmd-input-row svg { width: 17px; height: 17px; color: var(--op-fg-muted); flex-shrink: 0; }
+.op-cmd-input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--op-fg);
+  font: 400 14.5px/1 var(--op-font-sans);
+  outline: none;
+}
+.op-cmd-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.op-cmd-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--op-fg);
+  padding: 9px 11px;
+  border-radius: var(--op-radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 500 13px/1.2 var(--op-font-sans);
+  cursor: pointer;
+  text-align: left;
+}
+.op-cmd-item:hover,
+.op-cmd-item.active { background: var(--op-bg-hover); }
+.op-cmd-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.op-cmd-item-left svg { width: 16px; height: 16px; color: var(--op-fg-muted); flex-shrink: 0; }
+.op-cmd-item-group { font-size: 11px; color: var(--op-fg-muted); }
+
+/* Stacked Toasts */
+.op-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .op-toast-stack {
+    left: 14px;
+    right: 14px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+  }
+}
+.op-toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: var(--op-radius);
+  background: var(--op-fg);
+  color: var(--op-bg-surface);
+  font: 500 13px/1.3 var(--op-font-sans);
+  box-shadow: var(--op-shadow-md);
+  animation: opToastIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.op-toast-error { background: var(--op-danger); color: #fff; }
+@keyframes opToastIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Confirm Dialog & Legacy Modal Support */
+.bc-modal-backdrop,
+.op-confirm-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(9, 9, 11, 0.5);
+  backdrop-filter: blur(3px);
+  padding: 16px;
+  align-items: center;
+  justify-content: center;
+}
+.bc-modal-backdrop.open,
+.op-confirm-backdrop.open { display: flex; }
+.bc-modal,
+.op-confirm-box {
+  width: 100%;
+  max-width: 440px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--op-bg-surface);
+  color: var(--op-fg);
+  border: 1px solid var(--op-border-strong);
+  border-radius: var(--op-radius-xl);
+  box-shadow: var(--op-shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+.bc-modal { max-width: 600px; }
 .bc-modal-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-  padding: 1rem 1.25rem; border-bottom: 1px solid hsl(var(--border));
-  position: sticky; top: 0; background: hsl(var(--card)); z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--op-border);
 }
-.bc-modal-head h2 { margin: 0; font-size: 1.1rem; }
-.bc-modal-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.bc-modal-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+.bc-modal-body { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .bc-modal-foot {
-  display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap;
-  padding: 0.9rem 1.25rem; border-top: 1px solid hsl(var(--border));
-  position: sticky; bottom: 0; background: hsl(var(--card)); z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--op-border);
+  background: var(--op-bg-subtle);
 }
+
+/* Context Popover Menu */
 .bc-menu-wrap { position: relative; }
 .bc-menu-pop {
-  display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 30;
-  min-width: 170px; background: hsl(var(--card)); border: 1px solid hsl(var(--border));
-  border-radius: var(--radius, 0.5rem); box-shadow: var(--shadow-md); padding: 0.3rem;
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  min-width: 176px;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border-strong);
+  border-radius: var(--op-radius);
+  box-shadow: var(--op-shadow-md);
+  padding: 4px;
 }
 .bc-menu-pop.open { display: flex; flex-direction: column; gap: 2px; }
 .bc-menu-item {
-  width: 100%; text-align: left; background: transparent; border: 0;
-  padding: 0.5rem 0.7rem; font-size: 0.85rem; font-family: inherit;
-  color: hsl(var(--foreground)); border-radius: calc(var(--radius, 0.5rem) - 2px);
-  cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 7px 10px;
+  font: 500 12.5px/1.2 var(--op-font-sans);
+  color: var(--op-fg);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.bc-menu-item:hover:not(:disabled) { background: hsl(var(--accent)); }
-.bc-menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
-.bc-menu-item-danger { color: hsl(var(--destructive)); }
+.bc-menu-item svg { width: 14px; height: 14px; color: var(--op-fg-muted); }
+.bc-menu-item:hover:not(:disabled) { background: var(--op-bg-hover); }
+.bc-menu-item:disabled { opacity: 0.35; cursor: not-allowed; }
+.bc-menu-item-danger { color: var(--op-danger); }
+.bc-menu-item-danger svg { color: var(--op-danger); }
+
 .bc-accordion {
-  border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem);
-  background: hsl(var(--muted) / 0.15);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius);
+  background: var(--op-bg-subtle);
 }
 .bc-accordion > summary {
-  padding: 0.75rem 0.9rem; font-weight: 600; font-size: 0.88rem;
-  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 13px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .bc-accordion > summary::-webkit-details-marker { display: none; }
 .bc-accordion-body {
-  padding: 0 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.7rem;
-  border-top: 1px solid hsl(var(--border) / 0.6); padding-top: 0.75rem;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-top: 1px solid var(--op-border);
+  background: var(--op-bg-surface);
+  border-radius: 0 0 var(--op-radius) var(--op-radius);
 }
-.bc-mobile-only { display: none; }
-@media (max-width: 767px) {
-  .bc-desktop-only { display: none !important; }
-  .bc-mobile-only { display: block; }
-  .bc-owner-body a[href$="/manage/edit"],
-  .bc-owner-body a[href$="/manage/media"] { display: none !important; }
+
+.bc-row-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bc-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.bc-status-msg { font-size: 12.5px; color: var(--op-brand); font-weight: 500; }
+.bc-link { color: var(--op-brand); text-decoration: none; font-weight: 500; }
+.bc-link:hover { text-decoration: underline; }
+
+/* Sign-In Vault Screen */
+.bc-owner-login-body {
+  margin: 0;
+  min-height: 100dvh;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 0%, var(--op-brand-soft), transparent 52%), var(--op-bg-app);
+  font-family: var(--op-font-sans);
+  color: var(--op-fg);
 }
-@media (max-width: 860px) {
-  .bc-owner-main { padding: 1.15rem 1rem 2rem; }
-  .bc-panel { padding: 1rem; margin-bottom: 1rem; }
-  .bc-owner-header h1 { font-size: 1.35rem; }
-  .bc-btn { min-height: 40px; }
-  .bc-gallery-item { grid-template-columns: 1fr; grid-template-areas: "thumb" "fields" "actions"; }
-  .bc-gallery-thumb { width: 100%; }
-  .bc-gallery-fields { grid-template-columns: 1fr; }
-  .bc-gallery-actions { justify-content: flex-start; }
-  .bc-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.bc-login-card {
+  width: 100%;
+  max-width: 390px;
+  background: var(--op-bg-surface);
+  border: 1px solid var(--op-border);
+  border-radius: var(--op-radius-xl);
+  padding: 28px 26px;
+  box-shadow: var(--op-shadow-lg);
 }
-@media (max-width: 640px) {
-  .bc-owner-main [style*="grid-template-columns"],
-  .bc-modal [style*="grid-template-columns"] {
-    grid-template-columns: 1fr !important;
-  }
-  .bc-owner-grid { grid-template-columns: 1fr; }
-  .bc-input, .bc-textarea, .bc-select { font-size: 16px; }
-  .bc-form-actions { flex-direction: column; align-items: stretch; }
-  .bc-login-card { padding: 1.5rem 1.25rem; }
+.op-login-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--op-accent);
+  color: var(--op-accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--op-shadow-sm);
+  overflow: hidden;
 }
+.op-login-mark img { width: 100%; height: 100%; object-fit: cover; }
+.bc-login-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--op-brand);
+  margin-bottom: 4px;
+}
+.bc-login-card h1 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-family: var(--op-font-sans);
+}
+.bc-alert-error {
+  background: var(--op-danger-soft);
+  color: var(--op-danger);
+  border: 1px solid color-mix(in srgb, var(--op-danger) 28%, transparent);
+  border-radius: var(--op-radius-sm);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin: 10px 0;
+}
+.bc-login-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--op-border); text-align: center; font-size: 12.5px; }
 `;
 }
 
 function buildOwnerJs() {
-  return `// Shared Owner Portal client helpers
-window.bcOwnerFetch = async function(url, method = 'POST', body = null) {
-  const res = await fetch(url, {
-    method,
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Request failed');
-  return data;
-};
-window.bcSitePrefix = (function() {
-  const idx = window.location.pathname.indexOf('/manage');
-  return idx > 0 ? window.location.pathname.slice(0, idx) : '';
-})();
-
-window.bcAssetUrl = function(url) {
-  if (!url) return url;
-  if (/^(https?:|data:|blob:)/i.test(url)) return url;
-  const value = url.charAt(0) === '/' ? url : '/' + url;
-  const prefix = window.bcSitePrefix || '';
-  if (prefix && value.indexOf(prefix + '/') !== 0) return prefix + value;
-  return value;
-};
-
-window.bcCompressImage = function(file, maxDim = 1800, quality = 0.85) {
-  return new Promise(function(resolve, reject) {
-    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
-      reject(new Error('Please choose an image file'));
-      return;
-    }
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-    img.onload = function() {
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(objectUrl);
-      const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-      resolve({ dataUrl: canvas.toDataURL(type, quality), name: file.name });
-    };
-    img.onerror = function() {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Could not read image'));
-    };
-    img.src = objectUrl;
-  });
-};
-
-window.bcMediaSaveDataUrl = async function(dataUrl, name) {
-  const res = await window.bcOwnerFetch('/api/owner/media', 'POST', {
-    dataUrl,
-    name: name || 'image'
-  });
-  return res.item;
-};
-
-window.bcMediaUpload = async function(file) {
-  const compressed = await window.bcCompressImage(file);
-  return window.bcMediaSaveDataUrl(compressed.dataUrl, compressed.name);
-};
-
-window.bcOpenImageEditor = function(options) {
-  options = options || {};
-  const srcUrl = options.url || '';
-  const baseName = options.name || 'image';
-  if (!srcUrl) return;
-
-  let rotation = 0;
-  let flipX = false;
-  let flipY = false;
-  let crop = { x: 0, y: 0, w: 1, h: 1 };
-  let dragStart = null;
-  let loaded = false;
-  const img = new Image();
-
-  const root = document.createElement('div');
-  root.className = 'bc-image-editor';
-  root.innerHTML =
-    '<div class="bc-image-editor-dialog" role="dialog" aria-modal="true">' +
-      '<div class="bc-media-dialog-head"><h3>Edit Image</h3><button type="button" class="bc-btn bc-btn-ghost" data-close aria-label="Close">×</button></div>' +
-      '<div class="bc-image-editor-body">' +
-        '<div class="bc-image-editor-toolbar">' +
-          '<button type="button" class="bc-btn bc-btn-outline" data-rotate="-90">Rotate left</button>' +
-          '<button type="button" class="bc-btn bc-btn-outline" data-rotate="90">Rotate right</button>' +
-          '<button type="button" class="bc-btn bc-btn-outline" data-flip="x">Flip horizontal</button>' +
-          '<button type="button" class="bc-btn bc-btn-outline" data-flip="y">Flip vertical</button>' +
-          '<button type="button" class="bc-btn bc-btn-outline" data-reset>Reset crop</button>' +
-          '<span class="bc-muted" style="font-size:0.8rem;">Drag on the image to crop.</span>' +
-        '</div>' +
-        '<div class="bc-image-editor-stage" data-stage>' +
-          '<canvas data-canvas></canvas>' +
-          '<div class="bc-image-editor-crop" data-crop></div>' +
-        '</div>' +
-        '<div class="bc-image-editor-status" data-status></div>' +
-      '</div>' +
-      '<div class="bc-media-dialog-actions">' +
-        '<button type="button" class="bc-btn bc-btn-outline" data-cancel>Cancel</button>' +
-        '<button type="button" class="bc-btn bc-btn-primary" data-save>Save as new image</button>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(root);
-
-  const canvas = root.querySelector('[data-canvas]');
-  const cropEl = root.querySelector('[data-crop]');
-  const stage = root.querySelector('[data-stage]');
-  const statusEl = root.querySelector('[data-status]');
-  const saveBtn = root.querySelector('[data-save]');
-
-  function setStatus(text) { statusEl.textContent = text || ''; }
-  function close() { if (root.parentNode) root.parentNode.removeChild(root); }
-  function orientedSize() {
-    const w = img.naturalWidth || img.width;
-    const h = img.naturalHeight || img.height;
-    return (rotation % 180 === 0) ? { w, h } : { w: h, h: w };
-  }
-  function positionCrop() {
-    cropEl.style.left = (crop.x * canvas.width) + 'px';
-    cropEl.style.top = (crop.y * canvas.height) + 'px';
-    cropEl.style.width = (crop.w * canvas.width) + 'px';
-    cropEl.style.height = (crop.h * canvas.height) + 'px';
-  }
-  function draw() {
-    if (!loaded) return;
-    const os = orientedSize();
-    const maxW = Math.min(900, Math.max(320, stage.clientWidth - 2));
-    const maxH = 520;
-    const scale = Math.min(maxW / os.w, maxH / os.h, 1);
-    const cw = Math.max(1, Math.round(os.w * scale));
-    const ch = Math.max(1, Math.round(os.h * scale));
-    canvas.width = cw;
-    canvas.height = ch;
-    canvas.style.width = cw + 'px';
-    canvas.style.height = ch + 'px';
-    const ctx = canvas.getContext('2d');
-    ctx.save();
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.translate(cw / 2, ch / 2);
-    ctx.rotate(rotation * Math.PI / 180);
-    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-    const dw = (rotation % 180 === 0) ? cw : ch;
-    const dh = (rotation % 180 === 0) ? ch : cw;
-    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
-    ctx.restore();
-    positionCrop();
-  }
-  function resetCrop() { crop = { x: 0, y: 0, w: 1, h: 1 }; positionCrop(); }
-  function rotate(delta) { rotation = (rotation + delta + 360) % 360; resetCrop(); draw(); }
-  function flip(axis) { if (axis === 'x') flipX = !flipX; else flipY = !flipY; draw(); }
-  function pointFromEvent(e) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
-      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
-    };
-  }
-  function renderOutput() {
-    const os = orientedSize();
-    const full = document.createElement('canvas');
-    full.width = os.w;
-    full.height = os.h;
-    const ctx = full.getContext('2d');
-    ctx.translate(os.w / 2, os.h / 2);
-    ctx.rotate(rotation * Math.PI / 180);
-    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-    const dw = (rotation % 180 === 0) ? os.w : os.h;
-    const dh = (rotation % 180 === 0) ? os.h : os.w;
-    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
-    const sx = Math.round(crop.x * os.w);
-    const sy = Math.round(crop.y * os.h);
-    const sw = Math.max(1, Math.round(crop.w * os.w));
-    const sh = Math.max(1, Math.round(crop.h * os.h));
-    const out = document.createElement('canvas');
-    out.width = sw;
-    out.height = sh;
-    out.getContext('2d').drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
-    return out.toDataURL('image/jpeg', 0.9);
-  }
-
-  root.querySelector('[data-close]').addEventListener('click', close);
-  root.querySelector('[data-cancel]').addEventListener('click', close);
-  root.addEventListener('click', function(e) { if (e.target === root) close(); });
-  root.querySelectorAll('[data-rotate]').forEach(function(btn) {
-    btn.addEventListener('click', function() { rotate(Number(btn.getAttribute('data-rotate'))); });
-  });
-  root.querySelectorAll('[data-flip]').forEach(function(btn) {
-    btn.addEventListener('click', function() { flip(btn.getAttribute('data-flip')); });
-  });
-  root.querySelector('[data-reset]').addEventListener('click', resetCrop);
-
-  stage.addEventListener('pointerdown', function(e) {
-    if (e.target.closest('button, input')) return;
-    e.preventDefault();
-    dragStart = pointFromEvent(e);
-    crop = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
-    positionCrop();
-    stage.setPointerCapture(e.pointerId);
-  });
-  stage.addEventListener('pointermove', function(e) {
-    if (!dragStart) return;
-    const p = pointFromEvent(e);
-    const x = Math.min(dragStart.x, p.x);
-    const y = Math.min(dragStart.y, p.y);
-    crop = { x, y, w: Math.abs(p.x - dragStart.x), h: Math.abs(p.y - dragStart.y) };
-    positionCrop();
-  });
-  stage.addEventListener('pointerup', function(e) {
-    if (!dragStart) return;
-    dragStart = null;
-    if (crop.w < 0.02 || crop.h < 0.02) resetCrop();
-  });
-
-  saveBtn.addEventListener('click', async function() {
-    if (!loaded) return;
-    saveBtn.disabled = true;
-    setStatus('Saving...');
-    try {
-      const dataUrl = renderOutput();
-      const name = String(baseName).replace(/\\.[^.]+$/, '') + '-edited.jpg';
-      const item = await window.bcMediaSaveDataUrl(dataUrl, name);
-      if (typeof options.onSaved === 'function') options.onSaved(item);
-      close();
-    } catch (err) {
-      setStatus(err.message || 'Could not save image');
-      saveBtn.disabled = false;
-    }
-  });
-
-  img.onload = function() { loaded = true; resetCrop(); draw(); };
-  img.onerror = function() { setStatus('Could not load image'); };
-  img.src = srcUrl;
-};
-
+  return `// Shared Owner Portal Application Runtime & UI Primitive Kit
+${buildScaledPreviewClientJs()}
 
 (function() {
-  function closeMenu() {
-    document.querySelectorAll('[data-bc-mobile-nav].open').forEach(function(nav) {
-      nav.classList.remove('open');
+  const ICONS = {
+    overview: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+    settings: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+    home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+    media: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    gallery: '<rect width="16" height="16" x="6" y="2" rx="2"/><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/>',
+    quotes: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
+    contact: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    login: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    blog: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V5"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
+    booking: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>',
+    store: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    events: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+    jobs: '<rect width="20" height="14" x="2" y="6" rx="2"/><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+    page: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+    crop: '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    chevronRight: '<path d="m9 18 6-6-6-6"/>',
+    chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+    arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+    apps: '<rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/>',
+    sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+    eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
+  };
+
+  window.bcIcon = function(name, className) {
+    const paths = ICONS[name] || ICONS.page;
+    return '<svg class="' + (className || 'bc-icon') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  };
+
+  window.bcEscapeHtml = function(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+
+  window.bcOwnerFetch = async function(url, method = 'POST', body = null) {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  };
+
+  window.bcSitePrefix = (function() {
+    const idx = window.location.pathname.indexOf('/manage');
+    return idx > 0 ? window.location.pathname.slice(0, idx) : '';
+  })();
+
+  window.bcAssetUrl = function(url) {
+    if (!url) return url;
+    if (/^(https?:|data:|blob:)/i.test(url)) return url;
+    const value = url.charAt(0) === '/' ? url : '/' + url;
+    const prefix = window.bcSitePrefix || '';
+    if (prefix && value.indexOf(prefix + '/') !== 0) return prefix + value;
+    return value;
+  };
+
+  // --- Portal Light / Dark Theme Controller (independent from public site theme) ---
+  function applyPortalTheme(pref) {
+    const root = document.documentElement;
+    let isDark = false;
+    if (pref === 'dark') isDark = true;
+    else if (pref === 'light') isDark = false;
+    else isDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.classList.toggle('op-dark', isDark);
+    root.setAttribute('data-op-theme', isDark ? 'dark' : 'light');
+    document.querySelectorAll('[data-op-theme-toggle]').forEach(function(btn) {
+      btn.innerHTML = window.bcIcon(isDark ? 'sun' : 'moon') + '<span class="op-foot-label">' + (isDark ? 'Light UI' : 'Dark UI') + '</span>';
+      btn.setAttribute('title', isDark ? 'Switch portal to light mode' : 'Switch portal to dark mode');
     });
   }
+  window.bcTogglePortalTheme = function() {
+    const cur = document.documentElement.classList.contains('op-dark') ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('bc-op-theme', next); } catch (_) {}
+    applyPortalTheme(next);
+  };
+  try {
+    applyPortalTheme(localStorage.getItem('bc-op-theme') || 'auto');
+  } catch (_) {
+    applyPortalTheme('auto');
+  }
 
-  document.addEventListener('click', function(e) {
-    var toggle = e.target.closest('[data-bc-nav-toggle]');
-    if (toggle) {
-      var header = toggle.closest('.bc-site-header');
-      var nav = header && header.querySelector('[data-bc-mobile-nav]');
-      if (nav) nav.classList.toggle('open');
-      return;
+  // --- Toast Notification Stack ---
+  window.bcToast = function(message, type) {
+    if (!message) return;
+    let stack = document.getElementById('op-toast-stack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'op-toast-stack';
+      stack.className = 'op-toast-stack';
+      document.body.appendChild(stack);
     }
-    if (e.target.closest('[data-bc-mobile-nav] a, [data-bc-mobile-nav] button')) {
-      closeMenu();
+    const el = document.createElement('div');
+    el.className = 'op-toast' + (type === 'error' ? ' op-toast-error' : '');
+    el.innerHTML = window.bcIcon(type === 'error' ? 'x' : 'check') + '<span>' + window.bcEscapeHtml(message) + '</span>';
+    stack.appendChild(el);
+    setTimeout(function() {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(6px)';
+      el.style.transition = 'opacity 160ms ease, transform 160ms ease';
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 180);
+    }, 2600);
+  };
+  window.bcToast.success = function(msg) { window.bcToast(msg, 'success'); };
+  window.bcToast.error = function(msg) { window.bcToast(msg, 'error'); };
+
+  // --- Promise-based Native Confirmation Dialog ---
+  window.bcConfirm = function(opts) {
+    if (typeof opts === 'string') opts = { title: 'Confirm Action', message: opts };
+    opts = opts || {};
+    return new Promise(function(resolve) {
+      const wrap = document.createElement('div');
+      wrap.className = 'op-confirm-backdrop open';
+      wrap.innerHTML =
+        '<div class="op-confirm-box" role="alertdialog" aria-modal="true">' +
+          '<div class="bc-modal-head"><h2>' + window.bcEscapeHtml(opts.title || 'Are you sure?') + '</h2></div>' +
+          '<div class="bc-modal-body"><p style="margin:0; font-size:13.5px; color:var(--op-fg-secondary);">' + window.bcEscapeHtml(opts.message || '') + '</p></div>' +
+          '<div class="bc-modal-foot">' +
+            '<button type="button" class="bc-btn bc-btn-outline" data-cancel>' + window.bcEscapeHtml(opts.cancelText || 'Cancel') + '</button>' +
+            '<button type="button" class="bc-btn ' + (opts.danger !== false ? 'bc-btn-danger' : 'bc-btn-primary') + '" data-ok>' + window.bcEscapeHtml(opts.confirmText || 'Confirm') + '</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(wrap);
+      function done(result) {
+        document.removeEventListener('keydown', onKey);
+        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        resolve(result);
+      }
+      function onKey(e) { if (e.key === 'Escape') done(false); }
+      document.addEventListener('keydown', onKey);
+      wrap.addEventListener('click', function(e) { if (e.target === wrap) done(false); });
+      wrap.querySelector('[data-cancel]').addEventListener('click', function() { done(false); });
+      const okBtn = wrap.querySelector('[data-ok]');
+      okBtn.addEventListener('click', function() { done(true); });
+      okBtn.focus();
+    });
+  };
+
+  // --- Adaptive Slide-Over Drawer (Desktop/Tablet) & Swipeable Bottom Sheet (Phone) ---
+  let activeDrawerCloseCb = null;
+  function ensureDrawerDom() {
+    let backdrop = document.getElementById('op-global-drawer-backdrop');
+    let drawer = document.getElementById('op-global-drawer');
+    if (!drawer) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'op-global-drawer-backdrop';
+      backdrop.className = 'op-drawer-backdrop';
+      drawer = document.createElement('aside');
+      drawer.id = 'op-global-drawer';
+      drawer.className = 'op-drawer';
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.innerHTML =
+        '<div class="op-drawer-handle" data-drawer-handle></div>' +
+        '<div class="op-drawer-head">' +
+          '<div style="min-width:0;"><h2 class="op-drawer-title" id="op-drawer-title"></h2><p class="op-drawer-sub" id="op-drawer-sub"></p></div>' +
+          '<button type="button" class="op-icon-btn" data-drawer-close aria-label="Close">' + window.bcIcon('x') + '</button>' +
+        '</div>' +
+        '<div class="op-drawer-body" id="op-drawer-body"></div>' +
+        '<div class="op-drawer-foot" id="op-drawer-foot"></div>';
+      document.body.appendChild(backdrop);
+      document.body.appendChild(drawer);
+      backdrop.addEventListener('click', function() { window.bcDrawer.close(); });
+      drawer.querySelector('[data-drawer-close]').addEventListener('click', function() { window.bcDrawer.close(); });
+
+      // Touch drag-down to dismiss on phone handle
+      const handle = drawer.querySelector('[data-drawer-handle]');
+      let startY = null;
+      handle.addEventListener('pointerdown', function(e) {
+        startY = e.clientY;
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', function(e) {
+        if (startY === null) return;
+        const dy = Math.max(0, e.clientY - startY);
+        drawer.style.transform = 'translateY(' + dy + 'px)';
+      });
+      handle.addEventListener('pointerup', function(e) {
+        if (startY === null) return;
+        const dy = e.clientY - startY;
+        startY = null;
+        drawer.style.transform = '';
+        if (dy > 72) window.bcDrawer.close();
+      });
     }
-  });
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') closeMenu();
+    return { backdrop, drawer };
+  }
+
+  window.bcDrawer = {
+    open: function(opts) {
+      opts = opts || {};
+      const dom = ensureDrawerDom();
+      activeDrawerCloseCb = typeof opts.onClose === 'function' ? opts.onClose : null;
+      dom.drawer.classList.toggle('op-drawer-lg', opts.size === 'lg');
+      document.getElementById('op-drawer-title').textContent = opts.title || '';
+      const subEl = document.getElementById('op-drawer-sub');
+      subEl.textContent = opts.subtitle || '';
+      subEl.style.display = opts.subtitle ? '' : 'none';
+      const bodyEl = document.getElementById('op-drawer-body');
+      const footEl = document.getElementById('op-drawer-foot');
+      bodyEl.innerHTML = opts.html || '';
+      footEl.innerHTML = opts.footerHtml || '';
+      requestAnimationFrame(function() {
+        dom.backdrop.classList.add('open');
+        dom.drawer.classList.add('open');
+      });
+      window.bcWireImageSlots(bodyEl);
+      if (typeof opts.onMount === 'function') opts.onMount(bodyEl, footEl, dom.drawer);
+      return dom.drawer;
+    },
+    close: function() {
+      const backdrop = document.getElementById('op-global-drawer-backdrop');
+      const drawer = document.getElementById('op-global-drawer');
+      if (backdrop) backdrop.classList.remove('open');
+      if (drawer) drawer.classList.remove('open');
+      if (activeDrawerCloseCb) {
+        const cb = activeDrawerCloseCb;
+        activeDrawerCloseCb = null;
+        cb();
+      }
+    }
+  };
+
+  // --- Contextual Topbar & Mobile Segmented Tabs Mounter ---
+  window.bcMountTopbar = function(cfg) {
+    cfg = cfg || {};
+    const desktopTabs = document.getElementById('op-topbar-tabs');
+    const desktopSep = document.getElementById('op-topbar-sep');
+    const mobileTabs = document.getElementById('op-mobile-tabs');
+    const desktopActions = document.getElementById('op-topbar-actions');
+    const mobileActions = document.getElementById('op-mobile-actions');
+
+    const tabs = Array.isArray(cfg.tabs) ? cfg.tabs : [];
+    const params = new URLSearchParams(window.location.search);
+    let currentTab = cfg.activeTab || params.get('tab') || (tabs[0] && tabs[0].id) || '';
+    if (tabs.length && !tabs.some(function(t) { return t.id === currentTab; })) {
+      currentTab = tabs[0].id;
+    }
+
+    function renderTabs() {
+      const html = tabs.map(function(t) {
+        const active = t.id === currentTab ? ' active' : '';
+        const countHtml = t.count !== undefined && t.count !== null && t.count !== ''
+          ? '<span class="op-seg-count">' + window.bcEscapeHtml(t.count) + '</span>'
+          : '';
+        return '<button type="button" class="op-seg-tab' + active + '" data-op-tab="' + window.bcEscapeHtml(t.id) + '">' +
+          (t.icon ? window.bcIcon(t.icon) : '') +
+          '<span>' + window.bcEscapeHtml(t.label) + '</span>' +
+          countHtml +
+        '</button>';
+      }).join('');
+      if (desktopTabs) desktopTabs.innerHTML = html;
+      if (desktopSep) desktopSep.style.display = tabs.length ? '' : 'none';
+      if (mobileTabs) mobileTabs.innerHTML = html;
+      document.querySelectorAll('[data-op-tab-panel]').forEach(function(panel) {
+        panel.style.display = panel.getAttribute('data-op-tab-panel') === currentTab ? '' : 'none';
+      });
+    }
+
+    function setTab(nextId, pushUrl) {
+      currentTab = nextId;
+      if (pushUrl !== false) {
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('tab', nextId);
+          window.history.replaceState({}, '', u.toString());
+        } catch (_) {}
+      }
+      renderTabs();
+      if (typeof cfg.onTabChange === 'function') cfg.onTabChange(nextId);
+    }
+
+    function onTabClick(e) {
+      const btn = e.target.closest('[data-op-tab]');
+      if (!btn) return;
+      setTab(btn.getAttribute('data-op-tab'), true);
+    }
+    if (desktopTabs) desktopTabs.onclick = onTabClick;
+    if (mobileTabs) mobileTabs.onclick = onTabClick;
+
+    if (desktopActions && cfg.actionsHtml !== undefined) desktopActions.innerHTML = cfg.actionsHtml;
+    if (mobileActions && (cfg.mobileActionsHtml !== undefined || cfg.actionsHtml !== undefined)) {
+      mobileActions.innerHTML = cfg.mobileActionsHtml !== undefined ? cfg.mobileActionsHtml : cfg.actionsHtml;
+    }
+
+    if (tabs.length) setTab(currentTab, false);
+    return {
+      getTab: function() { return currentTab; },
+      setTab: setTab,
+      updateCount: function(tabId, count) {
+        const found = tabs.find(function(t) { return t.id === tabId; });
+        if (found) { found.count = count; renderTabs(); }
+      }
+    };
+  };
+
+  // --- Image Compression & Upload ---
+  window.bcCompressImage = function(file, maxDim = 1800, quality = 0.85) {
+    return new Promise(function(resolve, reject) {
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        reject(new Error('Please choose an image file'));
+        return;
+      }
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = function() {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(objectUrl);
+        const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve({ dataUrl: canvas.toDataURL(type, quality), name: file.name });
+      };
+      img.onerror = function() {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Could not read image'));
+      };
+      img.src = objectUrl;
+    });
+  };
+
+  window.bcMediaSaveDataUrl = async function(dataUrl, name) {
+    const res = await window.bcOwnerFetch('/api/owner/media', 'POST', {
+      dataUrl,
+      name: name || 'image'
+    });
+    return res.item;
+  };
+
+  window.bcMediaUpload = async function(file, customName) {
+    const compressed = await window.bcCompressImage(file);
+    return window.bcMediaSaveDataUrl(compressed.dataUrl, customName || compressed.name);
+  };
+
+  // --- Touch-Friendly Image Cropper ---
+  window.bcOpenImageEditor = function(options) {
+    options = options || {};
+    const srcUrl = options.url || '';
+    const baseName = options.name || 'image';
+    if (!srcUrl) return;
+
+    let rotation = 0;
+    let flipX = false;
+    let flipY = false;
+    let crop = { x: 0, y: 0, w: 1, h: 1 };
+    let dragStart = null;
+    let loaded = false;
+    const img = new Image();
+
+    const root = document.createElement('div');
+    root.className = 'bc-image-editor';
+    root.innerHTML =
+      '<div class="bc-image-editor-dialog" role="dialog" aria-modal="true">' +
+        '<div class="bc-media-dialog-head"><h3>Crop &amp; Adjust Image</h3><button type="button" class="op-icon-btn" data-close aria-label="Close">' + window.bcIcon('x') + '</button></div>' +
+        '<div class="bc-image-editor-body">' +
+          '<div class="bc-image-editor-toolbar">' +
+            '<button type="button" class="bc-btn bc-btn-outline bc-btn-sm" data-rotate="-90">↺ Rotate Left</button>' +
+            '<button type="button" class="bc-btn bc-btn-outline bc-btn-sm" data-rotate="90">↻ Rotate Right</button>' +
+            '<button type="button" class="bc-btn bc-btn-outline bc-btn-sm" data-flip="x">⇆ Flip H</button>' +
+            '<button type="button" class="bc-btn bc-btn-outline bc-btn-sm" data-flip="y">⇅ Flip V</button>' +
+            '<button type="button" class="bc-btn bc-btn-ghost bc-btn-sm" data-reset>Reset Crop</button>' +
+            '<span class="bc-muted" style="font-size:12px; margin-left:auto;">Drag across image to crop</span>' +
+          '</div>' +
+          '<div class="bc-image-editor-stage" data-stage>' +
+            '<canvas data-canvas></canvas>' +
+            '<div class="bc-image-editor-crop" data-crop></div>' +
+          '</div>' +
+          '<div class="bc-image-editor-status" data-status></div>' +
+        '</div>' +
+        '<div class="bc-media-dialog-actions">' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-cancel>Cancel</button>' +
+          '<button type="button" class="bc-btn bc-btn-primary" data-save>Save Edited Copy</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(root);
+
+    const canvas = root.querySelector('[data-canvas]');
+    const cropEl = root.querySelector('[data-crop]');
+    const stage = root.querySelector('[data-stage]');
+    const statusEl = root.querySelector('[data-status]');
+    const saveBtn = root.querySelector('[data-save]');
+
+    function setStatus(text) { statusEl.textContent = text || ''; }
+    function close() { if (root.parentNode) root.parentNode.removeChild(root); }
+    function orientedSize() {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      return (rotation % 180 === 0) ? { w, h } : { w: h, h: w };
+    }
+    function positionCrop() {
+      cropEl.style.left = (crop.x * canvas.width) + 'px';
+      cropEl.style.top = (crop.y * canvas.height) + 'px';
+      cropEl.style.width = (crop.w * canvas.width) + 'px';
+      cropEl.style.height = (crop.h * canvas.height) + 'px';
+    }
+    function draw() {
+      if (!loaded) return;
+      const os = orientedSize();
+      const maxW = Math.min(860, Math.max(280, root.clientWidth - 64));
+      const maxH = Math.min(500, Math.max(240, window.innerHeight - 250));
+      const scale = Math.min(maxW / os.w, maxH / os.h, 1);
+      const cw = Math.max(1, Math.round(os.w * scale));
+      const ch = Math.max(1, Math.round(os.h * scale));
+      canvas.width = cw;
+      canvas.height = ch;
+      canvas.style.width = cw + 'px';
+      canvas.style.height = ch + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.translate(cw / 2, ch / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      const dw = (rotation % 180 === 0) ? cw : ch;
+      const dh = (rotation % 180 === 0) ? ch : cw;
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+      positionCrop();
+    }
+    function resetCrop() { crop = { x: 0, y: 0, w: 1, h: 1 }; positionCrop(); }
+    function rotate(delta) { rotation = (rotation + delta + 360) % 360; resetCrop(); draw(); }
+    function flip(axis) { if (axis === 'x') flipX = !flipX; else flipY = !flipY; draw(); }
+    function pointFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+      };
+    }
+    function renderOutput() {
+      const os = orientedSize();
+      const full = document.createElement('canvas');
+      full.width = os.w;
+      full.height = os.h;
+      const ctx = full.getContext('2d');
+      ctx.translate(os.w / 2, os.h / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      const dw = (rotation % 180 === 0) ? os.w : os.h;
+      const dh = (rotation % 180 === 0) ? os.h : os.w;
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      const sx = Math.round(crop.x * os.w);
+      const sy = Math.round(crop.y * os.h);
+      const sw = Math.max(1, Math.round(crop.w * os.w));
+      const sh = Math.max(1, Math.round(crop.h * os.h));
+      const out = document.createElement('canvas');
+      out.width = sw;
+      out.height = sh;
+      out.getContext('2d').drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+      return out.toDataURL('image/jpeg', 0.9);
+    }
+
+    root.querySelector('[data-close]').addEventListener('click', close);
+    root.querySelector('[data-cancel]').addEventListener('click', close);
+    root.addEventListener('click', function(e) { if (e.target === root) close(); });
+    root.querySelectorAll('[data-rotate]').forEach(function(btn) {
+      btn.addEventListener('click', function() { rotate(Number(btn.getAttribute('data-rotate'))); });
+    });
+    root.querySelectorAll('[data-flip]').forEach(function(btn) {
+      btn.addEventListener('click', function() { flip(btn.getAttribute('data-flip')); });
+    });
+    root.querySelector('[data-reset]').addEventListener('click', resetCrop);
+
+    stage.addEventListener('pointerdown', function(e) {
+      if (e.target.closest('button, input')) return;
+      e.preventDefault();
+      dragStart = pointFromEvent(e);
+      crop = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
+      positionCrop();
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', function(e) {
+      if (!dragStart) return;
+      const p = pointFromEvent(e);
+      const x = Math.min(dragStart.x, p.x);
+      const y = Math.min(dragStart.y, p.y);
+      crop = { x, y, w: Math.abs(p.x - dragStart.x), h: Math.abs(p.y - dragStart.y) };
+      positionCrop();
+    });
+    stage.addEventListener('pointerup', function() {
+      if (!dragStart) return;
+      dragStart = null;
+      if (crop.w < 0.02 || crop.h < 0.02) resetCrop();
+    });
+
+    saveBtn.addEventListener('click', async function() {
+      if (!loaded) return;
+      saveBtn.disabled = true;
+      setStatus('Saving...');
+      try {
+        const dataUrl = renderOutput();
+        const name = String(baseName).replace(/\\.[^.]+$/, '') + '-edited.jpg';
+        const item = await window.bcMediaSaveDataUrl(dataUrl, name);
+        window.bcToast('Edited image saved to Media');
+        if (typeof options.onSaved === 'function') options.onSaved(item);
+        close();
+      } catch (err) {
+        setStatus(err.message || 'Could not save image');
+        saveBtn.disabled = false;
+      }
+    });
+
+    img.onload = function() { loaded = true; resetCrop(); draw(); };
+    img.onerror = function() { setStatus('Could not load image'); };
+    img.src = srcUrl;
+  };
+
+  // --- Global Media Picker Modal / Sheet (My Media + Upload + Free Stock Photos + Cropper) ---
+  window.bcOpenMediaPicker = function(opts) {
+    opts = opts || {};
+    let selectedUrl = opts.currentUrl || '';
+    let selectedName = '';
+    let mediaItems = [];
+    let stockResults = [];
+    let selectedStockIdx = -1;
+    let stockImporting = false;
+    const esc = window.bcEscapeHtml;
+
+    const modal = document.createElement('div');
+    modal.className = 'bc-media-modal';
+    modal.innerHTML =
+      '<div class="bc-media-dialog" role="dialog" aria-modal="true">' +
+        '<div class="bc-media-dialog-head">' +
+          '<h3>' + esc(opts.title || 'Choose Image') + '</h3>' +
+          '<button type="button" class="op-icon-btn" data-mp-close aria-label="Close">' + window.bcIcon('x') + '</button>' +
+        '</div>' +
+        '<div class="bc-media-dialog-body">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+            '<div class="bc-media-tabs" role="tablist">' +
+              '<button type="button" class="bc-media-tab active" data-mp-tab="library">Media Library</button>' +
+              '<button type="button" class="bc-media-tab" data-mp-tab="stock">Free Stock Photos</button>' +
+            '</div>' +
+            '<label class="bc-btn bc-btn-primary bc-btn-sm" style="cursor:pointer;">' + window.bcIcon('upload') + '<span>Upload Image</span><input type="file" accept="image/*" data-mp-upload style="display:none;" /></label>' +
+          '</div>' +
+          '<div data-mp-panel="library" style="display:flex; flex-direction:column; gap:10px;">' +
+            '<div class="bc-media-toolbar">' +
+              '<input class="bc-input" data-mp-search placeholder="Search your media..." />' +
+              '<input class="bc-input" data-mp-url placeholder="Or paste external image URL..." value="' + esc(selectedUrl) + '" />' +
+            '</div>' +
+            '<div class="bc-media-grid" data-mp-grid></div>' +
+          '</div>' +
+          '<div data-mp-panel="stock" style="display:none; flex-direction:column; gap:10px;">' +
+            '<div class="bc-media-toolbar">' +
+              '<input class="bc-input" data-mp-stock-q placeholder="Search commercial-ready stock photos (e.g. architecture, studio, cafe)..." />' +
+              '<button type="button" class="bc-btn bc-btn-primary" data-mp-stock-go>Search</button>' +
+            '</div>' +
+            '<p class="bc-media-note">Powered by Openverse (commercial-use &amp; modifiable licences).</p>' +
+            '<div class="bc-media-status" data-mp-stock-status></div>' +
+            '<div class="bc-media-grid" data-mp-stock-grid></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bc-media-dialog-actions">' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-mp-crop style="margin-right:auto;" disabled>' + window.bcIcon('crop') + '<span>Crop</span></button>' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-mp-cancel>Cancel</button>' +
+          '<button type="button" class="bc-btn bc-btn-primary" data-mp-apply disabled>Use Selected Image</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    const gridEl = modal.querySelector('[data-mp-grid]');
+    const searchEl = modal.querySelector('[data-mp-search]');
+    const urlEl = modal.querySelector('[data-mp-url]');
+    const applyBtn = modal.querySelector('[data-mp-apply]');
+    const cropBtn = modal.querySelector('[data-mp-crop]');
+    const stockQ = modal.querySelector('[data-mp-stock-q]');
+    const stockGo = modal.querySelector('[data-mp-stock-go]');
+    const stockStatus = modal.querySelector('[data-mp-stock-status]');
+    const stockGrid = modal.querySelector('[data-mp-stock-grid]');
+
+    function close() { if (modal.parentNode) modal.parentNode.removeChild(modal); }
+    function syncButtons() {
+      applyBtn.disabled = !selectedUrl || stockImporting;
+      cropBtn.disabled = !selectedUrl || /^https?:/i.test(selectedUrl);
+    }
+    function selectItem(url, name) {
+      selectedUrl = String(url || '').trim();
+      selectedName = name || selectedName || '';
+      urlEl.value = selectedUrl;
+      syncButtons();
+    }
+    function renderLibrary() {
+      const q = String(searchEl.value || '').trim().toLowerCase();
+      const filtered = mediaItems.filter(function(item) {
+        if (!q) return true;
+        return (item.name || '').toLowerCase().includes(q) || (item.alt || '').toLowerCase().includes(q);
+      });
+      if (!filtered.length) {
+        gridEl.innerHTML = '<div class="op-empty" style="grid-column:1/-1; padding:24px;"><p>No images found. Upload an image or search Free Stock Photos.</p></div>';
+        return;
+      }
+      gridEl.innerHTML = filtered.map(function(item) {
+        const sel = item.url === selectedUrl ? ' selected' : '';
+        const meta = item.source === 'placeholder' ? 'Built-in' : (item.source === 'site' ? 'Site asset' : (item.creator || 'Uploaded'));
+        return '<button type="button" class="bc-media-pick' + sel + '" data-pick-url="' + esc(item.url) + '" data-pick-name="' + esc(item.name || '') + '">' +
+          '<span class="bc-media-pick-thumb"><img src="' + esc(window.bcAssetUrl(item.url)) + '" alt="' + esc(item.alt || '') + '" loading="lazy" /></span>' +
+          '<span class="bc-media-pick-name">' + esc(item.name || 'Image') + '</span>' +
+          '<span class="bc-stock-meta">' + esc(meta) + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    async function loadLibrary() {
+      gridEl.innerHTML = '<p class="bc-muted" style="grid-column:1/-1;">Loading media...</p>';
+      try {
+        const res = await fetch('/api/owner/media');
+        const data = await res.json();
+        mediaItems = data.media || [];
+        renderLibrary();
+      } catch (_) {
+        gridEl.innerHTML = '<p class="bc-muted" style="grid-column:1/-1;">Could not load media library.</p>';
+      }
+    }
+
+    function renderStock() {
+      stockGrid.innerHTML = stockResults.map(function(item, idx) {
+        const thumb = item.thumbnail || item.url || '';
+        const sel = idx === selectedStockIdx ? ' selected' : '';
+        return '<button type="button" class="bc-media-pick' + sel + '" data-sidx="' + idx + '" ' + (stockImporting ? 'disabled' : '') + '>' +
+          '<span class="bc-media-pick-thumb"><img src="' + esc(thumb) + '" alt="' + esc(item.title || '') + '" loading="lazy" /></span>' +
+          '<span class="bc-media-pick-name">' + esc(item.title || 'Untitled') + '</span>' +
+          '<span class="bc-stock-meta">' + esc(item.creator || 'Creator') + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    async function searchStock() {
+      const q = String(stockQ.value || '').trim();
+      if (!q) { stockQ.focus(); return; }
+      stockGo.disabled = true;
+      stockStatus.textContent = 'Searching Openverse...';
+      stockStatus.setAttribute('data-state', 'loading');
+      try {
+        const res = await fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(q) + '&page_size=12&license_type=commercial,modification&mature=false');
+        const data = await res.json();
+        stockResults = (data.results || []).filter(function(i) { return i && (i.thumbnail || i.url); });
+        renderStock();
+        stockStatus.textContent = stockResults.length ? 'Tap a photo to import it into your site media.' : 'No stock photos matched.';
+        stockStatus.setAttribute('data-state', '');
+      } catch (_) {
+        stockStatus.textContent = 'Could not connect to Openverse.';
+        stockStatus.setAttribute('data-state', 'error');
+      } finally {
+        stockGo.disabled = false;
+      }
+    }
+
+    modal.querySelectorAll('[data-mp-tab]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const tab = btn.getAttribute('data-mp-tab');
+        modal.querySelectorAll('[data-mp-tab]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+        modal.querySelector('[data-mp-panel="library"]').style.display = tab === 'stock' ? 'none' : 'flex';
+        modal.querySelector('[data-mp-panel="stock"]').style.display = tab === 'stock' ? 'flex' : 'none';
+        if (tab === 'stock') stockQ.focus();
+      });
+    });
+
+    modal.addEventListener('click', function(e) { if (e.target === modal) close(); });
+    modal.querySelector('[data-mp-close]').addEventListener('click', close);
+    modal.querySelector('[data-mp-cancel]').addEventListener('click', close);
+    searchEl.addEventListener('input', renderLibrary);
+    urlEl.addEventListener('input', function() { selectItem(urlEl.value, ''); renderLibrary(); });
+
+    gridEl.addEventListener('click', function(e) {
+      const card = e.target.closest('[data-pick-url]');
+      if (!card) return;
+      selectItem(card.getAttribute('data-pick-url'), card.getAttribute('data-pick-name'));
+      renderLibrary();
+    });
+
+    modal.querySelector('[data-mp-upload]').addEventListener('change', async function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const item = await window.bcMediaUpload(file);
+        mediaItems.unshift(item);
+        selectItem(item.url, item.name);
+        renderLibrary();
+        window.bcToast('Image uploaded');
+      } catch (err) {
+        window.bcToast.error(err.message || 'Upload failed');
+      }
+      e.target.value = '';
+    });
+
+    stockGo.addEventListener('click', searchStock);
+    stockQ.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); searchStock(); } });
+    stockGrid.addEventListener('click', async function(e) {
+      const card = e.target.closest('[data-sidx]');
+      if (!card || stockImporting) return;
+      const idx = Number(card.getAttribute('data-sidx'));
+      const item = stockResults[idx];
+      if (!item) return;
+      selectedStockIdx = idx;
+      stockImporting = true;
+      syncButtons();
+      renderStock();
+      stockStatus.textContent = 'Importing photo...';
+      stockStatus.setAttribute('data-state', 'loading');
+      try {
+        const res = await window.bcOwnerFetch('/api/owner/media/import', 'POST', {
+          url: item.url,
+          name: item.title || 'Stock photo',
+          creator: item.creator || '',
+          attribution: item.attribution || '',
+          sourceUrl: item.foreign_landing_url || '',
+          license: [item.license, item.license_version].filter(Boolean).join(' ')
+        });
+        mediaItems.unshift(res.item);
+        selectItem(res.item.url, res.item.name);
+        renderLibrary();
+        stockStatus.textContent = 'Imported! Click "Use Selected Image" below.';
+        stockStatus.setAttribute('data-state', '');
+      } catch (err) {
+        stockStatus.textContent = err.message || 'Could not import photo.';
+        stockStatus.setAttribute('data-state', 'error');
+      } finally {
+        stockImporting = false;
+        syncButtons();
+        renderStock();
+      }
+    });
+
+    cropBtn.addEventListener('click', function() {
+      if (!selectedUrl || /^https?:/i.test(selectedUrl)) return;
+      window.bcOpenImageEditor({
+        url: window.bcAssetUrl(selectedUrl),
+        name: selectedName || 'image',
+        onSaved: function(item) {
+          mediaItems.unshift(item);
+          selectItem(item.url, item.name);
+          renderLibrary();
+        }
+      });
+    });
+
+    applyBtn.addEventListener('click', function() {
+      if (!selectedUrl) return;
+      if (typeof opts.onSelect === 'function') {
+        opts.onSelect({ url: selectedUrl, name: selectedName || 'Image', alt: selectedName || 'Website image' });
+      }
+      close();
+    });
+
+    syncButtons();
+    loadLibrary();
+  };
+
+  // --- Declarative Visual Image Slot Component Helper ---
+  window.bcRenderImageSlot = function(opts) {
+    opts = opts || {};
+    const id = opts.id || ('slot-' + Math.random().toString(36).slice(2, 8));
+    const url = opts.url || '';
+    const label = opts.label || 'Image';
+    const ratio = opts.ratio || '16 / 9';
+    const inputName = opts.name || '';
+    const esc = window.bcEscapeHtml;
+    return (
+      '<div class="op-img-slot" data-bc-img-slot="' + esc(id) + '">' +
+        '<input type="hidden" data-slot-input ' + (inputName ? 'name="' + esc(inputName) + '"' : '') + ' id="' + esc(id) + '" value="' + esc(url) + '" />' +
+        '<div class="op-img-slot-preview" data-slot-pick style="aspect-ratio:' + esc(ratio) + ';">' +
+          (url
+            ? '<img src="' + esc(window.bcAssetUrl(url)) + '" alt="' + esc(label) + '" />'
+            : '<div class="op-img-slot-empty">' + window.bcIcon('media') + '<span>Choose or upload ' + esc(label.toLowerCase()) + '</span></div>') +
+        '</div>' +
+        '<div class="op-img-slot-bar">' +
+          '<span class="op-img-slot-label">' + esc(label) + '</span>' +
+          '<div class="op-img-slot-actions">' +
+            '<button type="button" class="bc-btn bc-btn-outline bc-btn-sm" data-slot-pick>' + (url ? 'Replace' : 'Browse') + '</button>' +
+            '<button type="button" class="bc-btn bc-btn-ghost bc-btn-sm" data-slot-crop style="' + (url && !/^https?:/i.test(url) ? '' : 'display:none;') + '">Crop</button>' +
+            '<button type="button" class="bc-btn bc-btn-ghost bc-btn-sm" data-slot-clear style="' + (url ? '' : 'display:none;') + '">Remove</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  };
+
+  window.bcWireImageSlots = function(root) {
+    const scope = root || document;
+    scope.querySelectorAll('[data-bc-img-slot]').forEach(function(slot) {
+      if (slot.dataset.wired === '1') return;
+      slot.dataset.wired = '1';
+      const input = slot.querySelector('[data-slot-input]');
+      const preview = slot.querySelector('.op-img-slot-preview');
+      const label = (slot.querySelector('.op-img-slot-label') || {}).textContent || 'Image';
+      const cropBtn = slot.querySelector('[data-slot-crop]');
+      const clearBtn = slot.querySelector('[data-slot-clear]');
+      const browseBtn = slot.querySelector('.op-img-slot-bar [data-slot-pick]');
+
+      function setUrl(nextUrl) {
+        const val = String(nextUrl || '').trim();
+        input.value = val;
+        if (val) {
+          preview.innerHTML = '<img src="' + window.bcEscapeHtml(window.bcAssetUrl(val)) + '" alt="' + window.bcEscapeHtml(label) + '" />';
+          if (browseBtn) browseBtn.textContent = 'Replace';
+          if (clearBtn) clearBtn.style.display = '';
+          if (cropBtn) cropBtn.style.display = /^https?:/i.test(val) ? 'none' : '';
+        } else {
+          preview.innerHTML = '<div class="op-img-slot-empty">' + window.bcIcon('media') + '<span>Choose or upload ' + window.bcEscapeHtml(label.toLowerCase()) + '</span></div>';
+          if (browseBtn) browseBtn.textContent = 'Browse';
+          if (clearBtn) clearBtn.style.display = 'none';
+          if (cropBtn) cropBtn.style.display = 'none';
+        }
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      slot.querySelectorAll('[data-slot-pick]').forEach(function(el) {
+        el.addEventListener('click', function() {
+          window.bcOpenMediaPicker({
+            title: 'Select ' + label,
+            currentUrl: input.value,
+            onSelect: function(picked) { setUrl(picked.url); }
+          });
+        });
+      });
+      if (cropBtn) {
+        cropBtn.addEventListener('click', function() {
+          if (!input.value) return;
+          window.bcOpenImageEditor({
+            url: window.bcAssetUrl(input.value),
+            name: label,
+            onSaved: function(item) { setUrl(item.url); }
+          });
+        });
+      }
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function() { setUrl(''); });
+      }
+    });
+  };
+
+  // --- App Shell Interactions: Rail Collapse, Tablet Overlay, Launcher Sheet, Command Palette ---
+  document.addEventListener('DOMContentLoaded', function() {
+    window.bcWireImageSlots(document);
+
+    const app = document.getElementById('op-app');
+    if (app) {
+      try {
+        if (localStorage.getItem('bc-op-rail') === 'collapsed' && window.innerWidth >= 1120) {
+          app.classList.add('op-rail-collapsed');
+        }
+      } catch (_) {}
+
+      document.querySelectorAll('[data-op-rail-toggle]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          if (window.innerWidth >= 768 && window.innerWidth < 1120) {
+            app.classList.toggle('op-tablet-drawer-open');
+          } else {
+            const collapsed = app.classList.toggle('op-rail-collapsed');
+            try { localStorage.setItem('bc-op-rail', collapsed ? 'collapsed' : 'expanded'); } catch (_) {}
+          }
+        });
+      });
+
+      const railBackdrop = document.getElementById('op-rail-backdrop');
+      if (railBackdrop) {
+        railBackdrop.addEventListener('click', function() {
+          app.classList.remove('op-tablet-drawer-open');
+        });
+      }
+    }
+
+    document.querySelectorAll('[data-op-theme-toggle]').forEach(function(btn) {
+      btn.addEventListener('click', window.bcTogglePortalTheme);
+    });
+
+    // Phone "Modules" Squircle App Launcher Sheet
+    document.querySelectorAll('[data-op-open-launcher]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const tpl = document.getElementById('op-launcher-template');
+        if (!tpl) return;
+        window.bcDrawer.open({
+          title: 'Workspace & Modules',
+          subtitle: 'Jump to any tool or site module',
+          html: tpl.innerHTML,
+          onMount: function(body) {
+            const themeBtn = body.querySelector('[data-op-launcher-theme]');
+            if (themeBtn) themeBtn.addEventListener('click', window.bcTogglePortalTheme);
+          }
+        });
+      });
+    });
+
+    // Command Palette (⌘K / Ctrl+K)
+    const cmdBackdrop = document.getElementById('op-cmd-backdrop');
+    const cmdInput = document.getElementById('op-cmd-input');
+    const cmdList = document.getElementById('op-cmd-list');
+    const cmdItems = Array.isArray(window.__OP_COMMANDS) ? window.__OP_COMMANDS : [];
+    let cmdIdx = 0;
+
+    function filteredCommands() {
+      const q = String((cmdInput && cmdInput.value) || '').trim().toLowerCase();
+      if (!q) return cmdItems;
+      return cmdItems.filter(function(c) {
+        return (c.label + ' ' + (c.group || '') + ' ' + (c.keywords || '')).toLowerCase().includes(q);
+      });
+    }
+
+    function renderCommands() {
+      if (!cmdList) return;
+      const list = filteredCommands();
+      if (cmdIdx >= list.length) cmdIdx = 0;
+      if (!list.length) {
+        cmdList.innerHTML = '<div class="op-empty" style="padding:20px;"><p>No matching commands</p></div>';
+        return;
+      }
+      cmdList.innerHTML = list.map(function(c, i) {
+        return '<button type="button" class="op-cmd-item' + (i === cmdIdx ? ' active' : '') + '" data-cidx="' + i + '">' +
+          '<span class="op-cmd-item-left">' + window.bcIcon(c.icon || 'page') + '<span>' + window.bcEscapeHtml(c.label) + '</span></span>' +
+          '<span class="op-cmd-item-group">' + window.bcEscapeHtml(c.group || '') + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function runCommand(cmd) {
+      if (!cmd) return;
+      closeCmd();
+      if (cmd.action === 'theme') { window.bcTogglePortalTheme(); return; }
+      if (cmd.href) {
+        const prefix = window.bcSitePrefix || '';
+        const target = cmd.href.startsWith('/') && prefix && !cmd.href.startsWith(prefix + '/') ? prefix + cmd.href : cmd.href;
+        if (cmd.external) window.open(target, '_blank', 'noopener');
+        else window.location.href = target;
+      }
+    }
+
+    function openCmd() {
+      if (!cmdBackdrop) return;
+      cmdBackdrop.classList.add('open');
+      cmdInput.value = '';
+      cmdIdx = 0;
+      renderCommands();
+      setTimeout(function() { cmdInput.focus(); }, 20);
+    }
+    function closeCmd() {
+      if (cmdBackdrop) cmdBackdrop.classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-op-cmd-open]').forEach(function(btn) {
+      btn.addEventListener('click', openCmd);
+    });
+    if (cmdBackdrop) {
+      cmdBackdrop.addEventListener('click', function(e) { if (e.target === cmdBackdrop) closeCmd(); });
+      cmdInput.addEventListener('input', function() { cmdIdx = 0; renderCommands(); });
+      cmdInput.addEventListener('keydown', function(e) {
+        const list = filteredCommands();
+        if (e.key === 'ArrowDown') { e.preventDefault(); cmdIdx = (cmdIdx + 1) % Math.max(1, list.length); renderCommands(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); cmdIdx = (cmdIdx - 1 + Math.max(1, list.length)) % Math.max(1, list.length); renderCommands(); }
+        else if (e.key === 'Enter') { e.preventDefault(); runCommand(list[cmdIdx]); }
+        else if (e.key === 'Escape') { closeCmd(); }
+      });
+      cmdList.addEventListener('click', function(e) {
+        const btn = e.target.closest('[data-cidx]');
+        if (!btn) return;
+        runCommand(filteredCommands()[Number(btn.getAttribute('data-cidx'))]);
+      });
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (cmdBackdrop && cmdBackdrop.classList.contains('open')) closeCmd();
+        else openCmd();
+      } else if (e.key === 'Escape') {
+        document.querySelectorAll('.bc-menu-pop.open').forEach(function(m) { m.classList.remove('open'); });
+        if (cmdBackdrop && cmdBackdrop.classList.contains('open')) closeCmd();
+        else window.bcDrawer.close();
+      }
+    });
+
+    // Global context menu closer
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.bc-menu-wrap')) {
+        document.querySelectorAll('.bc-menu-pop.open').forEach(function(m) { m.classList.remove('open'); });
+      }
+    });
   });
 })();
 `;
@@ -4073,6 +7341,24 @@ export function generateWebsite(slug, options = {}) {
   for (const [relPath, content] of Object.entries(generatedFiles)) {
     const res = safeWriteProjectFile(projectDir, relPath, Buffer.from(content, 'utf-8'), latestManifest, force);
     report[res.status].push(res.path);
+  }
+
+  // Copy pre-built Yoopta editor bundle only when the blog module is installed
+  if (project.modules && project.modules.blog) {
+    const ownerEditorDistDir = path.resolve(import.meta.dirname, '../../app/owner-editor/dist');
+    for (const filename of ['yoopta-editor.js', 'yoopta-editor.css']) {
+      const srcPath = path.join(ownerEditorDistDir, filename);
+      if (fs.existsSync(srcPath)) {
+        const res = safeWriteProjectFile(
+          projectDir,
+          path.join('public', 'vendor', filename),
+          fs.readFileSync(srcPath),
+          latestManifest,
+          force
+        );
+        report[res.status].push(res.path);
+      }
+    }
   }
 
   writeJson(path.join(projectDir, 'data', 'design.json'), {

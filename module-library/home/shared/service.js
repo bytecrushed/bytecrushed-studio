@@ -1,5 +1,5 @@
 export const DEFAULT_HOME_SECTIONS = [
-  { id: 'hero', type: 'hero', enabled: true, layout: 'poster-overlay' },
+  { id: 'hero', type: 'hero', enabled: true, layout: 'editorial-frame' },
   { id: 'features', type: 'features', enabled: true, layout: 'feature-wall' },
   { id: 'about', type: 'about', enabled: true, layout: 'story-split' },
   { id: 'images', type: 'images', enabled: false, layout: 'image-grid' },
@@ -49,11 +49,15 @@ function normalizeSections(ctx, input) {
     const meta = metaByType.get(type);
     const id = uniqueId(item.id || type, type);
     seenIds.add(id);
+    const validLayoutIds = Array.isArray(meta?.layouts) ? new Set(meta.layouts.map((l) => l.id)) : null;
+    const layout = item.layout && (!validLayoutIds || validLayoutIds.has(item.layout))
+      ? item.layout
+      : defaultLayoutFor(meta);
     result.push({
       id,
       type,
       enabled: true,
-      layout: item.layout || defaultLayoutFor(meta)
+      layout
     });
   }
 

@@ -4,285 +4,292 @@ export function renderOwnerPage({ ctx }) {
   const { jobs = [], applications = [] } = getJobsData(ctx);
 
   return `
-    <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-      <div>
-        <h1>Careers & Applicant Tracking</h1>
-        <p class="bc-muted">Post open roles and move applicants through your hiring pipeline.</p>
-      </div>
-      <div class="bc-row-actions">
-        <button type="button" id="bc-export-apps" class="bc-btn bc-btn-outline">Export Applicants CSV</button>
-        <button type="button" id="bc-new-job-btn" class="bc-btn bc-btn-primary">+ New Role</button>
-      </div>
-    </div>
-
-    <div class="bc-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem;">
-        <h2 style="margin:0;">Roles (${jobs.length})</h2>
-        <input id="bc-job-search" class="bc-input" placeholder="Search roles..." style="max-width:240px;" />
-      </div>
-      <table class="bc-table">
-        <thead><tr><th>Title</th><th>Department</th><th>Location</th><th>Status</th><th>Expires</th><th>Actions</th></tr></thead>
-        <tbody id="bc-jobs-tbody"></tbody>
-      </table>
-    </div>
-
-    <div class="bc-panel" id="bc-job-editor" style="display:none;">
-      <h2 style="margin-top:0;">Role Editor</h2>
-      <form id="bc-job-form" class="bc-form">
-        <input type="hidden" name="id" />
-        <div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:0.75rem;">
-          <label class="bc-label"><span>Role Title</span><input type="text" name="title" class="bc-input" required /></label>
-          <label class="bc-label"><span>URL Slug</span><input type="text" name="slug" class="bc-input" placeholder="auto-generated" /></label>
-          <label class="bc-label"><span>Department</span><input type="text" name="department" class="bc-input" value="Engineering" /></label>
-          <label class="bc-label"><span>Location</span><input type="text" name="location" class="bc-input" value="Remote" /></label>
+    <!-- CANDIDATES TAB -->
+    <div data-op-tab-panel="candidates">
+      <div class="op-toolbar">
+        <div class="op-toolbar-left">
+          <div class="op-filter-pills" id="op-app-pills">
+            <button type="button" class="op-filter-pill active" data-afilter="">All</button>
+            <button type="button" class="op-filter-pill" data-afilter="new">New</button>
+            <button type="button" class="op-filter-pill" data-afilter="reviewing">Reviewing</button>
+            <button type="button" class="op-filter-pill" data-afilter="interview">Interview</button>
+            <button type="button" class="op-filter-pill" data-afilter="offer">Offer</button>
+            <button type="button" class="op-filter-pill" data-afilter="hired">Hired</button>
+            <button type="button" class="op-filter-pill" data-afilter="rejected">Rejected</button>
+          </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.75rem;">
-          <label class="bc-label"><span>Type</span><input type="text" name="type" class="bc-input" value="Full-time" /></label>
-          <label class="bc-label"><span>Salary / Range</span><input type="text" name="salary" class="bc-input" placeholder="e.g. £55k–£70k" /></label>
-          <label class="bc-label"><span>Applications Close</span><input type="date" name="expiresAt" class="bc-input" /></label>
-        </div>
-        <label class="bc-label"><span>Description</span><textarea name="description" rows="5" class="bc-textarea"></textarea></label>
-        <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="open" checked /> Accepting Applications</label>
-        <div class="bc-form-actions">
-          <button type="submit" class="bc-btn bc-btn-primary">Save Role</button>
-          <button type="button" id="bc-cancel-job" class="bc-btn bc-btn-outline">Cancel</button>
-          <span id="bc-job-status" class="bc-status-msg"></span>
-        </div>
-      </form>
-    </div>
-
-    <div class="bc-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem;">
-        <h2 style="margin:0;">Applications (${applications.length})</h2>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <input id="bc-app-search" class="bc-input" placeholder="Search applicants..." style="max-width:220px;" />
-          <select id="bc-app-filter" class="bc-select" style="max-width:170px;">
-            <option value="">All stages</option>
-            <option value="new">New</option>
-            <option value="reviewing">Reviewing</option>
-            <option value="interview">Interview</option>
-            <option value="offer">Offer</option>
-            <option value="hired">Hired</option>
-            <option value="rejected">Rejected</option>
-          </select>
+        <div class="op-toolbar-right">
+          <div class="op-search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="bc-app-search" class="bc-input" placeholder="Search candidates..." />
+          </div>
+          <button type="button" id="bc-export-apps" class="bc-btn bc-btn-outline bc-btn-sm">Export CSV</button>
         </div>
       </div>
       <div id="bc-apps-list"></div>
     </div>
 
+    <!-- ROLES TAB -->
+    <div data-op-tab-panel="roles" style="display:none;">
+      <div class="op-toolbar">
+        <div class="op-toolbar-left">
+          <div class="op-search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="bc-job-search" class="bc-input" placeholder="Search roles, department, location..." />
+          </div>
+        </div>
+        <div class="op-toolbar-right">
+          <button type="button" id="bc-new-job-inline" class="bc-btn bc-btn-primary bc-btn-sm">+ New Role</button>
+        </div>
+      </div>
+      <div id="bc-jobs-list"></div>
+    </div>
+
     <script>
-      (function() {
-        function esc(value) {
-          return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-          });
-        }
+      document.addEventListener('DOMContentLoaded', function() {
+        const esc = window.bcEscapeHtml;
         let jobs = ${JSON.stringify(jobs)};
         let apps = ${JSON.stringify(applications)};
-        const tbody = document.getElementById('bc-jobs-tbody');
-        const editor = document.getElementById('bc-job-editor');
-        const form = document.getElementById('bc-job-form');
-        const appsEl = document.getElementById('bc-apps-list');
-        const jobSearch = document.getElementById('bc-job-search');
-        const appSearch = document.getElementById('bc-app-search');
-        const appFilter = document.getElementById('bc-app-filter');
+        let stageFilter = '';
 
         const statusLabels = { new: 'New', reviewing: 'Reviewing', interview: 'Interview', offer: 'Offer', hired: 'Hired', rejected: 'Rejected' };
-        const statusOptions = Object.keys(statusLabels);
 
-        function fmtDate(value) {
-          if (!value) return '—';
-          const date = new Date(value);
-          return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
-        }
-        function statusOptionsHtml(current) {
-          return statusOptions.map(function(status) {
-            return '<option value="' + status + '"' + (current === status ? ' selected' : '') + '>' + statusLabels[status] + '</option>';
-          }).join('');
-        }
+        const defaultTab = apps.length > 0 ? 'candidates' : 'roles';
+        const topbar = window.bcMountTopbar({
+          activeTab: new URLSearchParams(window.location.search).get('tab') || defaultTab,
+          tabs: [
+            { id: 'candidates', label: 'Candidates', count: apps.length },
+            { id: 'roles', label: 'Open Roles', count: jobs.length }
+          ],
+          actionsHtml: '<button type="button" id="bc-new-job-btn" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>New Role</span></button>',
+          mobileActionsHtml: '<button type="button" id="bc-new-job-mob" class="bc-btn bc-btn-primary bc-btn-sm">' + window.bcIcon('plus') + '<span>Role</span></button>'
+        });
 
-        function renderJobs() {
-          const q = String(jobSearch.value || '').trim().toLowerCase();
-          const filtered = jobs.filter(function(job) {
-            if (!q) return true;
-            return [job.title, job.department, job.location, job.type, job.salary].join(' ').toLowerCase().includes(q);
-          });
-          if (!filtered.length) {
-            tbody.innerHTML = '<tr><td colspan="6" class="bc-muted">No roles match.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = filtered.map(function(job) {
-            return \`
-              <tr>
-                <td><strong>\${esc(job.title)}</strong></td>
-                <td>\${esc(job.department)}</td>
-                <td>\${esc(job.location)}</td>
-                <td><span class="bc-badge">\${job.open !== false ? 'Open' : 'Closed'}</span></td>
-                <td>\${fmtDate(job.expiresAt)}</td>
-                <td class="bc-row-actions">
-                  <button type="button" class="bc-btn bc-btn-outline" data-edit="\${esc(job.id)}">Edit</button>
-                  <a href="/careers/\${esc(job.slug)}" target="_blank" class="bc-btn bc-btn-ghost">View ↗</a>
-                  <button type="button" class="bc-btn bc-btn-danger" data-del="\${esc(job.id)}">Delete</button>
-                </td>
-              </tr>
-            \`;
-          }).join('');
+        function stageTone(s) {
+          if (s === 'hired' || s === 'offer') return 'op-pill-success';
+          if (s === 'interview' || s === 'reviewing') return 'op-pill-info';
+          if (s === 'rejected') return 'op-pill-danger';
+          return 'op-pill-brand';
+        }
+        function fmtDate(v) {
+          if (!v) return '—';
+          const d = new Date(v);
+          return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
         }
 
         function renderApps() {
-          const q = String(appSearch.value || '').trim().toLowerCase();
-          const stage = appFilter.value;
-          const filtered = apps.filter(function(app) {
-            if (stage && app.status !== stage) return false;
+          topbar.updateCount('candidates', apps.length);
+          const el = document.getElementById('bc-apps-list');
+          const q = String(document.getElementById('bc-app-search').value || '').trim().toLowerCase();
+          const filtered = apps.filter(function(a) {
+            const st = a.status || 'new';
+            if (stageFilter && st !== stageFilter) return false;
             if (!q) return true;
-            return [app.name, app.email, app.phone, app.jobTitle, app.coverNote, app.notes].join(' ').toLowerCase().includes(q);
+            return [a.name, a.email, a.phone, a.jobTitle, a.coverNote, a.notes].join(' ').toLowerCase().includes(q);
           });
           if (!filtered.length) {
-            appsEl.innerHTML = '<p class="bc-muted">No applications match.</p>';
+            el.innerHTML = '<div class="op-surface op-empty"><span class="op-empty-icon">' + window.bcIcon('jobs') + '</span><h3>No candidates match</h3><p>Applications submitted on your Careers page appear here.</p></div>';
             return;
           }
-          appsEl.innerHTML = filtered.map(function(app) {
-            return \`
-              <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:1rem; margin-bottom:0.75rem;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap;">
-                  <div>
-                    <div><strong>\${esc(app.name)}</strong> &lt;\${esc(app.email)}&gt; <span class="bc-badge">\${esc(app.jobTitle)}</span></div>
-                    <div class="bc-muted" style="font-size:0.82rem; margin-top:0.2rem;">Applied \${fmtDate(app.createdAt)}\${app.phone ? ' • ' + esc(app.phone) : ''}</div>
-                    <div class="bc-row-actions" style="margin-top:0.5rem;">
-                      \${app.portfolioUrl ? '<a class="bc-btn bc-btn-ghost" href="' + esc(app.portfolioUrl) + '" target="_blank" rel="noopener">Portfolio ↗</a>' : ''}
-                      \${app.linkedinUrl ? '<a class="bc-btn bc-btn-ghost" href="' + esc(app.linkedinUrl) + '" target="_blank" rel="noopener">LinkedIn ↗</a>' : ''}
-                      \${app.resumeUrl ? '<a class="bc-btn bc-btn-ghost" href="' + esc(app.resumeUrl) + '" target="_blank" rel="noopener">Resume ↗</a>' : ''}
-                    </div>
-                  </div>
-                  <select class="bc-select" style="max-width:160px;" data-astatus data-aid="\${esc(app.id)}">\${statusOptionsHtml(app.status)}</select>
-                </div>
-                \${app.coverNote ? '<div class="bc-muted" style="font-size:0.88rem; white-space:pre-wrap; margin-top:0.6rem;">' + esc(app.coverNote) + '</div>' : ''}
-                <div style="margin-top:0.6rem;">
-                  <label class="bc-label"><span>Internal notes</span><textarea class="bc-textarea" rows="2" data-anotes data-aid="\${esc(app.id)}">\${esc(app.notes || '')}</textarea></label>
-                  <button type="button" class="bc-btn bc-btn-outline" data-save-notes data-aid="\${esc(app.id)}">Save note</button>
-                </div>
-              </div>
-            \`;
-          }).join('');
+          el.innerHTML = '<div class="op-list">' + filtered.map(function(a) {
+            const st = a.status || 'new';
+            const initials = String(a.name || 'C').trim().slice(0, 2).toUpperCase();
+            return '<div class="op-list-row" data-aid="' + esc(a.id) + '">' +
+              '<span class="op-avatar op-avatar-round">' + esc(initials) + '</span>' +
+              '<div class="op-row-main">' +
+                '<div class="op-row-title"><span class="op-row-title-text">' + esc(a.name || 'Applicant') + '</span><span class="op-pill">' + esc(a.jobTitle || 'Role') + '</span></div>' +
+                '<div class="op-row-sub">' + esc(a.email || '') + ' · Applied ' + fmtDate(a.createdAt) + '</div>' +
+              '</div>' +
+              '<div class="op-row-end">' +
+                '<span class="op-pill ' + stageTone(st) + '">' + esc(statusLabels[st] || st) + '</span>' +
+                window.bcIcon('chevronRight', 'op-row-chevron') +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
         }
 
-        document.getElementById('bc-new-job-btn').addEventListener('click', function() {
-          editor.style.display = 'block';
-          form.reset();
-          form.id.value = '';
-          form.slug.value = '';
-          form.expiresAt.value = '';
-          form.open.checked = true;
-        });
-        document.getElementById('bc-cancel-job').addEventListener('click', function() { editor.style.display = 'none'; });
+        function openCandidateDrawer(app) {
+          if (!app) return;
+          const links = [
+            app.resumeUrl ? '<a class="bc-btn bc-btn-outline bc-btn-sm" href="' + esc(app.resumeUrl) + '" target="_blank" rel="noopener">Resume ↗</a>' : '',
+            app.portfolioUrl ? '<a class="bc-btn bc-btn-outline bc-btn-sm" href="' + esc(app.portfolioUrl) + '" target="_blank" rel="noopener">Portfolio ↗</a>' : '',
+            app.linkedinUrl ? '<a class="bc-btn bc-btn-outline bc-btn-sm" href="' + esc(app.linkedinUrl) + '" target="_blank" rel="noopener">LinkedIn ↗</a>' : '',
+            app.email ? '<a class="bc-btn bc-btn-outline bc-btn-sm" href="mailto:' + esc(app.email) + '">Email</a>' : ''
+          ].filter(Boolean).join('');
 
-        tbody.addEventListener('click', async function(e) {
-          const editId = e.target.getAttribute('data-edit');
-          if (editId) {
-            const job = jobs.find(function(item) { return item.id === editId; });
-            if (job) {
-              editor.style.display = 'block';
-              form.id.value = job.id;
-              form.title.value = job.title;
-              form.slug.value = job.slug || '';
-              form.department.value = job.department;
-              form.location.value = job.location;
-              form.type.value = job.type;
-              form.salary.value = job.salary || '';
-              form.expiresAt.value = job.expiresAt ? String(job.expiresAt).slice(0, 10) : '';
-              form.description.value = job.description;
-              form.open.checked = job.open !== false;
+          window.bcDrawer.open({
+            title: app.name || 'Candidate',
+            subtitle: (app.jobTitle || 'Role') + ' · Applied ' + fmtDate(app.createdAt),
+            html:
+              '<div class="op-surface" style="margin:0; padding:13px; display:flex; flex-direction:column; gap:8px;">' +
+                '<div style="font-size:13px;"><strong>' + esc(app.email || '') + '</strong>' + (app.phone ? ' · ' + esc(app.phone) : '') + '</div>' +
+                (links ? '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + links + '</div>' : '') +
+              '</div>' +
+              '<label class="bc-label"><span>Pipeline Stage</span><select class="bc-select" id="op-cand-stage">' +
+                Object.keys(statusLabels).map(function(k) {
+                  return '<option value="' + k + '"' + ((app.status || 'new') === k ? ' selected' : '') + '>' + statusLabels[k] + '</option>';
+                }).join('') +
+              '</select></label>' +
+              (app.coverNote ? '<div class="op-surface" style="margin:0; padding:13px;"><div style="font-size:11.5px; font-weight:600; text-transform:uppercase; color:var(--op-fg-muted); margin-bottom:4px;">Cover Note</div><div style="font-size:13px; white-space:pre-wrap;">' + esc(app.coverNote) + '</div></div>' : '') +
+              '<label class="bc-label"><span>Internal Hiring Notes</span><textarea class="bc-textarea" rows="4" id="op-cand-notes" placeholder="Private notes visible only to owners...">' + esc(app.notes || '') + '</textarea></label>',
+            footerHtml:
+              '<button type="button" class="bc-btn bc-btn-outline" id="op-cand-close">Close</button>' +
+              '<button type="button" class="bc-btn bc-btn-primary" id="op-cand-save">Save Dossier</button>',
+            onMount: function(body, foot) {
+              foot.querySelector('#op-cand-close').addEventListener('click', function() { window.bcDrawer.close(); });
+              foot.querySelector('#op-cand-save').addEventListener('click', async function() {
+                try {
+                  const nextStage = body.querySelector('#op-cand-stage').value;
+                  const nextNotes = body.querySelector('#op-cand-notes').value;
+                  await window.bcOwnerFetch('/api/owner/jobs/app-status', 'POST', { id: app.id, status: nextStage });
+                  const res = await window.bcOwnerFetch('/api/owner/jobs/app-notes', 'POST', { id: app.id, notes: nextNotes });
+                  const idx = apps.findIndex(function(x) { return x.id === app.id; });
+                  if (idx >= 0) apps[idx] = res.data || res;
+                  renderApps();
+                  window.bcDrawer.close();
+                  window.bcToast('Candidate updated');
+                } catch (err) { window.bcToast.error(err.message); }
+              });
             }
-          }
-          const deleteId = e.target.getAttribute('data-del');
-          if (deleteId) {
-            if (!window.confirm('Delete this role?')) return;
-            await window.bcOwnerFetch('/api/owner/jobs/' + encodeURIComponent(deleteId), 'DELETE');
-            jobs = jobs.filter(function(item) { return item.id !== deleteId; });
-            renderJobs();
-          }
-        });
+          });
+        }
 
-        appsEl.addEventListener('change', async function(e) {
-          const id = e.target.getAttribute('data-astatus');
-          if (!id) return;
-          const aid = e.target.getAttribute('data-aid');
-          try {
-            const res = await window.bcOwnerFetch('/api/owner/jobs/app-status', 'POST', { id: aid, status: e.target.value });
-            const saved = res.data || res;
-            const idx = apps.findIndex(function(app) { return app.id === aid; });
-            if (idx >= 0) apps[idx] = saved;
-            renderApps();
-          } catch (err) {
-            window.alert(err.message || 'Could not update status');
+        function renderJobs() {
+          topbar.updateCount('roles', jobs.length);
+          const el = document.getElementById('bc-jobs-list');
+          const q = String(document.getElementById('bc-job-search').value || '').trim().toLowerCase();
+          const filtered = jobs.filter(function(j) {
+            if (!q) return true;
+            return [j.title, j.department, j.location, j.type, j.salary].join(' ').toLowerCase().includes(q);
+          });
+          if (!filtered.length) {
+            el.innerHTML = '<div class="op-surface op-empty"><span class="op-empty-icon">' + window.bcIcon('jobs') + '</span><h3>No open roles</h3><p>Publish roles to collect applications on your Careers page.</p></div>';
+            return;
           }
-        });
+          el.innerHTML = '<div class="op-list">' + filtered.map(function(j) {
+            const appCount = apps.filter(function(a) { return a.jobId === j.id || a.jobTitle === j.title; }).length;
+            const sub = [j.department, j.location, j.type, j.salary].filter(Boolean).join(' · ');
+            return '<div class="op-list-row" data-jid="' + esc(j.id) + '">' +
+              '<span class="op-avatar">' + window.bcIcon('jobs') + '</span>' +
+              '<div class="op-row-main">' +
+                '<div class="op-row-title"><span class="op-row-title-text">' + esc(j.title) + '</span></div>' +
+                '<div class="op-row-sub">' + esc(sub) + '</div>' +
+              '</div>' +
+              '<div class="op-row-end">' +
+                (appCount ? '<span class="op-pill op-pill-brand">' + appCount + ' applicant' + (appCount === 1 ? '' : 's') + '</span>' : '') +
+                '<span class="op-pill ' + (j.open !== false ? 'op-pill-success' : '') + '">' + (j.open !== false ? 'Open' : 'Closed') + '</span>' +
+                window.bcIcon('chevronRight', 'op-row-chevron') +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
+        }
 
-        appsEl.addEventListener('click', async function(e) {
-          const saveId = e.target.getAttribute('data-save-notes');
-          if (!saveId) return;
-          const textarea = appsEl.querySelector('textarea[data-anotes][data-aid="' + saveId + '"]');
-          try {
-            const res = await window.bcOwnerFetch('/api/owner/jobs/app-notes', 'POST', { id: saveId, notes: textarea ? textarea.value : '' });
-            const saved = res.data || res;
-            const idx = apps.findIndex(function(app) { return app.id === saveId; });
-            if (idx >= 0) apps[idx] = saved;
-            renderApps();
-          } catch (err) {
-            window.alert(err.message || 'Could not save note');
-          }
-        });
+        function openRoleDrawer(job) {
+          window.bcDrawer.open({
+            size: 'lg',
+            title: job ? 'Edit Role' : 'New Role',
+            subtitle: job && job.slug ? ('/careers/' + job.slug) : 'Publish a job listing',
+            html:
+              '<div class="op-grid-2">' +
+                '<label class="bc-label"><span>Role Title</span><input class="bc-input" id="op-j-title" value="' + esc(job?.title || '') + '" required /></label>' +
+                '<label class="bc-label"><span>URL Slug</span><input class="bc-input op-mono" id="op-j-slug" value="' + esc(job?.slug || '') + '" placeholder="auto-generated" /></label>' +
+              '</div>' +
+              '<div class="op-grid-3">' +
+                '<label class="bc-label"><span>Department</span><input class="bc-input" id="op-j-dept" value="' + esc(job?.department || 'Operations') + '" /></label>' +
+                '<label class="bc-label"><span>Location</span><input class="bc-input" id="op-j-loc" value="' + esc(job?.location || 'Remote') + '" /></label>' +
+                '<label class="bc-label"><span>Employment Type</span><input class="bc-input" id="op-j-type" value="' + esc(job?.type || 'Full-time') + '" /></label>' +
+              '</div>' +
+              '<div class="op-grid-2">' +
+                '<label class="bc-label"><span>Compensation / Range</span><input class="bc-input" id="op-j-sal" value="' + esc(job?.salary || '') + '" placeholder="e.g. £55k–£70k" /></label>' +
+                '<label class="bc-label"><span>Closing Date</span><input type="date" class="bc-input" id="op-j-exp" value="' + esc(job?.expiresAt ? String(job.expiresAt).slice(0, 10) : '') + '" /></label>' +
+              '</div>' +
+              '<label class="bc-label"><span>Role Description</span><textarea class="bc-textarea" rows="6" id="op-j-desc">' + esc(job?.description || '') + '</textarea></label>' +
+              '<div class="op-switch-row"><div class="op-switch-copy"><span class="op-switch-title">Accepting Applications</span><span class="op-switch-desc">Show role as open on your public Careers page.</span></div><label class="op-switch"><input type="checkbox" id="op-j-open" ' + (!job || job.open !== false ? 'checked' : '') + ' /><span class="op-switch-track"></span></label></div>',
+            footerHtml:
+              (job ? '<button type="button" class="bc-btn bc-btn-danger" id="op-j-del" style="margin-right:auto;">Delete</button><a href="' + esc((window.bcSitePrefix || '') + '/careers/' + encodeURIComponent(job.slug || job.id)) + '" target="_blank" class="bc-btn bc-btn-ghost">View ↗</a>' : '') +
+              '<button type="button" class="bc-btn bc-btn-outline" id="op-j-cancel">Cancel</button>' +
+              '<button type="button" class="bc-btn bc-btn-primary" id="op-j-save">' + (job ? 'Save Role' : 'Publish Role') + '</button>',
+            onMount: function(body, foot) {
+              foot.querySelector('#op-j-cancel').addEventListener('click', function() { window.bcDrawer.close(); });
+              foot.querySelector('#op-j-del')?.addEventListener('click', async function() {
+                const ok = await window.bcConfirm({ title: 'Delete Role?', message: 'Remove "' + job.title + '"?', confirmText: 'Delete Role', danger: true });
+                if (!ok) return;
+                await window.bcOwnerFetch('/api/owner/jobs/' + encodeURIComponent(job.id), 'DELETE');
+                jobs = jobs.filter(function(x) { return x.id !== job.id; });
+                renderJobs();
+                window.bcDrawer.close();
+                window.bcToast('Role deleted');
+              });
+              foot.querySelector('#op-j-save').addEventListener('click', async function() {
+                const title = body.querySelector('#op-j-title').value.trim();
+                if (!title) { body.querySelector('#op-j-title').focus(); return; }
+                try {
+                  const res = await window.bcOwnerFetch('/api/owner/jobs', 'POST', {
+                    id: job ? job.id : undefined,
+                    title: title,
+                    slug: body.querySelector('#op-j-slug').value.trim(),
+                    department: body.querySelector('#op-j-dept').value.trim(),
+                    location: body.querySelector('#op-j-loc').value.trim(),
+                    type: body.querySelector('#op-j-type').value.trim(),
+                    salary: body.querySelector('#op-j-sal').value.trim(),
+                    expiresAt: body.querySelector('#op-j-exp').value,
+                    description: body.querySelector('#op-j-desc').value,
+                    open: body.querySelector('#op-j-open').checked
+                  });
+                  const saved = res.data || res;
+                  const idx = jobs.findIndex(function(x) { return x.id === saved.id; });
+                  if (idx >= 0) jobs[idx] = saved;
+                  else jobs.unshift(saved);
+                  renderJobs();
+                  topbar.setTab('roles');
+                  window.bcDrawer.close();
+                  window.bcToast(job ? 'Role updated' : 'Role published');
+                } catch (err) { window.bcToast.error(err.message); }
+              });
+            }
+          });
+        }
 
-        jobSearch.addEventListener('input', renderJobs);
-        appSearch.addEventListener('input', renderApps);
-        appFilter.addEventListener('change', renderApps);
+        document.getElementById('bc-new-job-btn')?.addEventListener('click', function() { openRoleDrawer(null); });
+        document.getElementById('bc-new-job-mob')?.addEventListener('click', function() { openRoleDrawer(null); });
+        document.getElementById('bc-new-job-inline')?.addEventListener('click', function() { openRoleDrawer(null); });
+
+        document.getElementById('op-app-pills').addEventListener('click', function(e) {
+          const btn = e.target.closest('[data-afilter]');
+          if (!btn) return;
+          stageFilter = btn.getAttribute('data-afilter');
+          document.querySelectorAll('[data-afilter]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+          renderApps();
+        });
+        document.getElementById('bc-app-search').addEventListener('input', renderApps);
+        document.getElementById('bc-job-search').addEventListener('input', renderJobs);
+
+        document.getElementById('bc-apps-list').addEventListener('click', function(e) {
+          const row = e.target.closest('[data-aid]');
+          if (!row) return;
+          openCandidateDrawer(apps.find(function(a) { return a.id === row.getAttribute('data-aid'); }));
+        });
+        document.getElementById('bc-jobs-list').addEventListener('click', function(e) {
+          const row = e.target.closest('[data-jid]');
+          if (!row) return;
+          openRoleDrawer(jobs.find(function(j) { return j.id === row.getAttribute('data-jid'); }));
+        });
 
         document.getElementById('bc-export-apps').addEventListener('click', function() {
-          const rows = [['Name', 'Email', 'Phone', 'Role', 'Status', 'Portfolio', 'LinkedIn', 'Resume', 'Applied', 'Notes']];
-          apps.forEach(function(app) {
-            rows.push([app.name, app.email, app.phone, app.jobTitle, app.status, app.portfolioUrl, app.linkedinUrl, app.resumeUrl, app.createdAt, app.notes]);
+          const rows = [['Name', 'Email', 'Phone', 'Role', 'Stage', 'Portfolio', 'LinkedIn', 'Resume', 'Applied', 'Notes']];
+          apps.forEach(function(a) {
+            rows.push([a.name, a.email, a.phone, a.jobTitle, a.status, a.portfolioUrl, a.linkedinUrl, a.resumeUrl, a.createdAt, a.notes]);
           });
-          const csv = rows.map(function(row) {
-            return row.map(function(value) {
-              return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
-            }).join(',');
-          }).join('\\n');
-          const blob = new Blob([csv], { type: 'text/csv' });
+          const csv = rows.map(function(r) { return r.map(function(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(','); }).join('\\n');
           const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
+          link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
           link.download = 'applicants.csv';
           link.click();
         });
 
-        form.addEventListener('submit', async function(e) {
-          e.preventDefault();
-          try {
-            const res = await window.bcOwnerFetch('/api/owner/jobs', 'POST', {
-              id: form.id.value || undefined,
-              title: form.title.value,
-              slug: form.slug.value,
-              department: form.department.value,
-              location: form.location.value,
-              type: form.type.value,
-              salary: form.salary.value,
-              expiresAt: form.expiresAt.value,
-              description: form.description.value,
-              open: form.open.checked
-            });
-            const saved = res.data || res;
-            const idx = jobs.findIndex(function(job) { return job.id === saved.id; });
-            if (idx >= 0) jobs[idx] = saved;
-            else jobs.push(saved);
-            renderJobs();
-            document.getElementById('bc-job-status').textContent = 'Role saved!';
-          } catch (err) {
-            document.getElementById('bc-job-status').textContent = err.message || 'Save failed';
-          }
-        });
-
-        renderJobs();
         renderApps();
-      })();
+        renderJobs();
+      });
     </script>
   `;
 }

@@ -14,7 +14,7 @@ const HEADER_LAYOUTS = {
   },
   'header-centered': {
     header: 'centered-stack',
-    mobileNav: 'drawer',
+    mobileNav: 'sheet',
     navStyle: 'text-only',
     shellWidth: 'contained',
     stickyHeader: true,
@@ -25,7 +25,7 @@ const HEADER_LAYOUTS = {
   },
   'header-split': {
     header: 'split-brand',
-    mobileNav: 'drawer',
+    mobileNav: 'sheet',
     navStyle: 'both',
     shellWidth: 'full',
     stickyHeader: true,
@@ -58,7 +58,7 @@ const HEADER_LAYOUTS = {
   },
   'header-masthead': {
     header: 'fullscreen',
-    mobileNav: 'fullscreen',
+    mobileNav: 'sheet',
     navStyle: 'text-only',
     shellWidth: 'edge',
     stickyHeader: true,
@@ -81,11 +81,7 @@ const FOOTER_LAYOUTS = {
 };
 
 const MOBILE_LAYOUTS = {
-  'mobile-sheet': { mobileNav: 'sheet' },
-  'mobile-drawer': { mobileNav: 'drawer' },
-  'mobile-fullscreen': { mobileNav: 'fullscreen' },
-  'mobile-bottom': { mobileNav: 'bottom' },
-  'mobile-compact': { mobileNav: 'compact' }
+  'mobile-sheet': { mobileNav: 'sheet' }
 };
 
 const DEFAULT_HEADER_LAYOUT = 'header-classic';
@@ -115,7 +111,7 @@ const LEGACY_FOOTER_LAYOUTS = {
 function normalizeLayoutId(layoutId, group) {
   if (group === 'header' && layoutId === 'header-foundation') return DEFAULT_HEADER_LAYOUT;
   if (group === 'footer' && layoutId === 'footer-foundation') return DEFAULT_FOOTER_LAYOUT;
-  if (group === 'mobile' && layoutId === 'mobile-foundation') return DEFAULT_MOBILE_LAYOUT;
+  if (group === 'mobile') return DEFAULT_MOBILE_LAYOUT;
   return layoutId;
 }
 
@@ -142,10 +138,8 @@ function resolveFooterLayout(ctx) {
   return FOOTER_LAYOUTS[layoutId] || FOOTER_LAYOUTS[DEFAULT_FOOTER_LAYOUT];
 }
 
-function resolveMobileLayout(ctx) {
-  const config = baseShellConfig(ctx);
-  const layoutId = normalizeLayoutId(config.mobileLayout || DEFAULT_MOBILE_LAYOUT, 'mobile');
-  return MOBILE_LAYOUTS[layoutId] || null;
+function resolveMobileLayout() {
+  return MOBILE_LAYOUTS[DEFAULT_MOBILE_LAYOUT];
 }
 
 export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
@@ -155,7 +149,6 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const navItems = isOwner ? ownerNav.items || [] : getEffectiveNavigation(ctx);
   const headerLayout = !isOwner ? resolveHeaderLayout(ctx) : HEADER_LAYOUTS[DEFAULT_HEADER_LAYOUT];
   const shell = headerLayout;
-  const mobileLayout = !isOwner ? resolveMobileLayout(ctx) : null;
   const navStyle = isOwner ? 'adaptive' : shell.navStyle || 'adaptive';
   const shellWidth = isOwner ? 'contained' : shell.shellWidth || 'contained';
   const headerType = isOwner ? 'minimal-bar' : shell.header || 'minimal-bar';
@@ -230,9 +223,7 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     )
     .join('');
   const mobileExtraHtml = isOwner ? ownerNav.mobileExtraHtml || '' : '';
-  const mobileNavType = isOwner ? 'sheet' : mobileLayout?.mobileNav || shell.mobileNav || 'sheet';
-  const overlayMobileNav = ['drawer', 'fullscreen', 'bottom'].includes(mobileNavType);
-  const needsBackdrop = ['drawer', 'bottom'].includes(mobileNavType);
+  const mobileNavType = 'sheet';
   const hamburgerHtml = '<button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>';
 
   const utilityContact = [
@@ -398,40 +389,6 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     }
     .bc-mobile-nav { display: none; flex-direction: column; padding: 0.75rem 1.5rem 1.25rem; border-top: 1px solid hsl(var(--border)); gap: 0.65rem; }
     .bc-mobile-nav.open { display: flex; }
-    .bc-mobile-nav-fullscreen { padding: 4.5rem 2rem 2rem; gap: 1rem; }
-    .bc-mobile-nav-fullscreen.open {
-      display: flex; position: fixed; inset: 0; z-index: 70;
-      background: hsl(var(--background)); overflow-y: auto;
-      border-top: 0;
-    }
-    .bc-mobile-nav-fullscreen .bc-mobile-link { font-size: 1.35rem; font-weight: 650; padding: 0.65rem 0; border-bottom: 1px solid hsl(var(--border) / 0.5); }
-    .bc-mobile-nav-drawer.open {
-      display: flex; position: fixed; top: 0; right: 0; bottom: 0; z-index: 70;
-      width: min(360px, 88vw); padding: 4.5rem 1.5rem 2rem;
-      background: hsl(var(--background)); border-left: 1px solid hsl(var(--border));
-      border-top: 0; overflow-y: auto;
-    }
-    .bc-mobile-nav-bottom.open {
-      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
-      max-height: 82vh; padding: 3.5rem 1.5rem 2rem;
-      background: hsl(var(--background)); border-top: 1px solid hsl(var(--border));
-      border-radius: 1.25rem 1.25rem 0 0; overflow-y: auto;
-    }
-    .bc-mobile-nav-bottom .bc-mobile-nav-close { position: absolute; top: 0.9rem; right: 1rem; }
-    .bc-mobile-nav-compact.open {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1rem;
-      padding: 0.9rem 1.25rem 1.25rem;
-    }
-    .bc-mobile-nav-compact .bc-mobile-link { padding: 0.5rem 0; border-bottom: 1px solid hsl(var(--border) / 0.5); }
-    .bc-mobile-backdrop { display: none; position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, 0.45); }
-    .bc-mobile-nav.open + .bc-mobile-backdrop { display: block; }
-    body.bc-mobile-nav-locked { overflow: hidden; }
-    .bc-mobile-nav-close {
-      position: fixed; top: 1.1rem; right: 1.25rem; z-index: 71;
-      width: 42px; height: 42px; border-radius: 9999px;
-      border: 1px solid hsl(var(--border)); background: hsl(var(--background));
-      color: hsl(var(--foreground)); font-size: 1.4rem; line-height: 1; cursor: pointer;
-    }
     .bc-mobile-link { display: flex; align-items: center; gap: 0.55rem; text-decoration: none; color: hsl(var(--foreground)); padding: 0.4rem 0; font-weight: 500; }
     .bc-mobile-link .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
     @media (max-width: 1200px) {
@@ -458,17 +415,14 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
       .bc-owner-header-actions { display: none; }
       .bc-hamburger { display: inline-flex; }
       .bc-shell-width-edge .bc-container { padding-left: 1rem; padding-right: 1rem; }
-      .bc-mobile-nav-compact.open { grid-template-columns: 1fr; }
     }
   </style>
   <header class="bc-site-header bc-header-${headerType} bc-nav-${navStyle} bc-shell-width-${shellWidth} ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''} ${isOwner ? 'bc-owner-header-bar' : ''}">
     ${headerInner}
     <nav class="bc-mobile-nav bc-mobile-nav-${mobileNavType}" data-bc-mobile-nav>
-      ${overlayMobileNav ? '<button type="button" class="bc-mobile-nav-close" data-bc-nav-toggle aria-label="Close menu">×</button>' : ''}
       ${mobileNavHtml}
       ${mobileExtraHtml}
     </nav>
-    ${needsBackdrop ? '<div class="bc-mobile-backdrop" data-bc-nav-close></div>' : ''}
   </header>`;
 }
 

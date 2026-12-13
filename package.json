@@ -9,6 +9,7 @@
     "dev:server": "node --watch app/server.js",
     "dev:frontend": "npm --prefix app/frontend run dev",
     "build:frontend": "npm --prefix app/frontend run build",
+    "build:owner-editor": "npm --prefix app/owner-editor run build",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

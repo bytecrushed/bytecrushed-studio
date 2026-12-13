@@ -18,45 +18,45 @@
       "route": null,
       "layouts": [
         {
-          "id": "poster-overlay",
-          "name": "Poster Overlay",
-          "description": "Full-bleed image with type overlaid at the bottom. Mobile-first, dramatic, image-led.",
+          "id": "editorial-frame",
+          "name": "Editorial Frame",
+          "description": "Boxed 12-column architectural frame with top eyebrow rail, vertical divider, high-contrast display type, and full-height image.",
           "default": true
         },
         {
-          "id": "fullscreen-center",
-          "name": "Fullscreen Center",
-          "description": "Full-screen background image with centered display type.",
+          "id": "poster-grid",
+          "name": "Poster Grid",
+          "description": "Full-bleed image with a top hairline rail and a divided bottom 12-column grid pairing colossal display type with compact copy.",
           "default": false
         },
         {
-          "id": "background-panel",
-          "name": "Background Panel",
-          "description": "Background image with an offset content panel.",
+          "id": "monolith-split",
+          "name": "Monolith Split",
+          "description": "Edge-to-edge architectural 50/50 split with a crisp vertical divider, structured text chamber, and flush full-bleed image.",
+          "default": false
+        },
+        {
+          "id": "magazine-masthead",
+          "name": "Magazine Masthead",
+          "description": "Monumental full-width masthead headline over a ruled 12-column utility strip and wide cinematic image frame.",
+          "default": false
+        },
+        {
+          "id": "floating-dossier",
+          "name": "Floating Dossier",
+          "description": "Full-bleed backdrop anchored by a structured multi-zone container card with divided header, display body, and action footer.",
+          "default": false
+        },
+        {
+          "id": "centered-stage",
+          "name": "Centered Stage",
+          "description": "Full-bleed atmospheric backdrop with an architectural inner frame, centered colossal headline, and divided bottom rail.",
           "default": false
         },
         {
           "id": "type-manifesto",
           "name": "Type Manifesto",
-          "description": "Image-free, oversized typographic statement.",
-          "default": false
-        },
-        {
-          "id": "offset-editorial",
-          "name": "Offset Editorial",
-          "description": "Asymmetric text and image composition.",
-          "default": false
-        },
-        {
-          "id": "split-feature",
-          "name": "Split Feature",
-          "description": "Balanced two-column hero with copy and image.",
-          "default": false
-        },
-        {
-          "id": "minimal-stack",
-          "name": "Minimal Stack",
-          "description": "Image-free, left-aligned minimal hero.",
+          "description": "Image-free Swiss typographic statement with ruled top rail, monumental display type, and right-aligned detail grid.",
           "default": false
         }
       ]
@@ -167,37 +167,19 @@
         {
           "id": "image-grid",
           "name": "Image Grid",
-          "description": "Clean multi-column image grid.",
+          "description": "Balanced multi-column grid that aligns cleanly for any number of images.",
           "default": true
         },
         {
-          "id": "image-masonry",
-          "name": "Image Masonry",
-          "description": "Dense masonry composition with varied crops.",
+          "id": "image-collage",
+          "name": "Editorial Collage",
+          "description": "Featured lead image with balanced supporting rows for any number of images.",
           "default": false
         },
         {
           "id": "image-strip",
           "name": "Image Strip",
-          "description": "Horizontal scroll-snap image strip.",
-          "default": false
-        },
-        {
-          "id": "image-full",
-          "name": "Image Full",
-          "description": "Single full-bleed image section.",
-          "default": false
-        },
-        {
-          "id": "image-duo",
-          "name": "Image Duo",
-          "description": "Two oversized images side by side.",
-          "default": false
-        },
-        {
-          "id": "image-collage",
-          "name": "Image Collage",
-          "description": "Three-image editorial collage.",
+          "description": "Single-row horizontal filmstrip that fills cleanly or scrolls smoothly.",
           "default": false
         }
       ]
