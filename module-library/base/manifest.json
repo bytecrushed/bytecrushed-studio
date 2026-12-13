@@ -46,43 +46,6 @@
       "description": "Edge-to-edge oversized masthead with text-only navigation and fullscreen mobile menu."
     },
     {
-      "id": "footer-compact",
-      "group": "footer",
-      "name": "Compact",
-      "description": "Single compact row of brand, links, and socials."
-    },
-    {
-      "id": "footer-centered",
-      "group": "footer",
-      "name": "Centered",
-      "description": "Centered editorial footer with a brand statement and links."
-    },
-    {
-      "id": "footer-statement",
-      "group": "footer",
-      "name": "Statement",
-      "description": "Oversized statement footer with large brand typography."
-    },
-    {
-      "id": "footer-wide",
-      "group": "footer",
-      "name": "Wide Brand",
-      "description": "Large brand block beside the description, links, and socials."
-    },
-    {
-      "id": "footer-columns",
-      "group": "footer",
-      "name": "Columns",
-      "description": "Structured four-column footer with contact and social details."
-    },
-    {
-      "id": "footer-minimal",
-      "group": "footer",
-      "name": "Minimal Links",
-      "description": "Slim footer row with inline navigation and social links.",
-      "default": true
-    },
-    {
       "id": "mobile-sheet",
       "group": "mobile",
       "name": "Sheet",
@@ -112,6 +75,55 @@
       "group": "mobile",
       "name": "Compact Grid",
       "description": "Two-column inline link grid beneath the header."
+    },
+    {
+      "id": "footer-none",
+      "group": "footer",
+      "name": "No Footer",
+      "description": "Remove the footer entirely for a minimal ending."
+    },
+    {
+      "id": "footer-line",
+      "group": "footer",
+      "name": "Line",
+      "description": "Single thin row with copyright and inline links."
+    },
+    {
+      "id": "footer-minimal",
+      "group": "footer",
+      "name": "Minimal",
+      "description": "Small brand row with inline links only.",
+      "default": true
+    },
+    {
+      "id": "footer-compact",
+      "group": "footer",
+      "name": "Compact",
+      "description": "Brand and description with links and socials in a compact block."
+    },
+    {
+      "id": "footer-centered",
+      "group": "footer",
+      "name": "Centered",
+      "description": "Centered brand, inline links, and socials."
+    },
+    {
+      "id": "footer-statement",
+      "group": "footer",
+      "name": "Statement",
+      "description": "Large statement footer with brand statement, description, and links."
+    },
+    {
+      "id": "footer-columns",
+      "group": "footer",
+      "name": "Columns",
+      "description": "Four-column footer with navigation, contact, and social details."
+    },
+    {
+      "id": "footer-wide",
+      "group": "footer",
+      "name": "Wide Brand",
+      "description": "Oversized brand block with description, links, and socials."
     }
   ],
   "imageSlots": {

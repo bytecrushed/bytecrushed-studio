@@ -70,12 +70,14 @@ const HEADER_LAYOUTS = {
 };
 
 const FOOTER_LAYOUTS = {
-  'footer-compact': { footer: 'compact-bar', shellWidth: 'wide' },
+  'footer-none': { footer: 'none', shellWidth: 'contained' },
+  'footer-line': { footer: 'line', shellWidth: 'full' },
+  'footer-minimal': { footer: 'minimal-links', shellWidth: 'wide' },
+  'footer-compact': { footer: 'compact-bar', shellWidth: 'contained' },
   'footer-centered': { footer: 'centered-editorial', shellWidth: 'contained' },
   'footer-statement': { footer: 'large-statement', shellWidth: 'full' },
-  'footer-wide': { footer: 'wide-brand', shellWidth: 'full' },
   'footer-columns': { footer: 'editorial-columns', shellWidth: 'full' },
-  'footer-minimal': { footer: 'minimal-links', shellWidth: 'wide' }
+  'footer-wide': { footer: 'wide-brand', shellWidth: 'full' }
 };
 
 const MOBILE_LAYOUTS = {
@@ -475,6 +477,7 @@ export function renderFooter({ ctx }) {
   const shell = resolveFooterLayout(ctx);
   const shellWidth = shell.shellWidth || 'contained';
   const footerType = shell.footer || 'editorial-columns';
+  if (footerType === 'none') return '';
   const isMinimalFooter = footerType === 'minimal-links';
   const isCenteredFooter = footerType === 'centered-editorial';
   const esc = ctx.escapeHtml;
@@ -487,6 +490,9 @@ export function renderFooter({ ctx }) {
     : '';
   const footerLogoCentered = brandLogoUrl
     ? `<img src="${esc(brandLogoUrl)}" alt="${esc(brandLogoAlt)}" style="display:block; max-height:38px; max-width:150px; width:auto; object-fit:contain; margin:0 auto 0.75rem;" />`
+    : '';
+  const footerLogoInline = brandLogoUrl
+    ? `<img src="${esc(brandLogoUrl)}" alt="${esc(brandLogoAlt)}" style="display:block; max-height:26px; max-width:110px; width:auto; object-fit:contain;" />`
     : '';
 
   const footerLinks = getEffectiveFooterLinks(ctx);
@@ -502,15 +508,28 @@ export function renderFooter({ ctx }) {
       : '';
 
   let bodyInner = '';
-  if (footerType === 'compact-bar') {
+  let showFooterBottom = true;
+  if (footerType === 'line') {
+    bodyInner = `
+      <div class="bc-footer-line">
+        <span>${esc(footer.copyrightText || '')}</span>
+        <nav class="bc-footer-line-links">${linksHtml}</nav>
+      </div>`;
+    showFooterBottom = false;
+  } else if (footerType === 'compact-bar') {
     bodyInner = `
       <div class="bc-footer-compact">
         <div class="bc-footer-compact-brand">
           ${footerLogo}
-          ${showFooterTitle ? `<span class="bc-footer-compact-title">${esc(title)}</span>` : ''}
+          <div>
+            ${showFooterTitle ? `<div class="bc-footer-compact-title">${esc(title)}</div>` : ''}
+            <p class="bc-footer-compact-desc">${esc(footer.brandDescription || '')}</p>
+          </div>
         </div>
-        <nav class="bc-footer-compact-links">${linksHtml}</nav>
-        ${socialHtml ? `<div class="bc-footer-compact-social">${socialHtml}</div>` : ''}
+        <div class="bc-footer-compact-side">
+          <nav class="bc-footer-compact-links">${linksHtml}</nav>
+          ${socialHtml ? `<div class="bc-footer-compact-social">${socialHtml}</div>` : ''}
+        </div>
       </div>`;
   } else if (footerType === 'large-statement') {
     bodyInner = `
@@ -536,19 +555,19 @@ export function renderFooter({ ctx }) {
       </div>`;
   } else if (isMinimalFooter) {
     bodyInner = `
-      <div class="bc-footer-minimal-top">
-        ${footerLogo}
-        ${showFooterTitle ? `<div class="bc-footer-title" style="margin:0;">${esc(title)}</div>` : ''}
-        <div class="bc-footer-inline-links">${linksHtml}</div>
-        <div class="bc-footer-inline-links">${socialHtml}</div>
+      <div class="bc-footer-minimal-row">
+        ${footerLogoInline}
+        ${showFooterTitle ? `<span class="bc-footer-minimal-brand">${esc(title)}</span>` : ''}
+        <nav class="bc-footer-inline-links">${linksHtml}</nav>
+        <span class="bc-footer-minimal-copy">${esc(footer.copyrightText || '')}</span>
       </div>`;
+    showFooterBottom = false;
   } else if (isCenteredFooter) {
     bodyInner = `
       <div class="bc-footer-editorial">
         ${footerLogoCentered}
         ${showFooterTitle ? `<div class="bc-footer-editorial-brand">${esc(title)}</div>` : ''}
-        <p class="bc-muted" style="max-width:48ch; margin:0.5rem auto 1.5rem; font-size:0.95rem;">${esc(footer.brandDescription || '')}</p>
-        <div class="bc-footer-inline-links" style="justify-content:center; margin-bottom:1.5rem;">${linksHtml}</div>
+        <div class="bc-footer-inline-links" style="justify-content:center; margin:1rem 0;">${linksHtml}</div>
         ${socialHtml ? `<div class="bc-footer-inline-links" style="justify-content:center;">${socialHtml}</div>` : ''}
       </div>`;
   } else {
@@ -576,18 +595,28 @@ export function renderFooter({ ctx }) {
   return `
   <style>
     .bc-site-footer { border-top: 1px solid hsl(var(--border)); background: hsl(var(--muted) / 0.35); padding: 4rem 0 2.25rem; margin-top: auto; }
+    .bc-site-footer.bc-footer-line { padding: 1rem 0; }
+    .bc-site-footer.bc-footer-minimal-links { padding: 1.75rem 0 1.5rem; }
+    .bc-site-footer.bc-footer-compact-bar { padding: 2.75rem 0 1.75rem; }
+    .bc-site-footer.bc-footer-centered-editorial { padding: 3rem 0 2rem; }
     .bc-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1.1fr 0.9fr; gap: 2.5rem; margin-bottom: 2.5rem; }
     .bc-footer-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.85rem; letter-spacing: -0.01em; }
     .bc-footer-col { display: flex; flex-direction: column; gap: 0.5rem; }
     .bc-footer-link { color: hsl(var(--muted-foreground)); text-decoration: none; font-size: 0.9rem; transition: color 0.15s ease; }
     .bc-footer-link:hover { color: hsl(var(--foreground)); }
-    .bc-footer-minimal-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.25rem; margin-bottom: 2rem; }
+    .bc-footer-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.5rem; font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
+    .bc-footer-line-links { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+    .bc-footer-minimal-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.25rem; font-size: 0.85rem; }
+    .bc-footer-minimal-brand { font-weight: 700; }
+    .bc-footer-minimal-copy { margin-left: auto; font-size: 0.78rem; color: hsl(var(--muted-foreground)); }
     .bc-footer-inline-links { display: flex; flex-wrap: wrap; gap: 1.25rem; }
-    .bc-footer-editorial { text-align: center; padding-bottom: 2rem; }
+    .bc-footer-editorial { text-align: center; padding-bottom: 1.5rem; }
     .bc-footer-editorial-brand { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; letter-spacing: -0.02em; }
-    .bc-footer-compact { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 1.75rem; }
-    .bc-footer-compact-brand { display: flex; align-items: center; gap: 0.75rem; }
+    .bc-footer-compact { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding-bottom: 1.75rem; }
+    .bc-footer-compact-brand { display: flex; align-items: flex-start; gap: 0.75rem; max-width: 52ch; }
     .bc-footer-compact-title { font-weight: 700; font-size: 1.05rem; }
+    .bc-footer-compact-desc { margin: 0.35rem 0 0; font-size: 0.85rem; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+    .bc-footer-compact-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; }
     .bc-footer-compact-links,
     .bc-footer-compact-social,
     .bc-footer-statement-links { display: flex; flex-wrap: wrap; gap: 1.15rem; }
@@ -606,15 +635,17 @@ export function renderFooter({ ctx }) {
       .bc-footer-grid { grid-template-columns: 1fr 1fr; }
       .bc-footer-wide { grid-template-columns: 1fr; gap: 1.5rem; }
       .bc-footer-statement-brand { font-size: clamp(2.2rem, 10vw, 3.6rem); }
+      .bc-footer-compact-side { align-items: flex-start; }
+      .bc-footer-minimal-copy { margin-left: 0; width: 100%; }
     }
     @media (max-width: 540px) { .bc-footer-grid { grid-template-columns: 1fr; } }
   </style>
   <footer class="bc-site-footer bc-footer-${footerType} bc-shell-width-${shellWidth}">
     <div class="bc-container">
       ${bodyInner}
-      <div class="bc-footer-bottom">
+      ${showFooterBottom ? `<div class="bc-footer-bottom">
         <span>${esc(footer.copyrightText || '')}</span>
-      </div>
+      </div>` : ''}
     </div>
   </footer>`;
 }
