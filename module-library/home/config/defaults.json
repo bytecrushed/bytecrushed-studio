@@ -1,29 +1,263 @@
 {
-  "heroEyebrow": "Lorem Ipsum",
-  "heroHeading": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
-  "heroSubtitle": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation.",
-  "primaryCtaLabel": "Get Started",
-  "primaryCtaHref": "/contact",
-  "secondaryCtaLabel": "Learn More",
-  "secondaryCtaHref": "#about",
-  "heroImage": { "url": "", "alt": "" },
-  "aboutEyebrow": "About",
-  "aboutHeading": "Duis aute irure dolor in reprehenderit in voluptate.",
-  "aboutBody": "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.\n\nInteger in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula.",
-  "aboutImage": { "url": "", "alt": "" },
-  "highlightsHeading": "What We Offer",
-  "highlights": [
-    {
-      "title": "Lorem Ipsum Dolor",
-      "description": "Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
-    },
-    {
-      "title": "Ut Enim Ad Minim",
-      "description": "Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
-    },
-    {
-      "title": "Duis Aute Irure",
-      "description": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit."
+  "hero": {
+    "eyebrow": "Hero Eyebrow",
+    "heading": "Hero Heading",
+    "subheading": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "primaryCtaLabel": "Button",
+    "primaryCtaHref": "",
+    "heroImage": {
+      "url": "",
+      "alt": ""
     }
-  ]
+  },
+  "features": {
+    "eyebrow": "Features Eyebrow",
+    "heading": "Features Heading",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "showcaseImage": {
+      "url": "",
+      "alt": ""
+    },
+    "items": [
+      {
+        "title": "Feature Title 1",
+        "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt."
+      },
+      {
+        "title": "Feature Title 2",
+        "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip."
+      },
+      {
+        "title": "Feature Title 3",
+        "description": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore."
+      }
+    ]
+  },
+  "about": {
+    "eyebrow": "About Eyebrow",
+    "heading": "About Heading",
+    "lead": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "body": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.\n\nCurabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra.",
+    "featureImage": {
+      "url": "",
+      "alt": ""
+    },
+    "secondaryImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "stats": {
+    "eyebrow": "Stats Eyebrow",
+    "heading": "Stats Heading",
+    "metrics": [
+      {
+        "value": "99%",
+        "label": "Stat Label 1"
+      },
+      {
+        "value": "120+",
+        "label": "Stat Label 2"
+      },
+      {
+        "value": "14 yrs",
+        "label": "Stat Label 3"
+      },
+      {
+        "value": "24/7",
+        "label": "Stat Label 4"
+      }
+    ],
+    "backgroundImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "testimonials": {
+    "eyebrow": "Testimonials Eyebrow",
+    "heading": "Testimonials Heading",
+    "quotes": [
+      {
+        "quote": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
+        "author": "Client Name 1",
+        "role": "Role / Company"
+      },
+      {
+        "quote": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.",
+        "author": "Client Name 2",
+        "role": "Role / Company"
+      },
+      {
+        "quote": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.",
+        "author": "Client Name 3",
+        "role": "Role / Company"
+      }
+    ],
+    "backgroundImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "team": {
+    "eyebrow": "Team Eyebrow",
+    "heading": "Team Heading",
+    "members": [
+      {
+        "name": "Team Member 1",
+        "role": "Role / Job Title",
+        "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+        "portrait": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "name": "Team Member 2",
+        "role": "Role / Job Title",
+        "bio": "Sed do eiusmod tempor incididunt ut labore et dolore.",
+        "portrait": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "name": "Team Member 3",
+        "role": "Role / Job Title",
+        "bio": "Ut enim ad minim veniam, quis nostrud exercitation.",
+        "portrait": {
+          "url": "",
+          "alt": ""
+        }
+      }
+    ],
+    "backgroundImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "pricing": {
+    "eyebrow": "Pricing Eyebrow",
+    "heading": "Pricing Heading",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "tiers": [
+      {
+        "name": "Plan Name 1",
+        "price": "$499",
+        "period": "one-time",
+        "description": "Lorem ipsum dolor sit amet.",
+        "features": [
+          "Included Feature 1",
+          "Included Feature 2",
+          "Included Feature 3"
+        ],
+        "featured": false
+      },
+      {
+        "name": "Plan Name 2",
+        "price": "$1,299",
+        "period": "one-time",
+        "description": "Consectetur adipiscing elit.",
+        "features": [
+          "Included Feature 1",
+          "Included Feature 2",
+          "Included Feature 3",
+          "Included Feature 4"
+        ],
+        "featured": true
+      },
+      {
+        "name": "Plan Name 3",
+        "price": "Custom",
+        "period": "tailored",
+        "description": "Duis aute irure dolor in reprehenderit.",
+        "features": [
+          "Included Feature 1",
+          "Included Feature 2",
+          "Included Feature 3"
+        ],
+        "featured": false
+      }
+    ],
+    "backgroundImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ Eyebrow",
+    "heading": "FAQ Heading",
+    "items": [
+      {
+        "question": "Frequently Asked Question 1?",
+        "answer": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+      },
+      {
+        "question": "Frequently Asked Question 2?",
+        "answer": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur."
+      },
+      {
+        "question": "Frequently Asked Question 3?",
+        "answer": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+      }
+    ],
+    "backgroundImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "cta-banner": {
+    "eyebrow": "CTA Eyebrow",
+    "heading": "CTA Banner Heading",
+    "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "bannerImage": {
+      "url": "",
+      "alt": ""
+    }
+  },
+  "images": {
+    "items": [
+      {
+        "image": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "image": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "image": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "image": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "image": {
+          "url": "",
+          "alt": ""
+        }
+      },
+      {
+        "image": {
+          "url": "",
+          "alt": ""
+        }
+      }
+    ]
+  },
+  "text": {
+    "eyebrow": "Text Eyebrow",
+    "heading": "A clear, text-led statement.",
+    "lead": "Use this section for a focused introduction, mission statement, or editorial note without any imagery.",
+    "body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+  }
 }

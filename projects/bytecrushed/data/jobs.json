@@ -1,0 +1,21 @@
+{
+  "eyebrow": "Careers Eyebrow",
+  "heading": "Careers Page Heading",
+  "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "teamImage": {
+    "url": "",
+    "alt": ""
+  },
+  "jobs": [
+    {
+      "id": "job-1",
+      "title": "Job Role Title 1",
+      "department": "Department",
+      "location": "Location",
+      "type": "Employment Type",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "open": true
+    }
+  ],
+  "applications": []
+}

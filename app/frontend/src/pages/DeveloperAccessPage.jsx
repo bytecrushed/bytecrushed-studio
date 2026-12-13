@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { api } from '@/lib/api';
 
-export function DeveloperAccessPage({ activeProject, onNavigate }) {
+export function DeveloperAccessPage({ project }) {
   const [files, setFiles] = useState([]);
   const [selectedPath, setSelectedPath] = useState('');
   const [content, setContent] = useState('');
@@ -14,8 +14,8 @@ export function DeveloperAccessPage({ activeProject, onNavigate }) {
   const [saveMsg, setSaveMsg] = useState('');
 
   const loadFiles = async () => {
-    if (!activeProject) return;
-    const res = await api.listFiles(activeProject.slug);
+    if (!project) return;
+    const res = await api.listFiles(project.slug);
     setFiles(res.files || []);
   };
 
@@ -23,23 +23,12 @@ export function DeveloperAccessPage({ activeProject, onNavigate }) {
     loadFiles();
     setSelectedPath('');
     setContent('');
-  }, [activeProject]);
+  }, [project?.slug]);
 
-  if (!activeProject) {
-    return (
-      <Card className="border-dashed">
-        <CardContent className="py-12 text-center">
-          <p className="text-sm text-muted-foreground">Select a project to inspect and edit its generated source files.</p>
-          <Button className="mt-4" onClick={() => onNavigate('projects')}>
-            Go to Projects
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (!project) return null;
 
   const openFile = async (relPath) => {
-    const res = await api.readFile(activeProject.slug, relPath);
+    const res = await api.readFile(project.slug, relPath);
     setSelectedPath(res.path);
     setContent(res.content);
     setFileStatus(res.status);
@@ -48,10 +37,10 @@ export function DeveloperAccessPage({ activeProject, onNavigate }) {
 
   const handleSave = async () => {
     if (!selectedPath) return;
-    await api.writeFile(activeProject.slug, selectedPath, content);
+    await api.writeFile(project.slug, selectedPath, content);
     setSaveMsg('Saved! Rebuilding will preserve your modifications.');
     await loadFiles();
-    const updated = await api.readFile(activeProject.slug, selectedPath);
+    const updated = await api.readFile(project.slug, selectedPath);
     setFileStatus(updated.status);
   };
 
@@ -59,9 +48,9 @@ export function DeveloperAccessPage({ activeProject, onNavigate }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Developer Access — {activeProject.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Developer Files — {project.name}</h1>
           <p className="text-sm text-muted-foreground">
-            Direct source access to <code>projects/{activeProject.slug}/</code>. Modified files are automatically protected from rebuild overwrites.
+            Direct source access to <code>projects/{project.slug}/</code>. Modified files are automatically protected from rebuild overwrites.
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={loadFiles}>
@@ -69,7 +58,7 @@ export function DeveloperAccessPage({ activeProject, onNavigate }) {
         </Button>
       </div>
 
-      <div className="grid h-[calc(100vh-11rem)] gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="grid h-[calc(100vh-14rem)] gap-4 lg:grid-cols-[300px_1fr]">
         <Card className="flex flex-col overflow-hidden">
           <CardHeader className="border-b py-3">
             <CardTitle className="text-sm">Project Files ({files.length})</CardTitle>

@@ -1,34 +1,24 @@
 import { deleteSubmission, getContactData, updateContactSettings } from '../shared/service.js';
 
-export function renderOwnerPage({ ctx }) {
-  const { settings = {}, submissions = [] } = getContactData(ctx);
+export function renderEditPage({ ctx }) {
+  const { settings = {} } = getContactData(ctx);
   const esc = ctx.escapeHtml;
   const locImg = settings.locationImage || { url: '', alt: '' };
   const suppImg = settings.supportingImage || { url: '', alt: '' };
 
   return `
     <div class="bc-owner-header">
-      <h1>Contact Form & Submissions</h1>
-      <p class="bc-muted">Manage contact details, opening hours, image slots, form labels, and visitor inquiries.</p>
+      <h1>Contact Page Text &amp; Images</h1>
+      <p class="bc-muted">Edit the contact page copy, form labels, and image slots. Incoming inquiries are managed on the Contact feature page.</p>
     </div>
 
     <div class="bc-panel">
-      <h2 style="margin-top:0;">Page Content & Business Details</h2>
       <form id="bc-contact-settings-form" class="bc-form">
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
           <label class="bc-label"><span>Eyebrow Label</span><input type="text" name="eyebrow" class="bc-input" value="${esc(settings.eyebrow || '')}" /></label>
           <label class="bc-label"><span>Heading</span><input type="text" name="heading" class="bc-input" value="${esc(settings.heading || '')}" required /></label>
         </div>
         <label class="bc-label"><span>Description</span><textarea name="description" rows="2" class="bc-textarea">${esc(settings.description || '')}</textarea></label>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <label class="bc-label"><span>Public Contact Email</span><input type="email" name="contactEmail" class="bc-input" value="${esc(settings.contactEmail || '')}" /></label>
-          <label class="bc-label"><span>Telephone</span><input type="text" name="contactPhone" class="bc-input" value="${esc(settings.contactPhone || '')}" /></label>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <label class="bc-label"><span>Address</span><input type="text" name="address" class="bc-input" value="${esc(settings.address || '')}" /></label>
-          <label class="bc-label"><span>Opening Hours</span><input type="text" name="openingHours" class="bc-input" value="${esc(settings.openingHours || '')}" /></label>
-        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem;">
           <label class="bc-label"><span>Submit Button Label</span><input type="text" name="submitButtonLabel" class="bc-input" value="${esc(settings.submitButtonLabel || 'Send Inquiry')}" required /></label>
           <label class="bc-label"><span>Notification Email</span><input type="email" name="recipientEmail" class="bc-input" value="${esc(settings.recipientEmail || '')}" required /></label>
@@ -68,15 +58,8 @@ export function renderOwnerPage({ ctx }) {
       </form>
     </div>
 
-    <div class="bc-panel">
-      <h2 style="margin-top:0;">Submissions (${submissions.length})</h2>
-      <div id="bc-submissions-list"></div>
-    </div>
-
     <script>
       (function() {
-        let submissions = ${JSON.stringify(submissions)};
-        const listEl = document.getElementById('bc-submissions-list');
         const locUrl = document.getElementById('bc-loc-url');
         const locAlt = document.getElementById('bc-loc-alt');
         const suppUrl = document.getElementById('bc-csupp-url');
@@ -97,6 +80,59 @@ export function renderOwnerPage({ ctx }) {
         }
         wireUpload('bc-loc-upload', locUrl, 'bc-loc-clear', locAlt);
         wireUpload('bc-csupp-upload', suppUrl, 'bc-csupp-clear', suppAlt);
+
+        document.getElementById('bc-contact-settings-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const payload = {
+            ...Object.fromEntries(fd.entries()),
+            locationImage: { url: locUrl.value, alt: locAlt.value },
+            supportingImage: { url: suppUrl.value, alt: suppAlt.value }
+          };
+          await window.bcOwnerFetch('/api/owner/contact', 'POST', payload);
+          document.getElementById('bc-contact-status').textContent = 'Saved!';
+        });
+      })();
+    </script>
+  `;
+}
+
+export function renderOwnerPage({ ctx }) {
+  const { settings = {}, submissions = [] } = getContactData(ctx);
+  const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : {};
+  const esc = ctx.escapeHtml;
+
+  return `
+    <div class="bc-owner-header">
+      <h1>Contact Inquiries</h1>
+      <p class="bc-muted">Read and delete incoming inquiries. Page copy, form labels, and images are managed in <a href="/manage/edit" class="bc-link">Edit Website</a>.</p>
+    </div>
+
+    <div class="bc-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
+        <div>
+          <h2 style="margin:0;">Business Contact Details</h2>
+          <p class="bc-muted" style="margin:0.25rem 0 0; font-size:0.85rem;">Email, telephone, address, and opening hours are shared across all modules.</p>
+        </div>
+        <a href="/manage/settings" class="bc-btn bc-btn-outline">Edit in Site Settings →</a>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; font-size:0.875rem;">
+        <div style="padding:0.65rem; border:1px solid hsl(var(--border)); border-radius:var(--radius);"><div class="bc-muted" style="font-size:0.75rem;">Email</div><strong>${esc(biz.contactEmail || settings.contactEmail || 'Not set')}</strong></div>
+        <div style="padding:0.65rem; border:1px solid hsl(var(--border)); border-radius:var(--radius);"><div class="bc-muted" style="font-size:0.75rem;">Telephone</div><strong>${esc(biz.contactPhone || settings.contactPhone || 'Not set')}</strong></div>
+        <div style="padding:0.65rem; border:1px solid hsl(var(--border)); border-radius:var(--radius);"><div class="bc-muted" style="font-size:0.75rem;">Address</div><strong>${esc(biz.address || settings.address || 'Not set')}</strong></div>
+        <div style="padding:0.65rem; border:1px solid hsl(var(--border)); border-radius:var(--radius);"><div class="bc-muted" style="font-size:0.75rem;">Opening Hours</div><strong>${esc(biz.openingHours || settings.openingHours || 'Not set')}</strong></div>
+      </div>
+    </div>
+
+    <div class="bc-panel">
+      <h2 style="margin-top:0;">Submissions (${submissions.length})</h2>
+      <div id="bc-submissions-list"></div>
+    </div>
+
+    <script>
+      (function() {
+        let submissions = ${JSON.stringify(submissions)};
+        const listEl = document.getElementById('bc-submissions-list');
 
         function renderSubmissions() {
           if (!submissions.length) {
@@ -126,18 +162,6 @@ export function renderOwnerPage({ ctx }) {
             submissions = submissions.filter((s) => s.id !== delId);
             renderSubmissions();
           }
-        });
-
-        document.getElementById('bc-contact-settings-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          const payload = {
-            ...Object.fromEntries(fd.entries()),
-            locationImage: { url: locUrl.value, alt: locAlt.value },
-            supportingImage: { url: suppUrl.value, alt: suppAlt.value }
-          };
-          await window.bcOwnerFetch('/api/owner/contact', 'POST', payload);
-          document.getElementById('bc-contact-status').textContent = 'Saved!';
         });
 
         renderSubmissions();

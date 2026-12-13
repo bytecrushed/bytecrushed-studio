@@ -1,0 +1,57 @@
+{
+  "foundationStyleId": "minimal",
+  "typeStyleId": "editorial-contrast",
+  "mode": "dark",
+  "accents": [
+    "#201dd7"
+  ],
+  "backgrounds": [
+    "#000000"
+  ],
+  "light": {
+    "background": "0 0% 90%",
+    "foreground": "0 11% 16%",
+    "card": "0 0% 91%",
+    "card-foreground": "0 11% 16%",
+    "popover": "0 0% 91%",
+    "popover-foreground": "0 11% 16%",
+    "primary": "241 76% 48%",
+    "primary-foreground": "241 8% 97%",
+    "secondary": "345 10% 85%",
+    "secondary-foreground": "345 10% 9%",
+    "muted": "0 0% 88%",
+    "muted-foreground": "0 7% 44%",
+    "accent": "350 7% 86%",
+    "accent-foreground": "350 10% 9%",
+    "destructive": "0 62% 47%",
+    "destructive-foreground": "0 8% 97%",
+    "border": "0 1% 81%",
+    "input": "0 1% 81%",
+    "ring": "241 76% 48%"
+  },
+  "dark": {
+    "background": "0 0% 0%",
+    "foreground": "0 7% 86%",
+    "card": "0 0% 2%",
+    "card-foreground": "0 7% 86%",
+    "popover": "0 0% 2%",
+    "popover-foreground": "0 7% 86%",
+    "primary": "241 76% 48%",
+    "primary-foreground": "241 8% 97%",
+    "secondary": "345 10% 6%",
+    "secondary-foreground": "345 8% 97%",
+    "muted": "0 0% 2%",
+    "muted-foreground": "0 4% 54%",
+    "accent": "350 7% 4%",
+    "accent-foreground": "350 8% 97%",
+    "destructive": "0 62% 58%",
+    "destructive-foreground": "0 8% 97%",
+    "border": "0 1% 10%",
+    "input": "0 1% 10%",
+    "ring": "241 76% 48%"
+  },
+  "tokens": {
+    "radius": "1.6rem",
+    "thinLines": true
+  }
+}

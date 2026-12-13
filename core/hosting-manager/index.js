@@ -10,8 +10,55 @@ import {
   readJson,
   writeJson
 } from '../configuration/index.js';
-import { getProjectDir } from '../project-manager/index.js';
+import { getProjectDir, listProjects } from '../project-manager/index.js';
 import { generateWebsite } from '../website-generator/index.js';
+import {
+  autoConfigureCloudflareDns,
+  checkDnsRecordsStatus,
+  checkStudioDnsStatus,
+  cleanDomain,
+  configureAndConnectCloudflare,
+  ensureCloudflareTunnelOnBoot,
+  generateDnsRecordsForHosting,
+  getCloudflareProviderStatus,
+  getGlobalResendEnv,
+  getGlobalStripeEnv,
+  getProjectHostnames,
+  getRawProviderConfig,
+  getTunnelProcessStatus,
+  installCloudflaredBinary,
+  provisionCloudflareTunnel,
+  sanitizeProviderConfig,
+  selectCloudflareTunnel,
+  sendTestResendEmail,
+  startCloudflareTunnel,
+  stopCloudflareTunnel,
+  syncCloudflareTunnelIngress,
+  updateProviderConfig,
+  verifyCloudflareCredentials,
+  verifyStripeCredentials
+} from './cloudflare.js';
+
+export {
+  autoConfigureCloudflareDns,
+  checkDnsRecordsStatus,
+  checkStudioDnsStatus,
+  configureAndConnectCloudflare,
+  ensureCloudflareTunnelOnBoot,
+  getCloudflareProviderStatus,
+  getGlobalResendEnv,
+  getGlobalStripeEnv,
+  installCloudflaredBinary,
+  provisionCloudflareTunnel,
+  selectCloudflareTunnel,
+  sendTestResendEmail,
+  startCloudflareTunnel,
+  stopCloudflareTunnel,
+  syncCloudflareTunnelIngress,
+  updateProviderConfig,
+  verifyCloudflareCredentials,
+  verifyStripeCredentials
+};
 
 const execFileAsync = promisify(execFile);
 const BACKUPS_DIR = path.join(ROOT_DIR, 'backups');
@@ -19,22 +66,54 @@ const hostedProcesses = new Map(); // slug -> { slug, port, pid, startedAt, proc
 
 // --- Per-Project Local Hosting Config ---
 
+function pickDefaultPort(slug) {
+  const used = new Set();
+  for (const p of listProjects()) {
+    if (p.slug === slug) continue;
+    if (p.hosting?.port) used.add(Number(p.hosting.port));
+  }
+  let candidate = 4300;
+  while (used.has(candidate)) candidate += 1;
+  return candidate;
+}
+
 export function getProjectHosting(slug) {
   const projectDir = getProjectDir(slug);
   const project = readJson(path.join(projectDir, 'project.json'));
   if (!project) throw new Error(`Project "${slug}" not found`);
 
-  const hosting = project.hosting || {
-    domain: `${slug}.local`,
-    port: 4300,
-    sslEnabled: false,
-    sslEmail: ''
+  const stored = project.hosting || {};
+  const hosting = {
+    domain: stored.domain ?? `${slug}.local`,
+    additionalDomains: Array.isArray(stored.additionalDomains) ? stored.additionalDomains : [],
+    includeWww: stored.includeWww !== undefined ? Boolean(stored.includeWww) : true,
+    port: Number(stored.port ?? pickDefaultPort(slug)),
+    connectionMethod: stored.connectionMethod === 'nginx' ? 'nginx' : 'cloudflare-tunnel',
+    sslEnabled: Boolean(stored.sslEnabled),
+    sslEmail: stored.sslEmail || ''
   };
   const deployments = readJson(path.join(projectDir, 'deployments.json'), { releases: [] });
   const proc = hostedProcesses.get(slug);
+  const providerCfg = sanitizeProviderConfig(getRawProviderConfig());
+  const tunnelProc = getTunnelProcessStatus();
+  const tunnelId = providerCfg.cloudflare.tunnelId;
+  const dnsRecords = generateDnsRecordsForHosting(hosting, tunnelId);
+  const hostnames = getProjectHostnames(hosting);
 
   return {
     hosting,
+    hostnames,
+    dnsRecords,
+    providerSummary: {
+      serverName: providerCfg.serverName,
+      tunnelId,
+      tunnelName: providerCfg.cloudflare.tunnelName,
+      tunnelTarget: providerCfg.cloudflare.tunnelTarget,
+      hasApiToken: providerCfg.cloudflare.hasApiToken,
+      hasTunnelToken: providerCfg.cloudflare.hasTunnelToken,
+      tunnelRunning: tunnelProc.running,
+      tunnelConnected: tunnelProc.connected
+    },
     deployments: deployments.releases || [],
     process: proc && !proc.process.killed
       ? { running: true, pid: proc.pid, port: proc.port, startedAt: proc.startedAt }
@@ -48,14 +127,55 @@ export function updateProjectHosting(slug, updates = {}) {
   const project = readJson(projectFile);
   if (!project) throw new Error(`Project "${slug}" not found`);
 
+  const current = project.hosting || {};
+  const rawAdditional =
+    updates.additionalDomains !== undefined
+      ? Array.isArray(updates.additionalDomains)
+        ? updates.additionalDomains
+        : String(updates.additionalDomains || '')
+            .split(/[\n,]+/)
+            .map((d) => cleanDomain(d))
+            .filter(Boolean)
+      : Array.isArray(current.additionalDomains)
+        ? current.additionalDomains
+        : [];
+
   project.hosting = {
-    domain: updates.domain ?? project.hosting?.domain ?? `${slug}.local`,
-    port: Number(updates.port ?? project.hosting?.port ?? 4300),
-    sslEnabled: updates.sslEnabled !== undefined ? Boolean(updates.sslEnabled) : Boolean(project.hosting?.sslEnabled),
-    sslEmail: updates.sslEmail ?? project.hosting?.sslEmail ?? ''
+    domain:
+      updates.domain !== undefined
+        ? cleanDomain(updates.domain) || `${slug}.local`
+        : current.domain ?? `${slug}.local`,
+    additionalDomains: Array.from(new Set(rawAdditional.map((d) => cleanDomain(d)).filter(Boolean))),
+    includeWww:
+      updates.includeWww !== undefined
+        ? Boolean(updates.includeWww)
+        : current.includeWww !== undefined
+          ? Boolean(current.includeWww)
+          : true,
+    port: Number(updates.port ?? current.port ?? pickDefaultPort(slug)),
+    connectionMethod:
+      updates.connectionMethod === 'nginx'
+        ? 'nginx'
+        : updates.connectionMethod === 'cloudflare-tunnel'
+          ? 'cloudflare-tunnel'
+          : current.connectionMethod || 'cloudflare-tunnel',
+    sslEnabled: updates.sslEnabled !== undefined ? Boolean(updates.sslEnabled) : Boolean(current.sslEnabled),
+    sslEmail: updates.sslEmail ?? current.sslEmail ?? ''
   };
   project.updatedAt = new Date().toISOString();
   writeJson(projectFile, project);
+
+  const rawProvider = getRawProviderConfig();
+  if (
+    rawProvider.cloudflare?.accountId &&
+    rawProvider.cloudflare?.apiToken &&
+    rawProvider.cloudflare?.tunnelId
+  ) {
+    syncCloudflareTunnelIngress().catch((err) => {
+      logError(`Automatic Cloudflare Tunnel route sync failed after updating "${slug}"`, err);
+    });
+  }
+
   return getProjectHosting(slug);
 }
 
@@ -117,6 +237,16 @@ server {
 
 export function generateSystemdUnit({ slug, appDir, port }) {
   const appPort = Number(port || 4300);
+  const resendEnv = getGlobalResendEnv();
+  const stripeEnv = getGlobalStripeEnv();
+  const extraEnvLines = [
+    resendEnv.RESEND_FROM_EMAIL ? `Environment=RESEND_FROM_EMAIL=${resendEnv.RESEND_FROM_EMAIL}` : '',
+    resendEnv.RESEND_API_URL ? `Environment=RESEND_API_URL=${resendEnv.RESEND_API_URL}` : '',
+    stripeEnv.STRIPE_CURRENCY ? `Environment=STRIPE_CURRENCY=${stripeEnv.STRIPE_CURRENCY}` : '',
+    stripeEnv.STRIPE_API_URL ? `Environment=STRIPE_API_URL=${stripeEnv.STRIPE_API_URL}` : ''
+  ]
+    .filter(Boolean)
+    .join('\n');
   return `[Unit]
 Description=ByteCrushed Site (${slug})
 After=network.target
@@ -126,7 +256,7 @@ Type=simple
 WorkingDirectory=${appDir}
 Environment=NODE_ENV=production
 Environment=PORT=${appPort}
-ExecStart=${process.execPath} server.js
+${extraEnvLines ? `${extraEnvLines}\n` : ''}ExecStart=${process.execPath} server.js
 Restart=always
 RestartSec=3
 
@@ -137,7 +267,12 @@ WantedBy=multi-user.target
 
 export function getGeneratedHostingConfigs(slug) {
   const projectDir = getProjectDir(slug);
-  const { hosting } = getProjectHosting(slug);
+  const { hosting, hostnames, dnsRecords, providerSummary } = getProjectHosting(slug);
+  const tunnelLines = (hostnames.length ? hostnames : [hosting.domain || `${slug}.local`])
+    .map((h) => `  - hostname: ${h}\n    service: http://127.0.0.1:${hosting.port}`)
+    .join('\n');
+  const cloudflareYaml = `tunnel: ${providerSummary.tunnelId || '<tunnel-id>'}\ningress:\n${tunnelLines}\n  - service: http_status:404\n`;
+
   return {
     nginx: generateNginxConfig({
       slug,
@@ -150,6 +285,8 @@ export function getGeneratedHostingConfigs(slug) {
       appDir: path.join(projectDir, 'current'),
       port: hosting.port
     }),
+    cloudflareYaml,
+    dnsRecords,
     certbotCommand: hosting.sslEnabled
       ? `sudo certbot --nginx -d ${hosting.domain} --non-interactive --agree-tos -m ${hosting.sslEmail || 'admin@' + hosting.domain}`
       : null
@@ -196,10 +333,10 @@ export async function startHostedSite(slug) {
 
   const env = {
     ...process.env,
+    ...getGlobalResendEnv(),
+    ...getGlobalStripeEnv(),
     NODE_ENV: 'production',
-    PORT: String(port),
-    ...(project.emailSettings?.resendApiKey ? { RESEND_API_KEY: project.emailSettings.resendApiKey } : {}),
-    ...(project.emailSettings?.fromEmail ? { RESEND_FROM_EMAIL: project.emailSettings.fromEmail } : {})
+    PORT: String(port)
   };
 
   const child = spawn(process.execPath, ['server.js'], {
@@ -267,6 +404,7 @@ export function stopAllHostedSites() {
   for (const slug of hostedProcesses.keys()) {
     stopHostedSite(slug);
   }
+  stopCloudflareTunnel();
 }
 
 // --- Local Release Packaging, Deployment & Rollback ---

@@ -1,17 +1,16 @@
 import { deleteBooking, getBookingData, saveBookingSettings, updateBookingStatus } from '../shared/service.js';
 
-export function renderOwnerPage({ ctx }) {
-  const { settings = {}, bookings = [] } = getBookingData(ctx);
+export function renderEditPage({ ctx }) {
+  const { settings = {} } = getBookingData(ctx);
   const esc = ctx.escapeHtml;
 
   return `
     <div class="bc-owner-header">
-      <h1>Appointments & Booking</h1>
-      <p class="bc-muted">Configure session types, available time slots, and manage incoming client bookings.</p>
+      <h1>Booking Page Text &amp; Availability</h1>
+      <p class="bc-muted">Edit booking page copy, available time slots, and the booking image. Incoming bookings are managed on the Booking feature page.</p>
     </div>
 
     <div class="bc-panel">
-      <h2 style="margin-top:0;">Booking Settings & Availability</h2>
       <form id="bc-booking-settings-form" class="bc-form">
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
           <label class="bc-label"><span>Eyebrow</span><input type="text" name="eyebrow" class="bc-input" value="${esc(settings.eyebrow || '')}" /></label>
@@ -43,15 +42,8 @@ export function renderOwnerPage({ ctx }) {
       </form>
     </div>
 
-    <div class="bc-panel">
-      <h2 style="margin-top:0;">Bookings (${bookings.length})</h2>
-      <div id="bc-bookings-list"></div>
-    </div>
-
     <script>
       (function() {
-        let bookings = ${JSON.stringify(bookings)};
-        const listEl = document.getElementById('bc-bookings-list');
         const imgUrl = document.getElementById('bc-bk-url');
         const imgAlt = document.getElementById('bc-bk-alt');
 
@@ -63,6 +55,44 @@ export function renderOwnerPage({ ctx }) {
           r.readAsDataURL(f);
         });
         document.getElementById('bc-bk-clear').addEventListener('click', () => { imgUrl.value = ''; imgAlt.value = ''; });
+
+        document.getElementById('bc-booking-settings-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const timeSlots = String(fd.get('timeSlots') || '').split(',').map((s) => s.trim()).filter(Boolean);
+          await window.bcOwnerFetch('/api/owner/booking', 'POST', {
+            eyebrow: fd.get('eyebrow'),
+            heading: fd.get('heading'),
+            description: fd.get('description'),
+            timeSlots,
+            bookingImage: { url: imgUrl.value, alt: imgAlt.value }
+          });
+          document.getElementById('bc-bk-status').textContent = 'Saved!';
+        });
+      })();
+    </script>
+  `;
+}
+
+export function renderOwnerPage({ ctx }) {
+  const { settings = {}, bookings = [] } = getBookingData(ctx);
+  const esc = ctx.escapeHtml;
+
+  return `
+    <div class="bc-owner-header">
+      <h1>Appointments & Booking</h1>
+      <p class="bc-muted">Manage incoming client bookings. Page text, availability, and image are managed in <a href="/manage/edit" class="bc-link">Edit Website</a>.</p>
+    </div>
+
+    <div class="bc-panel">
+      <h2 style="margin-top:0;">Bookings (${bookings.length})</h2>
+      <div id="bc-bookings-list"></div>
+    </div>
+
+    <script>
+      (function() {
+        let bookings = ${JSON.stringify(bookings)};
+        const listEl = document.getElementById('bc-bookings-list');
 
         function renderBookings() {
           if (!bookings.length) {
@@ -103,20 +133,6 @@ export function renderOwnerPage({ ctx }) {
             bookings = bookings.filter((b) => b.id !== delId);
             renderBookings();
           }
-        });
-
-        document.getElementById('bc-booking-settings-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          const timeSlots = String(fd.get('timeSlots') || '').split(',').map((s) => s.trim()).filter(Boolean);
-          await window.bcOwnerFetch('/api/owner/booking', 'POST', {
-            eyebrow: fd.get('eyebrow'),
-            heading: fd.get('heading'),
-            description: fd.get('description'),
-            timeSlots,
-            bookingImage: { url: imgUrl.value, alt: imgAlt.value }
-          });
-          document.getElementById('bc-bk-status').textContent = 'Saved!';
         });
 
         renderBookings();

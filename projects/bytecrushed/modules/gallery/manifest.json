@@ -1,0 +1,156 @@
+{
+  "id": "gallery",
+  "name": "Image Gallery",
+  "version": "1.3.0",
+  "description": "Responsive image gallery with bulk media uploads, collections and filtering, alt text, image editing, reordering, lightbox keyboard navigation, and uniform, editorial, and masonry layouts.",
+  "category": "media",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "spotlight-stack",
+      "name": "Spotlight Stack",
+      "description": "Large lead image with a supporting grid below. Mobile-first and editorial.",
+      "default": true
+    },
+    {
+      "id": "masonry-flow",
+      "name": "Masonry Flow",
+      "description": "Dense masonry flow with varied portrait, square, and landscape crops.",
+      "default": false
+    },
+    {
+      "id": "contact-sheet",
+      "name": "Contact Sheet",
+      "description": "Compact archival thumbnail grid with restrained captions.",
+      "default": false
+    },
+    {
+      "id": "horizontal-filmstrip",
+      "name": "Horizontal Filmstrip",
+      "description": "Scroll-snap horizontal image rail for touch and desktop.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "galleryItem": {
+      "label": "Gallery Image Slot",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x750",
+      "required": false,
+      "moduleId": "gallery",
+      "slotName": "galleryItem",
+      "placeholderPool": [
+        {
+          "seed": "bc-gallery-gallery-item-01",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 1"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-02",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 2"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-03",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 3"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-04",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 4"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-05",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 5"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-06",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 6"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-07",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 7"
+        },
+        {
+          "seed": "bc-gallery-gallery-item-08",
+          "width": 1000,
+          "height": 750,
+          "alt": "Gallery Image Slot placeholder 8"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "gallery.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "spotlight-stack",
+        "masonry-flow",
+        "contact-sheet",
+        "horizontal-filmstrip"
+      ],
+      "default": "spotlight-stack",
+      "label": "Layout"
+    },
+    "columns": {
+      "type": "number",
+      "default": 3,
+      "label": "Grid Columns"
+    }
+  },
+  "editableContent": {
+    "galleryEyebrow": {
+      "type": "text",
+      "label": "Gallery Eyebrow",
+      "required": false
+    },
+    "galleryTitle": {
+      "type": "text",
+      "label": "Gallery Heading",
+      "required": true
+    },
+    "galleryDescription": {
+      "type": "textarea",
+      "label": "Gallery Intro",
+      "required": false
+    },
+    "images": {
+      "type": "list",
+      "label": "Gallery Image Slots",
+      "reorderable": true,
+      "addRemove": true
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

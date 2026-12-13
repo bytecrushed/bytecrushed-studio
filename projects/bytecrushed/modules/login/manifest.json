@@ -1,0 +1,102 @@
+{
+  "id": "login",
+  "name": "User Accounts & Login",
+  "version": "1.3.0",
+  "description": "SQLite-backed member accounts with scrypt authentication, email verification, optional email 2FA via Resend, session management, account portal, and owner user administration.",
+  "category": "accounts",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "split-editorial",
+      "name": "Split Editorial",
+      "description": "Brand copy and image beside the account card.",
+      "default": true
+    },
+    {
+      "id": "centered-card",
+      "name": "Centered Card",
+      "description": "Focused centered account card.",
+      "default": false
+    },
+    {
+      "id": "full-screen-type",
+      "name": "Full-Screen Type",
+      "description": "Large type-led account page with card overlay.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "authImage": {
+      "label": "Account Showcase Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x625",
+      "required": false,
+      "moduleId": "login",
+      "slotName": "authImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-login-auth-image-01",
+          "width": 1000,
+          "height": 625,
+          "alt": "Account Showcase Image placeholder 1"
+        },
+        {
+          "seed": "bc-login-auth-image-02",
+          "width": 1000,
+          "height": 625,
+          "alt": "Account Showcase Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "login.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "split-editorial",
+        "centered-card",
+        "full-screen-type"
+      ],
+      "default": "split-editorial",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": true
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Description",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

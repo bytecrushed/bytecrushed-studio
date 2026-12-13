@@ -1,27 +1,21 @@
 {
   "header": {
-    "brandName": "Lorem Studio",
+    "brandName": "Business Name",
     "brandLogo": { "url": "", "alt": "" },
     "sticky": true,
-    "showCta": true,
-    "ctaLabel": "Get Started",
-    "ctaHref": "/contact",
     "navItems": [
-      { "id": "home", "label": "Home", "href": "/", "children": [] },
-      { "id": "about", "label": "About", "href": "/about", "children": [] }
+      { "id": "home", "label": "Home", "href": "/", "children": [] }
     ]
   },
   "footer": {
     "brandDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-    "copyrightText": "© 2026 Lorem Studio. All rights reserved.",
-    "contactEmail": "hello@example.com",
-    "contactPhone": "+1 (555) 010-2000",
-    "address": "123 Lorem Street, Suite 400",
+    "copyrightText": "© 2026 Business Name. All rights reserved.",
+    "contactEmail": "email@business.com",
+    "contactPhone": "Phone Number",
+    "address": "Business Street Address",
     "showSocials": true,
     "links": [
-      { "label": "Home", "href": "/" },
-      { "label": "About", "href": "/about" },
-      { "label": "Contact", "href": "/contact" }
+      { "label": "Home", "href": "/" }
     ],
     "socialLinks": [
       { "platform": "LinkedIn", "href": "https://linkedin.com" },

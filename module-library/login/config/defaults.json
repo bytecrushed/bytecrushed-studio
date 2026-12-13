@@ -1,8 +1,12 @@
 {
-  "eyebrow": "Member Portal",
-  "heading": "Lorem ipsum dolor sit amet.",
-  "description": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Sign in or create an account.",
+  "eyebrow": "Account Eyebrow",
+  "heading": "Account Page Heading",
+  "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
   "allowRegistration": true,
   "requireEmailVerification": true,
-  "authImage": { "url": "", "alt": "" }
+  "authImage": {
+    "url": "",
+    "alt": ""
+  },
+  "requireTwoFactor": true
 }

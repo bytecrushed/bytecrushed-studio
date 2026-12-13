@@ -1,62 +1,97 @@
 import { getAboutData, saveAboutData } from '../shared/service.js';
 
 export function renderOwnerPage({ ctx }) {
-  const d = getAboutData(ctx);
   const esc = ctx.escapeHtml;
+  const data = getAboutData(ctx);
+  const valuesText = (Array.isArray(data.values) ? data.values : [])
+    .map((value) => `${value.title || ''} | ${value.description || ''}`)
+    .join('\n');
+
   return `
-    <div class="bc-owner-header"><h1>About & Story Block</h1><p class="bc-muted">Edit story copy and primary/secondary image slots.</p></div>
-    <div class="bc-panel">
-      <form id="bc-about-form" class="bc-form">
-        <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
-          <label class="bc-label"><span>Eyebrow</span><input type="text" name="eyebrow" class="bc-input" value="${esc(d.eyebrow || '')}" /></label>
-          <label class="bc-label"><span>Heading</span><input type="text" name="heading" class="bc-input" value="${esc(d.heading || '')}" required /></label>
-        </div>
-        <label class="bc-label"><span>Lead Copy</span><textarea name="lead" rows="2" class="bc-textarea">${esc(d.lead || '')}</textarea></label>
-        <label class="bc-label"><span>Body Story</span><textarea name="body" rows="5" class="bc-textarea">${esc(d.body || '')}</textarea></label>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
-          <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:0.85rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-              <strong style="font-size:0.875rem;">Primary Story Image</strong>
-              <div class="bc-row-actions">
-                <label class="bc-btn bc-btn-outline" style="cursor:pointer; padding:0.3rem 0.6rem; font-size:0.75rem;">Upload<input type="file" id="bc-af-up" accept="image/*" style="display:none;" /></label>
-                <button type="button" id="bc-af-clr" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
-              </div>
-            </div>
-            <input type="text" id="bc-af-url" class="bc-input" placeholder="Image URL" value="${esc(d.featureImage?.url || '')}" style="margin-bottom:0.4rem;" />
-            <input type="text" id="bc-af-alt" class="bc-input" placeholder="Alt text" value="${esc(d.featureImage?.alt || '')}" />
-          </div>
-          <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:0.85rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-              <strong style="font-size:0.875rem;">Secondary Image</strong>
-              <div class="bc-row-actions">
-                <label class="bc-btn bc-btn-outline" style="cursor:pointer; padding:0.3rem 0.6rem; font-size:0.75rem;">Upload<input type="file" id="bc-as-up" accept="image/*" style="display:none;" /></label>
-                <button type="button" id="bc-as-clr" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
-              </div>
-            </div>
-            <input type="text" id="bc-as-url" class="bc-input" placeholder="Image URL" value="${esc(d.secondaryImage?.url || '')}" style="margin-bottom:0.4rem;" />
-            <input type="text" id="bc-as-alt" class="bc-input" placeholder="Alt text" value="${esc(d.secondaryImage?.alt || '')}" />
-          </div>
-        </div>
-        <div class="bc-form-actions"><button type="submit" class="bc-btn bc-btn-primary">Save Changes</button><span id="bc-a-st" class="bc-status-msg"></span></div>
-      </form>
+    <div class="bc-owner-header">
+      <h1>About Us</h1>
+      <p class="bc-muted">Edit your story, mission, values, and supporting imagery. Changes appear on the /about page.</p>
     </div>
+    <form id="bc-about-form" class="bc-form">
+      <div class="bc-panel">
+        <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Story</h2>
+        <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">The introduction and narrative shown on your About page.</p>
+        <label class="bc-label"><span>Eyebrow Label</span><input class="bc-input" name="eyebrow" value="${esc(data.eyebrow || '')}" /></label>
+        <label class="bc-label" style="margin-top:0.75rem;"><span>Heading</span><input class="bc-input" name="heading" value="${esc(data.heading || '')}" required /></label>
+        <label class="bc-label" style="margin-top:0.75rem;"><span>Intro</span><textarea class="bc-textarea" name="intro" rows="2">${esc(data.intro || '')}</textarea></label>
+        <label class="bc-label" style="margin-top:0.75rem;"><span>Story</span><textarea class="bc-textarea" name="body" rows="6">${esc(data.body || '')}</textarea></label>
+      </div>
+
+      <div class="bc-panel">
+        <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Images</h2>
+        <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Use the media library URL or an external image URL.</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+          <label class="bc-label"><span>Lead Image URL</span><input class="bc-input" name="featureImageUrl" value="${esc(data.featureImage?.url || '')}" /></label>
+          <label class="bc-label"><span>Lead Image Alt</span><input class="bc-input" name="featureImageAlt" value="${esc(data.featureImage?.alt || '')}" /></label>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.75rem;">
+          <label class="bc-label"><span>Supporting Image URL</span><input class="bc-input" name="secondaryImageUrl" value="${esc(data.secondaryImage?.url || '')}" /></label>
+          <label class="bc-label"><span>Supporting Image Alt</span><input class="bc-input" name="secondaryImageAlt" value="${esc(data.secondaryImage?.alt || '')}" /></label>
+        </div>
+      </div>
+
+      <div class="bc-panel">
+        <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Values</h2>
+        <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">One value per line using <code>Title | Description</code>.</p>
+        <label class="bc-label"><span>Values</span><textarea class="bc-textarea" name="values" rows="4">${esc(valuesText)}</textarea></label>
+      </div>
+
+      <div class="bc-form-actions">
+        <button type="submit" class="bc-btn bc-btn-primary">Save About Page</button>
+        <span id="bc-about-status" class="bc-status-msg"></span>
+      </div>
+    </form>
     <script>
-      (function(){
-        const fu=document.getElementById('bc-af-url'), fa=document.getElementById('bc-af-alt');
-        const su=document.getElementById('bc-as-url'), sa=document.getElementById('bc-as-alt');
-        function wire(up, u, clr, a){ document.getElementById(up).addEventListener('change', e=>{const f=e.target.files?.[0]; if(!f)return; const r=new FileReader(); r.onload=()=>u.value=r.result; r.readAsDataURL(f);}); document.getElementById(clr).addEventListener('click', ()=>{u.value='';a.value='';}); }
-        wire('bc-af-up', fu, 'bc-af-clr', fa); wire('bc-as-up', su, 'bc-as-clr', sa);
-        document.getElementById('bc-about-form').addEventListener('submit', async e => {
-          e.preventDefault(); const fd = new FormData(e.target);
-          await window.bcOwnerFetch('/api/owner/about', 'POST', { ...Object.fromEntries(fd.entries()), featureImage: { url: fu.value, alt: fa.value }, secondaryImage: { url: su.value, alt: sa.value } });
-          document.getElementById('bc-a-st').textContent = 'Saved!';
+      (function() {
+        function parseValues(text) {
+          return String(text || '').split('\\n').map(function(line) { return line.trim(); }).filter(Boolean).map(function(line) {
+            var parts = line.split('|');
+            return { title: (parts[0] || '').trim(), description: (parts.slice(1).join('|') || '').trim() };
+          });
+        }
+        document.getElementById('bc-about-form').addEventListener('submit', async function(e) {
+          e.preventDefault();
+          var fd = new FormData(e.target);
+          var status = document.getElementById('bc-about-status');
+          status.textContent = 'Saving...';
+          var payload = {
+            eyebrow: fd.get('eyebrow'),
+            heading: fd.get('heading'),
+            intro: fd.get('intro'),
+            body: fd.get('body'),
+            featureImage: { url: fd.get('featureImageUrl'), alt: fd.get('featureImageAlt') },
+            secondaryImage: { url: fd.get('secondaryImageUrl'), alt: fd.get('secondaryImageAlt') },
+            values: parseValues(fd.get('values'))
+          };
+          try {
+            var res = await fetch('/api/owner/about/settings', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              var data = await res.json().catch(function() { return {}; });
+              throw new Error(data.error || 'Save failed');
+            }
+            status.textContent = 'Saved!';
+            setTimeout(function() { location.reload(); }, 350);
+          } catch (err) {
+            status.textContent = err.message || 'Save failed';
+          }
         });
       })();
     </script>`;
 }
 
-export function handleApi({ req, body, ctx }) {
-  if (req.method === 'GET') return getAboutData(ctx);
-  if (req.method === 'POST' || req.method === 'PUT') return { ok: true, data: saveAboutData(ctx, body) };
-  return { status: 405, data: { error: 'Method not allowed' } };
+export async function handleApi({ pathname, parts, body, ctx }) {
+  if (parts[3] === 'settings') {
+    saveAboutData(ctx, body || {});
+    return { status: 200, data: { ok: true } };
+  }
+  return { status: 404, data: { error: 'Not found' } };
 }

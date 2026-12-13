@@ -20,6 +20,15 @@ export function ensureAuthTables(ctx) {
       expires_at INTEGER NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS user_2fa_challenges (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 
   // Safe migration for existing databases created before email verification
@@ -56,6 +65,7 @@ export function getLoginSettings(ctx) {
     description: '',
     allowRegistration: true,
     requireEmailVerification: true,
+    requireTwoFactor: true,
     authImage: { url: '', alt: '' }
   });
 }
@@ -82,6 +92,108 @@ async function sendVerificationEmail(ctx, { email, name, token, origin }) {
   return ctx.sendEmail({ to: email, subject: `Verify your email — ${siteTitle}`, html, text });
 }
 
+function hashCode(challengeId, code) {
+  return crypto.createHash('sha256').update(`${challengeId}:${code}`).digest('hex');
+}
+
+async function sendTwoFactorEmail(ctx, { email, name, code }) {
+  const siteTitle = ctx.project?.siteSettings?.siteTitle || ctx.project?.name || 'Website';
+  const esc = ctx.escapeHtml;
+  const html = `
+    <div style="font-family:sans-serif; max-width:520px; margin:0 auto; padding:24px;">
+      <h2 style="margin:0 0 12px;">Your sign-in code</h2>
+      <p style="color:#475569; line-height:1.6;">Hi ${esc(name)}, use the code below to finish signing in to <strong>${esc(siteTitle)}</strong>.</p>
+      <p style="margin:24px 0; font-size:32px; font-weight:700; letter-spacing:0.18em;">${esc(code)}</p>
+      <p style="color:#64748b; font-size:13px;">This code expires in 10 minutes. If you did not try to sign in, you can ignore this email.</p>
+    </div>`;
+  const text = `Your ${siteTitle} sign-in code is ${code}. It expires in 10 minutes.`;
+  return ctx.sendEmail({ to: email, subject: `Your sign-in code — ${siteTitle}`, html, text });
+}
+
+function emailConfigured(ctx) {
+  return typeof ctx.isEmailConfigured === 'function'
+    ? ctx.isEmailConfigured()
+    : Boolean(String(process.env.RESEND_API_KEY || '').trim());
+}
+
+export async function beginLogin(ctx, { email, password }) {
+  ensureAuthTables(ctx);
+  const settings = getLoginSettings(ctx);
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const userRow = ctx.db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+  if (!userRow || !verifyPassword(password, userRow.password_hash)) {
+    throw new Error('Invalid email or password');
+  }
+  if (!userRow.active) throw new Error('This account has been deactivated');
+  if (settings.requireEmailVerification !== false && !userRow.email_verified) {
+    const err = new Error('Please verify your email address before signing in');
+    err.code = 'EMAIL_UNVERIFIED';
+    throw err;
+  }
+
+  const useTwoFactor = settings.requireTwoFactor !== false && emailConfigured(ctx);
+  if (!useTwoFactor) {
+    const token = createSession(ctx, userRow.id);
+    const { password_hash: _, verification_token: __, ...user } = userRow;
+    return { user, token };
+  }
+
+  const challengeId = crypto.randomBytes(24).toString('hex');
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const expiresAt = Date.now() + 10 * 60 * 1000;
+  ctx.db.prepare('DELETE FROM user_2fa_challenges WHERE user_id = ?').run(userRow.id);
+  ctx.db.prepare(
+    'INSERT INTO user_2fa_challenges (id, user_id, code_hash, expires_at, attempts, created_at) VALUES (?, ?, ?, ?, 0, ?)'
+  ).run(challengeId, userRow.id, hashCode(challengeId, code), expiresAt, new Date().toISOString());
+  const emailResult = await sendTwoFactorEmail(ctx, { email: userRow.email, name: userRow.name, code });
+  return { requiresTwoFactor: true, challengeId, email: userRow.email, emailSent: emailResult.sent };
+}
+
+export function verifyTwoFactor(ctx, { challengeId, code }) {
+  ensureAuthTables(ctx);
+  const cleanId = String(challengeId || '').trim();
+  const cleanCode = String(code || '').trim();
+  if (!cleanId || !/^\d{6}$/.test(cleanCode)) throw new Error('Enter the 6-digit code from your email');
+
+  const challenge = ctx.db.prepare('SELECT * FROM user_2fa_challenges WHERE id = ?').get(cleanId);
+  if (!challenge) throw new Error('This sign-in code has expired. Please sign in again.');
+  if (Date.now() > challenge.expires_at) {
+    ctx.db.prepare('DELETE FROM user_2fa_challenges WHERE id = ?').run(cleanId);
+    throw new Error('Code expired. Please sign in again.');
+  }
+  if (challenge.attempts >= 5) {
+    ctx.db.prepare('DELETE FROM user_2fa_challenges WHERE id = ?').run(cleanId);
+    throw new Error('Too many incorrect attempts. Please sign in again.');
+  }
+  if (hashCode(cleanId, cleanCode) !== challenge.code_hash) {
+    ctx.db.prepare('UPDATE user_2fa_challenges SET attempts = attempts + 1 WHERE id = ?').run(cleanId);
+    throw new Error('Incorrect code');
+  }
+
+  const userRow = ctx.db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.user_id);
+  if (!userRow || !userRow.active) throw new Error('This account is unavailable');
+  ctx.db.prepare('DELETE FROM user_2fa_challenges WHERE id = ?').run(cleanId);
+  const token = createSession(ctx, userRow.id);
+  const { password_hash: _, verification_token: __, ...user } = userRow;
+  return { user, token };
+}
+
+export async function resendTwoFactor(ctx, { challengeId }) {
+  ensureAuthTables(ctx);
+  const cleanId = String(challengeId || '').trim();
+  const challenge = ctx.db.prepare('SELECT * FROM user_2fa_challenges WHERE id = ?').get(cleanId);
+  if (!challenge) throw new Error('Sign-in session expired. Please sign in again.');
+  const userRow = ctx.db.prepare('SELECT * FROM users WHERE id = ?').get(challenge.user_id);
+  if (!userRow || !userRow.active) throw new Error('This account is unavailable');
+
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const expiresAt = Date.now() + 10 * 60 * 1000;
+  ctx.db.prepare('UPDATE user_2fa_challenges SET code_hash = ?, expires_at = ?, attempts = 0 WHERE id = ?')
+    .run(hashCode(cleanId, code), expiresAt, cleanId);
+  const emailResult = await sendTwoFactorEmail(ctx, { email: userRow.email, name: userRow.name, code });
+  return { ok: true, emailSent: emailResult.sent };
+}
+
 export async function registerUser(ctx, { name, email, password, origin = '' }) {
   ensureAuthTables(ctx);
   const settings = getLoginSettings(ctx);
@@ -96,7 +208,11 @@ export async function registerUser(ctx, { name, email, password, origin = '' }) 
   const existing = ctx.db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
   if (existing) throw new Error('An account with this email already exists');
 
-  const requireVerify = settings.requireEmailVerification !== false;
+  const emailConfigured =
+    typeof ctx.isEmailConfigured === 'function'
+      ? ctx.isEmailConfigured()
+      : Boolean(String(process.env.RESEND_API_KEY || '').trim());
+  const requireVerify = settings.requireEmailVerification !== false && emailConfigured;
   const verToken = requireVerify ? crypto.randomBytes(32).toString('hex') : null;
   const verExpires = requireVerify ? Date.now() + 1000 * 60 * 60 * 24 : null;
   const now = new Date().toISOString();
@@ -189,24 +305,33 @@ export function loginUser(ctx, { email, password }) {
 export function getSessionUser(ctx, req) {
   if (!req?.headers?.cookie) return null;
   ensureAuthTables(ctx);
-  const match = req.headers.cookie.match(/(?:^|;\s*)bc_user_session=([^;]+)/);
-  if (!match) return null;
-  const token = decodeURIComponent(match[1]);
-  const row = ctx.db
-    .prepare(`SELECT u.id, u.name, u.email, u.role, u.active, u.email_verified, s.expires_at
-              FROM user_sessions s JOIN users u ON u.id = s.user_id
-              WHERE s.token = ?`)
-    .get(token);
-  if (!row || Date.now() > row.expires_at || !row.active) return null;
-  return row;
+  const matches = Array.from(req.headers.cookie.matchAll(/(?:^|;\s*)bc_user_session=([^;]+)/g));
+  if (!matches.length) return null;
+  const stmt = ctx.db.prepare(
+    `SELECT u.id, u.name, u.email, u.role, u.active, u.email_verified, s.expires_at
+     FROM user_sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token = ?`
+  );
+  for (const m of matches) {
+    let token = m[1];
+    try { token = decodeURIComponent(m[1]); } catch {}
+    const row = stmt.get(token);
+    if (row && Date.now() <= row.expires_at && row.active) {
+      return row;
+    }
+  }
+  return null;
 }
 
 export function logoutSession(ctx, req) {
   if (!req?.headers?.cookie) return;
   ensureAuthTables(ctx);
-  const match = req.headers.cookie.match(/(?:^|;\s*)bc_user_session=([^;]+)/);
-  if (match) {
-    ctx.db.prepare('DELETE FROM user_sessions WHERE token = ?').run(decodeURIComponent(match[1]));
+  const matches = Array.from(req.headers.cookie.matchAll(/(?:^|;\s*)bc_user_session=([^;]+)/g));
+  const stmt = ctx.db.prepare('DELETE FROM user_sessions WHERE token = ?');
+  for (const m of matches) {
+    let token = m[1];
+    try { token = decodeURIComponent(m[1]); } catch {}
+    stmt.run(token);
   }
 }
 

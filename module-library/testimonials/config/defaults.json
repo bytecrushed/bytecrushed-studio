@@ -1,9 +1,0 @@
-{
-  "eyebrow": "Testimonials",
-  "heading": "Lorem ipsum dolor sit amet.",
-  "quotes": [
-    { "quote": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.", "author": "Alex Mercer", "role": "Director, Lorem Corp" },
-    { "quote": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.", "author": "Jordan Lee", "role": "Founder, Ipsum Studio" },
-    { "quote": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.", "author": "Taylor Brooks", "role": "Partner, Dolor Co" }
-  ]
-}

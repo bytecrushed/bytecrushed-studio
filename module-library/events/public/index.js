@@ -36,7 +36,7 @@ export function render({ ctx }) {
   let listHtml = '';
   if (!events.length) {
     listHtml = '<p class="bc-muted">No upcoming events.</p>';
-  } else if (layout === 'compact-schedule') {
+  } else if (layout === 'event-list') {
     listHtml = `
       <div style="display:flex; flex-direction:column; gap:1rem;">
         ${events
@@ -54,21 +54,6 @@ export function render({ ctx }) {
           })
           .join('')}
       </div>`;
-  } else if (layout === 'featured-agenda') {
-    const [lead, ...rest] = events;
-    const left = remaining(lead);
-    listHtml = `
-      <div class="bc-card bc-split" style="margin-bottom:2.5rem; gap:2.25rem;">
-        ${ctx.renderImageSlot(lead.eventImage, imgDef)}
-        <div>
-          <span class="bc-badge">Next Event • ${esc(lead.date)} ${esc(lead.time)}</span>
-          <h2 class="bc-h2" style="margin-top:0.5rem;">${esc(lead.title)}</h2>
-          <p class="bc-muted">${esc(lead.location)} • ${left} seats left</p>
-          <p class="bc-muted">${esc(lead.description)}</p>
-          <button type="button" class="bc-btn bc-btn-primary" data-rsvp-id="${esc(lead.id)}" data-rsvp-title="${esc(lead.title)}" ${left <= 0 ? 'disabled' : ''}>RSVP Now</button>
-        </div>
-      </div>
-      ${rest.length ? `<div class="bc-grid">${rest.map(renderCard).join('')}</div>` : ''}`;
   } else {
     listHtml = `<div class="bc-grid">${events.map(renderCard).join('')}</div>`;
   }
@@ -76,10 +61,9 @@ export function render({ ctx }) {
   return {
     title: data.heading || 'Events',
     html: `
-      <section class="bc-section">
+      <section class="bc-section bc-layout-events-${layout}">
         <div class="bc-container">
           <div style="max-width:680px; margin-bottom:2.5rem;">
-            ${data.eyebrow ? `<span class="bc-eyebrow">${esc(data.eyebrow)}</span>` : ''}
             <h1 class="bc-display">${esc(data.heading || 'Events')}</h1>
             ${data.description ? `<p class="bc-lead">${esc(data.description)}</p>` : ''}
           </div>

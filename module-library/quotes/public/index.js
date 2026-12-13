@@ -29,7 +29,6 @@ export function render({ ctx }) {
 
   const summaryHtml = `
     <div class="bc-card">
-      <span class="bc-eyebrow">Live Estimate</span>
       <div style="font-size:2.25rem; font-weight:700; margin-bottom:1rem;">$<span id="bc-quote-total">${baseFee}</span></div>
       <form id="bc-quote-form">
         <label class="bc-label"><span>Full Name *</span><input type="text" name="name" class="bc-input" required /></label>
@@ -41,7 +40,7 @@ export function render({ ctx }) {
     </div>`;
 
   let bodyHtml = '';
-  if (layout === 'card-options') {
+  if (layout === 'minimal-lines') {
     bodyHtml = `
       <div class="bc-grid" style="margin-bottom:2.5rem;">${optionsHtml}</div>
       <div style="max-width:600px; margin:0 auto;">${summaryHtml}</div>`;
@@ -62,10 +61,9 @@ export function render({ ctx }) {
   return {
     title: 'Request a Quote',
     html: `
-      <section class="bc-section">
+      <section class="bc-section bc-layout-quotes-${layout}">
         <div class="bc-container">
           <div style="max-width:680px; margin-bottom:2.5rem;">
-            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
             <h1 class="bc-display">${esc(settings.heading || 'Quote Estimator')}</h1>
             ${settings.description ? `<p class="bc-lead">${esc(settings.description)}</p>` : ''}
           </div>

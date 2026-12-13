@@ -1,0 +1,108 @@
+{
+  "id": "jobs",
+  "name": "Careers & Applicant Tracking",
+  "version": "1.3.0",
+  "description": "Open roles with detail pages, salary and expiry, structured application forms, resume uploads, hiring pipeline stages, notes, CSV export, and SEO job schema.",
+  "category": "hr",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "role-wall",
+      "name": "Role Wall",
+      "description": "Multi-column role cards.",
+      "default": true
+    },
+    {
+      "id": "role-list",
+      "name": "Role List",
+      "description": "Single-column role list for fast scanning.",
+      "default": false
+    },
+    {
+      "id": "role-editorial",
+      "name": "Role Editorial",
+      "description": "Borderless editorial role rows.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "teamImage": {
+      "label": "Team / Workplace Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x625",
+      "required": false,
+      "moduleId": "jobs",
+      "slotName": "teamImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-jobs-team-image-01",
+          "width": 1000,
+          "height": 625,
+          "alt": "Team / Workplace Image placeholder 1"
+        },
+        {
+          "seed": "bc-jobs-team-image-02",
+          "width": 1000,
+          "height": 625,
+          "alt": "Team / Workplace Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "jobs.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "role-wall",
+        "role-list",
+        "role-editorial"
+      ],
+      "default": "role-wall",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow Label",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Page Heading",
+      "required": true
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Intro Description",
+      "required": false
+    },
+    "jobs": {
+      "type": "list",
+      "label": "Job Postings",
+      "reorderable": false,
+      "addRemove": true
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

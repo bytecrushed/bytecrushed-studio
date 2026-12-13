@@ -1,0 +1,28 @@
+{
+  "eyebrow": "About Us",
+  "heading": "A small studio with a clear point of view.",
+  "intro": "We build thoughtful digital experiences for businesses that care about craft, clarity, and the people they serve.",
+  "body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+  "featureImage": {
+    "url": "",
+    "alt": ""
+  },
+  "secondaryImage": {
+    "url": "",
+    "alt": ""
+  },
+  "values": [
+    {
+      "title": "Clarity over noise",
+      "description": "We remove what does not help the story and keep what makes it clear."
+    },
+    {
+      "title": "Craft in the details",
+      "description": "Typography, spacing, imagery, and motion are treated as part of the message."
+    },
+    {
+      "title": "Built to last",
+      "description": "We create systems that are easy to maintain and grow with your business."
+    }
+  ]
+}

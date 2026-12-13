@@ -8,3 +8,5 @@ projects/*/node_modules/
 projects/*/releases/
 projects/*/current
 backups/
+.studio-runtime/
+configuration/hosting.json

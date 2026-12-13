@@ -1,0 +1,1969 @@
+{
+  "activeTypeStyleId": "editorial-contrast",
+  "typeStyles": {
+    "editorial-contrast": {
+      "id": "editorial-contrast",
+      "name": "Editorial Contrast",
+      "category": "editorial",
+      "builtIn": true,
+      "description": "High-contrast serif display with a neutral sans body and mono details.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Fraunces",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2.75rem, 6vw, 5.5rem)",
+          "lineHeight": 1.02,
+          "letterSpacing": "-0.035em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Fraunces",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.6rem, 3vw, 2.6rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Inter",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Fraunces",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.15rem, 2vw, 1.6rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Inter",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.12em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "JetBrains Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Fraunces",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.5rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Fraunces",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.35rem, 2.5vw, 2rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.12em"
+      }
+    },
+    "swiss-sans": {
+      "id": "swiss-sans",
+      "name": "Swiss Sans",
+      "category": "sans",
+      "builtIn": true,
+      "description": "Confident grotesk typography with tight headings and clean body copy.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(2.75rem, 6vw, 5.5rem)",
+          "lineHeight": 0.98,
+          "letterSpacing": "-0.045em",
+          "maxWidth": "18ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.6rem, 3vw, 2.5rem)",
+          "lineHeight": 1.05,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Inter",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.7,
+          "letterSpacing": "-0.006em",
+          "maxWidth": "66ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "1.05rem",
+          "lineHeight": 1.5,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Inter",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.7rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.14em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.82rem",
+          "lineHeight": 1.55,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.5rem)",
+          "lineHeight": 0.95,
+          "letterSpacing": "-0.04em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.3rem, 2.4vw, 1.9rem)",
+          "lineHeight": 1.35,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.9em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.5em",
+        "labelTracking": "0.14em"
+      }
+    },
+    "technical-mono": {
+      "id": "technical-mono",
+      "name": "Technical Mono",
+      "category": "technical",
+      "builtIn": true,
+      "description": "Mono-led labels and details with a precise sans body and compact headings.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(2.2rem, 5vw, 4.5rem)",
+          "lineHeight": 1.02,
+          "letterSpacing": "-0.04em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.45rem, 2.6vw, 2.2rem)",
+          "lineHeight": 1.1,
+          "letterSpacing": "-0.025em",
+          "maxWidth": "30ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "IBM Plex Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.65,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "70ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.95rem",
+          "lineHeight": 1.55,
+          "letterSpacing": "0",
+          "maxWidth": "52ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 500,
+          "style": "normal",
+          "size": "0.7rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.08em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.82rem",
+          "lineHeight": 1.55,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.8rem, 3.5vw, 3rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.2rem, 2.2vw, 1.8rem)",
+          "lineHeight": 1.35,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "46ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.85em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.08em"
+      }
+    },
+    "luxury-serif": {
+      "id": "luxury-serif",
+      "name": "Luxury Serif",
+      "category": "luxury",
+      "builtIn": true,
+      "description": "Wide, elegant serif display with a minimal humanist sans body.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(3rem, 6.5vw, 6rem)",
+          "lineHeight": 1.05,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "18ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.8rem, 3.4vw, 2.8rem)",
+          "lineHeight": 1.15,
+          "letterSpacing": "-0.015em",
+          "maxWidth": "26ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Jost",
+          "fallback": "system-ui, sans-serif",
+          "weight": 300,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "0.005em",
+          "maxWidth": "64ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "1.35rem",
+          "lineHeight": 1.45,
+          "letterSpacing": "0",
+          "maxWidth": "46ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Jost",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "0.68rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.2em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "Jost",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.8rem",
+          "lineHeight": 1.55,
+          "letterSpacing": "0.05em",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(2.2rem, 4.5vw, 4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.5rem, 2.8vw, 2.2rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "42ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "1em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.5em",
+        "labelTracking": "0.2em"
+      }
+    },
+    "brutalist": {
+      "id": "brutalist",
+      "name": "Brutalist Contrast",
+      "category": "bold",
+      "builtIn": true,
+      "description": "Ultra-condensed display type against a neutral grotesk body.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(3.5rem, 9vw, 8rem)",
+          "lineHeight": 0.92,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "14ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.2rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "24ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "66ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "1.1rem",
+          "lineHeight": 1.4,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "40ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.16em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.82rem",
+          "lineHeight": 1.5,
+          "letterSpacing": "0.02em",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.5rem, 5vw, 4.5rem)",
+          "lineHeight": 0.95,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.3rem, 2.5vw, 2rem)",
+          "lineHeight": 1.3,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "42ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.85em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.35em",
+        "labelTracking": "0.16em"
+      }
+    },
+    "soft-humanist": {
+      "id": "soft-humanist",
+      "name": "Soft Humanist",
+      "category": "humanist",
+      "builtIn": true,
+      "description": "Readable serif headings with a soft geometric sans body.",
+      "sources": [
+        "google",
+        "fontshare"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;1,500&display=swap",
+        "https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(2.6rem, 5.5vw, 5rem)",
+          "lineHeight": 1.05,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.6rem, 3vw, 2.5rem)",
+          "lineHeight": 1.15,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "General Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.7,
+          "letterSpacing": "0",
+          "maxWidth": "66ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "1.3rem",
+          "lineHeight": 1.45,
+          "letterSpacing": "0",
+          "maxWidth": "46ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "General Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.7rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.14em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "General Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.82rem",
+          "lineHeight": 1.55,
+          "letterSpacing": "0.02em",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.5rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.35rem, 2.5vw, 2rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.14em"
+      }
+    },
+    "modern-grotesk": {
+      "id": "modern-grotesk",
+      "name": "Modern Grotesk",
+      "category": "modern",
+      "builtIn": true,
+      "description": "Geometric grotesk display with a neutral sans body and technical mono details.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2.7rem, 6vw, 5rem)",
+          "lineHeight": 1.04,
+          "letterSpacing": "-0.04em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Inter",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Inter",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.08em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Space Grotesk",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.08em"
+      }
+    },
+    "warm-serif": {
+      "id": "warm-serif",
+      "name": "Warm Serif",
+      "category": "editorial",
+      "builtIn": true,
+      "description": "Soft editorial serif display with a readable humanist sans body and quiet mono accents.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.7rem, 6vw, 5rem)",
+          "lineHeight": 1.02,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Source Sans 3",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.7,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Source Sans 3",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.11em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.11em"
+      }
+    },
+    "condensed-editorial": {
+      "id": "condensed-editorial",
+      "name": "Condensed Editorial",
+      "category": "editorial",
+      "builtIn": true,
+      "description": "Condensed headline type with a classic serif body and high-impact editorial rhythm.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Oswald",
+          "fallback": "Impact, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2.4rem, 6vw, 4.6rem)",
+          "lineHeight": 1.02,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Oswald",
+          "fallback": "Impact, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Merriweather",
+          "fallback": "Georgia, serif",
+          "weight": 300,
+          "style": "normal",
+          "size": "0.98rem",
+          "lineHeight": 1.85,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Oswald",
+          "fallback": "Impact, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Oswald",
+          "fallback": "Impact, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.15em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "JetBrains Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Oswald",
+          "fallback": "Impact, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Oswald",
+          "fallback": "Impact, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.15em"
+      }
+    },
+    "classic-book": {
+      "id": "classic-book",
+      "name": "Classic Book",
+      "category": "traditional",
+      "builtIn": true,
+      "description": "Bookish serif display with a warm readable body and restrained editorial detail.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Karla:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Libre Baskerville",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.2rem, 5vw, 4.2rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.015em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Libre Baskerville",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Karla",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.97rem",
+          "lineHeight": 1.85,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Libre Baskerville",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Karla",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.12em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Libre Baskerville",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Libre Baskerville",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.12em"
+      }
+    },
+    "architectural": {
+      "id": "architectural",
+      "name": "Architectural",
+      "category": "modern",
+      "builtIn": true,
+      "description": "Precise grotesk display with a technical sans body and clean structural details.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(2.5rem, 6vw, 4.8rem)",
+          "lineHeight": 1.0,
+          "letterSpacing": "-0.045em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "IBM Plex Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "IBM Plex Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.16em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Archivo",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.16em"
+      }
+    },
+    "expressive-display": {
+      "id": "expressive-display",
+      "name": "Expressive Display",
+      "category": "expressive",
+      "builtIn": true,
+      "description": "Characterful display grotesk with a modern sans body and playful mono details.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Bricolage Grotesque",
+          "fallback": "system-ui, sans-serif",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(2.8rem, 7vw, 5.6rem)",
+          "lineHeight": 0.98,
+          "letterSpacing": "-0.045em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Bricolage Grotesque",
+          "fallback": "system-ui, sans-serif",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Manrope",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Bricolage Grotesque",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Manrope",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.06em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Bricolage Grotesque",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Bricolage Grotesque",
+          "fallback": "system-ui, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.06em"
+      }
+    },
+    "retro-serif": {
+      "id": "retro-serif",
+      "name": "Retro Serif",
+      "category": "editorial",
+      "builtIn": true,
+      "description": "Expressive retro serif display with a warm grotesk body and small mono captions.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Instrument Serif",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.8rem, 7vw, 5.8rem)",
+          "lineHeight": 0.98,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Instrument Serif",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Work Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Instrument Serif",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Work Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.12em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Instrument Serif",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Instrument Serif",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.12em"
+      }
+    },
+    "clean-mono": {
+      "id": "clean-mono",
+      "name": "Clean Mono",
+      "category": "technical",
+      "builtIn": true,
+      "description": "Mono-led display with a geometric sans body and crisp technical labeling.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(2rem, 5vw, 4rem)",
+          "lineHeight": 1.08,
+          "letterSpacing": "-0.04em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 700,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "DM Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "DM Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.08em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "JetBrains Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Space Mono",
+          "fallback": "monospace",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.08em"
+      }
+    },
+    "elegant-sans": {
+      "id": "elegant-sans",
+      "name": "Elegant Sans",
+      "category": "luxury",
+      "builtIn": true,
+      "description": "High-contrast serif display with a clean geometric sans body and refined spacing.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Mulish:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.7rem, 7vw, 5.4rem)",
+          "lineHeight": 1.0,
+          "letterSpacing": "-0.025em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Mulish",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.98rem",
+          "lineHeight": 1.8,
+          "letterSpacing": "-0.005em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Mulish",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.18em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "JetBrains Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Cormorant Garamond",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.18em"
+      }
+    },
+    "geometric-serif": {
+      "id": "geometric-serif",
+      "name": "Geometric Serif",
+      "category": "modern",
+      "builtIn": true,
+      "description": "Sharp serif display with a confident geometric sans body and clean numeric detail.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.7rem, 6vw, 5rem)",
+          "lineHeight": 1.02,
+          "letterSpacing": "-0.025em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Outfit",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "1rem",
+          "lineHeight": 1.75,
+          "letterSpacing": "0",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Outfit",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.1em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "DM Serif Display",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.1em"
+      }
+    },
+    "newspaper": {
+      "id": "newspaper",
+      "name": "Newspaper",
+      "category": "editorial",
+      "builtIn": true,
+      "description": "Editorial news serif display with a tight public sans body and compact caption details.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "normal",
+          "size": "clamp(2.3rem, 5.5vw, 4.4rem)",
+          "lineHeight": 1.03,
+          "letterSpacing": "-0.035em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Public Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.96rem",
+          "lineHeight": 1.72,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Public Sans",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.08em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "IBM Plex Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Newsreader",
+          "fallback": "Georgia, serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.08em"
+      }
+    },
+    "bold-condensed": {
+      "id": "bold-condensed",
+      "name": "Bold Condensed",
+      "category": "bold",
+      "builtIn": true,
+      "description": "Ultra-bold condensed display with a compact grotesk body and urgent mono labels.",
+      "sources": [
+        "google"
+      ],
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap"
+      ],
+      "roles": {
+        "display": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "clamp(2.8rem, 8vw, 6rem)",
+          "lineHeight": 0.96,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "20ch",
+          "textWrap": "balance"
+        },
+        "heading": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(1.55rem, 3vw, 2.5rem)",
+          "lineHeight": 1.12,
+          "letterSpacing": "-0.02em",
+          "maxWidth": "28ch",
+          "textWrap": "balance"
+        },
+        "body": {
+          "family": "Barlow",
+          "fallback": "system-ui, sans-serif",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.95rem",
+          "lineHeight": 1.65,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "68ch",
+          "textWrap": "pretty"
+        },
+        "accent": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.12rem, 2vw, 1.55rem)",
+          "lineHeight": 1.4,
+          "letterSpacing": "0",
+          "maxWidth": "48ch",
+          "textWrap": "pretty"
+        },
+        "label": {
+          "family": "Barlow",
+          "fallback": "system-ui, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "0.72rem",
+          "lineHeight": 1.2,
+          "letterSpacing": "0.14em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "mono": {
+          "family": "Roboto Mono",
+          "fallback": "monospace",
+          "weight": 400,
+          "style": "normal",
+          "size": "0.85rem",
+          "lineHeight": 1.6,
+          "letterSpacing": "0",
+          "maxWidth": "none",
+          "textWrap": "pretty"
+        },
+        "numeric": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 600,
+          "style": "normal",
+          "size": "clamp(2rem, 4vw, 3.4rem)",
+          "lineHeight": 1,
+          "letterSpacing": "-0.03em",
+          "maxWidth": "none",
+          "textWrap": "nowrap"
+        },
+        "editorial": {
+          "family": "Anton",
+          "fallback": "Impact, sans-serif",
+          "weight": 500,
+          "style": "italic",
+          "size": "clamp(1.3rem, 2.4vw, 1.95rem)",
+          "lineHeight": 1.45,
+          "letterSpacing": "-0.01em",
+          "maxWidth": "44ch",
+          "textWrap": "pretty"
+        }
+      },
+      "spacing": {
+        "paragraph": "0.95em",
+        "headingMarginTop": "0",
+        "headingMarginBottom": "0.45em",
+        "labelTracking": "0.14em"
+      }
+    }
+  }
+}

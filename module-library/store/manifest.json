@@ -1,29 +1,31 @@
 {
   "id": "store",
   "name": "E-Commerce Store",
-  "version": "1.0.0",
-  "description": "Full product catalogue, inventory stock tracking, shopping basket, checkout, and owner order management.",
+  "version": "1.4.0",
+  "description": "Full product catalogue with variants, digital downloads, search, categories, inventory and low-stock alerts, taxes and shipping, discount codes, secure checkout, order management, customer reviews, CSV export, and confirmation emails.",
   "category": "commerce",
   "moduleType": "functional",
   "required": false,
-  "dependencies": ["base"],
+  "dependencies": [
+    "base"
+  ],
   "layouts": [
     {
-      "id": "product-grid",
-      "name": "Product Grid",
-      "description": "Balanced multi-column product cards with stock badges, image slots, and slide-down basket checkout.",
+      "id": "product-wall",
+      "name": "Product Wall",
+      "description": "Multi-column product wall.",
       "default": true
     },
     {
-      "id": "editorial-lookbook",
-      "name": "Editorial Lookbook",
-      "description": "Featured product showcase above a structured product grid.",
+      "id": "product-list",
+      "name": "Product List",
+      "description": "Single-column catalogue rows.",
       "default": false
     },
     {
-      "id": "catalogue-list",
-      "name": "Compact Catalogue",
-      "description": "Horizontal catalogue rows optimized for quick browsing and ordering.",
+      "id": "product-rail",
+      "name": "Product Rail",
+      "description": "Scroll-snap horizontal product rail.",
       "default": false
     }
   ],
@@ -34,7 +36,41 @@
       "objectFit": "cover",
       "objectPosition": "center",
       "recommendedSize": "800x600",
-      "required": false
+      "required": false,
+      "moduleId": "store",
+      "slotName": "productImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-store-product-image-01",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 1"
+        },
+        {
+          "seed": "bc-store-product-image-02",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 2"
+        },
+        {
+          "seed": "bc-store-product-image-03",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 3"
+        },
+        {
+          "seed": "bc-store-product-image-04",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 4"
+        },
+        {
+          "seed": "bc-store-product-image-05",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 5"
+        }
+      ]
     }
   },
   "entryPoints": {
@@ -46,13 +82,39 @@
     "dataFile": "store.json"
   },
   "configSchema": {
-    "layout": { "type": "select", "options": ["product-grid", "editorial-lookbook", "catalogue-list"], "default": "product-grid", "label": "Layout" }
+    "layout": {
+      "type": "select",
+      "options": [
+        "product-wall",
+        "product-list",
+        "product-rail"
+      ],
+      "default": "product-wall",
+      "label": "Layout"
+    }
   },
   "editableContent": {
-    "storeEyebrow": { "type": "text", "label": "Store Eyebrow", "required": false },
-    "storeTitle": { "type": "text", "label": "Store Heading", "required": true },
-    "storeDescription": { "type": "textarea", "label": "Store Intro", "required": false },
-    "products": { "type": "list", "label": "Products", "reorderable": false, "addRemove": true }
+    "storeEyebrow": {
+      "type": "text",
+      "label": "Store Eyebrow",
+      "required": false
+    },
+    "storeTitle": {
+      "type": "text",
+      "label": "Store Heading",
+      "required": true
+    },
+    "storeDescription": {
+      "type": "textarea",
+      "label": "Store Intro",
+      "required": false
+    },
+    "products": {
+      "type": "list",
+      "label": "Products",
+      "reorderable": false,
+      "addRemove": true
+    }
   },
   "files": [
     "manifest.json",

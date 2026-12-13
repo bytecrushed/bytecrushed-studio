@@ -7,19 +7,17 @@ import {
   verifyUserManually
 } from '../shared/service.js';
 
-export function renderOwnerPage({ ctx }) {
+export function renderEditPage({ ctx }) {
   const settings = getLoginSettings(ctx);
-  const users = listUsers(ctx);
   const esc = ctx.escapeHtml;
 
   return `
     <div class="bc-owner-header">
-      <h1>User Accounts & Login (SQLite + Resend)</h1>
-      <p class="bc-muted">Manage member accounts stored in SQLite (<code>data/site.db</code>), email verification, and registration policy.</p>
+      <h1>Account Page Text &amp; Access</h1>
+      <p class="bc-muted">Edit the sign-in page copy and registration policy. Registered accounts are managed on the Account feature page.</p>
     </div>
 
     <div class="bc-panel">
-      <h2 style="margin-top:0;">Portal & Verification Settings</h2>
       <form id="bc-login-settings-form" class="bc-form">
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
           <label class="bc-label"><span>Eyebrow</span><input type="text" name="eyebrow" class="bc-input" value="${esc(settings.eyebrow || '')}" /></label>
@@ -33,6 +31,53 @@ export function renderOwnerPage({ ctx }) {
         <div class="bc-form-actions">
           <button type="submit" class="bc-btn bc-btn-primary">Save Settings</button>
           <span id="bc-ls-status" class="bc-status-msg"></span>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      (function() {
+        document.getElementById('bc-login-settings-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          await window.bcOwnerFetch('/api/owner/login', 'POST', {
+            eyebrow: fd.get('eyebrow'),
+            heading: fd.get('heading'),
+            description: fd.get('description'),
+            allowRegistration: fd.get('allowRegistration') === 'on',
+            requireEmailVerification: fd.get('requireEmailVerification') === 'on'
+          });
+          document.getElementById('bc-ls-status').textContent = 'Saved!';
+        });
+      })();
+    </script>
+  `;
+}
+
+export function renderOwnerPage({ ctx }) {
+  const users = listUsers(ctx);
+  const settings = getLoginSettings(ctx);
+  const emailConfigured = typeof ctx.isEmailConfigured === 'function' ? ctx.isEmailConfigured() : false;
+
+  return `
+    <div class="bc-owner-header">
+      <h1>Registered Accounts</h1>
+      <p class="bc-muted">
+        Manage member accounts stored in SQLite (<code>data/site.db</code>). Page text and registration policy are managed in <a href="/manage/edit" class="bc-link">Edit Website</a>.
+        <span class="bc-badge" style="margin-left:0.4rem;">${emailConfigured ? 'Resend Email Verification Active' : 'No Resend Key — Auto-Verifying Signups'}</span>
+      </p>
+    </div>
+
+    <div class="bc-panel">
+      <h2 style="margin-top:0;">Sign-in Policy</h2>
+      <form id="bc-login-policy-form" class="bc-form">
+        <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="allowRegistration" ${settings.allowRegistration !== false ? 'checked' : ''} /> Allow Public Registration</label>
+        <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="requireEmailVerification" ${settings.requireEmailVerification !== false ? 'checked' : ''} /> Require Email Verification (Resend)</label>
+        <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="requireTwoFactor" ${settings.requireTwoFactor !== false ? 'checked' : ''} /> Require Email Two-Factor Authentication (2FA)</label>
+        <p class="bc-muted" style="font-size:0.85rem; margin:0;">2FA sends a 6-digit code via Resend at sign-in. ${emailConfigured ? 'Resend is configured.' : 'Resend is not configured, so 2FA is currently skipped.'}</p>
+        <div class="bc-form-actions">
+          <button type="submit" class="bc-btn bc-btn-primary">Save Policy</button>
+          <span id="bc-login-policy-status" class="bc-status-msg"></span>
         </div>
       </form>
     </div>
@@ -69,14 +114,16 @@ export function renderOwnerPage({ ctx }) {
         listEl.addEventListener('click', async (e) => {
           if (e.target.dataset.verify) {
             const res = await window.bcOwnerFetch('/api/owner/login/verify-user', 'POST', { id: Number(e.target.dataset.verify) });
-            const idx = users.findIndex((u) => u.id === res.data.id);
-            if (idx >= 0) users[idx] = res.data;
+            const saved = res.data || res;
+            const idx = users.findIndex((u) => u.id === saved.id);
+            if (idx >= 0) users[idx] = saved;
             renderUsers();
           }
           if (e.target.dataset.toggle) {
             const res = await window.bcOwnerFetch('/api/owner/login/toggle', 'POST', { id: Number(e.target.dataset.toggle), active: Number(e.target.dataset.active) === 1 });
-            const idx = users.findIndex((u) => u.id === res.data.id);
-            if (idx >= 0) users[idx] = res.data;
+            const saved = res.data || res;
+            const idx = users.findIndex((u) => u.id === saved.id);
+            if (idx >= 0) users[idx] = saved;
             renderUsers();
           }
           if (e.target.dataset.del) {
@@ -86,17 +133,19 @@ export function renderOwnerPage({ ctx }) {
           }
         });
 
-        document.getElementById('bc-login-settings-form').addEventListener('submit', async (e) => {
+        document.getElementById('bc-login-policy-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          await window.bcOwnerFetch('/api/owner/login', 'POST', {
-            eyebrow: fd.get('eyebrow'),
-            heading: fd.get('heading'),
-            description: fd.get('description'),
-            allowRegistration: fd.get('allowRegistration') === 'on',
-            requireEmailVerification: fd.get('requireEmailVerification') === 'on'
-          });
-          document.getElementById('bc-ls-status').textContent = 'Saved!';
+          try {
+            await window.bcOwnerFetch('/api/owner/login', 'POST', {
+              allowRegistration: fd.get('allowRegistration') === 'on',
+              requireEmailVerification: fd.get('requireEmailVerification') === 'on',
+              requireTwoFactor: fd.get('requireTwoFactor') === 'on'
+            });
+            document.getElementById('bc-login-policy-status').textContent = 'Saved!';
+          } catch (err) {
+            document.getElementById('bc-login-policy-status').textContent = err.message || 'Save failed';
+          }
         });
 
         renderUsers();

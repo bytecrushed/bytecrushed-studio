@@ -1,29 +1,31 @@
 {
   "id": "contact",
   "name": "Contact Form & Inquiries",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Professionally composed contact page with multiple layouts, business contact details, location image slots, validation, and owner inquiry inbox.",
   "category": "communication",
   "moduleType": "basic",
   "required": false,
-  "dependencies": ["base"],
+  "dependencies": [
+    "base"
+  ],
   "layouts": [
     {
-      "id": "split-contact",
-      "name": "Split Contact",
-      "description": "Two-column layout pairing contact details, hours, and location image slot on the left with a polished inquiry card on the right.",
+      "id": "split-editorial",
+      "name": "Split Editorial",
+      "description": "Balanced contact copy and form with direct details.",
       "default": true
     },
     {
-      "id": "editorial-contact",
-      "name": "Editorial Contact",
-      "description": "Centered editorial header with dual image slots and a balanced details-plus-form section below.",
+      "id": "centered-form",
+      "name": "Centered Form",
+      "description": "Centered, stacked contact page focused on the form.",
       "default": false
     },
     {
-      "id": "card-contact",
-      "name": "Card-Based Contact",
-      "description": "Structured contact detail cards above a focused, centered inquiry form card.",
+      "id": "full-bleed-lines",
+      "name": "Full-Bleed Lines",
+      "description": "Editorial stacked layout with borderless underline form.",
       "default": false
     }
   ],
@@ -34,7 +36,23 @@
       "objectFit": "cover",
       "objectPosition": "center",
       "recommendedSize": "1000x625",
-      "required": false
+      "required": false,
+      "moduleId": "contact",
+      "slotName": "locationImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-contact-location-image-01",
+          "width": 1000,
+          "height": 625,
+          "alt": "Location / Studio Image placeholder 1"
+        },
+        {
+          "seed": "bc-contact-location-image-02",
+          "width": 1000,
+          "height": 625,
+          "alt": "Location / Studio Image placeholder 2"
+        }
+      ]
     },
     "supportingImage": {
       "label": "Supporting Image",
@@ -42,7 +60,23 @@
       "objectFit": "cover",
       "objectPosition": "center",
       "recommendedSize": "800x600",
-      "required": false
+      "required": false,
+      "moduleId": "contact",
+      "slotName": "supportingImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-contact-supporting-image-01",
+          "width": 800,
+          "height": 600,
+          "alt": "Supporting Image placeholder 1"
+        },
+        {
+          "seed": "bc-contact-supporting-image-02",
+          "width": 800,
+          "height": 600,
+          "alt": "Supporting Image placeholder 2"
+        }
+      ]
     }
   },
   "entryPoints": {
@@ -54,21 +88,78 @@
     "dataFile": "contact.json"
   },
   "configSchema": {
-    "layout": { "type": "select", "options": ["split-contact", "editorial-contact", "card-contact"], "default": "split-contact", "label": "Layout" }
+    "layout": {
+      "type": "select",
+      "options": [
+        "split-editorial",
+        "centered-form",
+        "full-bleed-lines"
+      ],
+      "default": "split-editorial",
+      "label": "Layout"
+    }
   },
   "editableContent": {
-    "eyebrow": { "type": "text", "label": "Eyebrow Label", "required": false },
-    "heading": { "type": "text", "label": "Page Heading", "required": true },
-    "description": { "type": "textarea", "label": "Intro Description", "required": false },
-    "contactEmail": { "type": "text", "label": "Public Contact Email", "required": false },
-    "contactPhone": { "type": "text", "label": "Telephone", "required": false },
-    "address": { "type": "text", "label": "Address", "required": false },
-    "openingHours": { "type": "text", "label": "Opening Hours", "required": false },
-    "submitButtonLabel": { "type": "text", "label": "Submit Button Label", "required": true },
-    "recipientEmail": { "type": "text", "label": "Notification Email", "required": true },
-    "successMessage": { "type": "text", "label": "Success Message", "required": true },
-    "locationImage": { "type": "image", "label": "Location Image", "required": false },
-    "supportingImage": { "type": "image", "label": "Supporting Image", "required": false }
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow Label",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Page Heading",
+      "required": true
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Intro Description",
+      "required": false
+    },
+    "contactEmail": {
+      "type": "text",
+      "label": "Public Contact Email",
+      "required": false
+    },
+    "contactPhone": {
+      "type": "text",
+      "label": "Telephone",
+      "required": false
+    },
+    "address": {
+      "type": "text",
+      "label": "Address",
+      "required": false
+    },
+    "openingHours": {
+      "type": "text",
+      "label": "Opening Hours",
+      "required": false
+    },
+    "submitButtonLabel": {
+      "type": "text",
+      "label": "Submit Button Label",
+      "required": true
+    },
+    "recipientEmail": {
+      "type": "text",
+      "label": "Notification Email",
+      "required": true
+    },
+    "successMessage": {
+      "type": "text",
+      "label": "Success Message",
+      "required": true
+    },
+    "locationImage": {
+      "type": "image",
+      "label": "Location Image",
+      "required": false
+    },
+    "supportingImage": {
+      "type": "image",
+      "label": "Supporting Image",
+      "required": false
+    }
   },
   "files": [
     "manifest.json",

@@ -1,0 +1,42 @@
+{
+  "header": {
+    "brandName": "bytecrushed",
+    "brandLogo": {
+      "url": "",
+      "alt": ""
+    },
+    "sticky": true,
+    "navItems": [
+      {
+        "id": "home",
+        "label": "Home",
+        "href": "/",
+        "children": []
+      }
+    ]
+  },
+  "footer": {
+    "brandDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    "copyrightText": "© 2026 bytecrushed. All rights reserved.",
+    "contactEmail": "email@business.com",
+    "contactPhone": "Phone Number",
+    "address": "Business Street Address",
+    "showSocials": true,
+    "links": [
+      {
+        "label": "Home",
+        "href": "/"
+      }
+    ],
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "href": "https://linkedin.com"
+      },
+      {
+        "platform": "X / Twitter",
+        "href": "https://x.com"
+      }
+    ]
+  }
+}

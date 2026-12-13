@@ -38,22 +38,30 @@ export function render({ ctx }) {
 
   const infoListHtml = `
     <div style="display:grid; gap:1rem; margin:1.75rem 0;">
-      ${settings.contactEmail ? `<div><div class="bc-eyebrow" style="margin-bottom:0.15rem;">Email</div><div style="font-weight:500;">${esc(settings.contactEmail)}</div></div>` : ''}
-      ${settings.contactPhone ? `<div><div class="bc-eyebrow" style="margin-bottom:0.15rem;">Telephone</div><div style="font-weight:500;">${esc(settings.contactPhone)}</div></div>` : ''}
-      ${settings.address ? `<div><div class="bc-eyebrow" style="margin-bottom:0.15rem;">Address</div><div style="font-weight:500;">${esc(settings.address)}</div></div>` : ''}
-      ${settings.openingHours ? `<div><div class="bc-eyebrow" style="margin-bottom:0.15rem;">Hours</div><div class="bc-muted">${esc(settings.openingHours)}</div></div>` : ''}
+      ${settings.contactEmail ? `<div><div class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.15rem;">Email</div><div style="font-weight:500;">${esc(settings.contactEmail)}</div></div>` : ''}
+      ${settings.contactPhone ? `<div><div class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.15rem;">Telephone</div><div style="font-weight:500;">${esc(settings.contactPhone)}</div></div>` : ''}
+      ${settings.address ? `<div><div class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.15rem;">Address</div><div style="font-weight:500;">${esc(settings.address)}</div></div>` : ''}
+      ${settings.openingHours ? `<div><div class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.15rem;">Hours</div><div class="bc-muted">${esc(settings.openingHours)}</div></div>` : ''}
     </div>`;
 
   const locSlot = ctx.renderImageSlot(settings.locationImage, locDef);
   const suppSlot = ctx.renderImageSlot(settings.supportingImage, suppDef);
+  const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : null;
+  const brandLogo = biz?.brandLogo || {};
+  const logoHtml = brandLogo.url
+    ? `<img src="${esc(brandLogo.url)}" alt="${esc(brandLogo.alt || biz?.businessName || 'Brand')}" style="display:block; max-height:42px; max-width:170px; width:auto; object-fit:contain; margin:0 0 1rem;" />`
+    : '';
+  const logoCentered = brandLogo.url
+    ? `<img src="${esc(brandLogo.url)}" alt="${esc(brandLogo.alt || biz?.businessName || 'Brand')}" style="display:block; max-height:42px; max-width:170px; width:auto; object-fit:contain; margin:0 auto 1rem;" />`
+    : '';
 
   let layoutHtml = '';
-  if (layout === 'editorial-contact') {
+  if (layout === 'centered-form') {
     layoutHtml = `
       <section class="bc-section">
         <div class="bc-container">
           <div style="max-width:720px; margin:0 auto 3rem; text-align:center;">
-            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
+            ${logoCentered}
             <h1 class="bc-display">${esc(settings.heading || 'Contact')}</h1>
             <p class="bc-lead" style="margin:0 auto;">${esc(settings.description || '')}</p>
           </div>
@@ -70,30 +78,13 @@ export function render({ ctx }) {
           </div>
         </div>
       </section>`;
-  } else if (layout === 'card-contact') {
-    layoutHtml = `
-      <section class="bc-section">
-        <div class="bc-container">
-          <div style="max-width:680px; margin:0 auto 3rem; text-align:center;">
-            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
-            <h1 class="bc-display">${esc(settings.heading || 'Contact')}</h1>
-            <p class="bc-lead" style="margin:0 auto;">${esc(settings.description || '')}</p>
-          </div>
-          <div class="bc-grid" style="margin-bottom:3rem;">
-            <div class="bc-card"><div class="bc-eyebrow">Email</div><div style="font-weight:600;">${esc(settings.contactEmail || '—')}</div></div>
-            <div class="bc-card"><div class="bc-eyebrow">Telephone</div><div style="font-weight:600;">${esc(settings.contactPhone || '—')}</div></div>
-            <div class="bc-card"><div class="bc-eyebrow">Location & Hours</div><div style="font-weight:600;">${esc(settings.address || '—')}</div><div class="bc-muted" style="font-size:0.85rem; margin-top:0.25rem;">${esc(settings.openingHours || '')}</div></div>
-          </div>
-          <div style="max-width:680px; margin:0 auto;">${formCardHtml}</div>
-        </div>
-      </section>`;
   } else {
     // Default: split-contact
     layoutHtml = `
-      <section class="bc-section">
+      <section class="bc-section bc-layout-contact-${layout}">
         <div class="bc-container bc-split" style="align-items:start;">
           <div>
-            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
+            ${logoHtml}
             <h1 class="bc-display">${esc(settings.heading || 'Contact')}</h1>
             <p class="bc-lead">${esc(settings.description || '')}</p>
             ${infoListHtml}

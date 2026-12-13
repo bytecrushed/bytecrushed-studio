@@ -1,0 +1,1404 @@
+{
+  "placeholders": [
+    {
+      "id": "ph-58a932658452",
+      "seed": "bc-about-secondary-image-02",
+      "width": 800,
+      "height": 600,
+      "category": "layout-about",
+      "tags": [
+        "baked",
+        "about",
+        "secondaryImage"
+      ],
+      "alt": "About supporting image placeholder 2",
+      "filename": "bc-about-secondary-image-02-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T02:05:17.525Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-926234d3bca0",
+      "seed": "bc-about-secondary-image-01",
+      "width": 800,
+      "height": 600,
+      "category": "layout-about",
+      "tags": [
+        "baked",
+        "about",
+        "secondaryImage"
+      ],
+      "alt": "About supporting image placeholder 1",
+      "filename": "bc-about-secondary-image-01-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T02:05:17.447Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-f79307dcdc79",
+      "seed": "bc-about-feature-image-02",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-about",
+      "tags": [
+        "baked",
+        "about",
+        "featureImage"
+      ],
+      "alt": "About lead image placeholder 2",
+      "filename": "bc-about-feature-image-02-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T02:05:17.365Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-73ce0571a65c",
+      "seed": "bc-about-feature-image-01",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-about",
+      "tags": [
+        "baked",
+        "about",
+        "featureImage"
+      ],
+      "alt": "About lead image placeholder 1",
+      "filename": "bc-about-feature-image-01-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T02:05:17.056Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-d9e43814ca90",
+      "seed": "bc-home-faq-background-02",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "faqBackgroundImage"
+      ],
+      "alt": "FAQ Background Image placeholder 2",
+      "filename": "bc-home-faq-background-02-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.535Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-94dc23aea955",
+      "seed": "bc-home-faq-background-01",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "faqBackgroundImage"
+      ],
+      "alt": "FAQ Background Image placeholder 1",
+      "filename": "bc-home-faq-background-01-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.453Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-cb3017d975d0",
+      "seed": "bc-home-pricing-background-02",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "pricingBackgroundImage"
+      ],
+      "alt": "Pricing Background Image placeholder 2",
+      "filename": "bc-home-pricing-background-02-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.371Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-3baff138719f",
+      "seed": "bc-home-pricing-background-01",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "pricingBackgroundImage"
+      ],
+      "alt": "Pricing Background Image placeholder 1",
+      "filename": "bc-home-pricing-background-01-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.292Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-813d5c48e83c",
+      "seed": "bc-home-team-background-02",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "teamBackgroundImage"
+      ],
+      "alt": "Team Background Image placeholder 2",
+      "filename": "bc-home-team-background-02-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.209Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-95804cc4650b",
+      "seed": "bc-home-team-background-01",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "teamBackgroundImage"
+      ],
+      "alt": "Team Background Image placeholder 1",
+      "filename": "bc-home-team-background-01-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.122Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-d8d9dbd604ee",
+      "seed": "bc-home-testimonials-background-02",
+      "width": 1200,
+      "height": 800,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "testimonialsBackgroundImage"
+      ],
+      "alt": "Testimonials Background Image placeholder 2",
+      "filename": "bc-home-testimonials-background-02-1200x800.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:04.038Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-0979c2001f0d",
+      "seed": "bc-home-testimonials-background-01",
+      "width": 1200,
+      "height": 800,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "testimonialsBackgroundImage"
+      ],
+      "alt": "Testimonials Background Image placeholder 1",
+      "filename": "bc-home-testimonials-background-01-1200x800.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:03.951Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-00db6ee1eae8",
+      "seed": "bc-home-stats-background-02",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "statsBackgroundImage"
+      ],
+      "alt": "Stats Background Image placeholder 2",
+      "filename": "bc-home-stats-background-02-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:03.860Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-81bb2def6980",
+      "seed": "bc-home-stats-background-01",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "statsBackgroundImage"
+      ],
+      "alt": "Stats Background Image placeholder 1",
+      "filename": "bc-home-stats-background-01-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:39:03.762Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-1f1948b095d1",
+      "seed": "bc-home-showcase-image-06",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "homeImage"
+      ],
+      "alt": "Showcase image placeholder 6",
+      "filename": "bc-home-showcase-image-06-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:33:55.597Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-877c835e5bec",
+      "seed": "bc-home-showcase-image-05",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "homeImage"
+      ],
+      "alt": "Showcase image placeholder 5",
+      "filename": "bc-home-showcase-image-05-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:33:55.393Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-3ba5714ba276",
+      "seed": "bc-home-showcase-image-04",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "homeImage"
+      ],
+      "alt": "Showcase image placeholder 4",
+      "filename": "bc-home-showcase-image-04-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:33:55.068Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-45fdd456f1e4",
+      "seed": "bc-home-showcase-image-03",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "homeImage"
+      ],
+      "alt": "Showcase image placeholder 3",
+      "filename": "bc-home-showcase-image-03-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:33:54.752Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-f55837e9ab0d",
+      "seed": "bc-home-showcase-image-02",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "homeImage"
+      ],
+      "alt": "Showcase image placeholder 2",
+      "filename": "bc-home-showcase-image-02-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:33:54.541Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-498f324104ce",
+      "seed": "bc-home-showcase-image-01",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "homeImage"
+      ],
+      "alt": "Showcase image placeholder 1",
+      "filename": "bc-home-showcase-image-01-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:33:54.105Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-3d484561dc1f",
+      "seed": "bc-store-product-image-05",
+      "width": 800,
+      "height": 600,
+      "category": "layout-store",
+      "tags": [
+        "baked",
+        "store",
+        "productImage"
+      ],
+      "alt": "Product Image placeholder 5",
+      "filename": "bc-store-product-image-05-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:59.578Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-26bbf2710373",
+      "seed": "bc-store-product-image-04",
+      "width": 800,
+      "height": 600,
+      "category": "layout-store",
+      "tags": [
+        "baked",
+        "store",
+        "productImage"
+      ],
+      "alt": "Product Image placeholder 4",
+      "filename": "bc-store-product-image-04-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:59.500Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-3ca6a9e921ab",
+      "seed": "bc-store-product-image-03",
+      "width": 800,
+      "height": 600,
+      "category": "layout-store",
+      "tags": [
+        "baked",
+        "store",
+        "productImage"
+      ],
+      "alt": "Product Image placeholder 3",
+      "filename": "bc-store-product-image-03-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:59.421Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-6ef4ba4e6c5e",
+      "seed": "bc-store-product-image-02",
+      "width": 800,
+      "height": 600,
+      "category": "layout-store",
+      "tags": [
+        "baked",
+        "store",
+        "productImage"
+      ],
+      "alt": "Product Image placeholder 2",
+      "filename": "bc-store-product-image-02-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:59.342Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-81cb1d5ffa29",
+      "seed": "bc-store-product-image-01",
+      "width": 800,
+      "height": 600,
+      "category": "layout-store",
+      "tags": [
+        "baked",
+        "store",
+        "productImage"
+      ],
+      "alt": "Product Image placeholder 1",
+      "filename": "bc-store-product-image-01-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:59.262Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-8abd7a874c39",
+      "seed": "bc-login-auth-image-02",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-login",
+      "tags": [
+        "baked",
+        "login",
+        "authImage"
+      ],
+      "alt": "Account Showcase Image placeholder 2",
+      "filename": "bc-login-auth-image-02-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:59.180Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-daaebf322ca2",
+      "seed": "bc-login-auth-image-01",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-login",
+      "tags": [
+        "baked",
+        "login",
+        "authImage"
+      ],
+      "alt": "Account Showcase Image placeholder 1",
+      "filename": "bc-login-auth-image-01-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:58.878Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-37e8cf698bdb",
+      "seed": "bc-jobs-team-image-02",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-jobs",
+      "tags": [
+        "baked",
+        "jobs",
+        "teamImage"
+      ],
+      "alt": "Team / Workplace Image placeholder 2",
+      "filename": "bc-jobs-team-image-02-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:58.642Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-46217c6e8d88",
+      "seed": "bc-jobs-team-image-01",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-jobs",
+      "tags": [
+        "baked",
+        "jobs",
+        "teamImage"
+      ],
+      "alt": "Team / Workplace Image placeholder 1",
+      "filename": "bc-jobs-team-image-01-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:58.342Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-2c4280350a04",
+      "seed": "bc-home-member-portrait-04",
+      "width": 600,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "memberPortrait"
+      ],
+      "alt": "Team Member Portrait placeholder 4",
+      "filename": "bc-home-member-portrait-04-600x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:58.044Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-1a838e2d6277",
+      "seed": "bc-home-member-portrait-03",
+      "width": 600,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "memberPortrait"
+      ],
+      "alt": "Team Member Portrait placeholder 3",
+      "filename": "bc-home-member-portrait-03-600x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:57.853Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-dd6368ad6775",
+      "seed": "bc-home-member-portrait-02",
+      "width": 600,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "memberPortrait"
+      ],
+      "alt": "Team Member Portrait placeholder 2",
+      "filename": "bc-home-member-portrait-02-600x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:57.690Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-0e37e87f2590",
+      "seed": "bc-home-member-portrait-01",
+      "width": 600,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "memberPortrait"
+      ],
+      "alt": "Team Member Portrait placeholder 1",
+      "filename": "bc-home-member-portrait-01-600x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:57.388Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-3942d7bbee49",
+      "seed": "bc-home-cta-banner-image-02",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "ctaBannerImage"
+      ],
+      "alt": "CTA Banner Image placeholder 2",
+      "filename": "bc-home-cta-banner-image-02-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:57.199Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-62b45b23679b",
+      "seed": "bc-home-cta-banner-image-01",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "ctaBannerImage"
+      ],
+      "alt": "CTA Banner Image placeholder 1",
+      "filename": "bc-home-cta-banner-image-01-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:56.855Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-6e9fdb6114ff",
+      "seed": "bc-home-media-split-image-03",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "mediaSplitImage"
+      ],
+      "alt": "Media Split Image placeholder 3",
+      "filename": "bc-home-media-split-image-03-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:56.540Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-bc9890710aac",
+      "seed": "bc-home-media-split-image-02",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "mediaSplitImage"
+      ],
+      "alt": "Media Split Image placeholder 2",
+      "filename": "bc-home-media-split-image-02-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:56.455Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-d76996a84c97",
+      "seed": "bc-home-media-split-image-01",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "mediaSplitImage"
+      ],
+      "alt": "Media Split Image placeholder 1",
+      "filename": "bc-home-media-split-image-01-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:56.116Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-10508b069e73",
+      "seed": "bc-home-features-showcase-image-02",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "featuresShowcaseImage"
+      ],
+      "alt": "Features Showcase Image placeholder 2",
+      "filename": "bc-home-features-showcase-image-02-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:55.816Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-e7f2defb0c68",
+      "seed": "bc-home-features-showcase-image-01",
+      "width": 900,
+      "height": 675,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "featuresShowcaseImage"
+      ],
+      "alt": "Features Showcase Image placeholder 1",
+      "filename": "bc-home-features-showcase-image-01-900x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:55.545Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-cd3b31ac93f3",
+      "seed": "bc-home-about-secondary-image-02",
+      "width": 800,
+      "height": 600,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "aboutSecondaryImage"
+      ],
+      "alt": "About Secondary Image placeholder 2",
+      "filename": "bc-home-about-secondary-image-02-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:55.211Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-d04bfa59371c",
+      "seed": "bc-home-about-secondary-image-01",
+      "width": 800,
+      "height": 600,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "aboutSecondaryImage"
+      ],
+      "alt": "About Secondary Image placeholder 1",
+      "filename": "bc-home-about-secondary-image-01-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:55.125Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-ef1e27a38df2",
+      "seed": "bc-home-about-feature-image-02",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "aboutFeatureImage"
+      ],
+      "alt": "About Feature Image placeholder 2",
+      "filename": "bc-home-about-feature-image-02-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:55.049Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-a275ba4352b9",
+      "seed": "bc-home-about-feature-image-01",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "aboutFeatureImage"
+      ],
+      "alt": "About Feature Image placeholder 1",
+      "filename": "bc-home-about-feature-image-01-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:54.696Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-41760bdb9318",
+      "seed": "bc-home-hero-image-03",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "heroImage"
+      ],
+      "alt": "Hero Feature Image placeholder 3",
+      "filename": "bc-home-hero-image-03-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:54.384Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-1c0a7648a2a3",
+      "seed": "bc-home-hero-image-02",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "heroImage"
+      ],
+      "alt": "Hero Feature Image placeholder 2",
+      "filename": "bc-home-hero-image-02-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:54.171Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-14ea21c2b2ba",
+      "seed": "bc-home-hero-image-01",
+      "width": 1200,
+      "height": 750,
+      "category": "layout-home",
+      "tags": [
+        "baked",
+        "home",
+        "heroImage"
+      ],
+      "alt": "Hero Feature Image placeholder 1",
+      "filename": "bc-home-hero-image-01-1200x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:53.957Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-2011ff273904",
+      "seed": "bc-gallery-gallery-item-08",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 8",
+      "filename": "bc-gallery-gallery-item-08-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:53.607Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-238ee5679e37",
+      "seed": "bc-gallery-gallery-item-07",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 7",
+      "filename": "bc-gallery-gallery-item-07-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:53.295Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-fc9e36517f61",
+      "seed": "bc-gallery-gallery-item-06",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 6",
+      "filename": "bc-gallery-gallery-item-06-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:52.953Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-76bfc8d1ef67",
+      "seed": "bc-gallery-gallery-item-05",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 5",
+      "filename": "bc-gallery-gallery-item-05-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:52.649Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-74dea8d4e277",
+      "seed": "bc-gallery-gallery-item-04",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 4",
+      "filename": "bc-gallery-gallery-item-04-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:52.342Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-49e446ba6d9f",
+      "seed": "bc-gallery-gallery-item-03",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 3",
+      "filename": "bc-gallery-gallery-item-03-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:52.042Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-e3be0edfe589",
+      "seed": "bc-gallery-gallery-item-02",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 2",
+      "filename": "bc-gallery-gallery-item-02-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:51.844Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-a938dbbd1995",
+      "seed": "bc-gallery-gallery-item-01",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-gallery",
+      "tags": [
+        "baked",
+        "gallery",
+        "galleryItem"
+      ],
+      "alt": "Gallery Image Slot placeholder 1",
+      "filename": "bc-gallery-gallery-item-01-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:51.584Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-516276867b42",
+      "seed": "bc-events-event-image-04",
+      "width": 1000,
+      "height": 563,
+      "category": "layout-events",
+      "tags": [
+        "baked",
+        "events",
+        "eventImage"
+      ],
+      "alt": "Event Banner Image placeholder 4",
+      "filename": "bc-events-event-image-04-1000x563.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:51.238Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-95b8d475bc52",
+      "seed": "bc-events-event-image-03",
+      "width": 1000,
+      "height": 563,
+      "category": "layout-events",
+      "tags": [
+        "baked",
+        "events",
+        "eventImage"
+      ],
+      "alt": "Event Banner Image placeholder 3",
+      "filename": "bc-events-event-image-03-1000x563.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:50.968Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-642179dc81ca",
+      "seed": "bc-events-event-image-02",
+      "width": 1000,
+      "height": 563,
+      "category": "layout-events",
+      "tags": [
+        "baked",
+        "events",
+        "eventImage"
+      ],
+      "alt": "Event Banner Image placeholder 2",
+      "filename": "bc-events-event-image-02-1000x563.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:50.701Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-a5cb1784d1cc",
+      "seed": "bc-events-event-image-01",
+      "width": 1000,
+      "height": 563,
+      "category": "layout-events",
+      "tags": [
+        "baked",
+        "events",
+        "eventImage"
+      ],
+      "alt": "Event Banner Image placeholder 1",
+      "filename": "bc-events-event-image-01-1000x563.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:50.397Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-0e8b96900b61",
+      "seed": "bc-contact-supporting-image-02",
+      "width": 800,
+      "height": 600,
+      "category": "layout-contact",
+      "tags": [
+        "baked",
+        "contact",
+        "supportingImage"
+      ],
+      "alt": "Supporting Image placeholder 2",
+      "filename": "bc-contact-supporting-image-02-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:50.090Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-a41eeef65393",
+      "seed": "bc-contact-supporting-image-01",
+      "width": 800,
+      "height": 600,
+      "category": "layout-contact",
+      "tags": [
+        "baked",
+        "contact",
+        "supportingImage"
+      ],
+      "alt": "Supporting Image placeholder 1",
+      "filename": "bc-contact-supporting-image-01-800x600.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:50.003Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-6d0b012e8798",
+      "seed": "bc-contact-location-image-02",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-contact",
+      "tags": [
+        "baked",
+        "contact",
+        "locationImage"
+      ],
+      "alt": "Location / Studio Image placeholder 2",
+      "filename": "bc-contact-location-image-02-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:49.917Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-db60e816a3ba",
+      "seed": "bc-contact-location-image-01",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-contact",
+      "tags": [
+        "baked",
+        "contact",
+        "locationImage"
+      ],
+      "alt": "Location / Studio Image placeholder 1",
+      "filename": "bc-contact-location-image-01-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:49.701Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-73eebca0b0cf",
+      "seed": "bc-booking-booking-image-02",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-booking",
+      "tags": [
+        "baked",
+        "booking",
+        "bookingImage"
+      ],
+      "alt": "Booking Showcase Image placeholder 2",
+      "filename": "bc-booking-booking-image-02-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:49.388Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-0202b1140b55",
+      "seed": "bc-booking-booking-image-01",
+      "width": 1000,
+      "height": 625,
+      "category": "layout-booking",
+      "tags": [
+        "baked",
+        "booking",
+        "bookingImage"
+      ],
+      "alt": "Booking Showcase Image placeholder 1",
+      "filename": "bc-booking-booking-image-01-1000x625.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:49.052Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-681a8ef5ce45",
+      "seed": "bc-blog-cover-image-05",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-blog",
+      "tags": [
+        "baked",
+        "blog",
+        "coverImage"
+      ],
+      "alt": "Article Cover Image placeholder 5",
+      "filename": "bc-blog-cover-image-05-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:48.775Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-a7be7f5e16b7",
+      "seed": "bc-blog-cover-image-04",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-blog",
+      "tags": [
+        "baked",
+        "blog",
+        "coverImage"
+      ],
+      "alt": "Article Cover Image placeholder 4",
+      "filename": "bc-blog-cover-image-04-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:48.685Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-5ae9b19d98c4",
+      "seed": "bc-blog-cover-image-03",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-blog",
+      "tags": [
+        "baked",
+        "blog",
+        "coverImage"
+      ],
+      "alt": "Article Cover Image placeholder 3",
+      "filename": "bc-blog-cover-image-03-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:48.596Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-5c4a91530c5e",
+      "seed": "bc-blog-cover-image-02",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-blog",
+      "tags": [
+        "baked",
+        "blog",
+        "coverImage"
+      ],
+      "alt": "Article Cover Image placeholder 2",
+      "filename": "bc-blog-cover-image-02-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:48.246Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-99e2367b3573",
+      "seed": "bc-blog-cover-image-01",
+      "width": 1200,
+      "height": 675,
+      "category": "layout-blog",
+      "tags": [
+        "baked",
+        "blog",
+        "coverImage"
+      ],
+      "alt": "Article Cover Image placeholder 1",
+      "filename": "bc-blog-cover-image-01-1200x675.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-13T01:10:48.152Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    }
+  ]
+}

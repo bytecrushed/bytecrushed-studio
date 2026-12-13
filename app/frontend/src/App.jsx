@@ -2,75 +2,156 @@ import React, { useEffect, useState } from 'react';
 import { StudioLayout } from '@/layouts/StudioLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { DeveloperAccessPage } from '@/pages/DeveloperAccessPage';
+import { GlobalSettingsPage } from '@/pages/GlobalSettingsPage';
 import { HostingPage } from '@/pages/HostingPage';
 import { ModuleLibraryPage } from '@/pages/ModuleLibraryPage';
+import { PlaceholderGalleryPage } from '@/pages/PlaceholderGalleryPage';
 import { PreviewPage } from '@/pages/PreviewPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
-import { ThemeEditorPage } from '@/pages/ThemeEditorPage';
+import { TemplatesPage } from '@/pages/TemplatesPage';
 import { WebsiteBuilderPage } from '@/pages/WebsiteBuilderPage';
 import { api } from '@/lib/api';
 
-function applyThemeToDocument(themesConfig) {
-  if (!themesConfig) return;
-  const activeId = themesConfig.activeThemeId;
-  const mode = themesConfig.activeMode === 'dark' ? 'dark' : 'light';
-  const theme = themesConfig.themes?.[activeId];
-  if (!theme) return;
+const VALID_GLOBAL_TABS = new Set(['dashboard', 'projects', 'templates', 'modules', 'placeholders', 'settings']);
+const VALID_PROJECT_TABS = new Set(['builder', 'preview', 'hosting', 'developer']);
 
-  const root = document.documentElement;
-  root.classList.toggle('dark', mode === 'dark');
-
-  const vars = theme[mode] || {};
-  for (const [k, v] of Object.entries(vars)) {
-    root.style.setProperty(`--${k}`, v);
+function parseLocationHash() {
+  const raw = (window.location.hash || '').replace(/^#\/?/, '');
+  const parts = raw.split('/').filter(Boolean);
+  if (parts[0] === 'site' && parts[1]) {
+    const slug = decodeURIComponent(parts[1]);
+    const tab = VALID_PROJECT_TABS.has(parts[2]) ? parts[2] : 'builder';
+    return { openProjectSlug: slug, projectTab: tab, globalTab: 'projects' };
   }
-  if (theme.tokens?.radius) root.style.setProperty('--radius', theme.tokens.radius);
-  if (theme.tokens?.fontSans) root.style.setProperty('--font-sans', theme.tokens.fontSans);
-  if (theme.tokens?.fontMono) root.style.setProperty('--font-mono', theme.tokens.fontMono);
+  const tab = VALID_GLOBAL_TABS.has(parts[0]) ? parts[0] : 'dashboard';
+  return { openProjectSlug: null, projectTab: 'builder', globalTab: tab };
+}
+
+function writeLocationHash({ openProjectSlug, projectTab, globalTab }) {
+  const nextHash = openProjectSlug
+    ? `#/site/${encodeURIComponent(openProjectSlug)}/${projectTab || 'builder'}`
+    : `#/${globalTab || 'dashboard'}`;
+  if (window.location.hash !== nextHash) {
+    window.history.pushState(null, '', nextHash);
+  }
+}
+
+function applyStudioThemeToDocument(payload) {
+  if (!payload) return;
+  if (typeof payload.css === 'string') {
+    let style = document.getElementById('studio-theme-css');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'studio-theme-css';
+      document.head.appendChild(style);
+    }
+    style.textContent = payload.css;
+  }
+  const mode = payload.studioTheme?.mode === 'dark' ? 'dark' : 'light';
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  document.documentElement.dataset.studioThinLines =
+    payload.studioTheme?.tokens?.thinLines === false ? 'off' : 'on';
 }
 
 export function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const initialRoute = parseLocationHash();
+  const [globalTab, setGlobalTab] = useState(initialRoute.globalTab);
+  const [openProjectSlug, setOpenProjectSlug] = useState(initialRoute.openProjectSlug);
+  const [projectTab, setProjectTab] = useState(initialRoute.projectTab);
+
   const [projects, setProjects] = useState([]);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
   const [modules, setModules] = useState([]);
-  const [themesConfig, setThemesConfig] = useState(null);
-  const [activeSlug, setActiveSlug] = useState('');
+  const [templates, setTemplates] = useState([]);
+  const [studioTheme, setStudioTheme] = useState(null);
+  const [foundationStylesConfig, setFoundationStylesConfig] = useState(null);
+  const [typeStylesConfig, setTypeStylesConfig] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [createTemplateId, setCreateTemplateId] = useState('');
+
+  const navigateGlobal = (tab) => {
+    const nextTab = VALID_GLOBAL_TABS.has(tab) ? tab : 'dashboard';
+    setOpenProjectSlug(null);
+    setGlobalTab(nextTab);
+    writeLocationHash({ openProjectSlug: null, globalTab: nextTab });
+  };
+
+  const openProject = (slug, tab = 'builder') => {
+    const nextTab = VALID_PROJECT_TABS.has(tab) ? tab : 'builder';
+    setOpenProjectSlug(slug);
+    setProjectTab(nextTab);
+    writeLocationHash({ openProjectSlug: slug, projectTab: nextTab });
+  };
+
+  const changeProjectTab = (tab) => {
+    if (!openProjectSlug) return;
+    const nextTab = VALID_PROJECT_TABS.has(tab) ? tab : 'builder';
+    setProjectTab(nextTab);
+    writeLocationHash({ openProjectSlug, projectTab: nextTab });
+  };
+
+  useEffect(() => {
+    const onPopOrHash = () => {
+      const parsed = parseLocationHash();
+      setOpenProjectSlug(parsed.openProjectSlug);
+      setProjectTab(parsed.projectTab);
+      setGlobalTab(parsed.globalTab);
+    };
+    window.addEventListener('hashchange', onPopOrHash);
+    window.addEventListener('popstate', onPopOrHash);
+    return () => {
+      window.removeEventListener('hashchange', onPopOrHash);
+      window.removeEventListener('popstate', onPopOrHash);
+    };
+  }, []);
 
   const refreshAll = async () => {
-    const [projRes, modRes, themeRes] = await Promise.all([
-      api.getProjects(),
-      api.getModules(),
-      api.getThemes()
-    ]);
+    const [projRes, modRes, tplRes, foundationRes, typeRes, studioThemeRes] =
+      await Promise.all([
+        api.getProjects(),
+        api.getModules(),
+        api.getTemplates(),
+        api.getFoundationStyles(),
+        api.getTypeStyles(),
+        api.getStudioTheme()
+      ]);
     const list = projRes.projects || [];
     setProjects(list);
+    setProjectsLoaded(true);
     setModules(modRes.modules || []);
-    setThemesConfig(themeRes);
-    applyThemeToDocument(themeRes);
-
-    if (!activeSlug && list.length > 0) {
-      setActiveSlug(list[0].slug);
-    } else if (activeSlug && !list.some((p) => p.slug === activeSlug)) {
-      setActiveSlug(list[0]?.slug || '');
-    }
+    setTemplates(tplRes.templates || []);
+    setFoundationStylesConfig(foundationRes);
+    setTypeStylesConfig(typeRes);
+    setStudioTheme(studioThemeRes.studioTheme);
+    applyStudioThemeToDocument(studioThemeRes);
   };
 
   useEffect(() => {
     refreshAll().catch(console.error);
   }, []);
 
-  const activeProject = projects.find((p) => p.slug === activeSlug) || null;
+  // If the currently open website was deleted or no longer exists, step back to Websites list
+  useEffect(() => {
+    if (projectsLoaded && openProjectSlug && !projects.some((p) => p.slug === openProjectSlug)) {
+      navigateGlobal('projects');
+    }
+  }, [projectsLoaded, openProjectSlug, projects]);
+
+  const openProjectObj = openProjectSlug
+    ? projects.find((p) => p.slug === openProjectSlug) || null
+    : null;
 
   const handleCreateProject = async (payload) => {
     const res = await api.createProject(payload);
     await refreshAll();
-    setActiveSlug(res.project.slug);
-    setActiveTab('builder');
+    openProject(res.project.slug, 'builder');
   };
 
   const handleDeleteProject = async (slug) => {
     await api.deleteProject(slug);
+    if (openProjectSlug === slug) {
+      navigateGlobal('projects');
+    }
     await refreshAll();
   };
 
@@ -94,107 +175,143 @@ export function App() {
     await refreshAll();
   };
 
+  const handleApplyTemplate = async (slug, payload) => {
+    const res = await api.applyTemplate(slug, payload);
+    await refreshAll();
+    return res;
+  };
+
+  const handleUseTemplate = (templateId) => {
+    setCreateTemplateId(templateId);
+    navigateGlobal('projects');
+    setCreateOpen(true);
+  };
+
   const handleGenerate = async (slug, opts) => {
     const res = await api.generateWebsite(slug, opts);
     await refreshAll();
     return res;
   };
 
-  const handleSetActiveTheme = async (themeId, mode) => {
-    const next = await api.setActiveTheme(themeId, mode);
-    setThemesConfig(next);
-    applyThemeToDocument(next);
-  };
-
-  const handleSaveTheme = async (theme) => {
-    const next = await api.saveTheme(theme);
-    setThemesConfig(next);
-    applyThemeToDocument(next);
+  const handleSaveStudioTheme = async (updates) => {
+    const next = await api.saveStudioTheme(updates);
+    setStudioTheme(next.studioTheme);
+    applyStudioThemeToDocument(next);
+    return next;
   };
 
   const handleToggleMode = () => {
-    if (!themesConfig) return;
-    const nextMode = themesConfig.activeMode === 'dark' ? 'light' : 'dark';
-    handleSetActiveTheme(themesConfig.activeThemeId, nextMode);
+    if (!studioTheme) return;
+    const nextMode = studioTheme.mode === 'dark' ? 'light' : 'dark';
+    handleSaveStudioTheme({ mode: nextMode });
+  };
+
+  const handleOpenCreate = () => {
+    navigateGlobal('projects');
+    setCreateOpen(true);
   };
 
   return (
     <StudioLayout
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      activeProject={activeProject}
-      themeMode={themesConfig?.activeMode || 'light'}
+      globalTab={globalTab}
+      onGlobalTabChange={navigateGlobal}
+      openProject={openProjectObj}
+      projectTab={projectTab}
+      onProjectTabChange={changeProjectTab}
+      projects={projects}
+      onOpenProject={openProject}
+      onCloseProject={navigateGlobal}
+      onOpenCreate={handleOpenCreate}
+      themeMode={studioTheme?.mode || 'light'}
       onToggleMode={handleToggleMode}
     >
-      {activeTab === 'dashboard' && (
-        <DashboardPage
-          projects={projects}
-          modules={modules}
-          activeProject={activeProject}
-          onSelectProject={setActiveSlug}
-          onNavigate={setActiveTab}
-          onOpenCreate={() => {
-            setActiveTab('projects');
-            setCreateOpen(true);
-          }}
-        />
-      )}
+      {openProjectObj ? (
+        <>
+          {projectTab === 'builder' && (
+            <WebsiteBuilderPage
+              project={openProjectObj}
+              modules={modules}
+              templates={templates}
+              foundationStyles={foundationStylesConfig?.foundationStyles}
+              typeStyles={typeStylesConfig?.typeStyles}
+              onUpdateProject={handleUpdateProject}
+              onInstallModule={handleInstallModule}
+              onRemoveModule={handleRemoveModule}
+              onUpdateModuleConfig={handleUpdateModuleConfig}
+              onApplyTemplate={handleApplyTemplate}
+              onGenerate={handleGenerate}
+              onOpenProjectTab={changeProjectTab}
+            />
+          )}
 
-      {activeTab === 'projects' && (
-        <ProjectsPage
-          projects={projects}
-          modules={modules}
-          themes={themesConfig?.themes}
-          activeProject={activeProject}
-          onSelectProject={setActiveSlug}
-          onCreateProject={handleCreateProject}
-          onDeleteProject={handleDeleteProject}
-          onNavigate={setActiveTab}
-          createOpen={createOpen}
-          setCreateOpen={setCreateOpen}
-        />
-      )}
+          {projectTab === 'preview' && (
+            <PreviewPage project={openProjectObj} />
+          )}
 
-      {activeTab === 'modules' && (
-        <ModuleLibraryPage
-          modules={modules}
-          activeProject={activeProject}
-          onInstallModule={handleInstallModule}
-        />
-      )}
+          {projectTab === 'hosting' && (
+            <HostingPage
+              project={openProjectObj}
+              onOpenGlobalSettings={() => navigateGlobal('settings')}
+            />
+          )}
 
-      {activeTab === 'builder' && (
-        <WebsiteBuilderPage
-          activeProject={activeProject}
-          modules={modules}
-          themes={themesConfig?.themes}
-          onUpdateProject={handleUpdateProject}
-          onInstallModule={handleInstallModule}
-          onRemoveModule={handleRemoveModule}
-          onUpdateModuleConfig={handleUpdateModuleConfig}
-          onGenerate={handleGenerate}
-          onNavigate={setActiveTab}
-        />
-      )}
+          {projectTab === 'developer' && (
+            <DeveloperAccessPage project={openProjectObj} />
+          )}
+        </>
+      ) : (
+        <>
+          {globalTab === 'dashboard' && (
+            <DashboardPage
+              projects={projects}
+              modules={modules}
+              templates={templates}
+              onOpenProject={openProject}
+              onNavigateGlobal={navigateGlobal}
+              onOpenCreate={handleOpenCreate}
+            />
+          )}
 
-      {activeTab === 'themes' && (
-        <ThemeEditorPage
-          themesConfig={themesConfig}
-          onSetActiveTheme={handleSetActiveTheme}
-          onSaveTheme={handleSaveTheme}
-        />
-      )}
+          {globalTab === 'projects' && (
+            <ProjectsPage
+              projects={projects}
+              modules={modules}
+              templates={templates}
+              foundationStyles={foundationStylesConfig?.foundationStyles}
+              typeStyles={typeStylesConfig?.typeStyles}
+              onOpenProject={openProject}
+              onCreateProject={handleCreateProject}
+              onDeleteProject={handleDeleteProject}
+              createOpen={createOpen}
+              setCreateOpen={setCreateOpen}
+              initialTemplateId={createTemplateId}
+              onClearInitialTemplate={() => setCreateTemplateId('')}
+            />
+          )}
 
-      {activeTab === 'preview' && (
-        <PreviewPage activeProject={activeProject} onNavigate={setActiveTab} />
-      )}
+          {globalTab === 'templates' && (
+            <TemplatesPage
+              templates={templates}
+              modules={modules}
+              onUseTemplate={handleUseTemplate}
+            />
+          )}
 
-      {activeTab === 'hosting' && (
-        <HostingPage activeProject={activeProject} onNavigate={setActiveTab} />
-      )}
+          {globalTab === 'modules' && (
+            <ModuleLibraryPage modules={modules} />
+          )}
 
-      {activeTab === 'developer' && (
-        <DeveloperAccessPage activeProject={activeProject} onNavigate={setActiveTab} />
+          {globalTab === 'placeholders' && <PlaceholderGalleryPage />}
+
+          {globalTab === 'settings' && (
+            <GlobalSettingsPage
+              studioTheme={studioTheme}
+              foundationStylesConfig={foundationStylesConfig}
+              typeStylesConfig={typeStylesConfig}
+              onSaveStudioTheme={handleSaveStudioTheme}
+            />
+          )}
+        </>
       )}
     </StudioLayout>
   );

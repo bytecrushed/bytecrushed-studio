@@ -1,73 +1,66 @@
 import React from 'react';
-import { ArrowRight, Blocks, Eye, FolderPlus, Hammer, Palette } from 'lucide-react';
+import { ArrowRight, Blocks, Eye, FolderPlus, Hammer, Palette, Server, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 
-export function DashboardPage({ projects, modules, activeProject, onSelectProject, onNavigate, onOpenCreate }) {
+export function DashboardPage({ projects, modules, templates, onOpenProject, onNavigateGlobal, onOpenCreate }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Studio Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Create, assemble, preview, and manage independent two-sided client websites.
-          </p>
         </div>
         <Button onClick={onOpenCreate}>
           <FolderPlus className="h-4 w-4" />
-          New Website Project
+          New Website
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Client Projects</CardDescription>
+            <CardDescription>Client Websites</CardDescription>
             <CardTitle className="text-3xl">{projects.length}</CardTitle>
           </CardHeader>
           <CardContent>
-            <Button variant="link" className="px-0" onClick={() => onNavigate('projects')}>
-              Manage projects <ArrowRight className="h-3.5 w-3.5" />
+            <Button variant="link" className="px-0" onClick={() => onNavigateGlobal('projects')}>
+              View all websites <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Discovered Modules</CardDescription>
+            <CardDescription>Templates</CardDescription>
+            <CardTitle className="text-3xl">{(templates || []).length}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button variant="link" className="px-0" onClick={() => onNavigateGlobal('templates')}>
+              Browse site templates <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Modules</CardDescription>
             <CardTitle className="text-3xl">{modules.length}</CardTitle>
           </CardHeader>
           <CardContent>
-            <Button variant="link" className="px-0" onClick={() => onNavigate('modules')}>
-              Browse module library <ArrowRight className="h-3.5 w-3.5" />
+            <Button variant="link" className="px-0" onClick={() => onNavigateGlobal('modules')}>
+              Browse modules <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Active Project</CardDescription>
-            <CardTitle className="truncate text-xl">
-              {activeProject ? activeProject.name : 'None Selected'}
-            </CardTitle>
+            <CardDescription>Global Infrastructure</CardDescription>
+            <CardTitle className="text-xl">Tunnel, Email &amp; Stripe</CardTitle>
           </CardHeader>
-          <CardContent className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!activeProject}
-              onClick={() => onNavigate('builder')}
-            >
-              <Hammer className="h-3.5 w-3.5" /> Builder
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!activeProject}
-              onClick={() => onNavigate('preview')}
-            >
-              <Eye className="h-3.5 w-3.5" /> Preview
+          <CardContent>
+            <Button size="sm" variant="outline" onClick={() => onNavigateGlobal('settings')}>
+              <Settings className="h-3.5 w-3.5" /> Global Settings
             </Button>
           </CardContent>
         </Card>
@@ -76,36 +69,35 @@ export function DashboardPage({ projects, modules, activeProject, onSelectProjec
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Recent Projects</CardTitle>
-            <CardDescription>Select a project to configure modules, theme, or preview.</CardDescription>
+            <CardTitle>Your Websites</CardTitle>
+            <CardDescription>Open any website directly to edit its settings, modules, preview, or hosting.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {projects.length === 0 ? (
               <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                No projects yet. Click "New Website Project" to create your first site.
+                No websites yet. Click &quot;New Website&quot; to create your first site.
               </div>
             ) : (
-              projects.slice(0, 5).map((p) => (
+              projects.slice(0, 6).map((p) => (
                 <div
                   key={p.slug}
-                  className="flex items-center justify-between rounded-md border p-3 hover:bg-accent/50"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 hover:bg-accent/40"
                 >
-                  <div>
-                    <div className="font-medium">{p.name}</div>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{p.name}</div>
                     <div className="text-xs text-muted-foreground">
                       /{p.slug} • {Object.keys(p.modules || {}).length} modules
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant={activeProject?.slug === p.slug ? 'default' : 'outline'}
-                      onClick={() => {
-                        onSelectProject(p.slug);
-                        onNavigate('builder');
-                      }}
-                    >
-                      {activeProject?.slug === p.slug ? 'Open' : 'Select'}
+                  <div className="flex items-center gap-1.5">
+                    <Button size="sm" onClick={() => onOpenProject(p.slug, 'builder')}>
+                      <Hammer className="h-3.5 w-3.5" /> Open
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'preview')}>
+                      <Eye className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'hosting')}>
+                      <Server className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>
@@ -116,34 +108,34 @@ export function DashboardPage({ projects, modules, activeProject, onSelectProjec
 
         <Card>
           <CardHeader>
-            <CardTitle>Architecture Overview</CardTitle>
-            <CardDescription>How ByteCrushed Studio assembles independent websites.</CardDescription>
+            <CardTitle>Global vs Website Scope</CardTitle>
+            <CardDescription>How ByteCrushed Studio separates shared platform tools from individual websites.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-start gap-3 rounded-md border p-3">
-              <Blocks className="mt-0.5 h-4 w-4 text-primary" />
+              <Settings className="mt-0.5 h-4 w-4 text-primary" />
               <div>
-                <div className="font-medium">Unified Base + Integrated Modules</div>
+                <div className="font-medium">Global Studio</div>
                 <p className="text-xs text-muted-foreground">
-                  The required Base module provides the Header, Navigation, and Footer shell. Optional modules (Pages, Contact, Blog, Gallery) integrate directly into Base.
+                  Studio theme, Templates, Modules, Cloudflare Tunnel server connection, and Resend email delivery apply across all websites.
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-3 rounded-md border p-3">
-              <Eye className="mt-0.5 h-4 w-4 text-primary" />
+              <Blocks className="mt-0.5 h-4 w-4 text-primary" />
               <div>
-                <div className="font-medium">Two-Sided Module Contract</div>
+                <div className="font-medium">Per-Website Workspaces</div>
                 <p className="text-xs text-muted-foreground">
-                  Every module pairs a public visitor interface (/) with an owner management portal (/manage), sharing the same JSON data and services.
+                  Each website has its own Builder, Modules, Layouts, Live Preview, Domain/DNS Hosting, and Developer Files inside <code>projects/&lt;slug&gt;/</code>.
                 </p>
               </div>
             </div>
             <div className="flex items-start gap-3 rounded-md border p-3">
               <Palette className="mt-0.5 h-4 w-4 text-primary" />
               <div>
-                <div className="font-medium">Central Design System</div>
+                <div className="font-medium">Two-Sided Module Contract</div>
                 <p className="text-xs text-muted-foreground">
-                  Studio and generated websites share CSS-variable theme tokens configured in Theme Editor.
+                  Every generated website pairs a public visitor interface (/) with an owner portal (/manage) backed by shared project data.
                 </p>
               </div>
             </div>

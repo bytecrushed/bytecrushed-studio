@@ -12,11 +12,52 @@ import {
 import {
   copyModuleIntoProject,
   readStudioManifest,
+  resolveModules,
   safeWriteProjectFile,
   writeStudioManifest
 } from '../module-engine/index.js';
 import { getProjectDir } from '../project-manager/index.js';
-import { generateCssFromTheme, getTheme } from '../theme-engine/index.js';
+import {
+  MODULE_ROUTE_BY_ID,
+  buildModuleSeedData,
+  getSchemaDefaultsForModule,
+  getTemplateById,
+  normalizeHomepageConfig
+} from '../template-engine/index.js';
+import {
+  DEFAULT_THEME_PALETTE,
+  generateCssFromTheme,
+  generateDesignCss,
+  generateThemeColors,
+  getFoundationStyle,
+  getPalette,
+  getTheme,
+  getTypeStyle,
+  resolveThemeDesign
+} from '../theme-engine/index.js';
+import { getPlaceholderBySeed, getPlaceholderFilePath } from '../placeholder-gallery/index.js';
+
+function resolveProjectDesign(project, overrides = {}) {
+  const foundationStyleId = overrides.foundationStyleId || project?.foundationStyleId || 'minimal';
+  const typeStyleId = overrides.typeStyleId || project?.typeStyleId || 'editorial-contrast';
+  const tokens = { ...(project?.themeTokens || {}), ...(overrides.themeTokens || {}) };
+  const palette =
+    project?.themeLight || project?.themeDark
+      ? {
+          light: project.themeLight || DEFAULT_THEME_PALETTE.light,
+          dark: project.themeDark || DEFAULT_THEME_PALETTE.dark
+        }
+      : project?.paletteId
+        ? getPalette(project.paletteId)
+        : DEFAULT_THEME_PALETTE;
+  return {
+    theme: { id: project?.themeId || 'site-theme', tokens },
+    foundationStyle: getFoundationStyle(foundationStyleId),
+    typeStyle: getTypeStyle(typeStyleId),
+    palette,
+    mode: (overrides.themeMode || project?.themeMode) === 'dark' ? 'dark' : 'light'
+  };
+}
 
 function buildGeneratedPackageJson(project) {
   return JSON.stringify(
@@ -53,10 +94,23 @@ const PORT = Number(process.env.PORT || 4300);
 const DATA_DIR = path.join(__dirname, 'data');
 const MODULES_DIR = path.join(__dirname, 'modules');
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const MEDIA_DIR = path.join(PUBLIC_DIR, 'uploads', 'media');
+const MEDIA_INDEX = path.join(DATA_DIR, 'media.json');
 
-// Ephemeral session secret per server boot (or from env in production)
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const COOKIE_NAME = 'bc_owner_session';
+const LEGACY_COOKIE_NAME = 'bc_owner_session';
+
+function getOwnerCookieName(project) {
+  const safeSlug = String(project?.slug || 'site').toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+  return \`bc_owner_session_\${safeSlug}\`;
+}
+
+function getSessionSecret(project) {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  return crypto
+    .createHash('sha256')
+    .update(\`\${project?.ownerAuth?.passwordHash || ''}|\${project?.slug || ''}|\${__dirname}\`)
+    .digest('hex');
+}
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -86,6 +140,46 @@ function writeJson(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\\n', 'utf-8');
 }
 
+function readMedia() {
+  return readJson(MEDIA_INDEX, []);
+}
+
+function writeMedia(items) {
+  writeJson(MEDIA_INDEX, items);
+  return items;
+}
+
+function mediaPublicUrl(filename) {
+  return '/uploads/media/' + filename;
+}
+
+function mediaExtension(mime) {
+  const map = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'image/svg+xml': 'svg'
+  };
+  return map[String(mime || '').toLowerCase()] || '';
+}
+
+function assetUrl(file) {
+  try {
+    const stat = fs.statSync(path.join(PUBLIC_DIR, file));
+    return file + '?v=' + Math.floor(stat.mtimeMs);
+  } catch {
+    return file;
+  }
+}
+
+function normalizeInlinePath(value) {
+  let p = String(value || '/').split('?')[0].split('#')[0];
+  if (!p.startsWith('/')) p = '/' + p;
+  if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+  return p || '/';
+}
+
 function loadProject() {
   return readJson(path.join(__dirname, 'project.json'), {});
 }
@@ -101,16 +195,18 @@ function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-function signSession(payload) {
+function signSession(payload, project) {
+  const secret = getSessionSecret(project);
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(data).digest('base64url');
   return \`\${data}.\${sig}\`;
 }
 
-function verifySession(token) {
+function verifySession(token, project) {
   if (!token || !token.includes('.')) return null;
+  const secret = getSessionSecret(project);
   const [data, sig] = token.split('.');
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(data).digest('base64url');
+  const expected = crypto.createHmac('sha256', secret).update(data).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -125,23 +221,58 @@ function verifySession(token) {
   }
 }
 
-function parseCookies(req) {
+function safeDecodeCookieValue(raw) {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function parseCookieValues(req) {
   const header = req.headers.cookie || '';
   const cookies = {};
   for (const part of header.split(';')) {
-    const [k, ...rest] = part.trim().split('=');
-    if (k) cookies[k] = decodeURIComponent(rest.join('='));
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const k = trimmed.slice(0, eqIdx).trim();
+    const v = safeDecodeCookieValue(trimmed.slice(eqIdx + 1));
+    if (!cookies[k]) cookies[k] = [];
+    cookies[k].push(v);
   }
   return cookies;
 }
 
-function getAuthenticatedOwner(req) {
-  const cookies = parseCookies(req);
-  const token = cookies[COOKIE_NAME];
-  return verifySession(token);
+function parseCookies(req) {
+  const multi = parseCookieValues(req);
+  const cookies = {};
+  for (const [k, vals] of Object.entries(multi)) {
+    // Keep the first (most-specific path per RFC 6265) cookie value
+    cookies[k] = vals[0];
+  }
+  return cookies;
+}
+
+function getAuthenticatedOwner(req, project) {
+  const multi = parseCookieValues(req);
+  const primaryName = getOwnerCookieName(project);
+  const candidates = [
+    ...(multi[primaryName] || []),
+    ...(multi[LEGACY_COOKIE_NAME] || [])
+  ];
+  for (const token of candidates) {
+    const verified = verifySession(token, project);
+    if (verified) return verified;
+  }
+  return null;
 }
 
 function parseBody(req) {
+  if (req.readableEnded) {
+    return Promise.resolve({});
+  }
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', (chunk) => {
@@ -151,6 +282,7 @@ function parseBody(req) {
       }
     });
     req.on('end', () => {
+      req.rawBody = raw;
       if (!raw) return resolve({});
       try {
         resolve(JSON.parse(raw));
@@ -164,6 +296,133 @@ function parseBody(req) {
     });
     req.on('error', reject);
   });
+}
+
+function encodeStripeForm(obj, prefix = '') {
+  const parts = [];
+  for (const [key, val] of Object.entries(obj || {})) {
+    if (val === undefined || val === null) continue;
+    const fullKey = prefix ? \`\${prefix}[\${key}]\` : key;
+    if (Array.isArray(val)) {
+      val.forEach((item, idx) => {
+        const itemKey = \`\${fullKey}[\${idx}]\`;
+        if (item !== null && typeof item === 'object') {
+          parts.push(encodeStripeForm(item, itemKey));
+        } else if (item !== undefined && item !== null) {
+          parts.push(\`\${encodeURIComponent(itemKey)}=\${encodeURIComponent(String(item))}\`);
+        }
+      });
+    } else if (typeof val === 'object') {
+      parts.push(encodeStripeForm(val, fullKey));
+    } else {
+      parts.push(\`\${encodeURIComponent(fullKey)}=\${encodeURIComponent(String(val))}\`);
+    }
+  }
+  return parts.filter(Boolean).join('&');
+}
+
+const CURRENCY_SYMBOLS = { gbp: '£', usd: '$', eur: '€', cad: 'CA$', aud: 'A$' };
+
+function createStripeClient() {
+  const getSecret = () => String(process.env.STRIPE_SECRET_KEY || '').trim();
+  const getWebhookSecret = () => String(process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+  const getCurrency = () => String(process.env.STRIPE_CURRENCY || 'gbp').trim().toLowerCase() || 'gbp';
+  const getApiUrl = () => String(process.env.STRIPE_API_URL || 'https://api.stripe.com/v1').trim().replace(/\\/+$/, '');
+
+  async function stripeRequest(method, endpoint, params = null) {
+    const key = getSecret();
+    if (!key) throw new Error('Stripe payments are not configured yet');
+    const url = \`\${getApiUrl()}\${endpoint.startsWith('/') ? endpoint : '/' + endpoint}\`;
+    const headers = { Authorization: \`Bearer \${key}\` };
+    let body;
+    if (params && (method === 'POST' || method === 'PUT')) {
+      headers['Content-Type'] = 'application/x-www-form-urlencoded';
+      body = encodeStripeForm(params);
+    }
+    const resp = await fetch(url, { method, headers, body });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data?.error?.message || \`Stripe API error (\${resp.status})\`);
+    }
+    return data;
+  }
+
+  return {
+    isConfigured() {
+      return Boolean(getSecret());
+    },
+    getCurrency,
+    getCurrencySymbol(cur = null) {
+      const code = String(cur || getCurrency()).toLowerCase();
+      return CURRENCY_SYMBOLS[code] || (code.toUpperCase() + ' ');
+    },
+    formatAmount(amount, cur = null) {
+      const code = String(cur || getCurrency()).toLowerCase();
+      const sym = CURRENCY_SYMBOLS[code] || (code.toUpperCase() + ' ');
+      return \`\${sym}\${Number(amount || 0).toFixed(2)}\`;
+    },
+    async createCheckoutSession({ lineItems, customerEmail, successUrl, cancelUrl, metadata = {} }) {
+      const currency = getCurrency();
+      const stripeItems = (lineItems || []).map((item) => ({
+        quantity: Math.max(1, Number(item.qty || item.quantity || 1)),
+        price_data: {
+          currency,
+          unit_amount: Math.max(1, Math.round(Number(item.price || 0) * 100)),
+          product_data: {
+            name: String(item.name || 'Item').slice(0, 120)
+          }
+        }
+      }));
+      return stripeRequest('POST', '/checkout/sessions', {
+        mode: 'payment',
+        line_items: stripeItems,
+        customer_email: customerEmail || undefined,
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        metadata
+      });
+    },
+    async retrieveCheckoutSession(sessionId) {
+      if (!sessionId) throw new Error('Stripe session_id is required');
+      return stripeRequest('GET', \`/checkout/sessions/\${encodeURIComponent(sessionId)}\`);
+    },
+    async refundPayment({ paymentIntentId, amount = null }) {
+      if (!paymentIntentId) throw new Error('Stripe payment_intent is required for refund');
+      const params = { payment_intent: paymentIntentId };
+      if (amount !== null && amount !== undefined) {
+        params.amount = Math.max(1, Math.round(Number(amount) * 100));
+      }
+      return stripeRequest('POST', '/refunds', params);
+    },
+    verifyWebhookSignature(rawBody, sigHeader, toleranceSeconds = 300) {
+      const secret = getWebhookSecret();
+      if (!secret) throw new Error('Stripe webhook secret is not configured');
+      if (!sigHeader || typeof sigHeader !== 'string') {
+        throw new Error('Missing Stripe-Signature header');
+      }
+      const items = sigHeader.split(',').map((s) => s.trim().split('='));
+      const timestamp = items.find(([k]) => k === 't')?.[1];
+      const signatures = items.filter(([k]) => k === 'v1').map(([, v]) => v).filter(Boolean);
+      if (!timestamp || !signatures.length) {
+        throw new Error('Malformed Stripe-Signature header');
+      }
+      const tsNum = Number(timestamp);
+      if (!Number.isFinite(tsNum) || Math.abs(Math.floor(Date.now() / 1000) - tsNum) > toleranceSeconds) {
+        throw new Error('Stripe webhook timestamp outside tolerance');
+      }
+      const signedPayload = \`\${timestamp}.\${rawBody || ''}\`;
+      const expected = crypto.createHmac('sha256', secret).update(signedPayload, 'utf8').digest('hex');
+      const expectedBuf = Buffer.from(expected, 'utf8');
+      const matched = signatures.some((sig) => {
+        const sigBuf = Buffer.from(sig, 'utf8');
+        return sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
+      });
+      if (!matched) {
+        throw new Error('Invalid Stripe webhook signature');
+      }
+      return JSON.parse(rawBody || '{}');
+    }
+  };
 }
 
 function sendJson(res, status, data, headers = {}) {
@@ -191,8 +450,25 @@ async function loadInstalledModules(project) {
   const installed = project.modules || {};
   const loaded = [];
 
-  for (const [id, reg] of Object.entries(installed)) {
-    if (!reg.enabled) continue;
+  // Enforce single-source-of-truth order: base shell first, then Home ALWAYS first, then moduleOrder
+  const orderedIds = [];
+  const seen = new Set();
+  const pushId = (id) => {
+    if (installed[id] && !seen.has(id)) {
+      seen.add(id);
+      orderedIds.push(id);
+    }
+  };
+  pushId('base');
+  pushId('home');
+  if (Array.isArray(project.moduleOrder)) {
+    for (const id of project.moduleOrder) pushId(id);
+  }
+  for (const id of Object.keys(installed)) pushId(id);
+
+  for (const id of orderedIds) {
+    const reg = installed[id];
+    if (!reg || !reg.enabled) continue;
     const modDir = path.join(MODULES_DIR, id);
     const manifest = readJson(path.join(modDir, 'manifest.json'));
     if (!manifest) continue;
@@ -229,14 +505,118 @@ async function loadInstalledModules(project) {
 }
 
 function createModuleContext(project, modules) {
+  const placeholderMap = readJson(path.join(DATA_DIR, 'placeholders.json'), {});
+  const placeholderCounters = {};
+  const MODULE_DEFAULT_ROUTE = {
+    blog: '/blog',
+    gallery: '/gallery',
+    about: '/about',
+    contact: '/contact',
+    booking: '/book',
+    store: '/shop',
+    events: '/events',
+    quotes: '/quotes',
+    jobs: '/careers',
+    login: '/login'
+  };
+  const ROUTE_TO_MODULE = Object.fromEntries(
+    Object.entries(MODULE_DEFAULT_ROUTE).map(([id, href]) => [href, id])
+  );
+  const homepageCfg = project.homepageConfig || { mode: 'multi-page', separatePages: [] };
+  const installedIds = new Set(modules.map((m) => m.id));
+
+  function isModuleSeparatePage(moduleId) {
+    if (!MODULE_DEFAULT_ROUTE[moduleId]) return false;
+    if (homepageCfg.mode === 'single-page') return false;
+    if (homepageCfg.mode === 'custom') {
+      return Array.isArray(homepageCfg.separatePages) && homepageCfg.separatePages.includes(moduleId);
+    }
+    return true;
+  }
+
+  function isHrefAvailable(href) {
+    if (!href || typeof href !== 'string') return false;
+    const trimmed = href.trim();
+    if (!trimmed) return false;
+    if (trimmed === '/' || /^https?:\\/\\//i.test(trimmed) || trimmed.startsWith('mailto:') || trimmed.startsWith('tel:')) {
+      return true;
+    }
+    const cleanPath = trimmed.split('?')[0].split('#')[0];
+    if (cleanPath === '/account' || cleanPath === '/verify-email') {
+      return installedIds.has('login');
+    }
+    const ownerMod = ROUTE_TO_MODULE[cleanPath];
+    if (ownerMod) return installedIds.has(ownerMod);
+    const secMatch = trimmed.match(/^\\/?#section-([a-z0-9-]+)$/i);
+    if (secMatch) {
+      const targetId = secMatch[1];
+      if (MODULE_DEFAULT_ROUTE[targetId]) return installedIds.has(targetId);
+      const homeMod = modules.find((m) => m.id === 'home');
+      if (!homeMod) return false;
+      const catalog = Array.isArray(homeMod.manifest?.sectionCatalog) ? homeMod.manifest.sectionCatalog : [];
+      if (catalog.some((s) => s.id === targetId)) {
+        const cfgSecs = homeMod.registration?.config?.sections;
+        if (Array.isArray(cfgSecs) && cfgSecs.length > 0) {
+          return cfgSecs.some((s) => s.id === targetId && s.enabled);
+        }
+        return Boolean(catalog.find((s) => s.id === targetId)?.defaultEnabled);
+      }
+    }
+    return true;
+  }
+
+  function resolveModuleHref(href) {
+    if (!href || typeof href !== 'string') return href;
+    const ownerMod = ROUTE_TO_MODULE[href];
+    if (ownerMod && installedIds.has(ownerMod) && !isModuleSeparatePage(ownerMod)) {
+      return \`/#section-\${ownerMod}\`;
+    }
+    return href;
+  }
+
+  function getBusinessDetails() {
+    const biz = project.businessDetails || {};
+    const baseData = readJson(path.join(DATA_DIR, 'base.json'), {});
+    const contactData = readJson(path.join(DATA_DIR, 'contact.json'), {});
+    const baseHeader = baseData?.header || {};
+    const baseFooter = baseData?.footer || {};
+    const contactSettings = contactData?.settings || {};
+    const siteTitle = project.siteSettings?.siteTitle || project.name || 'Website';
+    return {
+      businessName: biz.businessName || (baseHeader.brandName && baseHeader.brandName !== 'Lorem Studio' ? baseHeader.brandName : siteTitle),
+      tagline: biz.tagline ?? baseFooter.brandDescription ?? project.siteSettings?.tagline ?? '',
+      brandLogo: biz.brandLogo || baseHeader.brandLogo || { url: baseHeader.logoUrl || '', alt: '' },
+      contactEmail: biz.contactEmail ?? contactSettings.contactEmail ?? baseFooter.contactEmail ?? '',
+      contactPhone: biz.contactPhone ?? contactSettings.contactPhone ?? baseFooter.contactPhone ?? '',
+      address: biz.address ?? contactSettings.address ?? baseFooter.address ?? '',
+      openingHours: biz.openingHours ?? contactSettings.openingHours ?? '',
+      copyrightText: biz.copyrightText || baseFooter.copyrightText || \`© \${new Date().getFullYear()} \${siteTitle}. All rights reserved.\`,
+      showSocials: typeof biz.showSocials === 'boolean' ? biz.showSocials : baseFooter.showSocials !== false,
+      socialLinks: Array.isArray(biz.socialLinks) ? biz.socialLinks : (Array.isArray(baseFooter.socialLinks) ? baseFooter.socialLinks : [])
+    };
+  }
+
   return {
     project,
     modules,
     dataDir: DATA_DIR,
     db: getDb(),
+    moduleRoutes: MODULE_DEFAULT_ROUTE,
+    isModuleSeparatePage,
+    isHrefAvailable,
+    resolveModuleHref,
+    getBusinessDetails,
+    renderModuleIcon(moduleId, className) {
+      const meta = OWNER_NAV_META[moduleId] || { icon: 'page' };
+      return ownerIcon(meta.icon, className || 'bc-module-icon');
+    },
+    stripe: createStripeClient(),
+    isEmailConfigured() {
+      return Boolean(String(process.env.RESEND_API_KEY || '').trim());
+    },
     async sendEmail({ to, subject, html, text }) {
-      const apiKey = process.env.RESEND_API_KEY || project.emailSettings?.resendApiKey || '';
-      const from = project.emailSettings?.fromEmail || process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+      const apiKey = process.env.RESEND_API_KEY || '';
+      const from = process.env.RESEND_FROM_EMAIL || 'noreply@bytecrushed.com';
       if (!apiKey) {
         console.log(\`[Resend Fallback] To: \${to} | Subject: \${subject}\\n\${text || ''}\`);
         return { sent: false, provider: 'console-fallback' };
@@ -269,6 +649,31 @@ function createModuleContext(project, modules) {
       writeJson(path.join(DATA_DIR, \`\${moduleId}.json\`), data);
       return data;
     },
+    writePublicFile(relativePath, buffer) {
+      const clean = String(relativePath || '').replace(/^[/]+/, '');
+      const root = path.join(PUBLIC_DIR, 'uploads');
+      const target = path.join(PUBLIC_DIR, clean);
+      if (!target.startsWith(root + path.sep)) throw new Error('Invalid upload path');
+      ensureDir(path.dirname(target));
+      fs.writeFileSync(target, buffer);
+      return '/' + clean;
+    },
+    saveModuleConfig(moduleId, configUpdates) {
+      const projPath = path.join(__dirname, 'project.json');
+      const curProj = loadProject();
+      if (!curProj.modules?.[moduleId]) return null;
+      curProj.modules[moduleId].config = {
+        ...(curProj.modules[moduleId].config || {}),
+        ...(configUpdates || {})
+      };
+      curProj.updatedAt = new Date().toISOString();
+      writeJson(projPath, curProj);
+      const loadedMod = modules.find((m) => m.id === moduleId);
+      if (loadedMod?.registration) {
+        loadedMod.registration.config = curProj.modules[moduleId].config;
+      }
+      return curProj.modules[moduleId].config;
+    },
     getModule(moduleId) {
       return modules.find((m) => m.id === moduleId) || null;
     },
@@ -279,12 +684,46 @@ function createModuleContext(project, modules) {
       const defaultLayout = (mod?.manifest?.layouts || []).find((l) => l.default);
       return defaultLayout?.id || mod?.manifest?.layouts?.[0]?.id || 'default';
     },
+    getDesign() {
+      return readJson(path.join(DATA_DIR, 'design.json'), { foundationStyle: null, typeStyle: null });
+    },
+    getFoundationStyle() {
+      return readJson(path.join(DATA_DIR, 'design.json'), {}).foundationStyle || null;
+    },
+    getTypeStyle() {
+      return readJson(path.join(DATA_DIR, 'design.json'), {}).typeStyle || null;
+    },
     renderImageSlot(slotValue, slotDef = {}, className = '') {
       const ratio = slotDef.aspectRatio || '16 / 9';
       const fit = slotDef.objectFit || 'cover';
       const pos = slotDef.objectPosition || 'center';
-      const url = slotValue?.url || '';
-      const alt = slotValue?.alt || slotDef.label || '';
+      let url = slotValue?.url || '';
+      let alt = slotValue?.alt || slotDef.label || '';
+      if (!url) {
+        const key = slotDef.moduleId
+          ? \`\${slotDef.moduleId}:\${slotDef.slotName || slotDef.label || 'slot'}\`
+          : slotDef.label || 'slot';
+        const count = placeholderCounters[key] || 0;
+        const entries = Array.isArray(slotDef.placeholderPool) ? slotDef.placeholderPool : [];
+        if (entries.length > 0) {
+          placeholderCounters[key] = count + 1;
+          const entry = entries[count % entries.length];
+          const mapped =
+            placeholderMap[entry.seed] ||
+            placeholderMap[\`\${entry.seed}@\${entry.width}x\${entry.height}\`];
+          if (mapped) {
+            url = mapped;
+            alt = alt || entry.alt || 'Placeholder image';
+          }
+        } else {
+          const labelPool = (placeholderMap.__labelPools || {})[slotDef.label || ''] || [];
+          if (labelPool.length > 0) {
+            placeholderCounters[key] = count + 1;
+            url = labelPool[count % labelPool.length];
+            alt = alt || 'Placeholder image';
+          }
+        }
+      }
       if (url) {
         return \`<div class="bc-image-slot \${escapeHtml(className)}" style="aspect-ratio:\${escapeHtml(ratio)};">
           <img src="\${escapeHtml(url)}" alt="\${escapeHtml(alt)}" style="width:100%; height:100%; object-fit:\${escapeHtml(fit)}; object-position:\${escapeHtml(pos)}; display:block;" />
@@ -300,52 +739,63 @@ function createModuleContext(project, modules) {
 
 // --- Layout Renderers ---
 
-function renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, title }) {
-  const modeClass = project.themeMode === 'dark' ? 'dark' : '';
+function renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, overlaysHtml = '', title, description = '', ogImage = '', canonical = '' }) {
+  const effectiveThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
+  const modeClass = effectiveThemeMode === 'dark' ? 'dark' : '';
+  const metaDescription = description || project.siteSettings?.tagline || '';
+  const metaImage = ogImage || project.businessDetails?.brandLogo?.url || '';
+  const bodyClass =
+    project.themeTokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
   return \`<!DOCTYPE html>
-<html lang="\${escapeHtml(project.siteSettings?.language || 'en')}" class="\${modeClass}">
+<html lang="\${escapeHtml(project.siteSettings?.language || 'en')}" class="\${modeClass}" data-theme-mode="\${effectiveThemeMode}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>\${escapeHtml(title ? \`\${title} — \${project.siteSettings?.siteTitle || project.name}\` : (project.siteSettings?.siteTitle || project.name))}</title>
-  <link rel="stylesheet" href="/theme.css" />
-  <link rel="stylesheet" href="/site.css" />
+  \${metaDescription ? '<meta name="description" content="' + escapeHtml(metaDescription) + '" />' : ''}
+  \${canonical ? '<link rel="canonical" href="' + escapeHtml(canonical) + '" />' : ''}
+  <meta property="og:title" content="\${escapeHtml(title || project.siteSettings?.siteTitle || project.name)}" />
+  \${metaDescription ? '<meta property="og:description" content="' + escapeHtml(metaDescription) + '" />' : ''}
+  \${metaImage ? '<meta property="og:image" content="' + escapeHtml(metaImage) + '" />' : ''}
+  <link rel="stylesheet" href="\${assetUrl('/theme.css')}" />
+  <link rel="stylesheet" href="\${assetUrl('/site.css')}" />
+  <link rel="stylesheet" href="\${assetUrl('/design.css')}" />
 </head>
-<body class="bc-body">
+<body class="\${bodyClass}">
   \${headerHtml}
   <main class="bc-main">
     \${bodyHtml}
   </main>
   \${footerHtml}
-  <script src="/site.js"></script>
+  \${overlaysHtml}
+  <script src="\${assetUrl('/site.js')}"></script>
+  <script src="\${assetUrl('/inline-edit.js')}"></script>
 </body>
 </html>\`;
 }
 
 function renderOwnerLogin({ project, error = '' }) {
+  const ownerThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
   return \`<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="\${ownerThemeMode === 'dark' ? 'dark' : ''}" data-theme-mode="\${ownerThemeMode}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Owner Login — \${escapeHtml(project.name)}</title>
-  <link rel="stylesheet" href="/theme.css" />
-  <link rel="stylesheet" href="/owner.css" />
+  <link rel="stylesheet" href="\${assetUrl('/theme.css')}" />
+  <link rel="stylesheet" href="\${assetUrl('/design.css')}" />
+  <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
 </head>
 <body class="bc-owner-login-body">
   <div class="bc-login-card">
     <div class="bc-login-badge">Owner Management</div>
     <h1>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</h1>
-    <p class="bc-muted">Sign in to manage your website content and installed modules.</p>
+    <p class="bc-muted">Enter the owner password to manage your website content and installed modules.</p>
     \${error ? \`<div class="bc-alert-error">\${escapeHtml(error)}</div>\` : ''}
-    <form method="POST" action="/api/owner/login" class="bc-form">
+    <form method="POST" action="/api/owner/auth-login" class="bc-form">
       <label class="bc-label">
-        <span>Email</span>
-        <input type="email" name="email" required value="\${escapeHtml(project.ownerAuth?.email || '')}" class="bc-input" />
-      </label>
-      <label class="bc-label">
-        <span>Password</span>
-        <input type="password" name="password" required placeholder="Enter owner password" class="bc-input" />
+        <span>Owner Password</span>
+        <input type="password" name="password" required autofocus placeholder="Enter owner password" class="bc-input" />
       </label>
       <button type="submit" class="bc-btn bc-btn-primary bc-btn-full">Sign In to Manage</button>
     </form>
@@ -357,55 +807,130 @@ function renderOwnerLogin({ project, error = '' }) {
 </html>\`;
 }
 
+const OWNER_ICON_PATHS = {
+  pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  settings: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  gallery: '<rect width="16" height="16" x="6" y="2" rx="2"/><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/>',
+  quotes: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>',
+  contact: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  login: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  blog: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V5"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
+  booking: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+  store: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  events: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+  jobs: '<rect width="20" height="14" x="2" y="6" rx="2"/><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  page: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>'
+};
+
+function ownerIcon(name, className) {
+  const paths = OWNER_ICON_PATHS[name] || OWNER_ICON_PATHS.page;
+  return '<svg class="' + (className || 'bc-icon') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + paths + '</svg>';
+}
+
+const OWNER_NAV_META = {
+  edit: { label: 'Edit Website', icon: 'pencil' },
+  settings: { label: 'Site Settings', icon: 'settings' },
+  media: { label: 'Media', icon: 'gallery' },
+  home: { label: 'Home', icon: 'home' },
+  about: { label: 'About', icon: 'page' },
+  gallery: { label: 'Gallery', icon: 'gallery' },
+  quotes: { label: 'Quotes', icon: 'quotes' },
+  contact: { label: 'Contact', icon: 'contact' },
+  login: { label: 'Account', icon: 'login' },
+  blog: { label: 'Blog', icon: 'blog' },
+  booking: { label: 'Booking', icon: 'booking' },
+  store: { label: 'Shop', icon: 'store' },
+  events: { label: 'Events', icon: 'events' },
+  jobs: { label: 'Careers', icon: 'jobs' }
+};
+
+const INLINE_PAGES = [
+  { id: 'home', label: 'Home', path: '/' },
+  { id: 'about', label: 'About', path: '/about' },
+  { id: 'gallery', label: 'Gallery', path: '/gallery' },
+  { id: 'quotes', label: 'Quotes', path: '/quotes' },
+  { id: 'contact', label: 'Contact', path: '/contact' },
+  { id: 'blog', label: 'Blog', path: '/blog' },
+  { id: 'booking', label: 'Booking', path: '/book' },
+  { id: 'events', label: 'Events', path: '/events' },
+  { id: 'jobs', label: 'Careers', path: '/careers' },
+  { id: 'store', label: 'Shop', path: '/shop' },
+  { id: 'login', label: 'Account', path: '/login' }
+];
+
 function renderOwnerShell({ project, modules, activeModuleId, contentHtml, owner }) {
+  const ownerThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
   const navItems = modules
-    .filter((m) => m.owner && typeof m.owner.renderOwnerPage === 'function')
+    .filter((m) => m.id !== 'base' && m.id !== 'home' && m.owner && typeof m.owner.renderOwnerPage === 'function')
     .map((m) => {
       const active = activeModuleId === m.id ? 'active' : '';
-      return \`<a href="/manage/\${escapeHtml(m.id)}" class="bc-owner-nav-item \${active}">
-        <span>\${escapeHtml(m.manifest.name)}</span>
-        <span class="bc-nav-cat">\${escapeHtml(m.manifest.category)}</span>
+      const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, icon: 'page' };
+      return \`<a href="/manage/\${escapeHtml(m.id)}" class="bc-owner-nav-item \${active}" title="\${escapeHtml(m.manifest.name)}">
+        <span class="bc-nav-icon">\${ownerIcon(meta.icon, 'bc-nav-svg')}</span>
+        <span class="bc-nav-title">\${escapeHtml(meta.label)}</span>
       </a>\`;
     })
     .join('\\n');
 
+  const activeMeta = OWNER_NAV_META[activeModuleId];
+  const mainHtml = activeMeta
+    ? String(contentHtml).replace(/<h1([^>]*)>/, '<h1$1><span class="bc-owner-header-icon">' + ownerIcon(activeMeta.icon, 'bc-owner-header-svg') + '</span>')
+    : contentHtml;
+
   return \`<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="\${ownerThemeMode === 'dark' ? 'dark' : ''}" data-theme-mode="\${ownerThemeMode}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Manage — \${escapeHtml(project.name)}</title>
-  <link rel="stylesheet" href="/theme.css" />
-  <link rel="stylesheet" href="/owner.css" />
+  <link rel="stylesheet" href="\${assetUrl('/theme.css')}" />
+  <link rel="stylesheet" href="\${assetUrl('/design.css')}" />
+  <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
 </head>
 <body class="bc-owner-body">
-  <aside class="bc-owner-sidebar">
-    <div class="bc-owner-brand">
-      <div class="bc-owner-brand-title">\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
-      <div class="bc-owner-brand-sub">Owner Portal</div>
+  <header class="bc-owner-mobile-bar">
+    <button type="button" class="bc-owner-menu-btn" data-bc-owner-menu aria-label="Open Navigation Menu">☰</button>
+    <div class="bc-owner-mobile-title">\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
+    <a href="/" target="_blank" class="bc-btn bc-btn-outline" style="padding:0.35rem 0.65rem; font-size:0.78rem;">Site ↗</a>
+  </header>
+  <div class="bc-owner-backdrop" data-bc-owner-close></div>
+  <aside class="bc-owner-sidebar" id="bc-owner-sidebar">
+    <div class="bc-owner-brand" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+      <div>
+        <div class="bc-owner-brand-title">\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
+        <div class="bc-owner-brand-sub">Owner Portal</div>
+      </div>
+      <button type="button" class="bc-owner-close-btn" data-bc-owner-close aria-label="Close Menu">×</button>
     </div>
     <nav class="bc-owner-nav">
-      <a href="/manage" class="bc-owner-nav-item \${activeModuleId === 'overview' ? 'active' : ''}">
-        <span>Overview</span>
+      <div class="bc-owner-nav-label">Website</div>
+      <a href="/manage/edit" class="bc-owner-nav-item \${activeModuleId === 'edit' ? 'active' : ''}">
+        <span class="bc-nav-icon">\${ownerIcon('pencil', 'bc-nav-svg')}</span>
+        <span class="bc-nav-title">Edit Website</span>
       </a>
-      <div class="bc-owner-nav-label">Installed Modules</div>
-      \${navItems}
-      <div class="bc-owner-nav-label">Configuration</div>
+      <a href="/manage/media" class="bc-owner-nav-item \${activeModuleId === 'media' ? 'active' : ''}">
+        <span class="bc-nav-icon">\${ownerIcon('gallery', 'bc-nav-svg')}</span>
+        <span class="bc-nav-title">Media</span>
+      </a>
       <a href="/manage/settings" class="bc-owner-nav-item \${activeModuleId === 'settings' ? 'active' : ''}">
-        <span>Website Settings</span>
+        <span class="bc-nav-icon">\${ownerIcon('settings', 'bc-nav-svg')}</span>
+        <span class="bc-nav-title">Site Settings</span>
       </a>
+      <div class="bc-owner-nav-label" style="margin-top:1rem;">Features</div>
+      \${navItems}
     </nav>
     <div class="bc-owner-sidebar-footer">
       <a href="/" target="_blank" class="bc-btn bc-btn-outline bc-btn-full">View Public Site ↗</a>
-      <form method="POST" action="/api/owner/logout" style="margin-top:0.5rem;">
-        <button type="submit" class="bc-btn bc-btn-ghost bc-btn-full">Sign Out (\${escapeHtml(owner.email)})</button>
+      <form method="POST" action="/api/owner/auth-logout" style="margin-top:0.5rem;">
+        <button type="submit" class="bc-btn bc-btn-ghost bc-btn-full">Sign Out</button>
       </form>
     </div>
   </aside>
   <main class="bc-owner-main">
-    \${contentHtml}
+    \${mainHtml}
   </main>
-  <script src="/owner.js"></script>
+  <script src="\${assetUrl('/owner.js')}"></script>
 </body>
 </html>\`;
 }
@@ -417,16 +942,9 @@ const server = http.createServer(async (req, res) => {
     const reqUrl = new URL(req.url, \`http://\${req.headers.host || 'localhost'}\`);
     const pathname = reqUrl.pathname;
     const project = loadProject();
-    const modules = await loadInstalledModules(project);
-    const ctx = createModuleContext(project, modules);
 
-    // Health check
-    if (pathname === '/health') {
-      return sendJson(res, 200, { ok: true, project: project.slug, modules: modules.map((m) => m.id) });
-    }
-
-    // Static generated assets
-    if (pathname === '/theme.css' || pathname === '/site.css' || pathname === '/site.js' || pathname === '/owner.css' || pathname === '/owner.js') {
+    // Static generated assets (no module loading needed)
+    if (pathname === '/theme.css' || pathname === '/design.css' || pathname === '/site.css' || pathname === '/site.js' || pathname === '/inline-edit.js' || pathname === '/owner.css' || pathname === '/owner.js') {
       const filePath = path.join(PUBLIC_DIR, pathname.slice(1));
       if (fs.existsSync(filePath)) {
         const ext = path.extname(filePath);
@@ -436,39 +954,101 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // Owner Auth Endpoints
-    if (pathname === '/api/owner/login' && req.method === 'POST') {
+    // Uploaded media (served from the project's public/uploads directory)
+    if (pathname.startsWith('/uploads/')) {
+      const uploadsRoot = path.join(PUBLIC_DIR, 'uploads');
+      const filePath = path.normalize(path.join(PUBLIC_DIR, pathname.slice(1)));
+      if (!filePath.startsWith(uploadsRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Forbidden');
+      }
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        const ext = path.extname(filePath).toLowerCase();
+        const mimeMap = {
+          '.jpg': 'image/jpeg',
+          '.jpeg': 'image/jpeg',
+          '.png': 'image/png',
+          '.webp': 'image/webp',
+          '.gif': 'image/gif',
+          '.svg': 'image/svg+xml',
+          '.pdf': 'application/pdf',
+          '.doc': 'application/msword',
+          '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        };
+        res.writeHead(200, {
+          'Content-Type': mimeMap[ext] || 'application/octet-stream',
+          'Cache-Control': 'public, max-age=31536000, immutable'
+        });
+        return fs.createReadStream(filePath).pipe(res);
+      }
+    }
+
+    // Owner Auth Endpoints (use /api/owner/auth-login & /manage/sign-in so "login" module routes never collide)
+    if (pathname === '/api/owner/auth-login' && req.method === 'POST') {
       const body = await parseBody(req);
-      const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
-      const storedEmail = String(project.ownerAuth?.email || '').trim().toLowerCase();
-      const valid = email === storedEmail && verifyPassword(password, project.ownerAuth?.passwordHash);
+      const valid = verifyPassword(password, project.ownerAuth?.passwordHash);
 
       if (!valid) {
         if ((req.headers.accept || '').includes('application/json')) {
-          return sendJson(res, 401, { error: 'Invalid email or password' });
+          return sendJson(res, 401, { error: 'Invalid password' });
         }
-        return sendHtml(res, 401, renderOwnerLogin({ project, error: 'Invalid email or password' }));
+        return sendHtml(res, 401, renderOwnerLogin({ project, error: 'Invalid password' }));
       }
 
-      const token = signSession({
-        email: project.ownerAuth.email,
-        role: project.ownerAuth.role || 'owner',
-        exp: Date.now() + 1000 * 60 * 60 * 24
-      });
+      const token = signSession(
+        {
+          role: project.ownerAuth?.role || 'owner',
+          exp: Date.now() + 1000 * 60 * 60 * 24
+        },
+        project
+      );
 
-      const cookieHeader = \`\${COOKIE_NAME}=\${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax\`;
+      const cookieName = getOwnerCookieName(project);
+      const setCookies = [
+        \`\${cookieName}=\${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax\`,
+        \`\${LEGACY_COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0\`
+      ];
       if ((req.headers.accept || '').includes('application/json')) {
-        return sendJson(res, 200, { ok: true, email: project.ownerAuth.email }, { 'Set-Cookie': cookieHeader });
+        return sendJson(res, 200, { ok: true, role: project.ownerAuth?.role || 'owner' }, { 'Set-Cookie': setCookies });
       }
-      res.writeHead(302, { Location: '/manage', 'Set-Cookie': cookieHeader });
+      res.writeHead(302, { Location: '/manage', 'Set-Cookie': setCookies });
       return res.end();
     }
 
-    if (pathname === '/api/owner/logout' && req.method === 'POST') {
-      const clearCookie = \`\${COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0\`;
-      res.writeHead(302, { Location: '/manage/login', 'Set-Cookie': clearCookie });
+    if (pathname === '/api/owner/auth-logout' && req.method === 'POST') {
+      const cookieName = getOwnerCookieName(project);
+      const clearCookies = [
+        \`\${cookieName}=; Path=/; HttpOnly; Max-Age=0\`,
+        \`\${LEGACY_COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0\`
+      ];
+      res.writeHead(302, { Location: '/manage/sign-in', 'Set-Cookie': clearCookies });
       return res.end();
+    }
+
+    // Owner Login Page (fast-path before loading modules)
+    if (pathname === '/manage/sign-in') {
+      const owner = getAuthenticatedOwner(req, project);
+      if (owner) {
+        res.writeHead(302, { Location: '/manage' });
+        return res.end();
+      }
+      return sendHtml(res, 200, renderOwnerLogin({ project }));
+    }
+
+    const modules = await loadInstalledModules(project);
+    const ctx = createModuleContext(project, modules);
+
+    // Health check
+    if (pathname === '/health') {
+      return sendJson(res, 200, { ok: true, project: project.slug, modules: modules.map((m) => m.id) });
+    }
+
+    // Public inline-edit overrides (text & image replacements saved by the owner)
+    if (pathname === '/api/public/inline-overrides') {
+      const all = readJson(path.join(DATA_DIR, 'inline-overrides.json'), {});
+      const p = normalizeInlinePath(reqUrl.searchParams.get('path') || '/');
+      return sendJson(res, 200, all[p] || {});
     }
 
     // Public Module APIs: /api/public/:moduleId/*
@@ -477,7 +1057,7 @@ const server = http.createServer(async (req, res) => {
       const mod = modules.find((m) => m.id === parts[2]);
       if (mod?.public?.handleApi) {
         const body = req.method === 'POST' || req.method === 'PUT' ? await parseBody(req) : {};
-        const result = await mod.public.handleApi({ req, res, pathname, parts, body, ctx });
+        const result = await mod.public.handleApi({ req, res, reqUrl, pathname, parts, body, ctx });
         if (result !== undefined) {
           return sendJson(res, result.status || 200, result.data ?? result, result.headers || {});
         }
@@ -488,25 +1068,183 @@ const server = http.createServer(async (req, res) => {
 
     // Protected Owner APIs: /api/owner/*
     if (pathname.startsWith('/api/owner/')) {
-      const owner = getAuthenticatedOwner(req);
+      const owner = getAuthenticatedOwner(req, project);
       if (!owner) {
         return sendJson(res, 401, { error: 'Authentication required' });
       }
 
-      if (pathname === '/api/owner/settings' && req.method === 'POST') {
+      // Media library
+      if (pathname === '/api/owner/media' && req.method === 'GET') {
+        return sendJson(res, 200, { media: readMedia() });
+      }
+      if (pathname === '/api/owner/media' && req.method === 'POST') {
         const body = await parseBody(req);
-        const nextProject = {
-          ...project,
-          siteSettings: {
-            ...project.siteSettings,
-            siteTitle: body.siteTitle ?? project.siteSettings?.siteTitle,
-            tagline: body.tagline ?? project.siteSettings?.tagline
+        const dataUrl = String(body.dataUrl || '');
+        const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+        if (!match) return sendJson(res, 400, { error: 'Invalid image data' });
+        const mime = match[1];
+        const ext = mediaExtension(mime);
+        if (!ext) return sendJson(res, 400, { error: 'Unsupported image type' });
+        const buffer = Buffer.from(match[2], 'base64');
+        if (!buffer.length) return sendJson(res, 400, { error: 'Empty image' });
+        if (buffer.length > 8 * 1024 * 1024) return sendJson(res, 413, { error: 'Image too large (max 8MB)' });
+        ensureDir(MEDIA_DIR);
+        const stamp = Date.now();
+        const random = crypto.randomBytes(4).toString('hex');
+        const filename = 'media-' + stamp + '-' + random + '.' + ext;
+        fs.writeFileSync(path.join(MEDIA_DIR, filename), buffer);
+        const item = {
+          id: 'media-' + stamp + '-' + random,
+          filename,
+          url: mediaPublicUrl(filename),
+          name: String(body.name || filename).trim(),
+          alt: String(body.alt || '').trim(),
+          mime,
+          size: buffer.length,
+          createdAt: new Date().toISOString()
+        };
+        const media = readMedia();
+        media.unshift(item);
+        writeMedia(media);
+        return sendJson(res, 200, { ok: true, item });
+      }
+      if (pathname.startsWith('/api/owner/media/') && (req.method === 'PATCH' || req.method === 'PUT')) {
+        const id = decodeURIComponent(pathname.slice('/api/owner/media/'.length));
+        const body = await parseBody(req);
+        const media = readMedia();
+        const item = media.find((m) => m.id === id);
+        if (!item) return sendJson(res, 404, { error: 'Media not found' });
+        if (body.alt !== undefined) item.alt = String(body.alt || '').trim();
+        if (body.name !== undefined) item.name = String(body.name || '').trim();
+        writeMedia(media);
+        return sendJson(res, 200, { ok: true, item });
+      }
+      if (pathname.startsWith('/api/owner/media/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(pathname.slice('/api/owner/media/'.length));
+        const media = readMedia();
+        const item = media.find((m) => m.id === id);
+        if (!item) return sendJson(res, 404, { error: 'Media not found' });
+        try { fs.unlinkSync(path.join(MEDIA_DIR, item.filename)); } catch {}
+        writeMedia(media.filter((m) => m.id !== id));
+        return sendJson(res, 200, { ok: true });
+      }
+
+      // Inline editor: save text / image overrides for the current page
+      if (pathname === '/api/owner/inline' && req.method === 'POST') {
+        const body = await parseBody(req);
+        const selector = String(body.selector || '').trim();
+        const pagePath = normalizeInlinePath(body.path || '/');
+        const kind = body.kind === 'image' ? 'image' : 'text';
+        if (!selector || selector.length > 500 || selector.includes('<')) {
+          return sendJson(res, 400, { error: 'Invalid selector' });
+        }
+        const file = path.join(DATA_DIR, 'inline-overrides.json');
+        const all = readJson(file, {});
+        const pageMap = all[pagePath] || {};
+        if (kind === 'image') {
+          const value = body.value || {};
+          const url = String(value.url || '').trim();
+          const alt = String(value.alt || '').trim();
+          if (!url) delete pageMap[selector];
+          else pageMap[selector] = { kind: 'image', value: { url, alt } };
+        } else {
+          const value = String(body.value || '').trim();
+          if (!value) delete pageMap[selector];
+          else pageMap[selector] = { kind: 'text', value };
+        }
+        if (Object.keys(pageMap).length) all[pagePath] = pageMap;
+        else delete all[pagePath];
+        writeJson(file, all);
+        return sendJson(res, 200, { ok: true });
+      }
+
+      // Owner-editable site settings: basics, contact info, global brand assets
+      if (pathname === '/api/owner/settings' && (req.method === 'POST' || req.method === 'PUT')) {
+        const body = await parseBody(req);
+        const projPath = path.join(__dirname, 'project.json');
+        const cur = loadProject();
+        const curBiz = cur.businessDetails || {};
+        const bizIn = body.businessDetails || {};
+        const pick = (a, b, fallback) => (a !== undefined ? a : (b !== undefined ? b : fallback));
+        const nextBiz = {
+          ...curBiz,
+          businessName: String(pick(bizIn.businessName, body.businessName, curBiz.businessName || cur.siteSettings?.siteTitle || cur.name || '')).trim(),
+          tagline: String(pick(bizIn.tagline, body.tagline, curBiz.tagline || cur.siteSettings?.tagline || '')).trim(),
+          contactEmail: String(pick(bizIn.contactEmail, body.contactEmail, curBiz.contactEmail || '')).trim(),
+          contactPhone: String(pick(bizIn.contactPhone, body.contactPhone, curBiz.contactPhone || '')).trim(),
+          address: String(pick(bizIn.address, body.address, curBiz.address || '')).trim(),
+          openingHours: String(pick(bizIn.openingHours, body.openingHours, curBiz.openingHours || '')).trim(),
+          copyrightText: String(pick(bizIn.copyrightText, body.copyrightText, curBiz.copyrightText || '')).trim(),
+          brandLogo: {
+            url: String(pick(bizIn.brandLogo?.url, body.brandLogoUrl, curBiz.brandLogo?.url || '')).trim(),
+            alt: String(pick(bizIn.brandLogo?.alt, body.brandLogoAlt, curBiz.brandLogo?.alt || '')).trim(),
+            includesBrandName: (() => {
+              const value = pick(
+                bizIn.brandLogo?.includesBrandName,
+                body.brandLogoIncludesBrandName,
+                curBiz.brandLogo?.includesBrandName
+              );
+              return value === true || value === 'true' || value === 'yes' || value === 'on';
+            })()
           },
-          themeMode: body.themeMode === 'dark' ? 'dark' : 'light',
+          showSocials: bizIn.showSocials !== undefined ? Boolean(bizIn.showSocials) : curBiz.showSocials !== false,
+          socialLinks: Array.isArray(bizIn.socialLinks) ? bizIn.socialLinks : (curBiz.socialLinks || [])
+        };
+        const next = {
+          ...cur,
+          siteSettings: {
+            ...(cur.siteSettings || {}),
+            siteTitle: String(pick(body.siteTitle, cur.siteSettings?.siteTitle, cur.name || '')).trim(),
+            tagline: String(pick(body.tagline, cur.siteSettings?.tagline, nextBiz.tagline || '')).trim()
+          },
+          businessDetails: nextBiz,
+          themeMode:
+            body.themeMode === 'light' || body.themeMode === 'dark' || body.themeMode === 'auto'
+              ? body.themeMode
+              : (cur.themeMode === 'light' || cur.themeMode === 'dark' || cur.themeMode === 'auto' ? cur.themeMode : 'auto'),
           updatedAt: new Date().toISOString()
         };
-        writeJson(path.join(__dirname, 'project.json'), nextProject);
-        return sendJson(res, 200, { ok: true, siteSettings: nextProject.siteSettings });
+        writeJson(projPath, next);
+
+        const baseFile = path.join(DATA_DIR, 'base.json');
+        if (fs.existsSync(baseFile)) {
+          const baseData = readJson(baseFile, {});
+          writeJson(baseFile, {
+            ...baseData,
+            header: {
+              ...(baseData.header || {}),
+              brandName: nextBiz.businessName,
+              brandLogo: nextBiz.brandLogo
+            },
+            footer: {
+              ...(baseData.footer || {}),
+              brandDescription: nextBiz.tagline,
+              contactEmail: nextBiz.contactEmail,
+              contactPhone: nextBiz.contactPhone,
+              address: nextBiz.address,
+              copyrightText: nextBiz.copyrightText,
+              showSocials: nextBiz.showSocials,
+              socialLinks: nextBiz.socialLinks
+            }
+          });
+        }
+
+        const contactFile = path.join(DATA_DIR, 'contact.json');
+        if (fs.existsSync(contactFile)) {
+          const contactData = readJson(contactFile, {});
+          writeJson(contactFile, {
+            ...contactData,
+            settings: {
+              ...(contactData.settings || {}),
+              contactEmail: nextBiz.contactEmail,
+              contactPhone: nextBiz.contactPhone,
+              address: nextBiz.address,
+              openingHours: nextBiz.openingHours
+            }
+          });
+        }
+
+        return sendJson(res, 200, { ok: true, siteSettings: next.siteSettings, businessDetails: nextBiz, themeMode: next.themeMode });
       }
 
       const parts = pathname.split('/').filter(Boolean); // ['api', 'owner', moduleId, ...]
@@ -522,97 +1260,672 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 404, { error: 'Owner module API not found' });
     }
 
-    // Owner Login Page
-    if (pathname === '/manage/login') {
-      const owner = getAuthenticatedOwner(req);
-      if (owner) {
-        res.writeHead(302, { Location: '/manage' });
-        return res.end();
-      }
-      return sendHtml(res, 200, renderOwnerLogin({ project }));
-    }
-
     // Protected Owner Management Routes: /manage*
     if (pathname === '/manage' || pathname.startsWith('/manage/')) {
-      const owner = getAuthenticatedOwner(req);
+      const owner = getAuthenticatedOwner(req, project);
       if (!owner) {
-        res.writeHead(302, { Location: '/manage/login' });
+        res.writeHead(302, { Location: '/manage/sign-in' });
         return res.end();
       }
 
       const subPath = pathname.replace(/^\\/manage\\/?/, '');
-      const segment = subPath.split('/')[0] || 'overview';
+      const segment = subPath.split('/')[0] || 'edit';
 
-      if (segment === 'overview') {
-        const cards = modules
-          .filter((m) => m.owner && typeof m.owner.renderOwnerPage === 'function')
-          .map((m) => \`
-            <a href="/manage/\${escapeHtml(m.id)}" class="bc-owner-card">
-              <div class="bc-owner-card-head">
-                <h3>\${escapeHtml(m.manifest.name)}</h3>
-                <span class="bc-badge">\${escapeHtml(m.manifest.category)}</span>
-              </div>
-              <p>\${escapeHtml(m.manifest.description)}</p>
-              <span class="bc-card-cta">Manage \${escapeHtml(m.manifest.name)} →</span>
-            </a>
-          \`)
-          .join('');
-
-        const contentHtml = \`
-          <div class="bc-owner-header">
-            <h1>Website Management Overview</h1>
-            <p class="bc-muted">Manage content, navigation, and installed modules for <strong>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</strong>.</p>
-          </div>
-          <div class="bc-owner-grid">\${cards}</div>
-        \`;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'overview', contentHtml, owner }));
+      if (!subPath || subPath === 'home') {
+        res.writeHead(302, { Location: '/manage/edit' });
+        return res.end();
       }
 
+      // Base shell details are edited through Site Settings.
+      if (segment === 'base') {
+        res.writeHead(302, { Location: '/manage/edit' });
+        return res.end();
+      }
+
+      // Site Settings: basics, contact info, and global brand assets
       if (segment === 'settings') {
+        const biz = project.businessDetails || {};
+        const logo = biz.brandLogo || {};
+        const currentThemeMode =
+          project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
+        const socialLines = (biz.socialLinks || [])
+          .map((s) => (s.platform || '') + ' | ' + (s.href || ''))
+          .join('\\n');
         const contentHtml = \`
           <div class="bc-owner-header">
-            <h1>Website Settings</h1>
-            <p class="bc-muted">Configure general site title, tagline, and display mode.</p>
+            <h1>Site Settings</h1>
+            <p class="bc-muted">Edit your basic site details, contact information, and global brand assets. Changes apply across the whole site.</p>
           </div>
-          <div class="bc-panel">
-            <form id="bc-settings-form" class="bc-form">
-              <label class="bc-label">
-                <span>Site Title</span>
-                <input type="text" name="siteTitle" class="bc-input" value="\${escapeHtml(project.siteSettings?.siteTitle || project.name)}" required />
+          <form id="bc-settings-form" class="bc-form">
+            <div class="bc-panel">
+              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Basic Information</h2>
+              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Used in the browser title, site header, and footer.</p>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                <label class="bc-label"><span>Site Title</span><input class="bc-input" name="siteTitle" value="\${escapeHtml(project.siteSettings?.siteTitle || project.name)}" required /></label>
+                <label class="bc-label"><span>Business Name</span><input class="bc-input" name="businessName" value="\${escapeHtml(biz.businessName || project.siteSettings?.siteTitle || project.name)}" /></label>
+              </div>
+              <label class="bc-label" style="margin-top:0.75rem;"><span>Tagline</span><input class="bc-input" name="tagline" value="\${escapeHtml(project.siteSettings?.tagline || biz.tagline || '')}" /></label>
+              <label class="bc-label" style="margin-top:0.75rem;"><span>Copyright Text</span><input class="bc-input" name="copyrightText" value="\${escapeHtml(biz.copyrightText || '')}" /></label>
+            </div>
+
+            <div class="bc-panel">
+              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Contact Information</h2>
+              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Shown on the Contact page, footer, and anywhere your business details appear.</p>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                <label class="bc-label"><span>Contact Email</span><input class="bc-input" type="email" name="contactEmail" value="\${escapeHtml(biz.contactEmail || '')}" /></label>
+                <label class="bc-label"><span>Contact Phone</span><input class="bc-input" name="contactPhone" value="\${escapeHtml(biz.contactPhone || '')}" /></label>
+              </div>
+              <label class="bc-label" style="margin-top:0.75rem;"><span>Address</span><input class="bc-input" name="address" value="\${escapeHtml(biz.address || '')}" /></label>
+              <label class="bc-label" style="margin-top:0.75rem;"><span>Opening Hours</span><input class="bc-input" name="openingHours" value="\${escapeHtml(biz.openingHours || '')}" placeholder="Mon–Fri 09:00–17:00" /></label>
+              <label class="bc-label" style="margin-top:0.75rem;"><span>Social Links (one per line: Platform | https://url)</span><textarea class="bc-textarea" name="socialLinks" rows="3">\${escapeHtml(socialLines)}</textarea></label>
+              <label style="display:flex; align-items:center; gap:0.5rem; margin-top:0.75rem; font-size:0.9rem;">
+                <input type="checkbox" name="showSocials" \${biz.showSocials !== false ? 'checked' : ''} /> Show social links in footer
               </label>
-              <label class="bc-label">
-                <span>Tagline</span>
-                <input type="text" name="tagline" class="bc-input" value="\${escapeHtml(project.siteSettings?.tagline || '')}" />
-              </label>
-              <label class="bc-label">
-                <span>Theme Mode</span>
-                <select name="themeMode" class="bc-input">
-                  <option value="light" \${project.themeMode !== 'dark' ? 'selected' : ''}>Light</option>
-                  <option value="dark" \${project.themeMode === 'dark' ? 'selected' : ''}>Dark</option>
+            </div>
+
+            <div class="bc-panel">
+              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Display Mode</h2>
+              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Choose how the public site appears. Auto follows the visitor’s device setting.</p>
+              <label class="bc-label"><span>Site appearance</span>
+                <select class="bc-select" name="themeMode">
+                  <option value="auto" \${currentThemeMode === 'auto' ? 'selected' : ''}>Auto — follow device</option>
+                  <option value="light" \${currentThemeMode === 'light' ? 'selected' : ''}>Light</option>
+                  <option value="dark" \${currentThemeMode === 'dark' ? 'selected' : ''}>Dark</option>
                 </select>
               </label>
-              <div class="bc-form-actions">
-                <button type="submit" class="bc-btn bc-btn-primary">Save Settings</button>
-                <span id="bc-settings-status" class="bc-status-msg"></span>
+            </div>
+
+            <div class="bc-panel">
+              <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Global Assets</h2>
+              <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Your logo appears in the site header. Leave it blank to use your business name as text.</p>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                <label class="bc-label"><span>Logo URL</span><input class="bc-input" name="brandLogoUrl" value="\${escapeHtml(logo.url || '')}" placeholder="https://... or /uploads/..." /></label>
+                <label class="bc-label"><span>Logo Alt Text</span><input class="bc-input" name="brandLogoAlt" value="\${escapeHtml(logo.alt || '')}" /></label>
               </div>
-            </form>
-          </div>
+              <label class="bc-label" style="margin-top:0.75rem;"><span>Does the logo include your brand name?</span>
+                <select class="bc-select" name="brandLogoIncludesBrandName">
+                  <option value="no" \${logo.includesBrandName ? '' : 'selected'}>No — show the brand name next to the logo (recommended)</option>
+                  <option value="yes" \${logo.includesBrandName ? 'selected' : ''}>Yes — the logo already contains the name</option>
+                </select>
+              </label>
+              \${logo.url ? \`<div style="margin-top:0.85rem; padding:0.85rem; border:1px solid hsl(var(--border)); border-radius:0.5rem; background:hsl(var(--muted) / 0.35);">
+                <div class="bc-muted" style="font-size:0.78rem; margin-bottom:0.4rem;">Logo preview</div>
+                <img src="\${escapeHtml(logo.url)}" alt="\${escapeHtml(logo.alt || 'Logo')}" style="max-height:56px; max-width:220px; object-fit:contain;" />
+              </div>\` : ''}
+            </div>
+
+            <div class="bc-form-actions">
+              <button type="submit" class="bc-btn bc-btn-primary">Save Settings</button>
+              <span id="bc-settings-status" class="bc-status-msg"></span>
+            </div>
+          </form>
           <script>
-            document.getElementById('bc-settings-form').addEventListener('submit', async (e) => {
-              e.preventDefault();
-              const fd = new FormData(e.target);
-              const res = await fetch('/api/owner/settings', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(Object.fromEntries(fd.entries()))
+            (function() {
+              function parseSocialLines(text) {
+                return String(text || '').split('\\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(line) {
+                  var parts = line.split('|');
+                  return { platform: (parts[0] || '').trim(), href: (parts.slice(1).join('|') || '').trim() };
+                }).filter(function(s) { return s.platform || s.href; });
+              }
+              document.getElementById('bc-settings-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                var fd = new FormData(e.target);
+                var status = document.getElementById('bc-settings-status');
+                status.textContent = 'Saving...';
+                var payload = {
+                  siteTitle: fd.get('siteTitle'),
+                  tagline: fd.get('tagline'),
+                  themeMode: fd.get('themeMode'),
+                  businessDetails: {
+                    businessName: fd.get('businessName'),
+                    tagline: fd.get('tagline'),
+                    contactEmail: fd.get('contactEmail'),
+                    contactPhone: fd.get('contactPhone'),
+                    address: fd.get('address'),
+                    openingHours: fd.get('openingHours'),
+                    copyrightText: fd.get('copyrightText'),
+                    showSocials: fd.get('showSocials') === 'on',
+                    brandLogo: {
+                      url: fd.get('brandLogoUrl'),
+                      alt: fd.get('brandLogoAlt'),
+                      includesBrandName: fd.get('brandLogoIncludesBrandName') === 'yes'
+                    },
+                    socialLinks: parseSocialLines(fd.get('socialLinks'))
+                  }
+                };
+                try {
+                  var res = await fetch('/api/owner/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                  });
+                  if (res.ok) {
+                    status.textContent = 'Saved! Reloading...';
+                    setTimeout(function() { location.reload(); }, 400);
+                  } else {
+                    var data = await res.json().catch(function() { return {}; });
+                    status.textContent = data.error || 'Save failed';
+                  }
+                } catch (err) {
+                  status.textContent = 'Save failed';
+                }
               });
-              const status = document.getElementById('bc-settings-status');
-              status.textContent = res.ok ? 'Saved! Reloading...' : 'Failed to save';
-              if (res.ok) setTimeout(() => location.reload(), 400);
-            });
+            })();
           </script>
         \`;
         return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'settings', contentHtml, owner }));
+      }
+      // Media Library
+      if (segment === 'media') {
+        const contentHtml = \`
+          <div class="bc-owner-header">
+            <h1>Media Library</h1>
+            <p class="bc-muted">Upload, organize, and reuse images across your website. Large images are resized automatically.</p>
+          </div>
+          <div class="bc-panel">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+              <input id="bc-media-search" class="bc-input" placeholder="Search media..." style="max-width:320px;" />
+              <label class="bc-btn bc-btn-primary" style="cursor:pointer;">Upload Images<input type="file" id="bc-media-upload" accept="image/*" multiple style="display:none;" /></label>
+            </div>
+            <div id="bc-media-status" class="bc-status-msg" style="margin-top:0.5rem;"></div>
+            <div id="bc-media-grid" class="bc-media-grid"></div>
+          </div>
+          <script>
+            (function() {
+              var media = [];
+              var searchEl = document.getElementById('bc-media-search');
+              var gridEl = document.getElementById('bc-media-grid');
+              var statusEl = document.getElementById('bc-media-status');
+              var uploadEl = document.getElementById('bc-media-upload');
+
+              function setStatus(text) { statusEl.textContent = text || ''; }
+              function esc(value) {
+                return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+                  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+              }
+              function visible() {
+                var q = String(searchEl.value || '').trim().toLowerCase();
+                if (!q) return media;
+                return media.filter(function(item) {
+                  return (item.name || '').toLowerCase().indexOf(q) !== -1 || (item.alt || '').toLowerCase().indexOf(q) !== -1;
+                });
+              }
+              function render() {
+                var items = visible();
+                if (!items.length) {
+                  gridEl.innerHTML = '<p class="bc-muted">No media yet. Upload your first image.</p>';
+                  return;
+                }
+                gridEl.innerHTML = items.map(function(item) {
+                  return '<div class="bc-media-card">' +
+                    '<div class="bc-media-thumb"><img src="' + esc(window.bcAssetUrl(item.url)) + '" alt="' + esc(item.alt || '') + '" /></div>' +
+                    '<div class="bc-media-meta">' +
+                      '<input class="bc-input" data-name="' + esc(item.id) + '" value="' + esc(item.name) + '" placeholder="File name" />' +
+                      '<input class="bc-input" data-alt="' + esc(item.id) + '" value="' + esc(item.alt || '') + '" placeholder="Alt text" />' +
+                      '<div class="bc-row-actions">' +
+                        '<button type="button" class="bc-btn bc-btn-outline" data-edit-url="' + esc(item.url) + '" data-edit-name="' + esc(item.name) + '" data-edit-alt="' + esc(item.alt || '') + '">Edit</button>' +
+                        '<button type="button" class="bc-btn bc-btn-outline" data-copy="' + esc(item.url) + '">Copy URL</button>' +
+                        '<button type="button" class="bc-btn bc-btn-danger" data-del="' + esc(item.id) + '">Delete</button>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>';
+                }).join('');
+              }
+              async function load() {
+                setStatus('Loading...');
+                try {
+                  var res = await fetch('/api/owner/media');
+                  var data = await res.json();
+                  media = data.media || [];
+                  render();
+                  setStatus('');
+                } catch (err) { setStatus('Could not load media'); }
+              }
+              uploadEl.addEventListener('change', async function() {
+                var files = Array.prototype.slice.call(uploadEl.files || []);
+                if (!files.length) return;
+                setStatus('Uploading ' + files.length + ' image' + (files.length === 1 ? '' : 's') + '...');
+                try {
+                  for (var i = 0; i < files.length; i++) {
+                    var item = await window.bcMediaUpload(files[i]);
+                    media.unshift(item);
+                  }
+                  uploadEl.value = '';
+                  render();
+                  setStatus('Uploaded');
+                } catch (err) { setStatus(err.message || 'Upload failed'); }
+              });
+              searchEl.addEventListener('input', render);
+              gridEl.addEventListener('change', async function(e) {
+                var id = e.target.getAttribute('data-alt');
+                var nameId = e.target.getAttribute('data-name');
+                if (!id && !nameId) return;
+                var item = media.find(function(m) { return m.id === (id || nameId); });
+                if (!item) return;
+                var payload = {};
+                if (id) payload.alt = e.target.value;
+                if (nameId) payload.name = e.target.value;
+                try {
+                  await fetch('/api/owner/media/' + encodeURIComponent(item.id), {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                  });
+                  if (id) item.alt = e.target.value;
+                  if (nameId) item.name = e.target.value;
+                  setStatus('Saved');
+                } catch (err) { setStatus('Save failed'); }
+              });
+              gridEl.addEventListener('click', async function(e) {
+                var editUrl = e.target.getAttribute('data-edit-url');
+                if (editUrl) {
+                  window.bcOpenImageEditor({
+                    url: window.bcAssetUrl(editUrl),
+                    name: e.target.getAttribute('data-edit-name') || 'image',
+                    alt: e.target.getAttribute('data-edit-alt') || '',
+                    onSaved: function(item) {
+                      media.unshift(item);
+                      render();
+                      setStatus('Edited image saved');
+                    }
+                  });
+                  return;
+                }
+                var copy = e.target.getAttribute('data-copy');
+                if (copy) {
+                  try { await navigator.clipboard.writeText(location.origin + copy); setStatus('URL copied'); }
+                  catch (err) { setStatus(copy); }
+                  return;
+                }
+                var del = e.target.getAttribute('data-del');
+                if (del) {
+                  if (!window.confirm('Delete this image? It will be removed from the media library.')) return;
+                  try {
+                    await fetch('/api/owner/media/' + encodeURIComponent(del), { method: 'DELETE' });
+                    media = media.filter(function(m) { return m.id !== del; });
+                    render();
+                    setStatus('Deleted');
+                  } catch (err) { setStatus('Delete failed'); }
+                }
+              });
+              load();
+            })();
+          </script>
+        \`;
+        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'media', contentHtml, owner }));
+      }
+
+      // Edit Website: click-to-edit on the live site
+      if (segment === 'edit') {
+        const pages = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render));
+        if (!pages.length) {
+          return sendHtml(res, 200, renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'edit',
+            contentHtml: '<div class="bc-panel"><h2>Nothing to edit yet</h2><p class="bc-muted">Install a module with a public page to edit it here.</p></div>',
+            owner
+          }));
+        }
+        const pageOptions = pages
+          .map((p) => \`<option value="\${escapeHtml(p.path)}">\${escapeHtml(p.label)}</option>\`)
+          .join('');
+        const contentHtml = \`
+          <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap;">
+            <div>
+              <h1>Edit Website</h1>
+              <p class="bc-muted">Click any text on the page to edit it. Click an image to change its URL. Use <strong>Save changes</strong> when you are done.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <label class="bc-inline-page-label"><span>Page</span>
+                <select id="bc-inline-page" class="bc-select" style="width:auto; min-width:170px;">\${pageOptions}</select>
+              </label>
+              <button type="button" id="bc-inline-save" class="bc-btn bc-btn-primary" disabled>Save changes</button>
+              <a id="bc-inline-open" class="bc-btn bc-btn-outline" href="/" target="_blank">Open page ↗</a>
+              <span id="bc-inline-status" class="bc-inline-status">Ready</span>
+            </div>
+          </div>
+          <div class="bc-inline-frame-wrap">
+            <iframe id="bc-inline-frame" class="bc-inline-frame" title="Inline website editor"></iframe>
+          </div>
+          <div id="bc-media-modal" class="bc-media-modal" style="display:none;">
+            <div class="bc-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bc-media-dialog-title">
+              <div class="bc-media-dialog-head">
+                <h3 id="bc-media-dialog-title">Choose Image</h3>
+                <button type="button" id="bc-media-modal-close" class="bc-btn bc-btn-ghost" aria-label="Close">×</button>
+              </div>
+              <div class="bc-media-dialog-body">
+                <div class="bc-media-toolbar">
+                  <input id="bc-media-modal-search" class="bc-input" placeholder="Search media..." />
+                  <label class="bc-btn bc-btn-primary" style="cursor:pointer;">Upload<input type="file" id="bc-media-modal-upload" accept="image/*" style="display:none;" /></label>
+                  <input id="bc-media-modal-url" class="bc-input" placeholder="Or paste an image URL" />
+                  <button type="button" id="bc-media-modal-use-url" class="bc-btn bc-btn-outline">Use URL</button>
+                </div>
+                <div id="bc-media-modal-grid" class="bc-media-grid"></div>
+                <label class="bc-label"><span>Alt text</span><input id="bc-media-modal-alt" class="bc-input" placeholder="Describe the image" /></label>
+              </div>
+              <div class="bc-media-dialog-actions">
+                <button type="button" id="bc-media-modal-edit" class="bc-btn bc-btn-outline">Edit selected</button>
+                <button type="button" id="bc-media-modal-cancel" class="bc-btn bc-btn-outline">Cancel</button>
+                <button type="button" id="bc-media-modal-apply" class="bc-btn bc-btn-primary" disabled>Apply</button>
+              </div>
+            </div>
+          </div>
+          <script>
+            (function() {
+              var sitePrefix = '';
+              var manageIdx = window.location.pathname.indexOf('/manage');
+              if (manageIdx > 0) sitePrefix = window.location.pathname.slice(0, manageIdx);
+              var select = document.getElementById('bc-inline-page');
+              var frame = document.getElementById('bc-inline-frame');
+              var openLink = document.getElementById('bc-inline-open');
+              var statusEl = document.getElementById('bc-inline-status');
+              var saveBtn = document.getElementById('bc-inline-save');
+              var pending = {};
+              var currentPath = select.value;
+
+              var mediaModal = document.getElementById('bc-media-modal');
+              var mediaGrid = document.getElementById('bc-media-modal-grid');
+              var mediaSearch = document.getElementById('bc-media-modal-search');
+              var mediaUrlInput = document.getElementById('bc-media-modal-url');
+              var mediaAltInput = document.getElementById('bc-media-modal-alt');
+              var mediaApply = document.getElementById('bc-media-modal-apply');
+              var mediaItems = [];
+              var picker = { path: '', selector: '', url: '', alt: '' };
+
+              function escapeHtml(value) {
+                return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+                  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+              }
+              function updateMediaApply() {
+                mediaApply.disabled = !picker.url;
+              }
+              function selectMedia(url, alt) {
+                picker.url = url || '';
+                picker.alt = alt || '';
+                mediaUrlInput.value = picker.url;
+                mediaAltInput.value = picker.alt;
+                updateMediaApply();
+              }
+              function renderMedia() {
+                var q = String(mediaSearch.value || '').trim().toLowerCase();
+                var items = mediaItems.filter(function(item) {
+                  if (!q) return true;
+                  return (item.name || '').toLowerCase().indexOf(q) !== -1 || (item.alt || '').toLowerCase().indexOf(q) !== -1;
+                });
+                if (!items.length) {
+                  mediaGrid.innerHTML = '<p class="bc-muted">No media yet. Upload an image or paste a URL.</p>';
+                  return;
+                }
+                mediaGrid.innerHTML = items.map(function(item) {
+                  var selected = item.url === picker.url ? ' selected' : '';
+                  return '<button type="button" class="bc-media-pick' + selected + '" data-url="' + escapeHtml(item.url) + '" data-alt="' + escapeHtml(item.alt || '') + '">' +
+                    '<span class="bc-media-pick-thumb"><img src="' + escapeHtml(window.bcAssetUrl(item.url)) + '" alt="' + escapeHtml(item.alt || '') + '" /></span>' +
+                    '<span class="bc-media-pick-name">' + escapeHtml(item.name || '') + '</span>' +
+                  '</button>';
+                }).join('');
+              }
+              async function loadMedia() {
+                try {
+                  var res = await fetch('/api/owner/media');
+                  var data = await res.json();
+                  mediaItems = data.media || [];
+                  renderMedia();
+                } catch (err) {
+                  mediaGrid.innerHTML = '<p class="bc-muted">Could not load media.</p>';
+                }
+              }
+              function closeMediaPicker() {
+                mediaModal.style.display = 'none';
+              }
+              function openMediaPicker(d) {
+                picker = {
+                  path: d.path || currentPath,
+                  selector: d.selector || '',
+                  url: (d.value && d.value.url) || '',
+                  alt: (d.value && d.value.alt) || ''
+                };
+                mediaModal.style.display = 'flex';
+                mediaSearch.value = '';
+                mediaUrlInput.value = picker.url;
+                mediaAltInput.value = picker.alt;
+                updateMediaApply();
+                loadMedia();
+              }
+
+              mediaModal.addEventListener('click', function(e) {
+                if (e.target === mediaModal) closeMediaPicker();
+              });
+              document.getElementById('bc-media-modal-close').addEventListener('click', closeMediaPicker);
+              document.getElementById('bc-media-modal-cancel').addEventListener('click', closeMediaPicker);
+              mediaSearch.addEventListener('input', renderMedia);
+              mediaUrlInput.addEventListener('input', function() { selectMedia(mediaUrlInput.value, mediaAltInput.value); });
+              mediaAltInput.addEventListener('input', function() { picker.alt = mediaAltInput.value; });
+              document.getElementById('bc-media-modal-use-url').addEventListener('click', function() {
+                selectMedia(mediaUrlInput.value.trim(), mediaAltInput.value);
+              });
+              document.getElementById('bc-media-modal-edit').addEventListener('click', function() {
+                if (!picker.url) return;
+                var found = mediaItems.find(function(item) { return item.url === picker.url; });
+                window.bcOpenImageEditor({
+                  url: window.bcAssetUrl(picker.url),
+                  name: found ? found.name : 'image',
+                  alt: mediaAltInput.value || '',
+                  onSaved: function(item) {
+                    mediaItems.unshift(item);
+                    selectMedia(item.url, item.alt || '');
+                    renderMedia();
+                  }
+                });
+              });
+              mediaGrid.addEventListener('click', function(e) {
+                var card = e.target.closest('.bc-media-pick');
+                if (!card) return;
+                selectMedia(card.getAttribute('data-url') || '', card.getAttribute('data-alt') || '');
+                renderMedia();
+              });
+              document.getElementById('bc-media-modal-upload').addEventListener('change', async function(e) {
+                var file = e.target.files && e.target.files[0];
+                if (!file) return;
+                try {
+                  var item = await window.bcMediaUpload(file, mediaAltInput.value || '');
+                  mediaItems.unshift(item);
+                  selectMedia(item.url, item.alt || '');
+                  renderMedia();
+                } catch (err) {
+                  window.alert(err.message || 'Upload failed');
+                }
+                e.target.value = '';
+              });
+              mediaApply.addEventListener('click', function() {
+                if (!picker.url) return;
+                var value = { url: picker.url, alt: String(mediaAltInput.value || '').trim() };
+                pending[picker.path + '|' + picker.selector] = {
+                  path: picker.path,
+                  selector: picker.selector,
+                  kind: 'image',
+                  value: value
+                };
+                updateSaveState();
+                try {
+                  frame.contentWindow.postMessage({ type: 'bc-inline-image-set', selector: picker.selector, value: value }, window.location.origin);
+                } catch (err) {}
+                closeMediaPicker();
+              });
+
+              function countPending() { return Object.keys(pending).length; }
+              function setStatus(text) {
+                statusEl.textContent = text;
+                statusEl.setAttribute('data-state', text.toLowerCase());
+              }
+              function updateSaveState() {
+                var count = countPending();
+                saveBtn.disabled = count === 0;
+                if (count > 0) setStatus('Unsaved changes (' + count + ')');
+              }
+              function loadPage(path) {
+                setStatus('Loading...');
+                frame.src = sitePrefix + path + '?bcInline=1';
+                openLink.href = sitePrefix + path;
+              }
+              function saveAll() {
+                try {
+                  if (frame.contentWindow && typeof frame.contentWindow.__bcCollectInline === 'function') {
+                    frame.contentWindow.__bcCollectInline().forEach(function(item) {
+                      pending[item.path + '|' + item.selector] = item;
+                    });
+                  }
+                } catch (err) {}
+                var keys = Object.keys(pending);
+                if (!keys.length) { setStatus('Nothing to save'); return; }
+                saveBtn.disabled = true;
+                setStatus('Saving...');
+                var requests = keys.map(function(key) {
+                  var item = pending[key];
+                  return fetch('/api/owner/inline', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ path: item.path, selector: item.selector, kind: item.kind, value: item.value })
+                  }).then(function(res) {
+                    if (!res.ok) throw new Error('Save failed');
+                  });
+                });
+                Promise.all(requests).then(function() {
+                  pending = {};
+                  saveBtn.disabled = true;
+                  try { frame.contentWindow.postMessage({ type: 'bc-inline-saved' }, window.location.origin); } catch (err) {}
+                  setStatus('Saved');
+                  setTimeout(function() {
+                    if (statusEl.textContent === 'Saved') setStatus('Ready');
+                  }, 1500);
+                }).catch(function() {
+                  setStatus('Save failed — try again');
+                  saveBtn.disabled = false;
+                });
+              }
+
+              select.addEventListener('change', function() {
+                if (countPending() && !window.confirm('You have unsaved changes. Discard them and switch pages?')) {
+                  select.value = currentPath;
+                  return;
+                }
+                pending = {};
+                updateSaveState();
+                loadPage(select.value);
+              });
+              frame.addEventListener('load', function() { setStatus('Ready'); });
+              saveBtn.addEventListener('click', saveAll);
+              window.addEventListener('beforeunload', function(e) {
+                if (!countPending()) return;
+                e.preventDefault();
+                e.returnValue = '';
+              });
+
+              window.addEventListener('message', function(e) {
+                if (e.origin !== window.location.origin) return;
+                var d = e.data;
+                if (!d || typeof d !== 'object') return;
+                if (d.type === 'bc-inline-ready') {
+                  if (d.path) {
+                    currentPath = d.path;
+                    var hasOption = Array.prototype.some.call(select.options, function(opt) { return opt.value === d.path; });
+                    if (hasOption) select.value = d.path;
+                    openLink.href = sitePrefix + d.path;
+                  }
+                  setStatus(countPending() ? 'Unsaved changes (' + countPending() + ')' : 'Ready — click text to edit');
+                  return;
+                }
+                if (d.type === 'bc-inline-image-request') { openMediaPicker(d); return; }
+                if (d.type !== 'bc-inline-save') return;
+                pending[d.path + '|' + d.selector] = {
+                  path: d.path,
+                  selector: d.selector,
+                  kind: d.kind,
+                  value: d.value
+                };
+                updateSaveState();
+              });
+
+              loadPage(select.value);
+            })();
+          </script>
+        \`;
+        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'edit', contentHtml, owner }));
+      }
+
+      if (subPath === 'home/preview') {
+        const homeMod = modules.find((m) => m.id === 'home');
+        if (!homeMod?.public?.render) {
+          return sendHtml(res, 404, '<p>Home module is not installed.</p>');
+        }
+        const sectionsRaw = reqUrl.searchParams.get('sections');
+        if (sectionsRaw) {
+          try {
+            const parsedSections = JSON.parse(sectionsRaw);
+            if (Array.isArray(parsedSections) && homeMod.registration) {
+              homeMod.registration = {
+                ...homeMod.registration,
+                config: { ...(homeMod.registration.config || {}), sections: parsedSections }
+              };
+            }
+          } catch {}
+        }
+        const onlySection = reqUrl.searchParams.get('onlySection') || '';
+        const focusSection = reqUrl.searchParams.get('focus') || '';
+        if (onlySection && homeMod.registration) {
+          const curSecs = Array.isArray(homeMod.registration.config?.sections)
+            ? homeMod.registration.config.sections
+            : [];
+          const targetSec = curSecs.find((s) => s.id === onlySection) || { id: onlySection, enabled: true };
+          homeMod.registration = {
+            ...homeMod.registration,
+            config: {
+              ...(homeMod.registration.config || {}),
+              sections: [{ ...targetSec, enabled: true }]
+            }
+          };
+        }
+
+        const baseMod = modules.find((m) => m.id === 'base');
+        const headerHtml = baseMod?.public?.renderHeader ? await baseMod.public.renderHeader({ req, pathname: '/', ctx }) : '';
+        const footerHtml = baseMod?.public?.renderFooter ? await baseMod.public.renderFooter({ ctx }) : '';
+        const rendered = await homeMod.public.render({ req, pathname: '/', reqUrl, ctx });
+        const bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
+        const doc = renderPublicDocument({
+          project,
+          headerHtml: onlySection ? '' : headerHtml,
+          bodyHtml,
+          footerHtml: onlySection ? '' : footerHtml,
+          overlaysHtml: '',
+          title: 'Home Preview'
+        });
+        const focusScript = \`<script>
+          (function() {
+            function highlight(id) {
+              document.querySelectorAll('.bc-preview-focused').forEach(function(el) {
+                el.classList.remove('bc-preview-focused');
+                el.style.outline = '';
+                el.style.outlineOffset = '';
+              });
+              if (!id) return;
+              var target = document.getElementById('section-' + id);
+              if (target) {
+                target.classList.add('bc-preview-focused');
+                target.style.outline = '3px solid hsl(var(--primary))';
+                target.style.outlineOffset = '-3px';
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            }
+            var initialFocus = \${JSON.stringify(focusSection)};
+            if (initialFocus) setTimeout(function() { highlight(initialFocus); }, 80);
+            window.addEventListener('message', function(ev) {
+              if (ev.data && ev.data.type === 'bc-preview-focus') highlight(ev.data.sectionId || '');
+            });
+          })();
+        </script>\`;
+        return sendHtml(res, 200, doc.replace('</body>', focusScript + '</body>'));
       }
 
       const targetMod = modules.find((m) => m.id === segment);
@@ -634,35 +1947,67 @@ const server = http.createServer(async (req, res) => {
 
     const baseMod = modules.find((m) => m.id === 'base');
 
-    const headerHtml = baseMod?.public?.renderHeader ? await baseMod.public.renderHeader({ pathname, ctx }) : '';
+    const headerHtml = baseMod?.public?.renderHeader ? await baseMod.public.renderHeader({ req, pathname, ctx }) : '';
     const footerHtml = baseMod?.public?.renderFooter ? await baseMod.public.renderFooter({ ctx }) : '';
+    const overlayParts = [];
+    for (const mod of modules) {
+      if (mod.id === 'base') continue;
+      if (typeof mod.public?.renderGlobalOverlay === 'function') {
+        const part = await mod.public.renderGlobalOverlay({ req, pathname, ctx });
+        if (part) overlayParts.push(part);
+      }
+    }
+    const overlaysHtml = overlayParts.join('\\n');
 
     // Route matching across installed modules that integrate into base
     if (pathname === '/') {
       const sectionParts = [];
       const homeMod = modules.find((m) => m.id === 'home');
       if (homeMod?.public?.render) {
-        const rendered = await homeMod.public.render({ pathname, reqUrl, ctx });
-        sectionParts.push(typeof rendered === 'string' ? rendered : rendered.html);
+        const rendered = await homeMod.public.render({ req, pathname, reqUrl, ctx });
+        const html = typeof rendered === 'string' ? rendered : rendered.html;
+        sectionParts.push(\`<div id="section-home" class="bc-home-section">\${html}</div>\`);
       }
       for (const mod of modules) {
         if (mod.id === 'base' || mod.id === 'home') continue;
+        if (ctx.isModuleSeparatePage(mod.id)) continue;
         if (mod.public?.renderSection) {
-          sectionParts.push(await mod.public.renderSection({ pathname, reqUrl, ctx }));
+          const html = await mod.public.renderSection({ pathname, reqUrl, ctx });
+          sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
+        } else if (mod.public?.render) {
+          const modRoute = ctx.moduleRoutes?.[mod.id] || '/';
+          const rendered = await mod.public.render({
+            req,
+            pathname: modRoute,
+            reqUrl: new URL(\`http://localhost\${modRoute}\`),
+            ctx
+          });
+          const html = typeof rendered === 'string' ? rendered : rendered.html;
+          sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
         }
       }
       if (sectionParts.length > 0) {
-        return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: sectionParts.join('\\n'), footerHtml, title: 'Home' }));
+        return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: sectionParts.join('\\n'), footerHtml, overlaysHtml, title: 'Home' }));
       }
     }
 
     for (const mod of modules) {
       if (mod.id === 'base') continue;
       if (mod.public?.matchRoute && mod.public.matchRoute(pathname, ctx)) {
+        if (mod.id !== 'home') {
+          const defaultModRoute = ctx.moduleRoutes?.[mod.id];
+          if (defaultModRoute && pathname === defaultModRoute && !ctx.isModuleSeparatePage(mod.id)) {
+            res.writeHead(302, { Location: \`/#section-\${mod.id}\` });
+            return res.end();
+          }
+        }
         const rendered = await mod.public.render({ req, pathname, reqUrl, ctx });
         const html = typeof rendered === 'string' ? rendered : rendered.html;
         const title = typeof rendered === 'object' ? rendered.title : mod.manifest.name;
-        return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: html, footerHtml, title }));
+        const description = typeof rendered === 'object' ? (rendered.description || '') : '';
+        const ogImage = typeof rendered === 'object' ? (rendered.ogImage || '') : '';
+        const canonical = typeof rendered === 'object' ? (rendered.canonical || '') : '';
+        return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: html, footerHtml, overlaysHtml, title, description, ogImage, canonical }));
       }
     }
 
@@ -686,7 +2031,7 @@ const server = http.createServer(async (req, res) => {
           <div class="bc-container bc-grid">\${modLinks}</div>
         </section>
       \`;
-      return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, title: 'Home' }));
+      return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, overlaysHtml, title: 'Home' }));
     }
 
     return sendHtml(
@@ -697,6 +2042,7 @@ const server = http.createServer(async (req, res) => {
         headerHtml,
         bodyHtml: \`<section class="bc-section"><div class="bc-container"><h1>404 — Page Not Found</h1><p>The page <code>\${escapeHtml(pathname)}</code> does not exist.</p><a href="/" class="bc-btn bc-btn-primary">Go Home</a></div></section>\`,
         footerHtml,
+        overlaysHtml,
         title: 'Not Found'
       })
     );
@@ -727,11 +2073,12 @@ body.bc-body {
   -webkit-font-smoothing: antialiased;
 }
 .bc-main { flex: 1; }
+.bc-home-section { scroll-margin-top: 84px; }
 .bc-container { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
 .bc-section { padding: 4.5rem 0; }
 .bc-section-muted { background: hsl(var(--muted) / 0.35); border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); }
 .bc-eyebrow {
-  display: inline-block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  display: inline-block; font-size: 0.75rem; font-weight: 600;
   letter-spacing: 0.08em; color: hsl(var(--primary)); margin-bottom: 0.75rem;
 }
 .bc-display {
@@ -745,6 +2092,26 @@ body.bc-body {
 .bc-prose p { margin: 0 0 1.25rem; }
 .bc-hero { padding: 5.5rem 0; background: linear-gradient(180deg, hsl(var(--muted) / 0.45) 0%, hsl(var(--background)) 100%); border-bottom: 1px solid hsl(var(--border)); }
 .bc-hero-actions { display: flex; gap: 0.85rem; flex-wrap: wrap; align-items: center; }
+.bc-hero-poster { position: relative; min-height: 78vh; display: flex; align-items: flex-end; padding: 0; overflow: hidden; background: linear-gradient(135deg, hsl(var(--primary) / 0.28), hsl(var(--muted))); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-poster > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bc-hero-poster > .bc-image-slot { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0; border-radius: 0; }
+.bc-hero-poster > .bc-image-slot img { width: 100%; height: 100%; object-fit: cover; }
+.bc-hero-poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.72) 100%); }
+.bc-hero-poster-content { position: relative; z-index: 1; padding-top: 4rem; padding-bottom: 3rem; color: #fff; }
+.bc-hero-poster-content .bc-eyebrow { color: rgba(255,255,255,0.82); }
+.bc-hero-poster-content .bc-display { color: #fff; max-width: 18ch; }
+.bc-hero-poster-content .bc-lead { color: rgba(255,255,255,0.84); max-width: 48ch; }
+.bc-hero-poster-content .bc-btn-outline { border-color: rgba(255,255,255,0.45); color: #fff; }
+.bc-hero-manifesto { padding: clamp(5rem, 12vw, 10rem) 0; background: hsl(var(--background)); border-bottom: 1px solid hsl(var(--border)); }
+.bc-hero-manifesto .bc-display { font-size: clamp(3rem, 10vw, 8rem); max-width: 12ch; letter-spacing: -0.05em; }
+.bc-hero-offset { padding: clamp(4rem, 8vw, 7rem) 0; }
+.bc-hero-offset-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: end; }
+.bc-hero-offset-image { width: 100%; }
+@media (min-width: 900px) {
+  .bc-hero-poster { min-height: 88vh; }
+  .bc-hero-poster-content { padding-top: 8rem; padding-bottom: 5rem; }
+  .bc-hero-offset-grid { grid-template-columns: 1.15fr 0.85fr; gap: 4rem; }
+}
 .bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.75rem; }
 .bc-split { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 3.5rem; align-items: center; }
 .bc-card {
@@ -808,6 +2175,326 @@ body.bc-body {
   content: ''; position: absolute; inset: 14px; border-radius: 4px;
   border: 1px solid hsl(var(--muted-foreground) / 0.25);
 }
+.bc-header-icon-btn {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  height: 38px; padding: 0 0.75rem; font-size: 0.85rem; font-weight: 500;
+  border-radius: var(--radius, 0.5rem); border: 1px solid hsl(var(--border));
+  background: hsl(var(--background)); color: hsl(var(--foreground));
+  cursor: pointer; text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.bc-header-icon-btn:hover { background: hsl(var(--accent)); border-color: hsl(var(--foreground) / 0.2); }
+.bc-count-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 0.35rem; font-size: 0.72rem; font-weight: 600;
+  border-radius: 9999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+}
+.bc-avatar-dot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+}
+.bc-drawer-backdrop {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgb(0 0 0 / 0.45); backdrop-filter: blur(2px);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.bc-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.bc-drawer-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 100;
+  width: min(420px, 94vw); background: hsl(var(--card)); color: hsl(var(--card-foreground));
+  border-left: 1px solid hsl(var(--border)); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bc-drawer-panel.open { transform: translateX(0); }
+.bc-drawer-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 1.15rem 1.35rem; border-bottom: 1px solid hsl(var(--border));
+}
+.bc-drawer-head h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.bc-drawer-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: var(--radius, 0.5rem);
+  border: 1px solid hsl(var(--border)); background: transparent; color: hsl(var(--foreground));
+  cursor: pointer; font-size: 1.1rem; line-height: 1;
+}
+.bc-drawer-close:hover { background: hsl(var(--accent)); }
+.bc-drawer-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.35rem; }
+.bc-drawer-footer {
+  padding: 1.15rem 1.35rem; border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--muted) / 0.25);
+}
+.bc-blog-spread-lead { display: grid; grid-template-columns: 1fr; gap: 1.5rem; margin-bottom: 2.5rem; }
+.bc-blog-spread-media { overflow: hidden; border-radius: var(--image-radius); }
+.bc-blog-spread-media img { width: 100%; height: 100%; object-fit: cover; display: block; aspect-ratio: 16 / 10; }
+.bc-blog-spread-body { max-width: 620px; }
+.bc-blog-mosaic { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.bc-blog-mosaic .bc-blog-mosaic-item { min-width: 0; }
+.bc-blog-rail { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
+.bc-blog-rail > article { flex: 0 0 88%; scroll-snap-align: start; }
+.bc-blog-index-row { display: grid; grid-template-columns: 1fr; gap: 0.4rem; padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); }
+.bc-blog-index-meta { font-size: 0.8rem; color: hsl(var(--muted-foreground)); display: flex; gap: 0.6rem; flex-wrap: wrap; }
+@media (min-width: 700px) {
+  .bc-blog-mosaic { grid-template-columns: repeat(6, 1fr); }
+  .bc-blog-mosaic .bc-blog-mosaic-item { grid-column: span 2; }
+  .bc-blog-mosaic .bc-blog-mosaic-item--wide { grid-column: span 4; }
+  .bc-blog-rail > article { flex-basis: 44%; }
+  .bc-blog-spread-lead { grid-template-columns: 1.15fr 0.85fr; align-items: end; }
+}
+@media (min-width: 1000px) {
+  .bc-blog-rail > article { flex-basis: 30%; }
+  .bc-blog-index-row { grid-template-columns: 180px 1fr; gap: 1.5rem; align-items: start; }
+}
+.bc-gallery-spotlight { display: flex; flex-direction: column; gap: 1.5rem; }
+.bc-gallery-spotlight-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.bc-gallery-masonry { column-count: 1; column-gap: 1rem; }
+.bc-gallery-masonry > figure { break-inside: avoid; margin: 0 0 1rem; }
+.bc-gallery-contact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.bc-gallery-contact figcaption { padding: 0.65rem 0.75rem; font-size: 0.8rem; }
+.bc-gallery-filmstrip { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
+.bc-gallery-filmstrip > figure { flex: 0 0 85%; scroll-snap-align: start; }
+@media (min-width: 700px) {
+  .bc-gallery-spotlight-grid { grid-template-columns: 1fr 1fr; }
+  .bc-gallery-masonry { column-count: 2; }
+  .bc-gallery-contact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bc-gallery-filmstrip > figure { flex-basis: 42%; }
+}
+@media (min-width: 1000px) {
+  .bc-gallery-masonry { column-count: 3; }
+  .bc-gallery-contact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bc-gallery-filmstrip > figure { flex-basis: 30%; }
+}
+.bc-layout-contact-centered-form .bc-split { grid-template-columns: 1fr; max-width: 680px; margin: 0 auto; }
+.bc-layout-contact-centered-form .bc-split > div:first-child { text-align: center; }
+.bc-layout-contact-centered-form .bc-image-slot { max-width: 520px; margin: 0 auto; }
+.bc-layout-contact-full-bleed-lines .bc-split { grid-template-columns: 1fr; gap: 2.5rem; }
+.bc-layout-contact-full-bleed-lines .bc-card { border: 0; background: transparent; padding: 0; box-shadow: none; }
+.bc-layout-contact-full-bleed-lines .bc-input,
+.bc-layout-contact-full-bleed-lines .bc-textarea { border-width: 0 0 1px; border-radius: 0; background: transparent; }
+.bc-layout-contact-full-bleed-lines .bc-image-slot { display: none; }
+.bc-layout-booking-centered-card .bc-split { grid-template-columns: 1fr; max-width: 700px; margin: 0 auto; }
+.bc-layout-booking-centered-card .bc-split > div:first-child { text-align: center; }
+.bc-layout-booking-centered-card .bc-image-slot { max-width: 520px; margin: 0 auto; }
+.bc-layout-booking-minimal-inline .bc-split { grid-template-columns: 1fr; }
+.bc-layout-booking-minimal-inline .bc-card { border: 0; background: transparent; padding: 0; box-shadow: none; }
+.bc-layout-booking-minimal-inline .bc-input,
+.bc-layout-booking-minimal-inline .bc-textarea,
+.bc-layout-booking-minimal-inline .bc-select { border-width: 0 0 1px; border-radius: 0; background: transparent; }
+.bc-layout-quotes-centered-calculator .bc-split { grid-template-columns: 1fr; max-width: 760px; margin: 0 auto; }
+.bc-layout-quotes-minimal-lines .bc-card { border: 0; background: transparent; padding: 0; box-shadow: none; }
+.bc-layout-quotes-minimal-lines .bc-input,
+.bc-layout-quotes-minimal-lines .bc-textarea { border-width: 0 0 1px; border-radius: 0; background: transparent; }
+.bc-layout-events-event-list .bc-grid { grid-template-columns: 1fr; }
+.bc-layout-events-event-timeline .bc-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+.bc-layout-events-event-timeline .bc-card { border-left: 3px solid hsl(var(--primary)); border-radius: 0; }
+.bc-layout-jobs-role-list .bc-grid { grid-template-columns: 1fr; }
+.bc-layout-jobs-role-editorial .bc-card { border: 0; border-bottom: 1px solid hsl(var(--border)); border-radius: 0; box-shadow: none; padding: 1.5rem 0; background: transparent; }
+.bc-layout-login-centered-card .bc-split { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+.bc-layout-login-centered-card .bc-split > div:first-child { display: none; }
+.bc-layout-login-full-screen-type .bc-split { grid-template-columns: 1fr; max-width: 900px; margin: 0 auto; }
+.bc-layout-login-full-screen-type .bc-split > div:first-child { text-align: center; }
+.bc-layout-login-full-screen-type .bc-display { font-size: clamp(3rem, 8vw, 6rem); max-width: 12ch; margin-left: auto; margin-right: auto; }
+.bc-layout-login-full-screen-type .bc-card { max-width: 520px; margin: 0 auto; }
+.bc-layout-store-product-list .bc-grid { grid-template-columns: 1fr; }
+.bc-layout-store-product-list .bc-grid > article { display: grid; grid-template-columns: 160px 1fr; gap: 1rem; align-items: center; }
+.bc-layout-store-product-rail .bc-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
+.bc-layout-store-product-rail .bc-grid > article { flex: 0 0 85%; scroll-snap-align: start; }
+@media (min-width: 700px) {
+  .bc-layout-store-product-rail .bc-grid > article { flex-basis: 42%; }
+}
+@media (min-width: 1000px) {
+  .bc-layout-store-product-rail .bc-grid > article { flex-basis: 30%; }
+}
+.bc-section-intro { max-width: 680px; margin-bottom: 2.5rem; }
+.bc-section-intro-center { text-align: center; margin-left: auto; margin-right: auto; }
+.bc-bg-section { position: relative; overflow: hidden; background: hsl(var(--muted)); }
+.bc-bg-image { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; z-index: 0; }
+.bc-bg-image img { width: 100%; height: 100%; object-fit: cover; }
+.bc-bg-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.74) 100%); }
+.bc-bg-content { position: relative; z-index: 2; color: #fff; }
+.bc-bg-content .bc-eyebrow { color: rgba(255,255,255,0.82); }
+.bc-bg-content .bc-lead, .bc-bg-content .bc-muted, .bc-bg-content .bc-prose { color: rgba(255,255,255,0.86); }
+.bc-bg-content .bc-btn-outline { border-color: rgba(255,255,255,0.5); color: #fff; }
+.bc-hero-fullscreen { min-height: 88vh; display: flex; align-items: center; padding: clamp(5rem, 12vw, 9rem) 0; }
+.bc-hero-center { max-width: 860px; text-align: center; }
+.bc-hero-center .bc-display { font-size: clamp(2.7rem, 9vw, 6rem); max-width: 18ch; margin-left: auto; margin-right: auto; }
+.bc-hero-center .bc-lead { margin-left: auto; margin-right: auto; }
+.bc-hero-center .bc-hero-actions { justify-content: center; }
+.bc-hero-panel-section { min-height: 78vh; display: flex; align-items: flex-end; padding: 4rem 0; }
+.bc-hero-panel { max-width: 620px; background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.bc-hero-panel .bc-lead { color: hsl(var(--muted-foreground)); }
+.bc-hero-minimal { padding: clamp(4rem, 10vw, 8rem) 0; }
+.bc-hero-minimal .bc-display { max-width: 18ch; }
+.bc-feature-list { border-top: 1px solid hsl(var(--border)); }
+.bc-feature-list-row { display: grid; grid-template-columns: 70px 1fr; gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); }
+.bc-feature-list-row h3 { margin: 0 0 0.35rem; font-size: 1.15rem; }
+.bc-feature-list-row p { margin: 0; }
+.bc-feature-editorial { border-top: 1px solid hsl(var(--border)); }
+.bc-feature-editorial-row { display: grid; grid-template-columns: 1fr; gap: 0.5rem; padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); }
+.bc-feature-editorial-row > span { font-family: var(--font-mono); font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+.bc-feature-editorial-row h3 { margin: 0; }
+.bc-feature-editorial-row p { margin: 0; }
+.bc-feature-bento { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+.bc-feature-bento-intro { min-width: 0; }
+.bc-feature-bento-image { min-width: 0; }
+.bc-feature-bento-cards { display: grid; gap: 1rem; }
+.bc-feature-icons { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; }
+.bc-feature-icon-card { border-top: 1px solid hsl(var(--border)); padding-top: 1.1rem; }
+.bc-feature-icon { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border-radius: 999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: var(--font-mono); font-size: 0.72rem; margin-bottom: 0.75rem; }
+.bc-feature-icon-card h3 { margin: 0 0 0.4rem; }
+.bc-feature-icon-card p { margin: 0; }
+.bc-feature-background { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-feature-background-head { max-width: 620px; }
+.bc-feature-background-list { display: grid; grid-template-columns: 1fr; gap: 1.25rem; margin-top: 2.5rem; }
+.bc-feature-background-list > div { border-top: 1px solid rgba(255,255,255,0.35); padding-top: 1rem; }
+.bc-feature-background-list span { display: block; font-family: var(--font-mono); font-size: 0.72rem; color: rgba(255,255,255,0.65); margin-bottom: 0.35rem; }
+.bc-feature-background-list strong { display: block; margin-bottom: 0.35rem; }
+.bc-feature-background-list p { margin: 0; color: rgba(255,255,255,0.8); }
+.bc-about-centered { max-width: 900px; margin: 0 auto; }
+.bc-about-centered-head { max-width: 720px; margin: 0 auto 2rem; text-align: center; }
+.bc-about-centered-image { margin-bottom: 2rem; }
+.bc-about-centered-prose { margin: 0 auto; }
+.bc-about-editorial { max-width: 1080px; margin: 0 auto; }
+.bc-about-editorial-head { max-width: 820px; margin-bottom: 2rem; }
+.bc-about-editorial-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
+.bc-about-editorial-images { display: grid; gap: 1rem; }
+.bc-about-background { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-about-background-panel { max-width: 720px; background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.bc-about-background-panel .bc-prose { color: hsl(var(--foreground) / 0.86); }
+.bc-about-text { max-width: 760px; margin: 0 auto; }
+.bc-about-duo { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.bc-image-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.bc-image-masonry { column-count: 1; column-gap: 1rem; }
+.bc-image-masonry > .bc-image-masonry-item { break-inside: avoid; margin: 0 0 1rem; }
+.bc-image-strip { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
+.bc-image-strip > .bc-image-strip-item { flex: 0 0 85%; scroll-snap-align: start; }
+.bc-image-full { position: relative; min-height: 72vh; overflow: hidden; background: hsl(var(--muted)); }
+.bc-image-full-media { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; }
+.bc-image-full-media img { width: 100%; height: 100%; object-fit: cover; }
+.bc-image-duo { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+.bc-image-collage { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.bc-image-collage-lead { grid-column: 1 / -1; }
+.bc-text-centered { max-width: 760px; margin: 0 auto; text-align: center; }
+.bc-text-centered .bc-prose { margin: 1.5rem auto 0; text-align: left; }
+.bc-text-split { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
+.bc-text-statement { max-width: 1000px; margin: 0 auto; }
+.bc-text-statement .bc-display { font-size: clamp(2.4rem, 7vw, 5rem); max-width: 16ch; }
+.bc-text-statement .bc-prose { max-width: 720px; }
+.bc-text-columns { max-width: 1040px; margin: 0 auto; }
+.bc-text-columns-head { max-width: 720px; margin-bottom: 1.5rem; }
+.bc-text-columns-body { column-count: 1; column-gap: 2.5rem; }
+.bc-text-narrow { max-width: 640px; margin: 0 auto; }
+.bc-stat-bar { max-width: 1180px; margin: 0 auto; padding: 3.25rem 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2rem; text-align: center; border-top: 1px solid hsl(var(--border)); border-bottom: 1px solid hsl(var(--border)); }
+.bc-stat-editorial { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
+.bc-stat-editorial-list > div { display: grid; grid-template-columns: 140px 1fr; gap: 1rem; align-items: baseline; padding: 1rem 0; border-top: 1px solid hsl(var(--border)); }
+.bc-stat-editorial-list span { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 700; }
+.bc-stat-editorial-list p { margin: 0; }
+.bc-stat-inline { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem 2.5rem; }
+.bc-stat-inline > div { display: flex; flex-direction: column; gap: 0.15rem; text-align: center; }
+.bc-stat-inline strong { font-size: clamp(1.6rem, 2.6vw, 2.1rem); letter-spacing: -0.02em; }
+.bc-stat-background { padding: clamp(4rem, 9vw, 7rem) 0; }
+.bc-stat-background-head { max-width: 680px; margin-bottom: 2rem; }
+.bc-stat-background-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1.5rem; }
+.bc-stat-background-grid > div { border-top: 1px solid rgba(255,255,255,0.35); padding-top: 1rem; }
+.bc-stat-background-grid strong { display: block; font-size: clamp(1.8rem, 3vw, 2.6rem); }
+.bc-stat-background-grid span { display: block; color: rgba(255,255,255,0.78); font-size: 0.9rem; }
+.bc-quote-feature { margin: 0 0 1.75rem; padding: 2.5rem; text-align: center; }
+.bc-quote-feature p { margin: 0 auto 1.25rem; max-width: 48ch; font-size: clamp(1.25rem, 2.2vw, 1.65rem); font-weight: 500; line-height: 1.45; }
+.bc-quote-list { border-top: 1px solid hsl(var(--border)); }
+.bc-quote-list > div { display: grid; grid-template-columns: 1fr; gap: 0.35rem; padding: 1.5rem 0; border-bottom: 1px solid hsl(var(--border)); }
+.bc-quote-list p { margin: 0; font-size: 1.05rem; }
+.bc-quote-list span { display: block; font-size: 0.85rem; }
+.bc-quote-rail { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 1rem; -webkit-overflow-scrolling: touch; }
+.bc-quote-rail > blockquote { flex: 0 0 86%; scroll-snap-align: start; }
+.bc-quote-background { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-quote-background-inner { max-width: 780px; }
+.bc-quote-background blockquote { margin: 2rem 0 0; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.35); }
+.bc-quote-background blockquote p { margin: 0 0 1rem; font-size: clamp(1.3rem, 2.4vw, 1.9rem); line-height: 1.45; }
+.bc-quote-background blockquote footer span { color: rgba(255,255,255,0.7); }
+.bc-team-list { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+.bc-team-list-row { display: grid; grid-template-columns: 84px 1fr; gap: 1rem; align-items: center; }
+.bc-team-list-row strong { display: block; }
+.bc-team-list-row span { font-size: 0.85rem; }
+.bc-team-editorial { border-top: 1px solid hsl(var(--border)); }
+.bc-team-editorial-row { display: grid; grid-template-columns: 84px 1fr; gap: 1rem; align-items: start; padding: 1.35rem 0; border-bottom: 1px solid hsl(var(--border)); }
+.bc-team-editorial-row h3 { margin: 0; }
+.bc-team-editorial-row p { margin: 0.5rem 0 0; }
+.bc-team-spotlight { margin-bottom: 2rem; }
+.bc-team-minimal { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; }
+.bc-team-minimal > div { border-top: 1px solid hsl(var(--border)); padding-top: 1rem; }
+.bc-team-minimal strong { display: block; }
+.bc-team-minimal span { display: block; font-size: 0.85rem; }
+.bc-team-minimal p { margin: 0.6rem 0 0; font-size: 0.9rem; }
+.bc-team-background-head { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-team-background-grid { margin-top: 2rem; }
+.bc-pricing-card { display: flex; flex-direction: column; }
+.bc-pricing-featured { border-color: hsl(var(--primary)); box-shadow: var(--shadow-md); }
+.bc-pricing-list { display: flex; flex-direction: column; gap: 1rem; }
+.bc-pricing-list-row { display: grid; grid-template-columns: 1fr; gap: 0.75rem; align-items: center; }
+.bc-pricing-list-row p { margin: 0.35rem 0 0; font-size: 0.9rem; }
+.bc-pricing-list-row > div:last-child { text-align: left; }
+.bc-pricing-compare { display: flex; flex-direction: column; gap: 1rem; }
+.bc-pricing-compare > div { display: grid; grid-template-columns: 1fr; gap: 0.5rem; align-items: center; }
+.bc-pricing-compare-price { font-size: 1.4rem; font-weight: 700; margin-top: 0.25rem; }
+.bc-pricing-minimal { display: flex; flex-direction: column; }
+.bc-pricing-minimal > div { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; align-items: baseline; padding: 1.25rem 0; border-top: 1px solid hsl(var(--border)); }
+.bc-pricing-minimal strong { font-size: 1.05rem; }
+.bc-pricing-minimal span { font-weight: 700; }
+.bc-pricing-minimal p { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; }
+.bc-pricing-background-head { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-pricing-background-grid { margin-top: 2rem; }
+.bc-faq-list { max-width: 780px; margin: 0 auto; }
+.bc-faq-item { padding: 1.15rem 1.35rem; margin-bottom: 0.75rem; }
+.bc-faq-item summary { font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.bc-faq-item summary::-webkit-details-marker { display: none; }
+.bc-faq-item p { margin: 0.75rem 0 0; font-size: 0.95rem; }
+.bc-faq-editorial { border-top: 1px solid hsl(var(--border)); }
+.bc-faq-editorial-row { display: grid; grid-template-columns: 1fr; gap: 0.35rem; padding: 1.35rem 0; border-bottom: 1px solid hsl(var(--border)); }
+.bc-faq-editorial-row h3 { margin: 0; }
+.bc-faq-editorial-row p { margin: 0; }
+.bc-faq-split { align-items: start; }
+.bc-faq-background-head { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-faq-background-list { max-width: 820px; margin: 2rem auto 0; }
+.bc-cta-band { text-align: center; max-width: 740px; margin: 0 auto; }
+.bc-cta-full { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.bc-cta-full .bc-lead, .bc-cta-full .bc-muted { color: hsl(var(--primary-foreground) / 0.8); }
+.bc-cta-full .bc-eyebrow { color: hsl(var(--primary-foreground) / 0.75); }
+.bc-cta-full-inner { max-width: 780px; }
+.bc-cta-background { padding: clamp(5rem, 10vw, 8rem) 0; }
+.bc-cta-background-inner { max-width: 780px; }
+.bc-cta-minimal { max-width: 740px; margin: 0 auto; }
+@media (min-width: 700px) {
+  .bc-image-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bc-image-masonry { column-count: 2; }
+  .bc-image-strip > .bc-image-strip-item { flex-basis: 42%; }
+  .bc-text-split { grid-template-columns: 0.9fr 1.1fr; }
+  .bc-text-columns-body { column-count: 2; }
+  .bc-about-editorial-grid { grid-template-columns: 1fr 0.85fr; }
+  .bc-about-duo { grid-template-columns: 1fr 1fr; }
+  .bc-image-duo { grid-template-columns: 1.15fr 0.85fr; }
+  .bc-feature-editorial-row { grid-template-columns: 60px 0.8fr 1.2fr; align-items: baseline; }
+  .bc-feature-bento { grid-template-columns: 1.05fr 0.95fr; grid-template-areas: "intro image" "cards cards"; }
+  .bc-feature-bento-intro { grid-area: intro; }
+  .bc-feature-bento-image { grid-area: image; }
+  .bc-feature-bento-cards { grid-area: cards; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bc-feature-background-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bc-stat-editorial { grid-template-columns: 0.7fr 1.3fr; }
+  .bc-stat-editorial-list > div { grid-template-columns: 160px 1fr; }
+  .bc-quote-list > div { grid-template-columns: 2fr 1fr; align-items: center; }
+  .bc-quote-rail > blockquote { flex-basis: 42%; }
+  .bc-team-list { grid-template-columns: 1fr 1fr; }
+  .bc-pricing-list-row { grid-template-columns: 1.4fr 1fr; }
+  .bc-pricing-list-row > div:last-child { text-align: right; }
+  .bc-pricing-compare > div { grid-template-columns: 1.1fr 1.4fr; }
+  .bc-faq-editorial-row { grid-template-columns: 0.9fr 1.1fr; gap: 1.5rem; }
+}
+@media (min-width: 1000px) {
+  .bc-image-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bc-image-masonry { column-count: 3; }
+  .bc-image-strip > .bc-image-strip-item { flex-basis: 30%; }
+  .bc-quote-rail > blockquote { flex-basis: 30%; }
+}
 @media (max-width: 900px) {
   .bc-split { grid-template-columns: 1fr; gap: 2rem; }
   .bc-section { padding: 3rem 0; }
@@ -815,6 +2502,13 @@ body.bc-body {
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+body.bc-thin-lines-off {
+  --border-width: 0px;
+  --divider-style: none;
+}
+body.bc-thin-lines-off *:not(input):not(textarea):not(select):not(button):not(.bc-btn):not(.bc-input):not(.bc-textarea):not(.bc-select) {
+  border-color: transparent !important;
 }
 `;
 }
@@ -830,12 +2524,220 @@ function buildSiteJs() {
 `;
 }
 
+function buildInlineEditJs() {
+  return `/* ByteCrushed inline content editor */
+(function () {
+  var PREFIX = window.__bcPrefix || '';
+
+  function sitePath() {
+    var path = window.location.pathname || '/';
+    if (PREFIX && path.indexOf(PREFIX) === 0) path = path.slice(PREFIX.length);
+    if (!path) path = '/';
+    if (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1);
+    return path;
+  }
+
+  function api(path) {
+    return (PREFIX || '') + path;
+  }
+
+  function resolveUrl(url) {
+    if (!url) return url;
+    if (/^(https?:|data:|blob:)/i.test(url)) return url;
+    var value = url.charAt(0) === '/' ? url : '/' + url;
+    if (PREFIX && value.indexOf(PREFIX + '/') !== 0) return PREFIX + value;
+    return value;
+  }
+
+  function loadOverrides() {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', api('/api/public/inline-overrides?path=' + encodeURIComponent(sitePath())), false);
+      xhr.send(null);
+      if (xhr.status >= 200 && xhr.status < 300) return JSON.parse(xhr.responseText) || {};
+    } catch (err) {}
+    return {};
+  }
+
+  function applyOverrides() {
+    var overrides = loadOverrides();
+    Object.keys(overrides).forEach(function (selector) {
+      var el;
+      try { el = document.querySelector(selector); } catch (err) { return; }
+      if (!el) return;
+      var o = overrides[selector];
+      if (!o) return;
+      if (o.kind === 'image') {
+        var img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        if (img) {
+          if (o.value && o.value.url) img.src = resolveUrl(o.value.url);
+          if (o.value && typeof o.value.alt === 'string') img.alt = o.value.alt;
+        }
+      } else if (o.kind === 'text') {
+        el.textContent = o.value;
+      }
+    });
+  }
+
+  function cssPath(el) {
+    var parts = [];
+    var node = el;
+    while (node && node.nodeType === 1 && node !== document.body) {
+      var tag = node.tagName.toLowerCase();
+      var parent = node.parentElement;
+      if (!parent) break;
+      var siblings = Array.prototype.filter.call(parent.children, function (child) {
+        return child.tagName === node.tagName;
+      });
+      var index = siblings.indexOf(node) + 1;
+      parts.unshift(tag + ':nth-of-type(' + index + ')');
+      node = parent;
+    }
+    return 'body > ' + parts.join(' > ');
+  }
+
+  function post(message) {
+    try { window.parent.postMessage(message, '*'); } catch (err) {}
+  }
+
+  function setupEditing() {
+    var style = document.createElement('style');
+    style.textContent = '[data-bc-editable="1"]{outline:1px dashed rgba(37,99,235,0.35);outline-offset:2px;cursor:text;}[data-bc-editable="1"]:hover{outline:2px dashed rgba(37,99,235,0.75);}[data-bc-editable="1"]:focus{outline:2px solid rgba(37,99,235,0.95);background:rgba(37,99,235,0.04);}img[data-bc-edit-image="1"]{cursor:pointer;}img[data-bc-edit-image="1"]:hover{outline:2px dashed rgba(37,99,235,0.75);outline-offset:2px;}';
+    document.head.appendChild(style);
+
+    document.addEventListener('click', function (e) {
+      var editable = e.target.closest('[contenteditable="true"]');
+      var link = e.target.closest('a[href]');
+      if (editable) {
+        var interactive = e.target.closest('a, button');
+        if (interactive) e.preventDefault();
+        return;
+      }
+      if (!link || link.target === '_blank') return;
+      var href = link.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#' || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return;
+      e.preventDefault();
+      try {
+        var url = new URL(link.href, window.location.href);
+        url.searchParams.set('bcInline', '1');
+        window.location.href = url.toString();
+      } catch (err) {
+        window.location.href = href;
+      }
+    }, true);
+
+    document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+
+    var isHome = sitePath() === '/';
+    var selector = isHome
+      ? 'main h1, main h2, main h3, main h4, main h5, main h6, main p, main blockquote, main summary, main figcaption, main li, main span.bc-eyebrow, main a.bc-btn, main button.bc-btn'
+      : 'main .bc-display, main .bc-eyebrow, main .bc-lead';
+    var all = Array.prototype.slice.call(document.querySelectorAll(selector));
+    var nodes = all.filter(function (el) {
+      if (!el.textContent || !el.textContent.trim()) return false;
+      if (el.closest('header, footer, nav, .bc-owner-ui')) return false;
+      if (!isHome && el.closest('.bc-card, article, figure, table, .bc-grid, form')) return false;
+      return !all.some(function (other) { return other !== el && other.contains(el); });
+    });
+
+    nodes.forEach(function (el) {
+      el.setAttribute('data-bc-editable', '1');
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('spellcheck', 'false');
+      el.dataset.bcInitial = el.textContent.replace(/\\s+/g, ' ').trim();
+      el.addEventListener('focus', function () { el.dataset.bcOriginal = el.textContent; });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          el.textContent = el.dataset.bcOriginal || el.textContent;
+          el.blur();
+        }
+      });
+      el.addEventListener('input', function () {
+        var value = el.textContent.replace(/\\s+/g, ' ').trim();
+        post({ type: 'bc-inline-save', path: sitePath(), selector: cssPath(el), kind: 'text', value: value });
+      });
+      el.addEventListener('blur', function () {
+        var value = el.textContent.replace(/\\s+/g, ' ').trim();
+        var original = (el.dataset.bcOriginal || '').replace(/\\s+/g, ' ').trim();
+        if (value === original) return;
+        el.dataset.bcOriginal = value;
+        post({ type: 'bc-inline-save', path: sitePath(), selector: cssPath(el), kind: 'text', value: value });
+      });
+    });
+
+    window.__bcCollectInline = function () {
+      var out = [];
+      Array.prototype.slice.call(document.querySelectorAll('[data-bc-editable="1"]')).forEach(function (el) {
+        var value = el.textContent.replace(/\\s+/g, ' ').trim();
+        var initial = (el.dataset.bcInitial || '').replace(/\\s+/g, ' ').trim();
+        if (value === initial) return;
+        out.push({ path: sitePath(), selector: cssPath(el), kind: 'text', value: value });
+      });
+      return out;
+    };
+
+    window.addEventListener('message', function (e) {
+      if (!e.data) return;
+      if (e.data.type === 'bc-inline-image-set') {
+        var selector = e.data.selector;
+        var value = e.data.value || {};
+        var el;
+        try { el = document.querySelector(selector); } catch (err) { return; }
+        if (!el) return;
+        var image = el.tagName === 'IMG' ? el : el.querySelector('img');
+        if (!image) return;
+        if (value.url) image.src = resolveUrl(value.url);
+        image.alt = value.alt || '';
+        return;
+      }
+      if (e.data.type !== 'bc-inline-saved') return;
+      Array.prototype.slice.call(document.querySelectorAll('[data-bc-editable="1"]')).forEach(function (el) {
+        el.dataset.bcInitial = el.textContent.replace(/\\s+/g, ' ').trim();
+        el.dataset.bcOriginal = el.dataset.bcInitial;
+      });
+    });
+
+    if (isHome) {
+      Array.prototype.slice.call(document.querySelectorAll('main img')).forEach(function (img) {
+        if (img.closest('header, footer, nav')) return;
+        img.setAttribute('data-bc-edit-image', '1');
+        img.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          post({
+            type: 'bc-inline-image-request',
+            path: sitePath(),
+            selector: cssPath(img),
+            value: { url: img.getAttribute('src') || '', alt: img.getAttribute('alt') || '' }
+          });
+        });
+      });
+    }
+
+    post({ type: 'bc-inline-ready', path: sitePath() });
+  }
+
+  function init() {
+    applyOverrides();
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('bcInline') === '1') setupEditing();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+`;
+}
+
 function buildOwnerCss() {
   return `*, *::before, *::after { box-sizing: border-box; }
 body.bc-owner-body {
   margin: 0;
-  font-family: var(--font-sans, system-ui, sans-serif);
-  background: hsl(var(--muted) / 0.35);
+  font-family: var(--font-body, var(--font-sans, system-ui, sans-serif));
+  background: hsl(var(--background));
   color: hsl(var(--foreground));
   display: flex;
   min-height: 100vh;
@@ -847,22 +2749,70 @@ body.bc-owner-body {
 }
 .bc-owner-brand { padding: 0.25rem 0.5rem 1rem; border-bottom: 1px solid hsl(var(--border)); margin-bottom: 1rem; }
 .bc-owner-brand-title { font-weight: 700; font-size: 1rem; }
-.bc-owner-brand-sub { font-size: 0.75rem; color: hsl(var(--muted-foreground)); text-transform: uppercase; letter-spacing: 0.05em; }
+.bc-owner-brand-sub { font-size: 0.75rem; color: hsl(var(--muted-foreground)); letter-spacing: 0.05em; }
 .bc-owner-nav { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; }
-.bc-owner-nav-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; color: hsl(var(--muted-foreground)); padding: 0.85rem 0.5rem 0.25rem; letter-spacing: 0.06em; }
+.bc-owner-nav-label { font-size: 0.7rem; font-weight: 600; color: hsl(var(--muted-foreground)); padding: 0.85rem 0.5rem 0.25rem; letter-spacing: 0.06em; }
 .bc-owner-nav-item {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; gap: 0.6rem;
   padding: 0.5rem 0.75rem; border-radius: var(--radius, 0.5rem);
   text-decoration: none; color: hsl(var(--foreground)); font-size: 0.9rem; font-weight: 500;
 }
 .bc-owner-nav-item:hover { background: hsl(var(--accent)); }
 .bc-owner-nav-item.active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.bc-nav-cat { font-size: 0.7rem; opacity: 0.75; }
+.bc-nav-icon { width: 1.15rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; flex: 0 0 auto; }
+.bc-nav-svg { width: 1.05rem; height: 1.05rem; display: block; }
+.bc-owner-header-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; margin-right: 0.5rem; vertical-align: -0.2rem; color: hsl(var(--primary)); }
+.bc-owner-header-svg { width: 1.4rem; height: 1.4rem; display: block; }
+.bc-nav-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-edit-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem; }
+.bc-edit-tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; font-size: 0.85rem; font-weight: 500; border: 1px solid hsl(var(--border)); border-radius: 9999px; background: hsl(var(--background)); color: hsl(var(--foreground)); cursor: pointer; }
+.bc-edit-tab:hover { background: hsl(var(--accent)); }
+.bc-edit-tab.active { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.bc-edit-panel { display: none; }
+.bc-edit-panel.active { display: block; }
+.bc-inline-frame-wrap { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; background: hsl(var(--background)); }
+.bc-inline-frame { display: block; width: 100%; height: calc(100vh - 220px); min-height: 520px; border: 0; background: #fff; }
+.bc-inline-status { font-size: 0.8rem; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.bc-inline-status[data-state="saved"] { color: hsl(var(--primary)); }
+.bc-inline-status[data-state="save failed"] { color: hsl(var(--destructive)); }
+.bc-inline-page-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; }
 .bc-owner-sidebar-footer { padding-top: 1rem; border-top: 1px solid hsl(var(--border)); }
-.bc-owner-main { flex: 1; padding: 2rem; max-width: 1040px; }
+.bc-owner-main { flex: 1; padding: 1.75rem 2rem; max-width: 1600px; min-width: 0; width: 100%; }
+.bc-owner-mobile-bar { display: none; }
+.bc-owner-backdrop { display: none; }
+.bc-owner-close-btn { display: none; background: transparent; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); width: 34px; height: 34px; font-size: 1.25rem; line-height: 1; cursor: pointer; color: hsl(var(--foreground)); }
+.bc-owner-menu-btn { background: transparent; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); padding: 0.4rem 0.65rem; font-size: 1.1rem; line-height: 1; cursor: pointer; color: hsl(var(--foreground)); }
 .bc-owner-header { margin-bottom: 1.75rem; }
 .bc-owner-header h1 { margin: 0 0 0.35rem; font-size: 1.6rem; }
+.bc-owner-header h1, .bc-owner-brand-title, .bc-login-card h1 { font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif)); }
 .bc-owner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.bc-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.bc-media-card { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; background: hsl(var(--card)); display: flex; flex-direction: column; }
+.bc-media-thumb { aspect-ratio: 4 / 3; background: hsl(var(--muted) / 0.4); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bc-media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc-media-meta { padding: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.bc-media-meta .bc-input { font-size: 0.8rem; padding: 0.4rem 0.55rem; }
+.bc-media-modal { position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.bc-media-dialog { width: 100%; max-width: 820px; max-height: 86vh; display: flex; flex-direction: column; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); box-shadow: var(--shadow-md); overflow: hidden; }
+.bc-media-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid hsl(var(--border)); }
+.bc-media-dialog-head h3 { margin: 0; font-size: 1.05rem; }
+.bc-media-dialog-body { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.bc-media-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.bc-media-toolbar .bc-input { flex: 1; min-width: 140px; }
+.bc-media-pick { display: flex; flex-direction: column; gap: 0; padding: 0; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); background: hsl(var(--background)); overflow: hidden; cursor: pointer; text-align: left; }
+.bc-media-pick.selected { border-color: hsl(var(--primary)); box-shadow: 0 0 0 2px hsl(var(--primary) / 0.25); }
+.bc-media-pick-thumb { aspect-ratio: 4 / 3; display: block; background: hsl(var(--muted) / 0.4); overflow: hidden; }
+.bc-media-pick-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc-media-pick-name { font-size: 0.75rem; padding: 0.35rem 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: hsl(var(--muted-foreground)); }
+.bc-media-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.85rem 1.25rem; border-top: 1px solid hsl(var(--border)); }
+.bc-image-editor { position: fixed; inset: 0; z-index: 130; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.bc-image-editor-dialog { width: 100%; max-width: 980px; max-height: 92vh; display: flex; flex-direction: column; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); box-shadow: var(--shadow-md); overflow: hidden; }
+.bc-image-editor-body { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.bc-image-editor-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.bc-image-editor-stage { position: relative; display: inline-block; overflow: hidden; max-width: 100%; align-self: flex-start; touch-action: none; background: hsl(var(--muted) / 0.3); }
+.bc-image-editor-stage canvas { display: block; max-width: 100%; }
+.bc-image-editor-crop { position: absolute; border: 2px solid hsl(var(--primary)); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); pointer-events: none; }
+.bc-image-editor-status { font-size: 0.85rem; color: hsl(var(--muted-foreground)); }
 .bc-owner-card {
   display: flex; flex-direction: column; gap: 0.5rem;
   background: hsl(var(--card)); border: 1px solid hsl(var(--border));
@@ -879,6 +2829,22 @@ body.bc-owner-body {
   border-radius: var(--radius, 0.5rem); padding: 1.5rem; margin-bottom: 1.5rem;
 }
 .bc-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.bc-rte-toolbar { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
+.bc-rte-toolbar button { border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); border-radius: calc(var(--radius, 0.5rem) - 2px); padding: 0.35rem 0.55rem; font-size: 0.8rem; cursor: pointer; }
+.bc-rte-toolbar button:hover { background: hsl(var(--accent)); }
+.bc-rte { min-height: 220px; padding: 0.75rem; border: 1px solid hsl(var(--input)); border-radius: var(--radius, 0.5rem); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 0.95rem; line-height: 1.7; }
+.bc-rte:focus { outline: 2px solid hsl(var(--primary) / 0.3); outline-offset: 1px; }
+.bc-rte h2 { font-size: 1.35rem; margin: 0.8rem 0 0.4rem; }
+.bc-rte h3 { font-size: 1.15rem; margin: 0.7rem 0 0.35rem; }
+.bc-rte p { margin: 0 0 0.8rem; }
+.bc-rte ul, .bc-rte ol { padding-left: 1.4rem; margin: 0 0 0.8rem; }
+.bc-rte blockquote { margin: 0 0 0.8rem; padding: 0.6rem 0.9rem; border-left: 3px solid hsl(var(--primary)); background: hsl(var(--muted) / 0.35); }
+.bc-rte a { color: hsl(var(--primary)); text-decoration: underline; }
+.bc-gallery-item { display: grid; grid-template-columns: 110px minmax(0, 1fr); grid-template-areas: "thumb fields" "actions actions"; gap: 0.75rem; align-items: start; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); padding: 0.75rem; background: hsl(var(--card)); }
+.bc-gallery-thumb { grid-area: thumb; width: 110px; aspect-ratio: 4 / 3; border-radius: calc(var(--radius, 0.5rem) - 2px); overflow: hidden; background: hsl(var(--muted) / 0.4); display: flex; align-items: center; justify-content: center; }
+.bc-gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc-gallery-fields { grid-area: fields; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; min-width: 0; }
+.bc-gallery-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: flex-start; justify-content: flex-start; }
 .bc-label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.875rem; font-weight: 500; }
 .bc-input, .bc-textarea, .bc-select {
   width: 100%; padding: 0.55rem 0.75rem; font-size: 0.9rem; font-family: inherit;
@@ -896,6 +2862,7 @@ body.bc-owner-body {
 .bc-btn-ghost { background: transparent; color: hsl(var(--muted-foreground)); }
 .bc-btn-danger { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
 .bc-btn-full { width: 100%; }
+.bc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .bc-badge {
   display: inline-block; padding: 0.15rem 0.55rem; font-size: 0.72rem; font-weight: 500;
   border-radius: 9999px; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground));
@@ -904,8 +2871,8 @@ body.bc-owner-body {
 .bc-form-actions { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; }
 .bc-status-msg { font-size: 0.85rem; color: hsl(var(--primary)); font-weight: 500; }
 .bc-owner-login-body {
-  margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  background: hsl(var(--muted) / 0.4); font-family: var(--font-sans, system-ui, sans-serif);
+  margin: 0; min-height: 100vh; padding: 1rem; display: flex; align-items: center; justify-content: center;
+  background: hsl(var(--background)); font-family: var(--font-body, var(--font-sans, system-ui, sans-serif));
   color: hsl(var(--foreground));
 }
 .bc-login-card {
@@ -914,7 +2881,7 @@ body.bc-owner-body {
   padding: 2rem; box-shadow: var(--shadow-md);
 }
 .bc-login-badge {
-  display: inline-block; font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+  display: inline-block; font-size: 0.72rem; font-weight: 600;
   letter-spacing: 0.05em; color: hsl(var(--primary)); margin-bottom: 0.5rem;
 }
 .bc-login-card h1 { margin: 0 0 0.25rem; font-size: 1.4rem; }
@@ -928,6 +2895,100 @@ body.bc-owner-body {
 .bc-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .bc-table th, .bc-table td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid hsl(var(--border)); }
 .bc-row-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.bc-modal-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 80;
+  background: rgba(0, 0, 0, 0.5); padding: 1rem;
+  align-items: center; justify-content: center; overflow-y: auto;
+}
+.bc-modal-backdrop.open { display: flex; }
+.bc-modal {
+  width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+  background: hsl(var(--card)); color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem);
+  box-shadow: var(--shadow-md); display: flex; flex-direction: column;
+}
+.bc-modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 1rem 1.25rem; border-bottom: 1px solid hsl(var(--border));
+  position: sticky; top: 0; background: hsl(var(--card)); z-index: 2;
+}
+.bc-modal-head h2 { margin: 0; font-size: 1.1rem; }
+.bc-modal-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.bc-modal-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.9rem 1.25rem; border-top: 1px solid hsl(var(--border));
+  position: sticky; bottom: 0; background: hsl(var(--card)); z-index: 2;
+}
+.bc-menu-wrap { position: relative; }
+.bc-menu-pop {
+  display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 30;
+  min-width: 170px; background: hsl(var(--card)); border: 1px solid hsl(var(--border));
+  border-radius: var(--radius, 0.5rem); box-shadow: var(--shadow-md); padding: 0.3rem;
+}
+.bc-menu-pop.open { display: flex; flex-direction: column; gap: 2px; }
+.bc-menu-item {
+  width: 100%; text-align: left; background: transparent; border: 0;
+  padding: 0.5rem 0.7rem; font-size: 0.85rem; font-family: inherit;
+  color: hsl(var(--foreground)); border-radius: calc(var(--radius, 0.5rem) - 2px);
+  cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+}
+.bc-menu-item:hover:not(:disabled) { background: hsl(var(--accent)); }
+.bc-menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.bc-menu-item-danger { color: hsl(var(--destructive)); }
+.bc-accordion {
+  border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem);
+  background: hsl(var(--muted) / 0.15);
+}
+.bc-accordion > summary {
+  padding: 0.75rem 0.9rem; font-weight: 600; font-size: 0.88rem;
+  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+}
+.bc-accordion > summary::-webkit-details-marker { display: none; }
+.bc-accordion-body {
+  padding: 0 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.7rem;
+  border-top: 1px solid hsl(var(--border) / 0.6); padding-top: 0.75rem;
+}
+@media (max-width: 860px) {
+  body.bc-owner-body { flex-direction: column; }
+  .bc-owner-mobile-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    position: sticky; top: 0; z-index: 40;
+    background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border));
+    padding: 0.75rem 1rem;
+  }
+  .bc-owner-mobile-title { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .bc-owner-backdrop.open { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); }
+  .bc-owner-sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 60; width: 280px; max-width: 85vw;
+    transform: translateX(-105%); transition: transform 0.2s ease;
+    overflow-y: auto; box-shadow: var(--shadow-md);
+  }
+  .bc-owner-sidebar.open { transform: translateX(0); }
+  .bc-owner-close-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .bc-owner-main { padding: 1.15rem 1rem 2rem; }
+  .bc-panel { padding: 1rem; margin-bottom: 1rem; }
+  .bc-owner-header h1 { font-size: 1.35rem; }
+  .bc-owner-nav-item { min-height: 42px; }
+  .bc-btn { min-height: 40px; }
+  .bc-gallery-item { grid-template-columns: 1fr; grid-template-areas: "thumb" "fields" "actions"; }
+  .bc-gallery-thumb { width: 100%; }
+  .bc-gallery-fields { grid-template-columns: 1fr; }
+  .bc-gallery-actions { justify-content: flex-start; }
+  .bc-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 640px) {
+  .bc-owner-main [style*="grid-template-columns"],
+  .bc-modal [style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+  .bc-owner-grid { grid-template-columns: 1fr; }
+  .bc-input, .bc-textarea, .bc-select { font-size: 16px; }
+  .bc-form-actions { flex-direction: column; align-items: stretch; }
+  .bc-login-card { padding: 1.5rem 1.25rem; }
+  .bc-owner-nav-item { justify-content: center; }
+  .bc-nav-title { display: none; }
+  .bc-owner-nav-label { text-align: center; }
+}
 `;
 }
 
@@ -943,7 +3004,312 @@ window.bcOwnerFetch = async function(url, method = 'POST', body = null) {
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;
 };
+window.bcSitePrefix = (function() {
+  const idx = window.location.pathname.indexOf('/manage');
+  return idx > 0 ? window.location.pathname.slice(0, idx) : '';
+})();
+
+window.bcAssetUrl = function(url) {
+  if (!url) return url;
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  const value = url.charAt(0) === '/' ? url : '/' + url;
+  const prefix = window.bcSitePrefix || '';
+  if (prefix && value.indexOf(prefix + '/') !== 0) return prefix + value;
+  return value;
+};
+
+window.bcCompressImage = function(file, maxDim = 1800, quality = 0.85) {
+  return new Promise(function(resolve, reject) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+      reject(new Error('Please choose an image file'));
+      return;
+    }
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = function() {
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(objectUrl);
+      const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      resolve({ dataUrl: canvas.toDataURL(type, quality), name: file.name });
+    };
+    img.onerror = function() {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not read image'));
+    };
+    img.src = objectUrl;
+  });
+};
+
+window.bcMediaSaveDataUrl = async function(dataUrl, name, alt) {
+  const res = await window.bcOwnerFetch('/api/owner/media', 'POST', {
+    dataUrl,
+    name: name || 'image',
+    alt: alt || ''
+  });
+  return res.item;
+};
+
+window.bcMediaUpload = async function(file, alt) {
+  const compressed = await window.bcCompressImage(file);
+  return window.bcMediaSaveDataUrl(compressed.dataUrl, compressed.name, alt);
+};
+
+window.bcOpenImageEditor = function(options) {
+  options = options || {};
+  const srcUrl = options.url || '';
+  const baseName = options.name || 'image';
+  if (!srcUrl) return;
+
+  let rotation = 0;
+  let flipX = false;
+  let flipY = false;
+  let crop = { x: 0, y: 0, w: 1, h: 1 };
+  let dragStart = null;
+  let loaded = false;
+  const img = new Image();
+
+  const root = document.createElement('div');
+  root.className = 'bc-image-editor';
+  root.innerHTML =
+    '<div class="bc-image-editor-dialog" role="dialog" aria-modal="true">' +
+      '<div class="bc-media-dialog-head"><h3>Edit Image</h3><button type="button" class="bc-btn bc-btn-ghost" data-close aria-label="Close">×</button></div>' +
+      '<div class="bc-image-editor-body">' +
+        '<div class="bc-image-editor-toolbar">' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-rotate="-90">Rotate left</button>' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-rotate="90">Rotate right</button>' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-flip="x">Flip horizontal</button>' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-flip="y">Flip vertical</button>' +
+          '<button type="button" class="bc-btn bc-btn-outline" data-reset>Reset crop</button>' +
+          '<span class="bc-muted" style="font-size:0.8rem;">Drag on the image to crop.</span>' +
+        '</div>' +
+        '<div class="bc-image-editor-stage" data-stage>' +
+          '<canvas data-canvas></canvas>' +
+          '<div class="bc-image-editor-crop" data-crop></div>' +
+        '</div>' +
+        '<label class="bc-label"><span>Alt text</span><input class="bc-input" data-alt placeholder="Describe the image" /></label>' +
+        '<div class="bc-image-editor-status" data-status></div>' +
+      '</div>' +
+      '<div class="bc-media-dialog-actions">' +
+        '<button type="button" class="bc-btn bc-btn-outline" data-cancel>Cancel</button>' +
+        '<button type="button" class="bc-btn bc-btn-primary" data-save>Save as new image</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(root);
+
+  const canvas = root.querySelector('[data-canvas]');
+  const cropEl = root.querySelector('[data-crop]');
+  const stage = root.querySelector('[data-stage]');
+  const altInput = root.querySelector('[data-alt]');
+  const statusEl = root.querySelector('[data-status]');
+  const saveBtn = root.querySelector('[data-save]');
+  altInput.value = options.alt || '';
+
+  function setStatus(text) { statusEl.textContent = text || ''; }
+  function close() { if (root.parentNode) root.parentNode.removeChild(root); }
+  function orientedSize() {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    return (rotation % 180 === 0) ? { w, h } : { w: h, h: w };
+  }
+  function positionCrop() {
+    cropEl.style.left = (crop.x * canvas.width) + 'px';
+    cropEl.style.top = (crop.y * canvas.height) + 'px';
+    cropEl.style.width = (crop.w * canvas.width) + 'px';
+    cropEl.style.height = (crop.h * canvas.height) + 'px';
+  }
+  function draw() {
+    if (!loaded) return;
+    const os = orientedSize();
+    const maxW = Math.min(900, Math.max(320, stage.clientWidth - 2));
+    const maxH = 520;
+    const scale = Math.min(maxW / os.w, maxH / os.h, 1);
+    const cw = Math.max(1, Math.round(os.w * scale));
+    const ch = Math.max(1, Math.round(os.h * scale));
+    canvas.width = cw;
+    canvas.height = ch;
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.translate(cw / 2, ch / 2);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    const dw = (rotation % 180 === 0) ? cw : ch;
+    const dh = (rotation % 180 === 0) ? ch : cw;
+    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+    positionCrop();
+  }
+  function resetCrop() { crop = { x: 0, y: 0, w: 1, h: 1 }; positionCrop(); }
+  function rotate(delta) { rotation = (rotation + delta + 360) % 360; resetCrop(); draw(); }
+  function flip(axis) { if (axis === 'x') flipX = !flipX; else flipY = !flipY; draw(); }
+  function pointFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+    };
+  }
+  function renderOutput() {
+    const os = orientedSize();
+    const full = document.createElement('canvas');
+    full.width = os.w;
+    full.height = os.h;
+    const ctx = full.getContext('2d');
+    ctx.translate(os.w / 2, os.h / 2);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    const dw = (rotation % 180 === 0) ? os.w : os.h;
+    const dh = (rotation % 180 === 0) ? os.h : os.w;
+    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    const sx = Math.round(crop.x * os.w);
+    const sy = Math.round(crop.y * os.h);
+    const sw = Math.max(1, Math.round(crop.w * os.w));
+    const sh = Math.max(1, Math.round(crop.h * os.h));
+    const out = document.createElement('canvas');
+    out.width = sw;
+    out.height = sh;
+    out.getContext('2d').drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+    return out.toDataURL('image/jpeg', 0.9);
+  }
+
+  root.querySelector('[data-close]').addEventListener('click', close);
+  root.querySelector('[data-cancel]').addEventListener('click', close);
+  root.addEventListener('click', function(e) { if (e.target === root) close(); });
+  root.querySelectorAll('[data-rotate]').forEach(function(btn) {
+    btn.addEventListener('click', function() { rotate(Number(btn.getAttribute('data-rotate'))); });
+  });
+  root.querySelectorAll('[data-flip]').forEach(function(btn) {
+    btn.addEventListener('click', function() { flip(btn.getAttribute('data-flip')); });
+  });
+  root.querySelector('[data-reset]').addEventListener('click', resetCrop);
+
+  stage.addEventListener('pointerdown', function(e) {
+    if (e.target.closest('button, input')) return;
+    e.preventDefault();
+    dragStart = pointFromEvent(e);
+    crop = { x: dragStart.x, y: dragStart.y, w: 0, h: 0 };
+    positionCrop();
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', function(e) {
+    if (!dragStart) return;
+    const p = pointFromEvent(e);
+    const x = Math.min(dragStart.x, p.x);
+    const y = Math.min(dragStart.y, p.y);
+    crop = { x, y, w: Math.abs(p.x - dragStart.x), h: Math.abs(p.y - dragStart.y) };
+    positionCrop();
+  });
+  stage.addEventListener('pointerup', function(e) {
+    if (!dragStart) return;
+    dragStart = null;
+    if (crop.w < 0.02 || crop.h < 0.02) resetCrop();
+  });
+
+  saveBtn.addEventListener('click', async function() {
+    if (!loaded) return;
+    saveBtn.disabled = true;
+    setStatus('Saving...');
+    try {
+      const dataUrl = renderOutput();
+      const name = String(baseName).replace(/\\.[^.]+$/, '') + '-edited.jpg';
+      const item = await window.bcMediaSaveDataUrl(dataUrl, name, altInput.value || '');
+      if (typeof options.onSaved === 'function') options.onSaved(item);
+      close();
+    } catch (err) {
+      setStatus(err.message || 'Could not save image');
+      saveBtn.disabled = false;
+    }
+  });
+
+  img.onload = function() { loaded = true; resetCrop(); draw(); };
+  img.onerror = function() { setStatus('Could not load image'); };
+  img.src = srcUrl;
+};
+
+
+(function() {
+  const sidebar = document.getElementById('bc-owner-sidebar');
+  const backdrop = document.querySelector('.bc-owner-backdrop');
+  if (!sidebar) return;
+
+  function openMenu() {
+    sidebar.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
+  }
+  function closeMenu() {
+    sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bc-owner-menu]')) {
+      openMenu();
+      return;
+    }
+    if (e.target.closest('[data-bc-owner-close]') || e.target.closest('.bc-owner-nav-item')) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+})();
 `;
+}
+
+function installProjectPlaceholders(projectDir, project) {
+  const destDir = path.join(projectDir, 'public', 'uploads', 'placeholders');
+  const map = {};
+  const labelPools = {};
+  ensureDir(destDir);
+
+  const moduleIds = new Set(Object.keys(project.modules || {}));
+  for (const moduleId of moduleIds) {
+    const candidates = [
+      path.join(MODULE_LIBRARY_DIR, moduleId, 'manifest.json'),
+      path.join(projectDir, 'modules', moduleId, 'manifest.json')
+    ];
+    let manifest = null;
+    for (const candidate of candidates) {
+      manifest = readJson(candidate, null);
+      if (manifest?.imageSlots) break;
+    }
+    if (!manifest?.imageSlots) continue;
+
+    for (const slot of Object.values(manifest.imageSlots)) {
+      const label = slot?.label || slot?.slotName || '';
+      const pool = Array.isArray(slot?.placeholderPool) ? slot.placeholderPool : [];
+      for (const entry of pool) {
+        if (!entry?.seed) continue;
+        const item = getPlaceholderBySeed(entry.seed, entry.width, entry.height);
+        if (!item) continue;
+        const source = getPlaceholderFilePath(item.id);
+        if (!source) continue;
+        const destination = path.join(destDir, item.filename);
+        if (!fs.existsSync(destination)) {
+          fs.copyFileSync(source, destination);
+        }
+        const url = `/uploads/placeholders/${item.filename}`;
+        map[entry.seed] = url;
+        map[`${entry.seed}@${entry.width}x${entry.height}`] = url;
+        if (label) {
+          labelPools[label] = labelPools[label] || [];
+          labelPools[label].push(url);
+        }
+      }
+    }
+  }
+
+  map.__labelPools = labelPools;
+  writeJson(path.join(projectDir, 'data', 'placeholders.json'), map);
+  return map;
 }
 
 export function generateWebsite(slug, options = {}) {
@@ -957,6 +3323,8 @@ export function generateWebsite(slug, options = {}) {
 
   ensureDir(path.join(projectDir, 'data'));
   ensureDir(path.join(projectDir, 'public'));
+
+  installProjectPlaceholders(projectDir, project);
 
   const studioManifest = readStudioManifest(projectDir);
   const report = {
@@ -978,15 +3346,18 @@ export function generateWebsite(slug, options = {}) {
 
   // Re-read manifest after module sync
   const latestManifest = readStudioManifest(projectDir);
-  const theme = getTheme(project.themeId);
-  const themeCss = generateCssFromTheme(theme);
+  const { theme, foundationStyle, typeStyle, palette } = resolveProjectDesign(project);
+  const themeCss = generateCssFromTheme(theme, palette);
+  const designCss = generateDesignCss(foundationStyle, typeStyle);
 
   const generatedFiles = {
     'package.json': buildGeneratedPackageJson(project),
     'server.js': buildGeneratedServerJs(),
     'public/theme.css': themeCss,
+    'public/design.css': designCss,
     'public/site.css': buildSiteCss(),
     'public/site.js': buildSiteJs(),
+    'public/inline-edit.js': buildInlineEditJs(),
     'public/owner.css': buildOwnerCss(),
     'public/owner.js': buildOwnerJs()
   };
@@ -995,6 +3366,14 @@ export function generateWebsite(slug, options = {}) {
     const res = safeWriteProjectFile(projectDir, relPath, Buffer.from(content, 'utf-8'), latestManifest, force);
     report[res.status].push(res.path);
   }
+
+  writeJson(path.join(projectDir, 'data', 'design.json'), {
+    themeId: theme?.id || project.themeId || null,
+    paletteId: palette?.id || project.paletteId || null,
+    theme,
+    foundationStyle,
+    typeStyle
+  });
 
   latestManifest.generatedAt = new Date().toISOString();
   writeStudioManifest(projectDir, latestManifest);
@@ -1019,73 +3398,241 @@ function escapeHtmlServer(str) {
     .replace(/'/g, '&#39;');
 }
 
-export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, layoutId }) {
+function placeholderPreviewUrl(slotDef, counters) {
+  const pool = Array.isArray(slotDef?.placeholderPool) ? slotDef.placeholderPool : [];
+  if (!pool.length) return '';
+  const key = slotDef.moduleId
+    ? `${slotDef.moduleId}:${slotDef.slotName || slotDef.label || 'slot'}`
+    : slotDef.label || 'slot';
+  const count = counters[key] || 0;
+  counters[key] = count + 1;
+  const entry = pool[count % pool.length];
+  const item = getPlaceholderBySeed(entry.seed, entry.width, entry.height);
+  return item ? `/api/placeholder-gallery/${encodeURIComponent(item.id)}/image` : '';
+}
+
+export async function renderModuleLayoutPreviewHtml({
+  slug = null,
+  moduleId,
+  layoutId,
+  themeId = null,
+  themeMode = null,
+  foundationStyleId = null,
+  typeStyleId = null,
+  homeSections = null,
+  onlySection = null,
+  focusSection = null
+}) {
   const projectDir = slug ? getProjectDir(slug) : null;
   const project = projectDir ? readJson(path.join(projectDir, 'project.json'), null) : null;
-  const modDir =
-    projectDir && fs.existsSync(path.join(projectDir, 'modules', moduleId, 'manifest.json'))
-      ? path.join(projectDir, 'modules', moduleId)
-      : path.join(MODULE_LIBRARY_DIR, moduleId);
 
+  const resolveModDir = (id) =>
+    projectDir && fs.existsSync(path.join(projectDir, 'modules', id, 'manifest.json'))
+      ? path.join(projectDir, 'modules', id)
+      : path.join(MODULE_LIBRARY_DIR, id);
+
+  const modDir = resolveModDir(moduleId);
   const manifest = readJson(path.join(modDir, 'manifest.json'));
   if (!manifest) throw new Error(`Module "${moduleId}" not found`);
 
-  const theme = getTheme(project?.themeId || 'bytecrushed-default');
-  const themeCss = generateCssFromTheme(theme);
-  const siteCss = buildSiteCss();
+  const projectDesign = resolveProjectDesign(project);
+  const effectiveThemeId = themeId || project?.themeId || 'bytecrushed-default';
+  const themeBundle = themeId
+    ? resolveThemeDesign(effectiveThemeId, { foundationStyleId, typeStyleId })
+    : {
+        ...projectDesign,
+        foundationStyle: foundationStyleId
+          ? getFoundationStyle(foundationStyleId)
+          : projectDesign.foundationStyle,
+        typeStyle: typeStyleId ? getTypeStyle(typeStyleId) : projectDesign.typeStyle
+      };
+  const effectiveThemeMode =
+    themeMode === 'dark' || themeMode === 'light' || themeMode === 'auto'
+      ? themeMode
+      : project?.themeMode === 'dark' || project?.themeMode === 'light' || project?.themeMode === 'auto'
+        ? project.themeMode
+        : themeBundle.mode;
 
-  const previewDb = new DatabaseSync(':memory:');
-  const ctx = {
-    project: project || { name: 'Preview Site', siteSettings: { siteTitle: 'Preview Site' }, themeMode: 'light' },
-    modules: [],
-    dataDir: projectDir ? path.join(projectDir, 'data') : '',
-    db: previewDb,
-    readModuleData(id, fallback = {}) {
-      if (projectDir) {
-        const dataPath = path.join(projectDir, 'data', `${id}.json`);
-        if (fs.existsSync(dataPath)) return readJson(dataPath, fallback);
+  const theme = themeBundle.theme;
+  const themeCss = generateCssFromTheme(theme, themeBundle.palette);
+  const foundationStyle = themeBundle.foundationStyle;
+  const typeStyle = themeBundle.typeStyle;
+  const designCss = generateDesignCss(foundationStyle, typeStyle);
+  const designImports = (designCss.match(/@import[^\n]+\n?/g) || []).join('\n');
+  const designRest = designCss.replace(/@import[^\n]+\n?/g, '');
+  const siteCss = buildSiteCss();
+  const siteJs = buildSiteJs();
+  const bodyClass = theme.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
+
+  const loadPreviewModule = async (id) => {
+    const dir = resolveModDir(id);
+    const man = readJson(path.join(dir, 'manifest.json'));
+    if (!man) return null;
+    const pub = man.entryPoints?.public
+      ? await import(`${pathToFileURL(path.join(dir, man.entryPoints.public)).href}?t=${Date.now()}`)
+      : null;
+    const existingReg = project?.modules?.[id];
+    let config = existingReg?.config ? structuredClone(existingReg.config) : {};
+    if (id === 'home' && Array.isArray(homeSections) && homeSections.length > 0) {
+      if (onlySection) {
+        const targetSec = homeSections.find((s) => s?.id === onlySection);
+        config.sections = [
+          {
+            id: onlySection,
+            type: targetSec?.type || onlySection,
+            enabled: true,
+            layout: targetSec?.layout || ''
+          }
+        ];
+      } else {
+        config.sections = homeSections.map((s) => ({
+          id: s.id,
+          type: s.type || s.id,
+          enabled: Boolean(s.enabled),
+          layout: s.layout || ''
+        }));
       }
-      const defPath = path.join(MODULE_LIBRARY_DIR, id, 'config', 'defaults.json');
-      return readJson(defPath, fallback);
-    },
-    writeModuleData(_id, data) {
-      return data;
-    },
-    getModule(id) {
-      if (id === moduleId) return { id, manifest };
-      return null;
-    },
-    getModuleLayout() {
-      return layoutId || (manifest.layouts || []).find((l) => l.default)?.id || 'default';
-    },
-    renderImageSlot(slotValue, slotDef = {}, className = '') {
-      const ratio = slotDef.aspectRatio || '16 / 9';
-      const fit = slotDef.objectFit || 'cover';
-      const pos = slotDef.objectPosition || 'center';
-      const url = slotValue?.url || '';
-      const alt = slotValue?.alt || slotDef.label || '';
-      if (url) {
-        return `<div class="bc-image-slot ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};">
-          <img src="${escapeHtmlServer(url)}" alt="${escapeHtmlServer(alt)}" style="width:100%; height:100%; object-fit:${escapeHtmlServer(fit)}; object-position:${escapeHtmlServer(pos)}; display:block;" />
-        </div>`;
+    } else if (id === moduleId && layoutId) {
+      config.layout = layoutId;
+      // For Home page preset previews, drop explicit per-section layout overrides so the
+      // selected preset's layout styles visibly take effect while preserving enabled sections.
+      if (id === 'home' && Array.isArray(config.sections)) {
+        config.sections = config.sections.map(({ id: secId, type: secType, enabled, separatePage }) => ({
+          id: secId,
+          type: secType || secId,
+          enabled,
+          separatePage
+        }));
       }
-      return `<div class="bc-image-slot bc-image-slot-empty ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};" aria-hidden="true">
-        <div class="bc-image-slot-ornament"></div>
-      </div>`;
-    },
-    escapeHtml: escapeHtmlServer
+    }
+    return {
+      id,
+      manifest: man,
+      registration: existingReg ? { ...existingReg, config } : { id, config },
+      public: pub
+    };
   };
 
-  const pubMod = await import(`${pathToFileURL(path.join(modDir, manifest.entryPoints.public)).href}?t=${Date.now()}`);
-  let bodyHtml = '';
+  const targetMod = await loadPreviewModule(moduleId);
+  const baseMod = moduleId === 'base' ? targetMod : await loadPreviewModule('base');
+  const homeMod =
+    moduleId === 'home'
+      ? targetMod
+      : moduleId === 'base' && (project?.modules?.home || !project)
+        ? await loadPreviewModule('home')
+        : null;
 
-  if (moduleId === 'base') {
-    const header = pubMod.renderHeader ? await pubMod.renderHeader({ pathname: '/', ctx }) : '';
-    const footer = pubMod.renderFooter ? await pubMod.renderFooter({ ctx }) : '';
-    bodyHtml = `${header}<main class="bc-main"><section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Layout Preview</span><h1 class="bc-h1">${escapeHtmlServer(layoutId)} Base Layout</h1><p class="bc-lead">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div></section></main>${footer}`;
-  } else if (pubMod.render || pubMod.renderSection) {
+  // Load any project modules that contribute global header actions/overlays (e.g. store, login)
+  const previewModules = [];
+  const seenIds = new Set();
+  const pushMod = (m) => {
+    if (m && !seenIds.has(m.id)) {
+      seenIds.add(m.id);
+      previewModules.push(m);
+    }
+  };
+  pushMod(baseMod);
+  pushMod(targetMod);
+  pushMod(homeMod);
+  for (const extraId of ['store', 'login']) {
+    if (project?.modules?.[extraId] && !seenIds.has(extraId)) {
+      pushMod(await loadPreviewModule(extraId));
+    }
+  }
+
+  const effectiveHomepageConfig =
+    moduleId === 'home' && (onlySection || (Array.isArray(homeSections) && homeSections.length > 0))
+      ? { mode: 'single-page', separatePages: [] }
+      : normalizeHomepageConfig(project?.homepageConfig);
+  const ROUTE_TO_MOD = Object.fromEntries(
+    Object.entries(MODULE_ROUTE_BY_ID).map(([id, href]) => [href, id])
+  );
+  const installedSet = new Set(Object.keys(project?.modules || { base: true, [moduleId]: true }));
+
+  const previewDb = new DatabaseSync(':memory:');
+  try {
+    const isModuleSeparatePage = (modId) => {
+      if (!MODULE_ROUTE_BY_ID[modId]) return false;
+      if (effectiveHomepageConfig.mode === 'single-page') return false;
+      if (effectiveHomepageConfig.mode === 'custom') {
+        return effectiveHomepageConfig.separatePages.includes(modId);
+      }
+      return true;
+    };
+    const resolveModuleHref = (href) => {
+      if (!href || typeof href !== 'string') return href;
+      const ownerMod = ROUTE_TO_MOD[href];
+      if (ownerMod && installedSet.has(ownerMod) && !isModuleSeparatePage(ownerMod)) {
+        return `/#section-${ownerMod}`;
+      }
+      return href;
+    };
+
+    const previewPlaceholderCounters = {};
+    const ctx = {
+      project: project || {
+        name: 'Preview Site',
+        siteSettings: { siteTitle: 'Preview Site' },
+        themeMode: 'light',
+        homepageConfig: effectiveHomepageConfig
+      },
+      modules: previewModules,
+      dataDir: projectDir ? path.join(projectDir, 'data') : '',
+      db: previewDb,
+      moduleRoutes: MODULE_ROUTE_BY_ID,
+      isModuleSeparatePage,
+      resolveModuleHref,
+      readModuleData(id, fallback = {}) {
+        if (projectDir) {
+          const dataPath = path.join(projectDir, 'data', `${id}.json`);
+          if (fs.existsSync(dataPath)) return readJson(dataPath, fallback);
+        }
+        const defPath = path.join(MODULE_LIBRARY_DIR, id, 'config', 'defaults.json');
+        return readJson(defPath, fallback);
+      },
+      writeModuleData(_id, data) {
+        return data;
+      },
+      getModule(id) {
+        return previewModules.find((m) => m.id === id) || null;
+      },
+      getFoundationStyle() { return foundationStyle; },
+      getTypeStyle() { return typeStyle; },
+      getModuleLayout(id) {
+        if (id === moduleId && layoutId) return layoutId;
+        const found = previewModules.find((m) => m.id === id);
+        const configured = found?.registration?.config?.layout;
+        if (configured) return configured;
+        const defaultLayout = (found?.manifest?.layouts || []).find((l) => l.default);
+        return defaultLayout?.id || found?.manifest?.layouts?.[0]?.id || 'default';
+      },
+      renderImageSlot(slotValue, slotDef = {}, className = '') {
+        const ratio = slotDef.aspectRatio || '16 / 9';
+        const fit = slotDef.objectFit || 'cover';
+        const pos = slotDef.objectPosition || 'center';
+        let url = slotValue?.url || '';
+        let alt = slotValue?.alt || slotDef.label || '';
+        if (!url) {
+          const placeholderUrl = placeholderPreviewUrl(slotDef, previewPlaceholderCounters);
+          if (placeholderUrl) {
+            url = placeholderUrl;
+            alt = alt || slotDef.placeholderPool?.[0]?.alt || '';
+          }
+        }
+        if (url) {
+          return `<div class="bc-image-slot ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};">
+          <img src="${escapeHtmlServer(url)}" alt="${escapeHtmlServer(alt)}" style="width:100%; height:100%; object-fit:${escapeHtmlServer(fit)}; object-position:${escapeHtmlServer(pos)}; display:block;" />
+        </div>`;
+        }
+        return `<div class="bc-image-slot bc-image-slot-empty ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};" aria-hidden="true">
+        <div class="bc-image-slot-ornament"></div>
+      </div>`;
+      },
+      escapeHtml: escapeHtmlServer
+    };
+
     const samplePath =
-      moduleId === 'home' ? '/' :
+      moduleId === 'base' || moduleId === 'home' ? '/' :
       moduleId === 'contact' ? '/contact' :
       moduleId === 'blog' ? '/blog' :
       moduleId === 'gallery' ? '/gallery' :
@@ -1094,27 +3641,1096 @@ export async function renderModuleLayoutPreviewHtml({ slug = null, moduleId, lay
       moduleId === 'events' ? '/events' :
       moduleId === 'quotes' ? '/quotes' :
       moduleId === 'jobs' ? '/careers' :
-      moduleId === 'newsletter' ? '/newsletter' :
+      moduleId === 'login' ? '/login' :
       moduleId === 'about' ? '/about' :
       moduleId === 'faq' ? '/faq' :
       moduleId === 'team' ? '/team' :
       moduleId === 'pricing' ? '/pricing' : '/';
-    if (pubMod.renderSection && !pubMod.render) {
-      bodyHtml = `<main class="bc-main">${await pubMod.renderSection({ pathname: samplePath, ctx })}</main>`;
-    } else {
-      const rendered = await pubMod.render({ pathname: samplePath, reqUrl: new URL(`http://localhost${samplePath}`), ctx });
-      bodyHtml = `<main class="bc-main">${typeof rendered === 'string' ? rendered : rendered.html}</main>`;
-    }
-  }
 
-  return `<!DOCTYPE html>
-<html lang="en" class="${project?.themeMode === 'dark' ? 'dark' : ''}">
+    const req = { headers: {} };
+    const header = baseMod?.public?.renderHeader ? await baseMod.public.renderHeader({ req, pathname: samplePath, ctx }) : '';
+    const footer = baseMod?.public?.renderFooter ? await baseMod.public.renderFooter({ req, pathname: samplePath, ctx }) : '';
+
+    let mainInner = '';
+    const pubMod = targetMod?.public;
+    if (moduleId === 'base') {
+      if (homeMod?.public?.render) {
+        const rendered = await homeMod.public.render({ req, pathname: '/', reqUrl: new URL('http://localhost/'), ctx });
+        mainInner = typeof rendered === 'string' ? rendered : rendered.html;
+      } else {
+        mainInner = `<section class="bc-section"><div class="bc-container"><span class="bc-eyebrow">Header &amp; Footer Layout</span><h1 class="bc-h1">${escapeHtmlServer(layoutId || 'default')} Layout</h1><p class="bc-lead">Previewing how the global navigation bar, spacing, and footer frame your website at full resolution.</p></div></section>`;
+      }
+    } else if (pubMod?.render || pubMod?.renderSection) {
+      if (pubMod.renderSection && !pubMod.render) {
+        mainInner = await pubMod.renderSection({ req, pathname: samplePath, ctx });
+      } else {
+        const rendered = await pubMod.render({ req, pathname: samplePath, reqUrl: new URL(`http://localhost${samplePath}`), ctx });
+        mainInner = typeof rendered === 'string' ? rendered : rendered.html;
+      }
+    }
+
+    const overlayParts = [];
+    for (const m of previewModules) {
+      if (typeof m.public?.renderGlobalOverlay === 'function') {
+        const part = await m.public.renderGlobalOverlay({ req, pathname: samplePath, ctx });
+        if (part) overlayParts.push(part);
+      }
+    }
+
+    const previewNavGuard = `document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href]');
+  if (!link) return;
+  const href = link.getAttribute('href') || '';
+  if (!href.startsWith('#')) e.preventDefault();
+});
+(function() {
+  function focusSection(id, instant) {
+    if (!id) return;
+    document.querySelectorAll('.bc-preview-focused').forEach((el) => el.classList.remove('bc-preview-focused'));
+    const el = document.getElementById('section-' + id);
+    if (!el) return;
+    el.classList.add('bc-preview-focused');
+    el.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'center' });
+  }
+  const initialFocus = ${JSON.stringify(focusSection || '')};
+  if (initialFocus) {
+    window.addEventListener('load', () => focusSection(initialFocus, true));
+    setTimeout(() => focusSection(initialFocus, true), 60);
+  }
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'bc-preview-focus') {
+      focusSection(e.data.sectionId, false);
+    }
+  });
+})();`;
+
+    const focusCss = `.bc-preview-focused { outline: 3px solid hsl(var(--primary)); outline-offset: -3px; }`;
+
+    return `<!DOCTYPE html>
+<html lang="en" class="${effectiveThemeMode === 'dark' ? 'dark' : ''}" data-theme-mode="${effectiveThemeMode}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <style>${themeCss}\n${siteCss}</style>
+  <style>${designImports}</style>
+  <style>${themeCss}\n${siteCss}\n${designRest}\n${focusCss}</style>
 </head>
-<body class="bc-body">${bodyHtml}</body>
+<body class="${bodyClass}">${header}<main class="bc-main">${mainInner}</main>${footer}${overlayParts.join('')}<script>${siteJs}\n${previewNavGuard}</script></body>
 </html>`;
+  } finally {
+    previewDb.close();
+  }
 }
 
+export async function renderTemplatePreviewHtml({
+  templateId,
+  pathname = '/',
+  themeId = null,
+  themeMode = null,
+  themeLight = null,
+  themeDark = null,
+  themeAccents = null,
+  themeBackgrounds = null,
+  foundationStyleId = null,
+  typeStyleId = null,
+  themeTokens = null,
+  homeMode = null,
+  separatePages = null
+}) {
+  const template = getTemplateById(templateId);
+  if (!template) {
+    throw new Error(`Template "${templateId}" not found`);
+  }
+
+  const resolved = resolveModules(template.modules);
+  if (resolved.errors.length > 0) {
+    throw new Error(`Template module resolution failed: ${resolved.errors.join('; ')}`);
+  }
+
+  const normalizedPath =
+    typeof pathname === 'string' && pathname.startsWith('/') ? pathname : '/';
+  const effectiveThemeId = themeId || template.themeId || 'bytecrushed-default';
+  const effectiveMode =
+    themeMode === 'dark' || themeMode === 'light' || themeMode === 'auto'
+      ? themeMode
+      : template.themeMode === 'dark'
+        ? 'dark'
+        : 'light';
+
+  const baseHomepageConfig = normalizeHomepageConfig(template.homepageConfig);
+  const parsedSeparatePages =
+    Array.isArray(separatePages)
+      ? separatePages
+      : typeof separatePages === 'string' && separatePages.trim()
+        ? separatePages.split(',').map((s) => s.trim()).filter(Boolean)
+        : baseHomepageConfig.separatePages;
+  const effectiveHomepageConfig = normalizeHomepageConfig({
+    mode: homeMode || baseHomepageConfig.mode,
+    separatePages: parsedSeparatePages
+  });
+
+  const templateFoundationId = foundationStyleId || template.foundationStyleId || 'minimal';
+  const generatedTemplateColors =
+    themeAccents || themeBackgrounds
+      ? generateThemeColors({
+          accents: themeAccents || template.accents,
+          backgrounds: themeBackgrounds || template.backgrounds,
+          foundation: getFoundationStyle(templateFoundationId)
+        })
+      : null;
+  const themeBundle = resolveProjectDesign(
+    {
+      themeId: effectiveThemeId,
+      themeLight: generatedTemplateColors?.light || themeLight || template.light,
+      themeDark: generatedTemplateColors?.dark || themeDark || template.dark,
+      foundationStyleId: template.foundationStyleId,
+      typeStyleId: template.typeStyleId,
+      themeTokens: template.themeTokens,
+      themeMode: effectiveMode
+    },
+    { foundationStyleId, typeStyleId, themeTokens }
+  );
+  const theme = themeBundle.theme;
+  const themeCss = generateCssFromTheme(theme, themeBundle.palette);
+  const designCss = generateDesignCss(themeBundle.foundationStyle, themeBundle.typeStyle);
+  const designImports = (designCss.match(/@import[^\n]+\n?/g) || []).join('\n');
+  const designRest = designCss.replace(/@import[^\n]+\n?/g, '');
+  const siteCss = buildSiteCss();
+  const siteJs = buildSiteJs();
+  const bodyClass = theme.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
+
+  const virtualProject = {
+    id: `template-preview-${template.id}`,
+    name: template.name,
+    slug: template.id,
+    description: template.description || '',
+    templateId: template.id,
+    themeId: effectiveThemeId,
+    themeMode: effectiveMode,
+    homepageConfig: effectiveHomepageConfig,
+    siteSettings: {
+      siteTitle: template.name,
+      tagline: template.description || 'Built with ByteCrushed Studio',
+      language: 'en'
+    },
+    modules: {}
+  };
+
+  const seededData = new Map();
+  const loadedModules = [];
+
+  for (const mod of resolved.modules) {
+    const schemaDefaults = getSchemaDefaultsForModule(mod);
+    const mergedConfig = {
+      ...structuredClone(mod.defaultConfig || {}),
+      ...schemaDefaults,
+      ...(template.moduleConfig?.[mod.id] ? structuredClone(template.moduleConfig[mod.id]) : {})
+    };
+    const registration = {
+      id: mod.id,
+      name: mod.name,
+      version: mod.version,
+      required: Boolean(mod.required),
+      enabled: true,
+      config: mergedConfig
+    };
+    virtualProject.modules[mod.id] = registration;
+
+    const seed = buildModuleSeedData({
+      mod,
+      template,
+      projectName: template.name,
+      installedModuleIds: resolved.moduleIds,
+      moduleConfig: mergedConfig
+    });
+    seededData.set(mod.id, seed);
+
+    const modDir = path.join(MODULE_LIBRARY_DIR, mod.id);
+    const sharedMod = mod.shared?.entryPoint
+      ? await import(pathToFileURL(path.join(modDir, mod.shared.entryPoint)).href)
+      : null;
+    const publicMod = mod.entryPoints?.public
+      ? await import(pathToFileURL(path.join(modDir, mod.entryPoints.public)).href)
+      : null;
+
+    loadedModules.push({
+      id: mod.id,
+      manifest: mod,
+      registration,
+      shared: sharedMod,
+      public: publicMod
+    });
+  }
+
+  const previewDb = new DatabaseSync(':memory:');
+  try {
+    const ROUTE_TO_MOD = Object.fromEntries(
+      Object.entries(MODULE_ROUTE_BY_ID).map(([id, href]) => [href, id])
+    );
+    const installedSet = new Set(loadedModules.map((m) => m.id));
+    const isModuleSeparatePage = (modId) => {
+      if (!MODULE_ROUTE_BY_ID[modId]) return false;
+      if (effectiveHomepageConfig.mode === 'single-page') return false;
+      if (effectiveHomepageConfig.mode === 'custom') {
+        return effectiveHomepageConfig.separatePages.includes(modId);
+      }
+      return true;
+    };
+    const isHrefAvailable = (href) => {
+      if (!href || typeof href !== 'string') return false;
+      const trimmed = href.trim();
+      if (!trimmed) return false;
+      if (trimmed === '/' || /^https?:\/\//i.test(trimmed) || trimmed.startsWith('mailto:') || trimmed.startsWith('tel:')) {
+        return true;
+      }
+      const cleanPath = trimmed.split('?')[0].split('#')[0];
+      if (cleanPath === '/account' || cleanPath === '/verify-email') {
+        return installedSet.has('login');
+      }
+      const ownerMod = ROUTE_TO_MOD[cleanPath];
+      if (ownerMod) return installedSet.has(ownerMod);
+      const secMatch = trimmed.match(/^\/?#section-([a-z0-9-]+)$/i);
+      if (secMatch) {
+        const targetId = secMatch[1];
+        if (MODULE_ROUTE_BY_ID[targetId]) return installedSet.has(targetId);
+        const homeMod = loadedModules.find((m) => m.id === 'home');
+        if (!homeMod) return false;
+        const catalog = Array.isArray(homeMod.manifest?.sectionCatalog) ? homeMod.manifest.sectionCatalog : [];
+        if (catalog.some((s) => s.id === targetId)) {
+          const cfgSecs = homeMod.registration?.config?.sections;
+          if (Array.isArray(cfgSecs) && cfgSecs.length > 0) {
+            return cfgSecs.some((s) => s.id === targetId && s.enabled);
+          }
+          return Boolean(catalog.find((s) => s.id === targetId)?.defaultEnabled);
+        }
+      }
+      return true;
+    };
+    const resolveModuleHref = (href) => {
+      if (!href || typeof href !== 'string') return href;
+      const ownerMod = ROUTE_TO_MOD[href];
+      if (ownerMod && installedSet.has(ownerMod) && !isModuleSeparatePage(ownerMod)) {
+        return `/#section-${ownerMod}`;
+      }
+      return href;
+    };
+
+    const getBusinessDetails = () => {
+      const biz = virtualProject.businessDetails || {};
+      const baseData = seededData.get('base') || {};
+      const contactData = seededData.get('contact') || {};
+      const baseHeader = baseData?.header || {};
+      const baseFooter = baseData?.footer || {};
+      const contactSettings = contactData?.settings || {};
+      const siteTitle = virtualProject.siteSettings?.siteTitle || virtualProject.name || 'Website';
+      return {
+        businessName: biz.businessName || (baseHeader.brandName && baseHeader.brandName !== 'Lorem Studio' ? baseHeader.brandName : siteTitle),
+        tagline: biz.tagline ?? baseFooter.brandDescription ?? virtualProject.siteSettings?.tagline ?? '',
+        brandLogo: biz.brandLogo || baseHeader.brandLogo || { url: baseHeader.logoUrl || '', alt: '' },
+        contactEmail: biz.contactEmail ?? contactSettings.contactEmail ?? baseFooter.contactEmail ?? '',
+        contactPhone: biz.contactPhone ?? contactSettings.contactPhone ?? baseFooter.contactPhone ?? '',
+        address: biz.address ?? contactSettings.address ?? baseFooter.address ?? '',
+        openingHours: biz.openingHours ?? contactSettings.openingHours ?? '',
+        copyrightText: biz.copyrightText || baseFooter.copyrightText || `© ${new Date().getFullYear()} ${siteTitle}. All rights reserved.`,
+        showSocials: typeof biz.showSocials === 'boolean' ? biz.showSocials : baseFooter.showSocials !== false,
+        socialLinks: Array.isArray(biz.socialLinks) ? biz.socialLinks : (Array.isArray(baseFooter.socialLinks) ? baseFooter.socialLinks : [])
+      };
+    };
+
+    const previewPlaceholderCounters = {};
+    const ctx = {
+      project: virtualProject,
+      modules: loadedModules,
+      dataDir: '',
+      db: previewDb,
+      moduleRoutes: MODULE_ROUTE_BY_ID,
+      isModuleSeparatePage,
+      isHrefAvailable,
+      resolveModuleHref,
+      getBusinessDetails,
+      readModuleData(id, fallback = {}) {
+        if (seededData.has(id)) return seededData.get(id);
+        return fallback;
+      },
+      writeModuleData(id, data) {
+        seededData.set(id, data);
+        return data;
+      },
+      getModule(id) {
+        return loadedModules.find((m) => m.id === id) || null;
+      },
+      getModuleLayout(id) {
+        const mod = loadedModules.find((m) => m.id === id);
+        const configured = mod?.registration?.config?.layout;
+        if (configured) return configured;
+        const defaultLayout = (mod?.manifest?.layouts || []).find((l) => l.default);
+        return defaultLayout?.id || mod?.manifest?.layouts?.[0]?.id || 'default';
+      },
+      renderImageSlot(slotValue, slotDef = {}, className = '') {
+        const ratio = slotDef.aspectRatio || '16 / 9';
+        const fit = slotDef.objectFit || 'cover';
+        const pos = slotDef.objectPosition || 'center';
+        let url = slotValue?.url || '';
+        let alt = slotValue?.alt || slotDef.label || '';
+        if (!url) {
+          const placeholderUrl = placeholderPreviewUrl(slotDef, previewPlaceholderCounters);
+          if (placeholderUrl) {
+            url = placeholderUrl;
+            alt = alt || slotDef.placeholderPool?.[0]?.alt || '';
+          }
+        }
+        if (url) {
+          return `<div class="bc-image-slot ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};">
+            <img src="${escapeHtmlServer(url)}" alt="${escapeHtmlServer(alt)}" style="width:100%; height:100%; object-fit:${escapeHtmlServer(fit)}; object-position:${escapeHtmlServer(pos)}; display:block;" />
+          </div>`;
+        }
+        return `<div class="bc-image-slot bc-image-slot-empty ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};" aria-hidden="true">
+          <div class="bc-image-slot-ornament"></div>
+        </div>`;
+      },
+      escapeHtml: escapeHtmlServer
+    };
+
+    const baseMod = loadedModules.find((m) => m.id === 'base');
+    const mockReq = { headers: {} };
+    const headerHtml = baseMod?.public?.renderHeader
+      ? await baseMod.public.renderHeader({ req: mockReq, pathname: normalizedPath, ctx })
+      : '';
+    const footerHtml = baseMod?.public?.renderFooter
+      ? await baseMod.public.renderFooter({ ctx })
+      : '';
+    const overlayParts = [];
+    for (const mod of loadedModules) {
+      if (mod.id === 'base') continue;
+      if (typeof mod.public?.renderGlobalOverlay === 'function') {
+        const part = await mod.public.renderGlobalOverlay({ req: mockReq, pathname: normalizedPath, ctx });
+        if (part) overlayParts.push(part);
+      }
+    }
+    const overlaysHtml = overlayParts.join('\n');
+
+    let pageTitle = template.name;
+    let bodyHtml = '';
+    const reqUrl = new URL(`http://localhost${normalizedPath}`);
+
+    if (normalizedPath === '/') {
+      const sectionParts = [];
+      const homeMod = loadedModules.find((m) => m.id === 'home');
+      if (homeMod?.public?.render) {
+        const rendered = await homeMod.public.render({ req: mockReq, pathname: '/', reqUrl, ctx });
+        const html = typeof rendered === 'string' ? rendered : rendered.html;
+        sectionParts.push(`<div id="section-home" class="bc-home-section">${html}</div>`);
+      }
+      for (const mod of loadedModules) {
+        if (mod.id === 'base' || mod.id === 'home') continue;
+        if (isModuleSeparatePage(mod.id)) continue;
+        if (mod.public?.renderSection) {
+          const html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
+          sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+        } else if (mod.public?.render) {
+          const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
+          const rendered = await mod.public.render({
+            req: mockReq,
+            pathname: modRoute,
+            reqUrl: new URL(`http://localhost${modRoute}`),
+            ctx
+          });
+          const html = typeof rendered === 'string' ? rendered : rendered.html;
+          sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+        }
+      }
+      if (sectionParts.length > 0) {
+        bodyHtml = sectionParts.join('\n');
+        pageTitle = `Home — ${template.name}`;
+      } else {
+        const modLinks = loadedModules
+          .filter((m) => m.id !== 'base')
+          .map((m) => `<div class="bc-card"><h3>${escapeHtmlServer(m.manifest.name)}</h3><p>${escapeHtmlServer(m.manifest.description)}</p></div>`)
+          .join('');
+        bodyHtml = `
+          <section class="bc-hero">
+            <div class="bc-container">
+              <span class="bc-eyebrow">Template Preview</span>
+              <h1 class="bc-display">${escapeHtmlServer(template.name)}</h1>
+              <p class="bc-lead">${escapeHtmlServer(template.description || '')}</p>
+            </div>
+          </section>
+          ${modLinks ? `<section class="bc-section"><div class="bc-container bc-grid">${modLinks}</div></section>` : ''}
+        `;
+      }
+    } else if (normalizedPath === '/manage' || normalizedPath.startsWith('/manage/')) {
+      const cards = loadedModules
+        .map(
+          (m) => `<div class="bc-card">
+            <span class="bc-badge">${escapeHtmlServer(m.manifest.category)}</span>
+            <h3 style="margin:0.65rem 0 0.35rem;">${escapeHtmlServer(m.manifest.name)}</h3>
+            <p class="bc-muted" style="margin:0; font-size:0.9rem;">${escapeHtmlServer(m.manifest.description)}</p>
+          </div>`
+        )
+        .join('');
+      pageTitle = `Owner Portal Preview — ${template.name}`;
+      bodyHtml = `
+        <section class="bc-section">
+          <div class="bc-container">
+            <span class="bc-eyebrow">Owner Management Preview</span>
+            <h1 class="bc-h1">Included Owner Portal Modules</h1>
+            <p class="bc-lead">Create a project from <strong>${escapeHtmlServer(template.name)}</strong> to sign in and edit these modules in the full Owner Portal.</p>
+            <div class="bc-grid">${cards}</div>
+            <div style="margin-top:2rem;">
+              <a href="/" class="bc-btn bc-btn-outline">← Back to Template Home</a>
+            </div>
+          </div>
+        </section>`;
+    } else {
+      let matched = false;
+      for (const mod of loadedModules) {
+        if (mod.id === 'base') continue;
+        if (mod.public?.matchRoute && mod.public.matchRoute(normalizedPath, ctx)) {
+          if (mod.id !== 'home') {
+            const defaultModRoute = MODULE_ROUTE_BY_ID[mod.id];
+            if (defaultModRoute && normalizedPath === defaultModRoute && !isModuleSeparatePage(mod.id)) {
+              return renderTemplatePreviewHtml({
+                templateId,
+                pathname: '/',
+                themeId: effectiveThemeId,
+                themeMode: effectiveMode,
+                themeLight: themeBundle.palette?.light || null,
+                themeDark: themeBundle.palette?.dark || null,
+                foundationStyleId: themeBundle.foundationStyle?.id || null,
+                typeStyleId: themeBundle.typeStyle?.id || null,
+                themeTokens: theme?.tokens || null,
+                homeMode: effectiveHomepageConfig.mode,
+                separatePages: effectiveHomepageConfig.separatePages
+              });
+            }
+          }
+          const rendered = await mod.public.render({ req: mockReq, pathname: normalizedPath, reqUrl, ctx });
+          bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
+          const title = typeof rendered === 'object' && rendered.title ? rendered.title : mod.manifest.name;
+          pageTitle = `${title} — ${template.name}`;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        pageTitle = `Not Found — ${template.name}`;
+        bodyHtml = `<section class="bc-section"><div class="bc-container"><h1 class="bc-h1">Page Not Included in Template</h1><p class="bc-lead">The route <code>${escapeHtmlServer(normalizedPath)}</code> is not provided by this template's modules.</p><a href="/" class="bc-btn bc-btn-primary">Back to Home</a></div></section>`;
+      }
+    }
+
+    const previewNavScript = `
+(function() {
+  const templateId = ${JSON.stringify(template.id)};
+  const themeId = ${JSON.stringify(effectiveThemeId)};
+  const mode = ${JSON.stringify(effectiveMode)};
+  const homeMode = ${JSON.stringify(effectiveHomepageConfig.mode)};
+  const separatePages = ${JSON.stringify(effectiveHomepageConfig.separatePages.join(','))};
+  const currentPath = ${JSON.stringify(normalizedPath)};
+
+  function buildPreviewHref(pathPart, hashPart) {
+    return '/api/templates/' + encodeURIComponent(templateId) +
+      '/preview?path=' + encodeURIComponent(pathPart) +
+      '&themeId=' + encodeURIComponent(themeId) +
+      '&mode=' + encodeURIComponent(mode) +
+      '&homeMode=' + encodeURIComponent(homeMode) +
+      (separatePages ? '&separatePages=' + encodeURIComponent(separatePages) : '') +
+      (hashPart ? '#' + hashPart : '');
+  }
+
+  function scrollToId(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  try {
+    const initHash = window.location.hash ? window.location.hash.slice(1) : '';
+    window.parent.postMessage({
+      type: 'bc-template-preview-nav',
+      templateId,
+      path: initHash && currentPath === '/' ? '/#' + initHash : currentPath
+    }, '*');
+  } catch (_) {}
+
+  window.addEventListener('message', function(event) {
+    const data = event.data;
+    if (data && data.type === 'bc-template-preview-scroll' && data.sectionId && currentPath === '/') {
+      scrollToId(data.sectionId);
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href') || '';
+    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || /^https?:\\/\\//i.test(href)) {
+      return;
+    }
+    if (href.startsWith('/#')) {
+      e.preventDefault();
+      const targetId = href.slice(2);
+      if (currentPath === '/') {
+        scrollToId(targetId);
+        try {
+          window.parent.postMessage({ type: 'bc-template-preview-nav', templateId, path: href }, '*');
+        } catch (_) {}
+      } else {
+        window.location.href = buildPreviewHref('/', targetId);
+      }
+      return;
+    }
+    if (href.startsWith('/')) {
+      e.preventDefault();
+      window.location.href = buildPreviewHref(href, '');
+    }
+  });
+})();`;
+
+    const bodyClass =
+      themeBundle.theme?.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
+    return `<!DOCTYPE html>
+<html lang="en" class="${effectiveMode === 'dark' ? 'dark' : ''}" data-theme-mode="${effectiveMode}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtmlServer(pageTitle)}</title>
+  <style>${designImports}</style>
+  <style>${themeCss}\n${siteCss}\n${designRest}</style>
+</head>
+<body class="${bodyClass}">
+  ${headerHtml}
+  <main class="bc-main">
+    ${bodyHtml}
+  </main>
+  ${footerHtml}
+  ${overlaysHtml}
+  <script>${siteJs}\n${previewNavScript}</script>
+</body>
+</html>`;
+  } finally {
+    previewDb.close();
+  }
+}
+
+export async function renderVirtualSitePreviewHtml({
+  templateId = null,
+  modulesList = null,
+  moduleConfig = {},
+  pathname = '/',
+  themeId = 'bytecrushed-default',
+  themeMode = 'light',
+  foundationStyleId = null,
+  typeStyleId = null,
+  themeLight = null,
+  themeDark = null,
+  themeAccents = null,
+  themeBackgrounds = null,
+  themeTokens = null,
+  homeMode = 'multi-page',
+  separatePages = [],
+  siteName = '',
+  siteTagline = '',
+  logoUrl = '',
+  logoAlt = '',
+  logoIncludesBrandName = false,
+  focusSection = '',
+  onlySection = ''
+} = {}) {
+  const template = templateId ? getTemplateById(templateId) : null;
+  const requestedModules =
+    Array.isArray(modulesList) && modulesList.length > 0
+      ? modulesList
+      : template?.modules || ['base', 'home', 'contact'];
+
+  const resolved = resolveModules(requestedModules, { moduleConfig });
+  if (resolved.errors.length > 0) {
+    throw new Error(`Module resolution failed: ${resolved.errors.join('; ')}`);
+  }
+
+  const normalizedPath = typeof pathname === 'string' && pathname.startsWith('/') ? pathname : '/';
+  const effectiveThemeId = themeId || template?.themeId || 'bytecrushed-default';
+  const effectiveMode = themeMode === 'dark' || themeMode === 'auto' ? themeMode : 'light';
+  const parsedSeparate = Array.isArray(separatePages)
+    ? separatePages
+    : typeof separatePages === 'string' && separatePages.trim()
+      ? separatePages.split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+  const effectiveHomepageConfig = normalizeHomepageConfig({
+    mode: homeMode || 'multi-page',
+    separatePages: parsedSeparate
+  });
+
+  const displayTitle = String(siteName || '').trim() || template?.name || 'Your Business Name';
+  const displayTagline = String(siteTagline || '').trim() || 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
+
+  const virtualFoundationId = foundationStyleId || template?.foundationStyleId || 'minimal';
+  const generatedVirtualColors =
+    themeAccents || themeBackgrounds
+      ? generateThemeColors({
+          accents: themeAccents || template?.accents,
+          backgrounds: themeBackgrounds || template?.backgrounds,
+          foundation: getFoundationStyle(virtualFoundationId)
+        })
+      : null;
+  const themeBundle = resolveProjectDesign({
+    themeId: effectiveThemeId,
+    themeLight: generatedVirtualColors?.light || themeLight || template?.light,
+    themeDark: generatedVirtualColors?.dark || themeDark || template?.dark,
+    foundationStyleId: virtualFoundationId,
+    typeStyleId: typeStyleId || template?.typeStyleId,
+    themeTokens: { ...(template?.themeTokens || {}), ...(themeTokens || {}) },
+    themeMode: effectiveMode
+  });
+  const theme = themeBundle.theme;
+  const palette = themeBundle.palette;
+  const themeCss = generateCssFromTheme(theme, palette);
+  const designCss = generateDesignCss(themeBundle.foundationStyle, themeBundle.typeStyle);
+  const designImports = (designCss.match(/@import[^\n]+\n?/g) || []).join('\n');
+  const designRest = designCss.replace(/@import[^\n]+\n?/g, '');
+  const siteCss = buildSiteCss();
+  const siteJs = buildSiteJs();
+  const bodyClass = theme.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
+
+  const virtualProject = {
+    id: 'wizard-preview',
+    name: displayTitle,
+    slug: 'wizard-preview',
+    description: displayTagline,
+    templateId: template?.id || null,
+    themeId: effectiveThemeId,
+    themeMode: effectiveMode,
+    themeLight: themeBundle.palette?.light || null,
+    themeDark: themeBundle.palette?.dark || null,
+    foundationStyleId: themeBundle.foundationStyle?.id || foundationStyleId || null,
+    typeStyleId: themeBundle.typeStyle?.id || typeStyleId || null,
+    themeTokens: { ...(themeBundle.theme?.tokens || {}), ...(themeTokens || {}) },
+    homepageConfig: effectiveHomepageConfig,
+    siteSettings: {
+      siteTitle: displayTitle,
+      tagline: displayTagline,
+      language: 'en'
+    },
+    businessDetails: {
+      businessName: displayTitle,
+      tagline: displayTagline,
+      brandLogo: {
+        url: String(logoUrl || ''),
+        alt: String(logoAlt || displayTitle),
+        includesBrandName: Boolean(logoIncludesBrandName)
+      }
+    },
+    modules: {}
+  };
+
+  const seededData = new Map();
+  const loadedModules = [];
+
+  for (const mod of resolved.modules) {
+    const schemaDefaults = getSchemaDefaultsForModule(mod);
+    const customCfg = moduleConfig?.[mod.id] ? structuredClone(moduleConfig[mod.id]) : {};
+    const mergedConfig = {
+      ...structuredClone(mod.defaultConfig || {}),
+      ...schemaDefaults,
+      ...customCfg
+    };
+    if (mod.id === 'home' && onlySection) {
+      const targetSec = (mergedConfig.sections || []).find((s) => s.id === onlySection);
+      mergedConfig.sections = [
+        {
+          id: onlySection,
+          enabled: true,
+          layout: targetSec?.layout || ''
+        }
+      ];
+    }
+
+    const registration = {
+      id: mod.id,
+      name: mod.name,
+      version: mod.version,
+      required: Boolean(mod.required),
+      enabled: true,
+      config: mergedConfig
+    };
+    virtualProject.modules[mod.id] = registration;
+
+    const seed = buildModuleSeedData({
+      mod,
+      template,
+      projectName: displayTitle,
+      installedModuleIds: resolved.moduleIds,
+      moduleConfig: mergedConfig
+    });
+    seededData.set(mod.id, seed);
+
+    const modDir = path.join(MODULE_LIBRARY_DIR, mod.id);
+    const sharedMod = mod.shared?.entryPoint
+      ? await import(pathToFileURL(path.join(modDir, mod.shared.entryPoint)).href)
+      : null;
+    const publicMod = mod.entryPoints?.public
+      ? await import(pathToFileURL(path.join(modDir, mod.entryPoints.public)).href)
+      : null;
+
+    loadedModules.push({
+      id: mod.id,
+      manifest: mod,
+      registration,
+      shared: sharedMod,
+      public: publicMod
+    });
+  }
+
+  const previewDb = new DatabaseSync(':memory:');
+  try {
+    const ROUTE_TO_MOD = Object.fromEntries(
+      Object.entries(MODULE_ROUTE_BY_ID).map(([id, href]) => [href, id])
+    );
+    const installedSet = new Set(loadedModules.map((m) => m.id));
+    const isModuleSeparatePage = (modId) => {
+      if (!MODULE_ROUTE_BY_ID[modId]) return false;
+      if (effectiveHomepageConfig.mode === 'single-page') return false;
+      if (effectiveHomepageConfig.mode === 'custom') {
+        return effectiveHomepageConfig.separatePages.includes(modId);
+      }
+      return true;
+    };
+    const isHrefAvailable = (href) => {
+      if (!href || typeof href !== 'string') return false;
+      const trimmed = href.trim();
+      if (!trimmed) return false;
+      if (trimmed === '/' || /^https?:\/\//i.test(trimmed) || trimmed.startsWith('mailto:') || trimmed.startsWith('tel:')) {
+        return true;
+      }
+      const cleanPath = trimmed.split('?')[0].split('#')[0];
+      if (cleanPath === '/account' || cleanPath === '/verify-email') return installedSet.has('login');
+      const ownerMod = ROUTE_TO_MOD[cleanPath];
+      if (ownerMod) return installedSet.has(ownerMod);
+      const secMatch = trimmed.match(/^\/?#section-([a-z0-9-]+)$/i);
+      if (secMatch) {
+        const targetId = secMatch[1];
+        if (MODULE_ROUTE_BY_ID[targetId]) return installedSet.has(targetId);
+        const homeMod = loadedModules.find((m) => m.id === 'home');
+        if (!homeMod) return false;
+        const catalog = Array.isArray(homeMod.manifest?.sectionCatalog) ? homeMod.manifest.sectionCatalog : [];
+        if (catalog.some((s) => s.id === targetId)) {
+          const cfgSecs = homeMod.registration?.config?.sections;
+          if (Array.isArray(cfgSecs) && cfgSecs.length > 0) {
+            return cfgSecs.some((s) => s.id === targetId && s.enabled);
+          }
+          return Boolean(catalog.find((s) => s.id === targetId)?.defaultEnabled);
+        }
+      }
+      return true;
+    };
+    const resolveModuleHref = (href) => {
+      if (!href || typeof href !== 'string') return href;
+      const ownerMod = ROUTE_TO_MOD[href];
+      if (ownerMod && installedSet.has(ownerMod) && !isModuleSeparatePage(ownerMod)) {
+        return `/#section-${ownerMod}`;
+      }
+      return href;
+    };
+    const getBusinessDetails = () => {
+      const baseData = seededData.get('base') || {};
+      const contactData = seededData.get('contact') || {};
+      const baseHeader = baseData?.header || {};
+      const baseFooter = baseData?.footer || {};
+      const contactSettings = contactData?.settings || {};
+      return {
+        businessName: displayTitle,
+        tagline: displayTagline,
+        brandLogo:
+          virtualProject.businessDetails?.brandLogo ||
+          baseHeader.brandLogo ||
+          { url: '', alt: '', includesBrandName: false },
+        contactEmail: contactSettings.contactEmail || baseFooter.contactEmail || '',
+        contactPhone: contactSettings.contactPhone || baseFooter.contactPhone || '',
+        address: contactSettings.address || baseFooter.address || '',
+        openingHours: contactSettings.openingHours || '',
+        copyrightText: `© ${new Date().getFullYear()} ${displayTitle}. All rights reserved.`,
+        showSocials: true,
+        socialLinks: Array.isArray(baseFooter.socialLinks) ? baseFooter.socialLinks : []
+      };
+    };
+
+    const previewPlaceholderCounters = {};
+    const ctx = {
+      project: virtualProject,
+      modules: loadedModules,
+      dataDir: '',
+      db: previewDb,
+      moduleRoutes: MODULE_ROUTE_BY_ID,
+      isModuleSeparatePage,
+      isHrefAvailable,
+      resolveModuleHref,
+      getBusinessDetails,
+      readModuleData(id, fallback = {}) {
+        return seededData.has(id) ? seededData.get(id) : fallback;
+      },
+      writeModuleData(id, data) {
+        seededData.set(id, data);
+        return data;
+      },
+      getModule(id) {
+        return loadedModules.find((m) => m.id === id) || null;
+      },
+      getModuleLayout(id) {
+        const mod = loadedModules.find((m) => m.id === id);
+        const configured = mod?.registration?.config?.layout;
+        if (configured) return configured;
+        const defaultLayout = (mod?.manifest?.layouts || []).find((l) => l.default);
+        return defaultLayout?.id || mod?.manifest?.layouts?.[0]?.id || 'default';
+      },
+      renderImageSlot(slotValue, slotDef = {}, className = '') {
+        const ratio = slotDef.aspectRatio || '16 / 9';
+        const fit = slotDef.objectFit || 'cover';
+        const pos = slotDef.objectPosition || 'center';
+        let url = slotValue?.url || '';
+        let alt = slotValue?.alt || slotDef.label || '';
+        if (!url) {
+          const placeholderUrl = placeholderPreviewUrl(slotDef, previewPlaceholderCounters);
+          if (placeholderUrl) {
+            url = placeholderUrl;
+            alt = alt || slotDef.placeholderPool?.[0]?.alt || '';
+          }
+        }
+        if (url) {
+          return `<div class="bc-image-slot ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};">
+            <img src="${escapeHtmlServer(url)}" alt="${escapeHtmlServer(alt)}" style="width:100%; height:100%; object-fit:${escapeHtmlServer(fit)}; object-position:${escapeHtmlServer(pos)}; display:block;" />
+          </div>`;
+        }
+        return `<div class="bc-image-slot bc-image-slot-empty ${escapeHtmlServer(className)}" style="aspect-ratio:${escapeHtmlServer(ratio)};" aria-hidden="true">
+          <div class="bc-image-slot-ornament"></div>
+        </div>`;
+      },
+      escapeHtml: escapeHtmlServer
+    };
+
+    const baseMod = loadedModules.find((m) => m.id === 'base');
+    const mockReq = { headers: {} };
+    const headerHtml = !onlySection && baseMod?.public?.renderHeader
+      ? await baseMod.public.renderHeader({ req: mockReq, pathname: normalizedPath, ctx })
+      : '';
+    const footerHtml = !onlySection && baseMod?.public?.renderFooter
+      ? await baseMod.public.renderFooter({ ctx })
+      : '';
+    const overlayParts = [];
+    if (!onlySection) {
+      for (const mod of loadedModules) {
+        if (mod.id === 'base') continue;
+        if (typeof mod.public?.renderGlobalOverlay === 'function') {
+          const part = await mod.public.renderGlobalOverlay({ req: mockReq, pathname: normalizedPath, ctx });
+          if (part) overlayParts.push(part);
+        }
+      }
+    }
+
+    let bodyHtml = '';
+    const reqUrl = new URL(`http://localhost${normalizedPath}`);
+
+    if (onlySection || normalizedPath === '/') {
+      const sectionParts = [];
+      const homeMod = loadedModules.find((m) => m.id === 'home');
+      if (homeMod?.public?.render) {
+        const rendered = await homeMod.public.render({ req: mockReq, pathname: '/', reqUrl, ctx });
+        const html = typeof rendered === 'string' ? rendered : rendered.html;
+        sectionParts.push(onlySection ? html : `<div id="section-home" class="bc-home-section">${html}</div>`);
+      }
+      if (!onlySection) {
+        for (const mod of loadedModules) {
+          if (mod.id === 'base' || mod.id === 'home') continue;
+          if (isModuleSeparatePage(mod.id)) continue;
+          if (mod.public?.renderSection) {
+            const html = await mod.public.renderSection({ pathname: '/', reqUrl, ctx });
+            sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+          } else if (mod.public?.render) {
+            const modRoute = MODULE_ROUTE_BY_ID[mod.id] || '/';
+            const rendered = await mod.public.render({
+              req: mockReq,
+              pathname: modRoute,
+              reqUrl: new URL(`http://localhost${modRoute}`),
+              ctx
+            });
+            const html = typeof rendered === 'string' ? rendered : rendered.html;
+            sectionParts.push(`<div id="section-${escapeHtmlServer(mod.id)}" class="bc-home-section">${html}</div>`);
+          }
+        }
+      }
+      bodyHtml = sectionParts.join('\n');
+    } else {
+      let matched = false;
+      for (const mod of loadedModules) {
+        if (mod.id === 'base' || mod.id === 'home') continue;
+        if (mod.public?.matchRoute && mod.public.matchRoute(normalizedPath, ctx)) {
+          const rendered = await mod.public.render({ req: mockReq, pathname: normalizedPath, reqUrl, ctx });
+          bodyHtml = typeof rendered === 'string' ? rendered : rendered.html;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        bodyHtml = `<section class="bc-section"><div class="bc-container"><h1 class="bc-h1">Page Not Included</h1><p class="bc-lead">Enable the matching module to include <code>${escapeHtmlServer(normalizedPath)}</code>.</p></div></section>`;
+      }
+    }
+
+    const focusCss = `.bc-preview-focused { outline: 3px solid hsl(var(--primary)); outline-offset: -3px; }`;
+    const wizardScript = `
+(function() {
+  function focusSection(id, instant) {
+    document.querySelectorAll('.bc-preview-focused').forEach(function(el) { el.classList.remove('bc-preview-focused'); });
+    if (!id) return;
+    var el = document.getElementById('section-' + id);
+    if (!el) return;
+    el.classList.add('bc-preview-focused');
+    el.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'center' });
+  }
+  var initialFocus = ${JSON.stringify(focusSection || '')};
+  if (initialFocus) {
+    window.addEventListener('load', function() { focusSection(initialFocus, true); });
+    setTimeout(function() { focusSection(initialFocus, true); }, 60);
+  }
+  window.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'bc-preview-focus') {
+      focusSection(e.data.sectionId, false);
+    }
+  });
+  document.addEventListener('click', function(e) {
+    var link = e.target.closest('a[href]');
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    if (!href || href.startsWith('mailto:') || href.startsWith('tel:') || /^https?:\\/\\//i.test(href)) {
+      e.preventDefault();
+      return;
+    }
+    if (href.startsWith('/#')) {
+      e.preventDefault();
+      var targetId = href.slice(2);
+      var targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        try { window.parent.postMessage({ type: 'bc-wizard-preview-nav', path: '/', focus: targetId.replace(/^section-/, '') }, '*'); } catch (_) {}
+      }
+      return;
+    }
+    if (href.startsWith('/')) {
+      e.preventDefault();
+      try { window.parent.postMessage({ type: 'bc-wizard-preview-nav', path: href }, '*'); } catch (_) {}
+    }
+  });
+})();`;
+
+    return `<!DOCTYPE html>
+<html lang="en" class="${effectiveMode === 'dark' ? 'dark' : ''}" data-theme-mode="${effectiveMode}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtmlServer(displayTitle)}</title>
+  <style>${designImports}</style>
+  <style>${themeCss}\n${siteCss}\n${designRest}\n${focusCss}</style>
+</head>
+<body class="${bodyClass}">
+  ${headerHtml}
+  <main class="bc-main">${bodyHtml}</main>
+  ${footerHtml}
+  ${overlayParts.join('\n')}
+  <script>${siteJs}\n${wizardScript}</script>
+</body>
+</html>`;
+  } finally {
+    previewDb.close();
+  }
+}
+
+
+export function renderDesignPreviewHtml({
+  foundationStyleId = null,
+  typeStyleId = null,
+  themeId = null,
+  themeMode = null,
+  paletteId = null
+} = {}) {
+  const themeBundle = resolveThemeDesign(themeId || undefined);
+  const theme = themeBundle.theme;
+  const foundation = foundationStyleId
+    ? getFoundationStyle(foundationStyleId)
+    : themeBundle.foundationStyle;
+  const type = typeStyleId ? getTypeStyle(typeStyleId) : themeBundle.typeStyle;
+  const palette = paletteId ? getPalette(paletteId) : null;
+  const themeCss = generateCssFromTheme(theme, palette);
+  const designCss = generateDesignCss(foundation, type);
+  const siteCss = buildSiteCss();
+  const siteJs = buildSiteJs();
+  const imports = (designCss.match(/@import[^\n]+\n?/g) || []).join('\n');
+  const designRest = designCss.replace(/@import[^\n]+\n?/g, '');
+  const modeClass = (themeMode || theme?.defaultMode || 'light') === 'dark' ? 'dark' : '';
+  const bodyClass = theme?.tokens?.thinLines === false ? 'bc-body bc-thin-lines-off' : 'bc-body';
+
+  return `<!DOCTYPE html>
+<html lang="en" class="${modeClass}" data-theme-mode="${(themeMode || theme?.defaultMode || 'auto') === 'auto' ? 'auto' : (modeClass ? 'dark' : 'light')}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design Preview — ${escapeHtmlServer(foundation?.name || 'Foundation')} / ${escapeHtmlServer(type?.name || 'Type')}</title>
+  <style>${imports}</style>
+  <style>${themeCss}\n${siteCss}\n${designRest}</style>
+</head>
+<body class="${bodyClass}">
+  <header style="border-bottom:1px solid hsl(var(--border));">
+    <div class="bc-container" style="display:flex; align-items:center; justify-content:space-between; gap:1.5rem; min-height:72px; flex-wrap:wrap;">
+      <strong style="font-family:var(--font-heading); font-size:1.1rem;">Preview Site</strong>
+      <nav style="display:flex; gap:1.25rem; flex-wrap:wrap; font-family:var(--font-label); font-size:0.85rem;">
+        <span>Work</span><span>About</span><span>Journal</span><span>Contact</span>
+      </nav>
+      <span class="bc-btn bc-btn-outline">Get in touch</span>
+    </div>
+  </header>
+  <main>
+    <section class="bc-section">
+      <div class="bc-container bc-split" style="align-items:center;">
+        <div>
+          <span class="bc-eyebrow">Design Preview</span>
+          <h1 class="bc-display">A considered website starts with type, space, and restraint.</h1>
+          <p class="bc-lead">This preview combines the selected Foundation Style and Type Style with the active Color Theme.</p>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:1.5rem;">
+            <span class="bc-btn bc-btn-primary">Primary action</span>
+            <span class="bc-btn bc-btn-outline">Secondary action</span>
+          </div>
+        </div>
+        <div style="border-radius:var(--image-radius); overflow:hidden; aspect-ratio:4 / 3; background:linear-gradient(135deg, hsl(var(--primary) / 0.22), hsl(var(--muted))); display:flex; align-items:center; justify-content:center;">
+          <span class="bc-muted" style="font-family:var(--font-mono); font-size:0.75rem;">IMAGE SLOT</span>
+        </div>
+      </div>
+    </section>
+    <section class="bc-section bc-section-muted">
+      <div class="bc-container">
+        <div style="max-width:660px;">
+          <span class="bc-eyebrow">System</span>
+          <h2 class="bc-h1">A flexible visual language</h2>
+          <p class="bc-lead">Cards, spacing, borders, and motion all respond to the selected Foundation Style.</p>
+        </div>
+        <div class="bc-grid" style="margin-top:2rem;">
+          <article class="bc-card"><h3 class="bc-h2">Clear hierarchy</h3><p class="bc-muted">Display and heading roles remain distinct at every size.</p></article>
+          <article class="bc-card"><h3 class="bc-h2">Deliberate spacing</h3><p class="bc-muted">Density and section rhythm are controlled centrally.</p></article>
+          <article class="bc-card"><h3 class="bc-h2">Quiet motion</h3><p class="bc-muted">Easing and timing follow the same design language.</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="bc-section">
+      <div class="bc-container" style="max-width:640px;">
+        <span class="bc-eyebrow">Forms</span>
+        <h2 class="bc-h1">Inputs and actions</h2>
+        <label class="bc-label"><span>Email address</span><input class="bc-input" placeholder="you@example.com" /></label>
+        <label class="bc-label"><span>Message</span><textarea class="bc-textarea" rows="3" placeholder="Tell us about the project"></textarea></label>
+        <div style="margin-top:0.75rem;"><span class="bc-btn bc-btn-primary">Send message</span></div>
+      </div>
+    </section>
+  </main>
+  <footer style="border-top:1px solid hsl(var(--border)); padding:2rem 0;">
+    <div class="bc-container" style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap;">
+      <span class="bc-muted">Preview Site</span>
+      <span class="bc-muted" style="font-family:var(--font-mono); font-size:0.75rem;">${escapeHtmlServer(foundation?.name || '')} + ${escapeHtmlServer(type?.name || '')}</span>
+    </div>
+  </footer>
+  <script>${siteJs}</script>
+</body>
+</html>`;
+}

@@ -1,5 +1,17 @@
 export function getContactData(ctx) {
-  return ctx.readModuleData('contact', { settings: {}, submissions: [] });
+  const data = ctx.readModuleData('contact', { settings: {}, submissions: [] });
+  const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : null;
+  if (!biz) return data;
+  return {
+    ...data,
+    settings: {
+      ...(data.settings || {}),
+      contactEmail: biz.contactEmail || data.settings?.contactEmail || '',
+      contactPhone: biz.contactPhone || data.settings?.contactPhone || '',
+      address: biz.address || data.settings?.address || '',
+      openingHours: biz.openingHours || data.settings?.openingHours || ''
+    }
+  };
 }
 
 export function updateContactSettings(ctx, settings) {

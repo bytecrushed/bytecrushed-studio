@@ -1,0 +1,854 @@
+{
+  "id": "bytecrushed",
+  "name": "bytecrushed",
+  "slug": "bytecrushed",
+  "description": "Built with ByteCrushed Studio",
+  "templateId": "portfolio-gallery",
+  "themeId": "bytecrushed-default",
+  "themeMode": "auto",
+  "foundationStyleId": "minimal",
+  "typeStyleId": "editorial-contrast",
+  "themeTokens": {
+    "radius": "0.5rem",
+    "fontSans": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+    "fontMono": "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    "shadowSm": "0 1px 2px 0 rgb(0 0 0 / 0.04)",
+    "shadowMd": "0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.06)",
+    "shadowLg": "0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.06)",
+    "thinLines": true
+  },
+  "homepageConfig": {
+    "mode": "multi-page",
+    "separatePages": []
+  },
+  "siteSettings": {
+    "siteTitle": "bytecrushed",
+    "tagline": "Built with ByteCrushed Studio",
+    "language": "en"
+  },
+  "businessDetails": {
+    "businessName": "bytecrushed",
+    "tagline": "Built with ByteCrushed Studio",
+    "brandLogo": {
+      "url": "",
+      "alt": "",
+      "includesBrandName": false
+    },
+    "contactEmail": "email@business.com",
+    "contactPhone": "Phone Number",
+    "address": "Business Street Address",
+    "openingHours": "Opening Hours",
+    "copyrightText": "© 2026 bytecrushed. All rights reserved.",
+    "showSocials": true,
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "href": "https://linkedin.com"
+      },
+      {
+        "platform": "X / Twitter",
+        "href": "https://x.com"
+      }
+    ]
+  },
+  "ownerAuth": {
+    "passwordHash": "81ac12dbb5802a52cd694130e727989c:29aacba284f63e477fd604f523c465a0d0c5371d222a47eb5babb70bba31a916cf19a1026cab63643cddb1148cebea786cbc84a4a22b95e99f31bd2863b39474",
+    "role": "owner"
+  },
+  "moduleOrder": [
+    "home",
+    "about",
+    "gallery",
+    "quotes",
+    "contact",
+    "login",
+    "blog",
+    "store",
+    "booking",
+    "events",
+    "jobs"
+  ],
+  "modules": {
+    "base": {
+      "id": "base",
+      "name": "Base Website Foundation",
+      "version": "2.0.0",
+      "required": true,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.685Z",
+      "config": {
+        "header": {
+          "brandName": "Business Name",
+          "brandLogo": {
+            "url": "",
+            "alt": ""
+          },
+          "sticky": true,
+          "navItems": [
+            {
+              "id": "home",
+              "label": "Home",
+              "href": "/",
+              "children": []
+            }
+          ]
+        },
+        "footer": {
+          "brandDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "copyrightText": "© 2026 Business Name. All rights reserved.",
+          "contactEmail": "email@business.com",
+          "contactPhone": "Phone Number",
+          "address": "Business Street Address",
+          "showSocials": true,
+          "links": [
+            {
+              "label": "Home",
+              "href": "/"
+            }
+          ],
+          "socialLinks": [
+            {
+              "platform": "LinkedIn",
+              "href": "https://linkedin.com"
+            },
+            {
+              "platform": "X / Twitter",
+              "href": "https://x.com"
+            }
+          ]
+        },
+        "stickyHeader": true,
+        "showSocials": true
+      }
+    },
+    "home": {
+      "id": "home",
+      "name": "Home Page",
+      "version": "2.5.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.685Z",
+      "config": {
+        "hero": {
+          "eyebrow": "Hero Eyebrow",
+          "heading": "Hero Heading",
+          "subheading": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "primaryCtaLabel": "Button",
+          "primaryCtaHref": "",
+          "heroImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "features": {
+          "eyebrow": "Features Eyebrow",
+          "heading": "Features Heading",
+          "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "showcaseImage": {
+            "url": "",
+            "alt": ""
+          },
+          "items": [
+            {
+              "title": "Feature Title 1",
+              "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt."
+            },
+            {
+              "title": "Feature Title 2",
+              "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip."
+            },
+            {
+              "title": "Feature Title 3",
+              "description": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore."
+            }
+          ]
+        },
+        "about": {
+          "eyebrow": "About Eyebrow",
+          "heading": "About Heading",
+          "lead": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "body": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.\n\nCurabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra.",
+          "featureImage": {
+            "url": "",
+            "alt": ""
+          },
+          "secondaryImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "stats": {
+          "eyebrow": "Stats Eyebrow",
+          "heading": "Stats Heading",
+          "metrics": [
+            {
+              "value": "99%",
+              "label": "Stat Label 1"
+            },
+            {
+              "value": "120+",
+              "label": "Stat Label 2"
+            },
+            {
+              "value": "14 yrs",
+              "label": "Stat Label 3"
+            },
+            {
+              "value": "24/7",
+              "label": "Stat Label 4"
+            }
+          ],
+          "backgroundImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "testimonials": {
+          "eyebrow": "Testimonials Eyebrow",
+          "heading": "Testimonials Heading",
+          "quotes": [
+            {
+              "quote": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
+              "author": "Client Name 1",
+              "role": "Role / Company"
+            },
+            {
+              "quote": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.",
+              "author": "Client Name 2",
+              "role": "Role / Company"
+            },
+            {
+              "quote": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.",
+              "author": "Client Name 3",
+              "role": "Role / Company"
+            }
+          ],
+          "backgroundImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "team": {
+          "eyebrow": "Team Eyebrow",
+          "heading": "Team Heading",
+          "members": [
+            {
+              "name": "Team Member 1",
+              "role": "Role / Job Title",
+              "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+              "portrait": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "name": "Team Member 2",
+              "role": "Role / Job Title",
+              "bio": "Sed do eiusmod tempor incididunt ut labore et dolore.",
+              "portrait": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "name": "Team Member 3",
+              "role": "Role / Job Title",
+              "bio": "Ut enim ad minim veniam, quis nostrud exercitation.",
+              "portrait": {
+                "url": "",
+                "alt": ""
+              }
+            }
+          ],
+          "backgroundImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "pricing": {
+          "eyebrow": "Pricing Eyebrow",
+          "heading": "Pricing Heading",
+          "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "tiers": [
+            {
+              "name": "Plan Name 1",
+              "price": "$499",
+              "period": "one-time",
+              "description": "Lorem ipsum dolor sit amet.",
+              "features": [
+                "Included Feature 1",
+                "Included Feature 2",
+                "Included Feature 3"
+              ],
+              "featured": false
+            },
+            {
+              "name": "Plan Name 2",
+              "price": "$1,299",
+              "period": "one-time",
+              "description": "Consectetur adipiscing elit.",
+              "features": [
+                "Included Feature 1",
+                "Included Feature 2",
+                "Included Feature 3",
+                "Included Feature 4"
+              ],
+              "featured": true
+            },
+            {
+              "name": "Plan Name 3",
+              "price": "Custom",
+              "period": "tailored",
+              "description": "Duis aute irure dolor in reprehenderit.",
+              "features": [
+                "Included Feature 1",
+                "Included Feature 2",
+                "Included Feature 3"
+              ],
+              "featured": false
+            }
+          ],
+          "backgroundImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "faq": {
+          "eyebrow": "FAQ Eyebrow",
+          "heading": "FAQ Heading",
+          "items": [
+            {
+              "question": "Frequently Asked Question 1?",
+              "answer": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+            },
+            {
+              "question": "Frequently Asked Question 2?",
+              "answer": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur."
+            },
+            {
+              "question": "Frequently Asked Question 3?",
+              "answer": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+            }
+          ],
+          "backgroundImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "cta-banner": {
+          "eyebrow": "CTA Eyebrow",
+          "heading": "CTA Banner Heading",
+          "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "bannerImage": {
+            "url": "",
+            "alt": ""
+          }
+        },
+        "images": {
+          "items": [
+            {
+              "image": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "image": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "image": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "image": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "image": {
+                "url": "",
+                "alt": ""
+              }
+            },
+            {
+              "image": {
+                "url": "",
+                "alt": ""
+              }
+            }
+          ]
+        },
+        "text": {
+          "eyebrow": "Text Eyebrow",
+          "heading": "A clear, text-led statement.",
+          "lead": "Use this section for a focused introduction, mission statement, or editorial note without any imagery.",
+          "body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+        },
+        "sections": [
+          {
+            "id": "hero",
+            "type": "hero",
+            "enabled": true,
+            "layout": "poster-overlay"
+          }
+        ]
+      }
+    },
+    "about": {
+      "id": "about",
+      "name": "About Us",
+      "version": "1.0.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.764Z",
+      "config": {
+        "eyebrow": "About Us",
+        "heading": "A small studio with a clear point of view.",
+        "intro": "We build thoughtful digital experiences for businesses that care about craft, clarity, and the people they serve.",
+        "body": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+        "featureImage": {
+          "url": "",
+          "alt": ""
+        },
+        "secondaryImage": {
+          "url": "",
+          "alt": ""
+        },
+        "values": [
+          {
+            "title": "Clarity over noise",
+            "description": "We remove what does not help the story and keep what makes it clear."
+          },
+          {
+            "title": "Craft in the details",
+            "description": "Typography, spacing, imagery, and motion are treated as part of the message."
+          },
+          {
+            "title": "Built to last",
+            "description": "We create systems that are easy to maintain and grow with your business."
+          }
+        ],
+        "layout": "editorial-split"
+      }
+    },
+    "gallery": {
+      "id": "gallery",
+      "name": "Image Gallery",
+      "version": "1.3.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.685Z",
+      "config": {
+        "galleryEyebrow": "Gallery Eyebrow",
+        "galleryTitle": "Gallery Page Heading",
+        "galleryDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "images": [
+          {
+            "id": "slot-1",
+            "url": "",
+            "caption": "Image Caption 1",
+            "collection": "Category 1"
+          },
+          {
+            "id": "slot-2",
+            "url": "",
+            "caption": "Image Caption 2",
+            "collection": "Category 2"
+          },
+          {
+            "id": "slot-3",
+            "url": "",
+            "caption": "Image Caption 3",
+            "collection": "Category 3"
+          }
+        ],
+        "layout": "spotlight-stack",
+        "columns": 3
+      }
+    },
+    "quotes": {
+      "id": "quotes",
+      "name": "Interactive Quote Builder",
+      "version": "1.1.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.775Z",
+      "config": {
+        "settings": {
+          "eyebrow": "Quotes Eyebrow",
+          "heading": "Quote Builder Heading",
+          "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "baseFee": 250,
+          "options": [
+            {
+              "id": "opt-1",
+              "label": "Service Option 1",
+              "price": 300,
+              "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+            },
+            {
+              "id": "opt-2",
+              "label": "Service Option 2",
+              "price": 650,
+              "description": "Sed do eiusmod tempor incididunt ut labore et dolore."
+            },
+            {
+              "id": "opt-3",
+              "label": "Service Option 3",
+              "price": 200,
+              "description": "Ut enim ad minim veniam, quis nostrud exercitation."
+            }
+          ]
+        },
+        "requests": [],
+        "layout": "split-estimator"
+      }
+    },
+    "contact": {
+      "id": "contact",
+      "name": "Contact Form & Inquiries",
+      "version": "1.2.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.685Z",
+      "config": {
+        "settings": {
+          "eyebrow": "Contact Eyebrow",
+          "heading": "Contact Page Heading",
+          "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "contactEmail": "email@business.com",
+          "contactPhone": "Phone Number",
+          "address": "Business Street Address",
+          "openingHours": "Opening Hours",
+          "submitButtonLabel": "Send Message",
+          "recipientEmail": "email@business.com",
+          "successMessage": "Thank you. Your inquiry has been received.",
+          "locationImage": {
+            "url": "",
+            "alt": ""
+          },
+          "supportingImage": {
+            "url": "",
+            "alt": ""
+          },
+          "fields": [
+            {
+              "name": "name",
+              "label": "Full Name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "email",
+              "label": "Email Address",
+              "type": "email",
+              "required": true
+            },
+            {
+              "name": "subject",
+              "label": "Subject",
+              "type": "text",
+              "required": false
+            },
+            {
+              "name": "message",
+              "label": "Message",
+              "type": "textarea",
+              "required": true
+            }
+          ]
+        },
+        "submissions": [],
+        "layout": "split-editorial"
+      }
+    },
+    "login": {
+      "id": "login",
+      "name": "User Accounts & Login",
+      "version": "1.3.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.785Z",
+      "config": {
+        "eyebrow": "Account Eyebrow",
+        "heading": "Account Page Heading",
+        "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "allowRegistration": true,
+        "requireEmailVerification": true,
+        "authImage": {
+          "url": "",
+          "alt": ""
+        },
+        "requireTwoFactor": true,
+        "layout": "split-editorial"
+      }
+    },
+    "blog": {
+      "id": "blog",
+      "name": "Blog & Articles",
+      "version": "1.3.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.796Z",
+      "config": {
+        "blogEyebrow": "Blog Eyebrow",
+        "blogTitle": "Blog Page Heading",
+        "blogDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "posts": [
+          {
+            "id": "post-welcome",
+            "title": "Article Title 1",
+            "slug": "article-title-1",
+            "excerpt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit.",
+            "content": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+            "category": "Category 1",
+            "tags": [
+              "tag-1",
+              "tag-2"
+            ],
+            "coverImage": {
+              "url": "",
+              "alt": ""
+            },
+            "author": "Author Name",
+            "published": true,
+            "publishedAt": "2026-12-11T00:00:00.000Z"
+          },
+          {
+            "id": "post-second",
+            "title": "Article Title 2",
+            "slug": "article-title-2",
+            "excerpt": "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra.",
+            "content": "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.",
+            "category": "Category 2",
+            "tags": [
+              "tag-1",
+              "tag-3"
+            ],
+            "coverImage": {
+              "url": "",
+              "alt": ""
+            },
+            "author": "Author Name",
+            "published": true,
+            "publishedAt": "2026-12-10T00:00:00.000Z"
+          }
+        ],
+        "postsPerPage": 9,
+        "layout": "editorial-spread"
+      }
+    },
+    "store": {
+      "id": "store",
+      "name": "E-Commerce Store",
+      "version": "1.4.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.807Z",
+      "config": {
+        "storeEyebrow": "Store Eyebrow",
+        "storeTitle": "Store Page Heading",
+        "storeDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "products": [
+          {
+            "id": "prod-1",
+            "name": "Product Name 1",
+            "slug": "product-1",
+            "price": 49,
+            "stock": 12,
+            "category": "Category 1",
+            "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.",
+            "productImage": {
+              "url": "",
+              "alt": ""
+            }
+          },
+          {
+            "id": "prod-2",
+            "name": "Product Name 2",
+            "slug": "product-2",
+            "price": 129,
+            "stock": 8,
+            "category": "Category 2",
+            "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.",
+            "productImage": {
+              "url": "",
+              "alt": ""
+            }
+          }
+        ],
+        "orders": [],
+        "discounts": [],
+        "settings": {
+          "lowStockThreshold": 5,
+          "orderEmail": "",
+          "taxRate": 0,
+          "shippingFlat": 0,
+          "freeShippingThreshold": 0
+        },
+        "reviews": [],
+        "layout": "product-wall"
+      }
+    },
+    "booking": {
+      "id": "booking",
+      "name": "Appointments & Booking",
+      "version": "1.1.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.819Z",
+      "config": {
+        "settings": {
+          "eyebrow": "Booking Eyebrow",
+          "heading": "Booking Page Heading",
+          "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+          "bookingImage": {
+            "url": "",
+            "alt": ""
+          },
+          "timeSlots": [
+            "09:00",
+            "10:30",
+            "12:00",
+            "14:00",
+            "15:30",
+            "17:00"
+          ],
+          "services": [
+            {
+              "id": "srv-1",
+              "name": "Service Name 1",
+              "duration": "30 min",
+              "price": "$75"
+            },
+            {
+              "id": "srv-2",
+              "name": "Service Name 2",
+              "duration": "60 min",
+              "price": "$140"
+            }
+          ]
+        },
+        "bookings": [],
+        "layout": "split-scheduler"
+      }
+    },
+    "events": {
+      "id": "events",
+      "name": "Events & RSVP",
+      "version": "1.1.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.830Z",
+      "config": {
+        "eyebrow": "Events Eyebrow",
+        "heading": "Events Page Heading",
+        "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "events": [
+          {
+            "id": "evt-1",
+            "title": "Event Title 1",
+            "date": "2027-02-15",
+            "time": "18:00",
+            "location": "Event Venue / Location",
+            "capacity": 30,
+            "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation.",
+            "eventImage": {
+              "url": "",
+              "alt": ""
+            },
+            "rsvps": []
+          }
+        ],
+        "layout": "event-wall"
+      }
+    },
+    "jobs": {
+      "id": "jobs",
+      "name": "Careers & Applicant Tracking",
+      "version": "1.3.0",
+      "required": false,
+      "enabled": true,
+      "installedAt": "2026-12-13T02:40:16.843Z",
+      "config": {
+        "eyebrow": "Careers Eyebrow",
+        "heading": "Careers Page Heading",
+        "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "teamImage": {
+          "url": "",
+          "alt": ""
+        },
+        "jobs": [
+          {
+            "id": "job-1",
+            "title": "Job Role Title 1",
+            "department": "Department",
+            "location": "Location",
+            "type": "Employment Type",
+            "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+            "open": true
+          }
+        ],
+        "applications": [],
+        "layout": "role-wall"
+      }
+    }
+  },
+  "createdAt": "2026-12-13T02:40:16.685Z",
+  "updatedAt": "2026-12-13T03:54:06.985Z",
+  "lastGeneratedAt": "2026-12-13T03:54:07.218Z",
+  "themeLight": {
+    "background": "0 0% 90%",
+    "foreground": "0 11% 16%",
+    "card": "0 0% 91%",
+    "card-foreground": "0 11% 16%",
+    "popover": "0 0% 91%",
+    "popover-foreground": "0 11% 16%",
+    "primary": "244 62% 51%",
+    "primary-foreground": "244 8% 97%",
+    "secondary": "345 8% 85%",
+    "secondary-foreground": "345 10% 9%",
+    "muted": "0 0% 88%",
+    "muted-foreground": "0 7% 44%",
+    "accent": "350 5% 87%",
+    "accent-foreground": "350 10% 9%",
+    "destructive": "0 62% 47%",
+    "destructive-foreground": "0 8% 97%",
+    "border": "0 1% 81%",
+    "input": "0 1% 81%",
+    "ring": "244 62% 51%"
+  },
+  "themeDark": {
+    "background": "0 0% 0%",
+    "foreground": "0 7% 86%",
+    "card": "0 0% 2%",
+    "card-foreground": "0 7% 86%",
+    "popover": "0 0% 2%",
+    "popover-foreground": "0 7% 86%",
+    "primary": "244 62% 51%",
+    "primary-foreground": "244 8% 97%",
+    "secondary": "345 8% 6%",
+    "secondary-foreground": "345 8% 97%",
+    "muted": "0 0% 2%",
+    "muted-foreground": "0 4% 54%",
+    "accent": "350 5% 4%",
+    "accent-foreground": "350 8% 97%",
+    "destructive": "0 62% 58%",
+    "destructive-foreground": "0 8% 97%",
+    "border": "0 1% 10%",
+    "input": "0 1% 10%",
+    "ring": "244 62% 51%"
+  },
+  "themeAccents": [
+    "#3f35d0"
+  ],
+  "themeBackgrounds": [
+    "#000000"
+  ]
+}

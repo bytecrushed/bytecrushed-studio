@@ -1,21 +1,16 @@
 import { deletePost, getBlogData, saveBlogSettings, upsertPost } from '../shared/service.js';
 
-export function renderOwnerPage({ ctx }) {
+export function renderEditPage({ ctx }) {
   const data = getBlogData(ctx);
-  const { posts = [] } = data;
   const esc = ctx.escapeHtml;
 
   return `
-    <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-      <div>
-        <h1>Blog & Articles</h1>
-        <p class="bc-muted">Configure blog intro, write articles, manage cover image slots, and publish.</p>
-      </div>
-      <button type="button" id="bc-new-post-btn" class="bc-btn bc-btn-primary">+ New Article</button>
+    <div class="bc-owner-header">
+      <h1>Blog Page Text</h1>
+      <p class="bc-muted">Edit the blog heading and intro copy. Articles are written and published on the Blog feature page.</p>
     </div>
 
     <div class="bc-panel">
-      <h2 style="margin-top:0;">Blog Header Settings</h2>
       <form id="bc-blog-settings-form" class="bc-form">
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:1rem;">
           <label class="bc-label"><span>Eyebrow Label</span><input type="text" name="blogEyebrow" class="bc-input" value="${esc(data.blogEyebrow || '')}" /></label>
@@ -29,10 +24,56 @@ export function renderOwnerPage({ ctx }) {
       </form>
     </div>
 
+    <script>
+      (function() {
+        document.getElementById('bc-blog-settings-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', Object.fromEntries(fd.entries()));
+          document.getElementById('bc-blog-settings-status').textContent = 'Saved!';
+        });
+      })();
+    </script>
+  `;
+}
+
+export function renderOwnerPage({ ctx }) {
+  const data = getBlogData(ctx);
+  const { posts = [], postsPerPage = 9 } = data;
+  const esc = ctx.escapeHtml;
+
+  return `
+    <div class="bc-owner-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <h1>Blog & Articles</h1>
+        <p class="bc-muted">Write, schedule, and publish articles. Blog page text is managed in <a href="/manage/edit" class="bc-link">Edit Website</a>.</p>
+      </div>
+      <button type="button" id="bc-new-post-btn" class="bc-btn bc-btn-primary">+ New Article</button>
+    </div>
+
     <div class="bc-panel">
-      <h2 style="margin-top:0;">Articles (${posts.length})</h2>
+      <div style="display:flex; align-items:end; gap:0.75rem; flex-wrap:wrap;">
+        <label class="bc-label" style="max-width:160px;"><span>Posts per page</span><input id="bc-blog-per-page" type="number" min="1" max="50" class="bc-input" value="${Number(postsPerPage) || 9}" /></label>
+        <button type="button" id="bc-blog-save-settings" class="bc-btn bc-btn-outline">Save</button>
+        <span id="bc-blog-settings-status" class="bc-status-msg"></span>
+      </div>
+    </div>
+
+    <div class="bc-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+        <h2 style="margin:0;">Articles (${posts.length})</h2>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <input id="bc-post-search" class="bc-input" placeholder="Search articles..." style="max-width:220px;" />
+          <select id="bc-post-status-filter" class="bc-select" style="max-width:160px;">
+            <option value="">All statuses</option>
+            <option value="published">Published</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+      </div>
       <table class="bc-table">
-        <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Publish date</th><th>Actions</th></tr></thead>
         <tbody id="bc-posts-tbody"></tbody>
       </table>
     </div>
@@ -53,73 +94,139 @@ export function renderOwnerPage({ ctx }) {
 
         <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:0.85rem; margin-bottom:0.5rem;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-            <strong style="font-size:0.875rem;">Cover Image Slot</strong>
+            <strong style="font-size:0.875rem;">Cover Image</strong>
             <div class="bc-row-actions">
-              <label class="bc-btn bc-btn-outline" style="cursor:pointer; padding:0.3rem 0.6rem; font-size:0.75rem;">Upload<input type="file" id="bc-cover-upload" accept="image/*" style="display:none;" /></label>
+              <label class="bc-btn bc-btn-outline" style="cursor:pointer; padding:0.3rem 0.6rem; font-size:0.75rem;">Upload to Media<input type="file" id="bc-cover-upload" accept="image/*" style="display:none;" /></label>
               <button type="button" id="bc-cover-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
             </div>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
-            <input type="text" id="bc-cover-url" class="bc-input" placeholder="Image URL or upload" />
+            <input type="text" id="bc-cover-url" class="bc-input" placeholder="Image URL or media library URL" />
             <input type="text" id="bc-cover-alt" class="bc-input" placeholder="Alt text" />
           </div>
         </div>
 
         <label class="bc-label"><span>Excerpt</span><textarea name="excerpt" rows="2" class="bc-textarea"></textarea></label>
-        <label class="bc-label"><span>Article Content</span><textarea name="content" rows="7" class="bc-textarea" required></textarea></label>
-        <label style="display:flex; align-items:center; gap:0.5rem;"><input type="checkbox" name="published" checked /> Published (visible on public blog)</label>
+
+        <div>
+          <div class="bc-label" style="margin-bottom:0.35rem;"><span>Article Content</span></div>
+          <div class="bc-rte-toolbar" data-rte-toolbar>
+            <button type="button" data-cmd="bold"><strong>B</strong></button>
+            <button type="button" data-cmd="italic"><em>I</em></button>
+            <button type="button" data-cmd="underline"><u>U</u></button>
+            <button type="button" data-cmd="formatBlock" data-value="h2">H2</button>
+            <button type="button" data-cmd="formatBlock" data-value="h3">H3</button>
+            <button type="button" data-cmd="formatBlock" data-value="p">P</button>
+            <button type="button" data-cmd="insertUnorderedList">• List</button>
+            <button type="button" data-cmd="insertOrderedList">1. List</button>
+            <button type="button" data-cmd="formatBlock" data-value="blockquote">Quote</button>
+            <button type="button" data-cmd="createLink">Link</button>
+            <button type="button" data-cmd="removeFormat">Clear</button>
+          </div>
+          <div id="bc-post-content" class="bc-rte" contenteditable="true" role="textbox" aria-multiline="true"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <label class="bc-label"><span>Status</span>
+            <select name="status" id="bc-post-status" class="bc-select">
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+              <option value="scheduled">Scheduled</option>
+            </select>
+          </label>
+          <label class="bc-label" id="bc-post-publish-wrap" style="display:none;"><span>Publish at</span><input type="datetime-local" name="publishAt" id="bc-post-publish-at" class="bc-input" /></label>
+        </div>
+
+        <details class="bc-accordion">
+          <summary><span>SEO & Sharing</span><span class="bc-muted" style="font-size:0.78rem; font-weight:400;">Optional ▾</span></summary>
+          <div class="bc-accordion-body">
+            <label class="bc-label"><span>SEO Title</span><input type="text" name="seoTitle" class="bc-input" placeholder="Defaults to the article title" /></label>
+            <label class="bc-label"><span>SEO Description</span><textarea name="seoDescription" rows="2" class="bc-textarea" placeholder="Defaults to the excerpt"></textarea></label>
+            <label class="bc-label"><span>Canonical URL</span><input type="url" name="canonical" class="bc-input" placeholder="https://example.com/blog/article" /></label>
+          </div>
+        </details>
+
         <div class="bc-form-actions">
           <button type="submit" class="bc-btn bc-btn-primary">Save Article</button>
           <button type="button" id="bc-cancel-post" class="bc-btn bc-btn-outline">Cancel</button>
-          <span id="bc-post-status" class="bc-status-msg"></span>
+          <span id="bc-post-status-msg" class="bc-status-msg"></span>
         </div>
       </form>
     </div>
 
     <script>
       (function() {
+        function esc(value) {
+          return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+          });
+        }
         let posts = ${JSON.stringify(posts)};
         const tbody = document.getElementById('bc-posts-tbody');
         const editor = document.getElementById('bc-post-editor');
         const form = document.getElementById('bc-post-form');
+        const contentEditor = document.getElementById('bc-post-content');
         const coverUrl = document.getElementById('bc-cover-url');
         const coverAlt = document.getElementById('bc-cover-alt');
+        const searchInput = document.getElementById('bc-post-search');
+        const statusFilter = document.getElementById('bc-post-status-filter');
+        const statusSelect = document.getElementById('bc-post-status');
+        const publishWrap = document.getElementById('bc-post-publish-wrap');
+        const publishAtInput = document.getElementById('bc-post-publish-at');
+        const perPageInput = document.getElementById('bc-blog-per-page');
+        const settingsStatus = document.getElementById('bc-blog-settings-status');
 
-        document.getElementById('bc-cover-upload').addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => { coverUrl.value = reader.result; };
-          reader.readAsDataURL(file);
-        });
-        document.getElementById('bc-cover-clear').addEventListener('click', () => {
-          coverUrl.value = '';
-          coverAlt.value = '';
-        });
-
-        document.getElementById('bc-blog-settings-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', Object.fromEntries(fd.entries()));
-          document.getElementById('bc-blog-settings-status').textContent = 'Saved!';
-        });
+        function statusOf(post) {
+          if (post.status === 'published' || post.status === 'scheduled' || post.status === 'draft') return post.status;
+          return post.published ? 'published' : 'draft';
+        }
+        function statusLabel(post) {
+          const status = statusOf(post);
+          if (status === 'scheduled') return 'Scheduled';
+          if (status === 'published') return 'Published';
+          return 'Draft';
+        }
+        function fmtDate(value) {
+          if (!value) return '—';
+          const date = new Date(value);
+          return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        function toLocalInput(value) {
+          if (!value) return '';
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) return '';
+          const pad = (n) => String(n).padStart(2, '0');
+          return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+        }
+        function toggleSchedule() {
+          publishWrap.style.display = statusSelect.value === 'scheduled' ? '' : 'none';
+        }
 
         function renderTable() {
-          tbody.innerHTML = '';
-          posts.forEach((p) => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = \`
-              <td><strong>\${p.title}</strong></td>
-              <td>\${p.category}</td>
-              <td><span class="bc-badge">\${p.published ? 'Published' : 'Draft'}</span></td>
-              <td class="bc-row-actions">
-                <button type="button" class="bc-btn bc-btn-outline" data-edit="\${p.id}">Edit</button>
-                <a href="/blog/\${p.slug}" target="_blank" class="bc-btn bc-btn-ghost">View ↗</a>
-                <button type="button" class="bc-btn bc-btn-danger" data-del="\${p.id}">Delete</button>
-              </td>
-            \`;
-            tbody.appendChild(tr);
+          const q = String(searchInput.value || '').trim().toLowerCase();
+          const status = statusFilter.value;
+          const filtered = posts.filter((post) => {
+            if (status && statusOf(post) !== status) return false;
+            if (!q) return true;
+            return [post.title, post.category, post.excerpt, ...(post.tags || [])].join(' ').toLowerCase().includes(q);
           });
+          if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="bc-muted">No articles match this view.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = filtered.map((post) => \`
+            <tr>
+              <td><strong>\${esc(post.title)}</strong></td>
+              <td>\${esc(post.category)}</td>
+              <td><span class="bc-badge">\${statusLabel(post)}</span></td>
+              <td>\${fmtDate(post.publishAt || post.publishedAt)}</td>
+              <td class="bc-row-actions">
+                <button type="button" class="bc-btn bc-btn-outline" data-edit="\${esc(post.id)}">Edit</button>
+                <a href="/blog/\${esc(post.slug)}" target="_blank" class="bc-btn bc-btn-ghost">View ↗</a>
+                <button type="button" class="bc-btn bc-btn-danger" data-del="\${esc(post.id)}">Delete</button>
+              </td>
+            </tr>
+          \`).join('');
         }
 
         function openEditor(post) {
@@ -133,27 +240,82 @@ export function renderOwnerPage({ ctx }) {
           coverUrl.value = typeof post?.coverImage === 'string' ? post.coverImage : (post?.coverImage?.url || '');
           coverAlt.value = typeof post?.coverImage === 'object' ? (post?.coverImage?.alt || '') : '';
           form.excerpt.value = post?.excerpt || '';
-          form.content.value = post?.content || '';
-          form.published.checked = post ? Boolean(post.published) : true;
+          form.seoTitle.value = post?.seoTitle || '';
+          form.seoDescription.value = post?.seoDescription || '';
+          form.canonical.value = post?.canonical || '';
+          contentEditor.innerHTML = post?.content || '';
+          statusSelect.value = post ? statusOf(post) : 'draft';
+          publishAtInput.value = toLocalInput(post?.publishAt);
+          toggleSchedule();
           editor.scrollIntoView({ behavior: 'smooth' });
         }
+
+        document.getElementById('bc-cover-upload').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const item = await window.bcMediaUpload(file, form.title.value || 'Cover image');
+            coverUrl.value = item.url;
+            coverAlt.value = coverAlt.value || item.alt || '';
+          } catch (err) {
+            window.alert(err.message || 'Upload failed');
+          }
+          e.target.value = '';
+        });
+        document.getElementById('bc-cover-clear').addEventListener('click', () => {
+          coverUrl.value = '';
+          coverAlt.value = '';
+        });
+
+        document.querySelector('[data-rte-toolbar]').addEventListener('click', (e) => {
+          const button = e.target.closest('button[data-cmd]');
+          if (!button) return;
+          e.preventDefault();
+          let value = button.getAttribute('data-value') || null;
+          if (button.getAttribute('data-cmd') === 'createLink') {
+            value = window.prompt('Link URL', 'https://');
+            if (!value) return;
+          }
+          document.execCommand(button.getAttribute('data-cmd'), false, value);
+          contentEditor.focus();
+        });
+
+        statusSelect.addEventListener('change', toggleSchedule);
+        searchInput.addEventListener('input', renderTable);
+        statusFilter.addEventListener('change', renderTable);
+
+        document.getElementById('bc-blog-save-settings').addEventListener('click', async () => {
+          try {
+            await window.bcOwnerFetch('/api/owner/blog/settings', 'POST', { postsPerPage: Number(perPageInput.value) || 9 });
+            settingsStatus.textContent = 'Saved!';
+          } catch (err) {
+            settingsStatus.textContent = err.message || 'Save failed';
+          }
+        });
 
         document.getElementById('bc-new-post-btn').addEventListener('click', () => openEditor(null));
         document.getElementById('bc-cancel-post').addEventListener('click', () => { editor.style.display = 'none'; });
 
         tbody.addEventListener('click', async (e) => {
-          const editId = e.target.dataset.edit;
-          if (editId) openEditor(posts.find((p) => p.id === editId));
-          const delId = e.target.dataset.del;
-          if (delId) {
-            await window.bcOwnerFetch('/api/owner/blog/' + encodeURIComponent(delId), 'DELETE');
-            posts = posts.filter((p) => p.id !== delId);
+          const editId = e.target.getAttribute('data-edit');
+          if (editId) openEditor(posts.find((post) => post.id === editId));
+          const deleteId = e.target.getAttribute('data-del');
+          if (deleteId) {
+            if (!window.confirm('Delete this article?')) return;
+            await window.bcOwnerFetch('/api/owner/blog/' + encodeURIComponent(deleteId), 'DELETE');
+            posts = posts.filter((post) => post.id !== deleteId);
             renderTable();
           }
         });
 
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
+          const status = statusSelect.value;
+          let publishAt = '';
+          if (status === 'scheduled') {
+            const value = publishAtInput.value ? new Date(publishAtInput.value) : new Date(Date.now() + 60 * 60 * 1000);
+            publishAt = value.toISOString();
+          }
           const payload = {
             id: form.id.value || undefined,
             title: form.title.value,
@@ -163,15 +325,24 @@ export function renderOwnerPage({ ctx }) {
             author: form.author.value,
             coverImage: { url: coverUrl.value, alt: coverAlt.value },
             excerpt: form.excerpt.value,
-            content: form.content.value,
-            published: form.published.checked
+            content: contentEditor.innerHTML,
+            status,
+            publishAt,
+            seoTitle: form.seoTitle.value,
+            seoDescription: form.seoDescription.value,
+            canonical: form.canonical.value
           };
-          const res = await window.bcOwnerFetch('/api/owner/blog', 'POST', payload);
-          const idx = posts.findIndex((p) => p.id === res.data.id);
-          if (idx >= 0) posts[idx] = res.data;
-          else posts.unshift(res.data);
-          renderTable();
-          document.getElementById('bc-post-status').textContent = 'Article saved!';
+          try {
+            const res = await window.bcOwnerFetch('/api/owner/blog', 'POST', payload);
+            const saved = res.data || res;
+            const idx = posts.findIndex((post) => post.id === saved.id);
+            if (idx >= 0) posts[idx] = saved;
+            else posts.unshift(saved);
+            renderTable();
+            document.getElementById('bc-post-status-msg').textContent = 'Article saved!';
+          } catch (err) {
+            document.getElementById('bc-post-status-msg').textContent = err.message || 'Save failed';
+          }
         });
 
         renderTable();

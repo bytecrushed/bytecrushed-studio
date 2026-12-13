@@ -1,0 +1,120 @@
+{
+  "id": "events",
+  "name": "Events & RSVP",
+  "version": "1.1.0",
+  "description": "Event listings with capacity tracking, live seat availability, visitor RSVP registration, and owner attendee management.",
+  "category": "events",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "event-wall",
+      "name": "Event Wall",
+      "description": "Multi-column event card wall.",
+      "default": true
+    },
+    {
+      "id": "event-list",
+      "name": "Event List",
+      "description": "Single-column scannable event list.",
+      "default": false
+    },
+    {
+      "id": "event-timeline",
+      "name": "Event Timeline",
+      "description": "Vertical timeline with accent rule.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "eventImage": {
+      "label": "Event Banner Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x563",
+      "required": false,
+      "moduleId": "events",
+      "slotName": "eventImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-events-event-image-01",
+          "width": 1000,
+          "height": 563,
+          "alt": "Event Banner Image placeholder 1"
+        },
+        {
+          "seed": "bc-events-event-image-02",
+          "width": 1000,
+          "height": 563,
+          "alt": "Event Banner Image placeholder 2"
+        },
+        {
+          "seed": "bc-events-event-image-03",
+          "width": 1000,
+          "height": 563,
+          "alt": "Event Banner Image placeholder 3"
+        },
+        {
+          "seed": "bc-events-event-image-04",
+          "width": 1000,
+          "height": 563,
+          "alt": "Event Banner Image placeholder 4"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "events.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "event-wall",
+        "event-list",
+        "event-timeline"
+      ],
+      "default": "event-wall",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow Label",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Page Heading",
+      "required": true
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Intro Description",
+      "required": false
+    },
+    "events": {
+      "type": "list",
+      "label": "Events",
+      "reorderable": false,
+      "addRemove": true
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

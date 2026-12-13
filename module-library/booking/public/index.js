@@ -6,10 +6,20 @@ export function matchRoute(pathname) {
 
 export function render({ ctx }) {
   const { settings = {} } = getBookingData(ctx);
+  const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : {};
   const esc = ctx.escapeHtml;
   const layout = ctx.getModuleLayout('booking');
   const slotDef = ctx.getModule('booking')?.manifest?.imageSlots?.bookingImage || { aspectRatio: '16 / 10', label: 'Booking Image' };
   const today = new Date().toISOString().slice(0, 10);
+
+  const bizInfoHtml =
+    biz.openingHours || biz.address || biz.contactPhone
+      ? `<div style="display:grid; gap:0.65rem; margin:1.25rem 0 1.5rem; padding:1rem; border:1px solid hsl(var(--border)); border-radius:var(--radius, 0.5rem); background:hsl(var(--muted)/0.25);">
+          ${biz.openingHours ? `<div><span class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.1rem;">Opening Hours</span><div style="font-weight:500;">${esc(biz.openingHours)}</div></div>` : ''}
+          ${biz.address ? `<div><span class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.1rem;">Location</span><div class="bc-muted">${esc(biz.address)}</div></div>` : ''}
+          ${biz.contactPhone ? `<div><span class="bc-muted" style="font-size:0.75rem; font-weight:600; margin-bottom:0.1rem;">Phone</span><div class="bc-muted">${esc(biz.contactPhone)}</div></div>` : ''}
+        </div>`
+      : '';
 
   const serviceOptions = (settings.services || [])
     .map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.duration)} • ${esc(s.price)})</option>`)
@@ -45,23 +55,21 @@ export function render({ ctx }) {
   const imgSlot = ctx.renderImageSlot(settings.bookingImage, slotDef);
 
   let bodyHtml = '';
-  if (layout === 'step-card') {
+  if (layout === 'centered-card') {
     bodyHtml = `
       <section class="bc-section">
         <div class="bc-container" style="max-width:760px;">
           <div style="text-align:center; margin-bottom:2.5rem;">
-            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
             <h1 class="bc-display">${esc(settings.heading)}</h1>
             <p class="bc-lead" style="margin:0 auto;">${esc(settings.description || '')}</p>
           </div>
           ${formHtml}
         </div>
       </section>`;
-  } else if (layout === 'minimal-book') {
+  } else if (layout === 'minimal-inline') {
     bodyHtml = `
-      <section class="bc-section">
+      <section class="bc-section bc-layout-booking-${layout}">
         <div class="bc-container" style="max-width:680px;">
-          ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
           <h1 class="bc-h1">${esc(settings.heading)}</h1>
           <p class="bc-lead">${esc(settings.description || '')}</p>
           ${formHtml}
@@ -69,12 +77,12 @@ export function render({ ctx }) {
       </section>`;
   } else {
     bodyHtml = `
-      <section class="bc-section">
+      <section class="bc-section bc-layout-booking-${layout}">
         <div class="bc-container bc-split" style="align-items:start;">
           <div>
-            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
             <h1 class="bc-display">${esc(settings.heading)}</h1>
             <p class="bc-lead">${esc(settings.description || '')}</p>
+            ${bizInfoHtml}
             ${imgSlot}
           </div>
           <div>${formHtml}</div>

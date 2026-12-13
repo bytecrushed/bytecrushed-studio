@@ -1,9 +1,0 @@
-{
-  "eyebrow": "Leadership",
-  "heading": "Lorem ipsum dolor sit amet.",
-  "members": [
-    { "name": "Alex Mercer", "role": "Managing Director", "bio": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", "portrait": { "url": "", "alt": "" } },
-    { "name": "Jordan Lee", "role": "Design Lead", "bio": "Sed do eiusmod tempor incididunt ut labore et dolore.", "portrait": { "url": "", "alt": "" } },
-    { "name": "Taylor Brooks", "role": "Engineering Lead", "bio": "Ut enim ad minim veniam, quis nostrud exercitation.", "portrait": { "url": "", "alt": "" } }
-  ]
-}

@@ -1,18 +1,46 @@
-import { getBaseData, getEffectiveNavigation } from '../shared/service.js';
+import { getBaseData, getEffectiveFooterLinks, getEffectiveNavigation } from '../shared/service.js';
 
-export function renderHeader({ pathname, ctx }) {
+export function renderHeader({ req, pathname, ctx }) {
   const { header = {} } = getBaseData(ctx);
   const navItems = getEffectiveNavigation(ctx);
-  const layout = ctx.getModuleLayout('base');
+  const shell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
+  const headerType = shell.header || 'minimal-bar';
+  const isCenteredHeader = ['centered-stack', 'editorial-rule', 'overlay-hero', 'fullscreen'].includes(headerType);
+  const isSplitHeader = headerType === 'split-brand';
+  const transparentHeader = Boolean(shell.transparentOverHero) && pathname === '/';
   const esc = ctx.escapeHtml;
+  const moduleIcon = (item, className = 'bc-public-nav-icon') => {
+    if (typeof ctx.renderModuleIcon !== 'function') return '';
+    const rawId = String(item?.id || '');
+    const moduleId = rawId === 'home' ? 'home' : rawId.startsWith('mod-') ? rawId.slice(4) : '';
+    if (!moduleId) return '';
+    return ctx.renderModuleIcon(moduleId, className) || '';
+  };
+
+  // Only Login (account/sign-in) and Store (basket) may render unique right-aligned header buttons.
+  // Home and all other modules appear strictly as standard navigation items.
+  const HEADER_UTILITY_MODULES = new Set(['store', 'login']);
+  const headerActionParts = [];
+  for (const mod of ctx.modules || []) {
+    if (!HEADER_UTILITY_MODULES.has(mod.id)) continue;
+    if (typeof mod.public?.renderHeaderAction === 'function') {
+      const part = mod.public.renderHeaderAction({ req, pathname, ctx });
+      if (part) headerActionParts.push(part);
+    }
+  }
+  const moduleActionsHtml = headerActionParts.length
+    ? `<div class="bc-header-module-actions">${headerActionParts.join('')}</div>`
+    : '';
 
   const logoUrl = header.brandLogo?.url || header.logoUrl || '';
   const logoAlt = header.brandLogo?.alt || header.brandName || 'Brand';
+  const logoIncludesBrandName = Boolean(header.brandLogo?.includesBrandName);
+  const brandName = header.brandName || 'Website';
 
   const brandHtml = `
-    <a href="/" class="bc-brand">
+    <a href="/" class="bc-brand" aria-label="${esc(brandName)}">
       ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(logoAlt)}" class="bc-brand-img" />` : `<span class="bc-brand-mark" aria-hidden="true"></span>`}
-      <span>${esc(header.brandName || 'Website')}</span>
+      ${logoUrl && logoIncludesBrandName ? '' : `<span>${esc(brandName)}</span>`}
     </a>`;
 
   const navHtml = navItems
@@ -24,42 +52,39 @@ export function renderHeader({ pathname, ctx }) {
           .map((c) => `<a href="${esc(c.href)}" class="bc-dropdown-item">${esc(c.label)}</a>`)
           .join('');
         return `<div class="bc-nav-dropdown">
-          <a href="${esc(item.href)}" class="bc-nav-link ${isActive ? 'active' : ''}">${esc(item.label)} ▾</a>
+          <a href="${esc(item.href)}" class="bc-nav-link ${isActive ? 'active' : ''}" title="${esc(item.label)}">${moduleIcon(item)}<span class="bc-nav-label">${esc(item.label)}</span><span class="bc-nav-caret">▾</span></a>
           <div class="bc-dropdown-menu">${subLinks}</div>
         </div>`;
       }
-      return `<a href="${esc(item.href)}" class="bc-nav-link ${isActive ? 'active' : ''}">${esc(item.label)}</a>`;
+      return `<a href="${esc(item.href)}" class="bc-nav-link ${isActive ? 'active' : ''}" title="${esc(item.label)}">${moduleIcon(item)}<span class="bc-nav-label">${esc(item.label)}</span></a>`;
     })
     .join('');
 
   const mobileNavHtml = navItems
-    .map((item) => `<a href="${esc(item.href)}" class="bc-mobile-link ${pathname === item.href ? 'active' : ''}">${esc(item.label)}</a>`)
+    .map((item) => `<a href="${esc(item.href)}" class="bc-mobile-link ${pathname === item.href ? 'active' : ''}">${moduleIcon(item)}${esc(item.label)}</a>`)
     .join('');
 
-  const ctaHtml =
-    header.showCta && header.ctaLabel
-      ? `<a href="${esc(header.ctaHref || '/contact')}" class="bc-btn bc-btn-primary bc-header-cta">${esc(header.ctaLabel)}</a>`
-      : '';
-
   const headerInner =
-    layout === 'centered-editorial'
+    isCenteredHeader
       ? `
         <div class="bc-container bc-header-centered">
           <div class="bc-header-centered-top">
             ${brandHtml}
-            <button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>
+            <div class="bc-header-centered-utils">
+              ${moduleActionsHtml}
+              <button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>
+            </div>
           </div>
           <div class="bc-header-centered-bar">
             <nav class="bc-desktop-nav">${navHtml}</nav>
-            ${ctaHtml}
           </div>
         </div>`
       : `
-        <div class="bc-container bc-header-inner ${layout === 'minimal-bar' ? 'bc-header-minimal' : ''}">
+        <div class="bc-container bc-header-inner ${headerType === 'minimal-bar' ? 'bc-header-minimal' : ''}">
           ${brandHtml}
           <nav class="bc-desktop-nav">${navHtml}</nav>
           <div class="bc-header-right">
-            ${ctaHtml}
+            ${moduleActionsHtml}
             <button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>
           </div>
         </div>`;
@@ -67,22 +92,28 @@ export function renderHeader({ pathname, ctx }) {
   return `
   <style>
     .bc-site-header {
-      ${header.sticky !== false ? 'position: sticky; top: 0; z-index: 40;' : ''}
+      ${header.sticky !== false && shell.stickyHeader !== false ? 'position: sticky; top: 0; z-index: 40;' : ''}
       background: hsl(var(--background) / 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid hsl(var(--border));
     }
     .bc-header-inner { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 1.5rem; }
+    .bc-header-split .bc-desktop-nav { flex: 1; justify-content: center; }
+    .bc-header-transparent { background: transparent !important; border-bottom-color: transparent !important; backdrop-filter: none !important; }
     .bc-header-minimal { height: 60px; }
     .bc-header-centered { padding-top: 1rem; padding-bottom: 0.75rem; }
     .bc-header-centered-top { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 0.65rem; }
-    .bc-header-centered-top .bc-hamburger { position: absolute; right: 0; }
+    .bc-header-centered-utils { position: absolute; right: 0; display: flex; align-items: center; gap: 0.5rem; }
+    .bc-header-module-actions { display: inline-flex; align-items: center; gap: 0.45rem; }
     .bc-header-centered-bar { display: flex; align-items: center; justify-content: center; gap: 1.75rem; padding-top: 0.5rem; border-top: 1px solid hsl(var(--border) / 0.6); }
     .bc-brand { display: inline-flex; align-items: center; gap: 0.65rem; font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; text-decoration: none; color: hsl(var(--foreground)); }
     .bc-brand-img { height: 32px; width: auto; max-width: 140px; object-fit: contain; }
     .bc-brand-mark { width: 10px; height: 10px; border-radius: 3px; background: hsl(var(--primary)); display: inline-block; }
     .bc-desktop-nav { display: flex; align-items: center; gap: 1.5rem; }
-    .bc-nav-link { text-decoration: none; color: hsl(var(--muted-foreground)); font-size: 0.925rem; font-weight: 500; transition: color 0.15s ease; }
+    .bc-nav-link { display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none; color: hsl(var(--muted-foreground)); font-size: 0.925rem; font-weight: 500; transition: color 0.15s ease; }
+    .bc-public-nav-icon { width: 1rem; height: 1rem; display: block; flex: 0 0 auto; }
+    .bc-nav-label { white-space: nowrap; }
+    .bc-nav-caret { font-size: 0.65rem; opacity: 0.7; margin-left: -0.15rem; }
     .bc-nav-link:hover, .bc-nav-link.active { color: hsl(var(--foreground)); }
     .bc-nav-dropdown { position: relative; }
     .bc-dropdown-menu {
@@ -101,30 +132,50 @@ export function renderHeader({ pathname, ctx }) {
     }
     .bc-mobile-nav { display: none; flex-direction: column; padding: 0.75rem 1.5rem 1.25rem; border-top: 1px solid hsl(var(--border)); gap: 0.65rem; }
     .bc-mobile-nav.open { display: flex; }
-    .bc-mobile-link { text-decoration: none; color: hsl(var(--foreground)); padding: 0.4rem 0; font-weight: 500; }
+    .bc-mobile-link { display: flex; align-items: center; gap: 0.55rem; text-decoration: none; color: hsl(var(--foreground)); padding: 0.4rem 0; font-weight: 500; }
+    .bc-mobile-link .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
+    @media (max-width: 1200px) {
+      .bc-desktop-nav { gap: 0.9rem; }
+      .bc-desktop-nav .bc-nav-label,
+      .bc-desktop-nav .bc-nav-caret { display: none; }
+      .bc-desktop-nav .bc-nav-link { padding: 0.25rem; }
+      .bc-desktop-nav .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
+    }
     @media (max-width: 768px) {
       .bc-desktop-nav, .bc-header-cta, .bc-header-centered-bar { display: none; }
       .bc-header-centered-top { justify-content: space-between; margin-bottom: 0; }
-      .bc-header-centered-top .bc-hamburger { position: static; }
+      .bc-header-centered-utils { position: static; }
       .bc-hamburger { display: inline-flex; }
     }
   </style>
-  <header class="bc-site-header">
+  <header class="bc-site-header ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''}">
     ${headerInner}
     <nav class="bc-mobile-nav" data-bc-mobile-nav>
       ${mobileNavHtml}
-      ${ctaHtml}
     </nav>
   </header>`;
 }
 
 export function renderFooter({ ctx }) {
   const { header = {}, footer = {} } = getBaseData(ctx);
-  const layout = ctx.getModuleLayout('base');
+  const shell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
+  const footerType = shell.footer || 'editorial-columns';
+  const isMinimalFooter = ['minimal-links', 'compact-bar'].includes(footerType);
+  const isCenteredFooter = ['centered-editorial', 'wide-brand', 'large-statement'].includes(footerType);
   const esc = ctx.escapeHtml;
   const title = header.brandName || ctx.project?.siteSettings?.siteTitle || ctx.project?.name || 'Website';
+  const brandLogoUrl = header.brandLogo?.url || '';
+  const brandLogoAlt = header.brandLogo?.alt || title;
+  const showFooterTitle = !(brandLogoUrl && header.brandLogo?.includesBrandName);
+  const footerLogo = brandLogoUrl
+    ? `<img src="${esc(brandLogoUrl)}" alt="${esc(brandLogoAlt)}" style="display:block; max-height:38px; max-width:150px; width:auto; object-fit:contain; margin-bottom:0.65rem;" />`
+    : '';
+  const footerLogoCentered = brandLogoUrl
+    ? `<img src="${esc(brandLogoUrl)}" alt="${esc(brandLogoAlt)}" style="display:block; max-height:38px; max-width:150px; width:auto; object-fit:contain; margin:0 auto 0.75rem;" />`
+    : '';
 
-  const linksHtml = (footer.links || [])
+  const footerLinks = getEffectiveFooterLinks(ctx);
+  const linksHtml = footerLinks
     .map((l) => `<a href="${esc(l.href)}" class="bc-footer-link">${esc(l.label)}</a>`)
     .join('');
 
@@ -136,17 +187,19 @@ export function renderFooter({ ctx }) {
       : '';
 
   let bodyInner = '';
-  if (layout === 'minimal-bar') {
+  if (isMinimalFooter) {
     bodyInner = `
       <div class="bc-footer-minimal-top">
-        <div class="bc-footer-title" style="margin:0;">${esc(title)}</div>
+        ${footerLogo}
+        ${showFooterTitle ? `<div class="bc-footer-title" style="margin:0;">${esc(title)}</div>` : ''}
         <div class="bc-footer-inline-links">${linksHtml}</div>
         <div class="bc-footer-inline-links">${socialHtml}</div>
       </div>`;
-  } else if (layout === 'centered-editorial') {
+  } else if (isCenteredFooter) {
     bodyInner = `
       <div class="bc-footer-editorial">
-        <div class="bc-footer-editorial-brand">${esc(title)}</div>
+        ${footerLogoCentered}
+        ${showFooterTitle ? `<div class="bc-footer-editorial-brand">${esc(title)}</div>` : ''}
         <p class="bc-muted" style="max-width:48ch; margin:0.5rem auto 1.5rem; font-size:0.95rem;">${esc(footer.brandDescription || '')}</p>
         <div class="bc-footer-inline-links" style="justify-content:center; margin-bottom:1.5rem;">${linksHtml}</div>
         ${socialHtml ? `<div class="bc-footer-inline-links" style="justify-content:center;">${socialHtml}</div>` : ''}
@@ -155,7 +208,8 @@ export function renderFooter({ ctx }) {
     bodyInner = `
       <div class="bc-footer-grid">
         <div class="bc-footer-col">
-          <div class="bc-footer-title">${esc(title)}</div>
+          ${footerLogo}
+          ${showFooterTitle ? `<div class="bc-footer-title">${esc(title)}</div>` : ''}
           <p class="bc-muted" style="margin:0; font-size:0.9rem; line-height:1.6;">${esc(footer.brandDescription || '')}</p>
         </div>
         <div class="bc-footer-col">
@@ -197,7 +251,6 @@ export function renderFooter({ ctx }) {
       ${bodyInner}
       <div class="bc-footer-bottom">
         <span>${esc(footer.copyrightText || '')}</span>
-        <a href="/manage" class="bc-footer-link">Owner Portal</a>
       </div>
     </div>
   </footer>`;

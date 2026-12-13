@@ -1,0 +1,170 @@
+{
+  "activeFoundationStyleId": "minimal",
+  "foundationStyles": {
+    "minimal": {
+      "id": "minimal",
+      "name": "Minimal",
+      "category": "minimal",
+      "builtIn": true,
+      "description": "Bone-white restraint: hairline rules, wide space, flat surfaces, and almost no motion.",
+      "shell": {
+        "header": "minimal-bar",
+        "mobileNav": "sheet",
+        "footer": "minimal-links",
+        "stickyHeader": true,
+        "transparentOverHero": false,
+        "headerHeight": "58px",
+        "headerAlign": "left",
+        "logoStyle": "text"
+      },
+      "geometry": {
+        "borderWidth": "1px",
+        "dividerStyle": "solid"
+      },
+      "spacing": {
+        "density": "spacious",
+        "sectionSpace": "clamp(6rem, 12vw, 11rem)",
+        "containerWidth": "1080px",
+        "gridGap": "2.5rem"
+      },
+      "surface": {
+        "card": "flat",
+        "shadowSm": "none",
+        "shadowMd": "none",
+        "shadowLg": "none",
+        "texture": "none",
+        "textureOpacity": 0
+      },
+      "imagery": {
+        "hover": "fade",
+        "fit": "cover"
+      },
+      "components": {
+        "inputStyle": "underline",
+        "badgeStyle": "text"
+      },
+      "motion": {
+        "duration": "180ms",
+        "ease": "cubic-bezier(.2,0,0,1)",
+        "reveal": "fade",
+        "hoverScale": "1.00"
+      },
+      "color": {
+        "backgroundMode": "single",
+        "contrast": "low",
+        "surfaceStep": 2,
+        "borderMix": 0.12
+      }
+    },
+    "bold": {
+      "id": "bold",
+      "name": "Bold",
+      "category": "bold",
+      "builtIn": true,
+      "description": "Dense black-and-white blocks, heavy 3px rules, solid surfaces, and fast motion.",
+      "shell": {
+        "header": "split-brand",
+        "mobileNav": "fullscreen",
+        "footer": "large-statement",
+        "stickyHeader": true,
+        "transparentOverHero": true,
+        "headerHeight": "92px",
+        "headerAlign": "left",
+        "logoStyle": "bold"
+      },
+      "geometry": {
+        "borderWidth": "3px",
+        "dividerStyle": "solid"
+      },
+      "spacing": {
+        "density": "compact",
+        "sectionSpace": "clamp(2.5rem, 5vw, 4rem)",
+        "containerWidth": "1360px",
+        "gridGap": "0.75rem"
+      },
+      "surface": {
+        "card": "filled",
+        "shadowSm": "none",
+        "shadowMd": "none",
+        "shadowLg": "none",
+        "texture": "none",
+        "textureOpacity": 0
+      },
+      "imagery": {
+        "hover": "scale",
+        "fit": "cover"
+      },
+      "components": {
+        "inputStyle": "boxed",
+        "badgeStyle": "solid"
+      },
+      "motion": {
+        "duration": "120ms",
+        "ease": "cubic-bezier(.2,.9,.1,1)",
+        "reveal": "slide-up",
+        "hoverScale": "1.06"
+      },
+      "color": {
+        "backgroundMode": "layered",
+        "contrast": "high",
+        "surfaceStep": 6,
+        "borderMix": 0.28
+      }
+    },
+    "organic": {
+      "id": "organic",
+      "name": "Organic",
+      "category": "organic",
+      "builtIn": true,
+      "description": "Warm, soft and slow: wide space, gentle shadows, grain texture, and calm motion.",
+      "shell": {
+        "header": "centered-stack",
+        "mobileNav": "drawer",
+        "footer": "editorial-columns",
+        "stickyHeader": true,
+        "transparentOverHero": false,
+        "headerHeight": "88px",
+        "headerAlign": "center",
+        "logoStyle": "text"
+      },
+      "geometry": {
+        "borderWidth": "1px",
+        "dividerStyle": "solid"
+      },
+      "spacing": {
+        "density": "comfortable",
+        "sectionSpace": "clamp(5rem, 10vw, 9rem)",
+        "containerWidth": "1200px",
+        "gridGap": "2rem"
+      },
+      "surface": {
+        "card": "soft",
+        "shadowSm": "0 2px 4px rgb(0 0 0 / 0.03)",
+        "shadowMd": "0 18px 40px -24px rgb(0 0 0 / 0.20)",
+        "shadowLg": "0 34px 80px -36px rgb(0 0 0 / 0.24)",
+        "texture": "grain",
+        "textureOpacity": 0.015
+      },
+      "imagery": {
+        "hover": "zoom",
+        "fit": "cover"
+      },
+      "components": {
+        "inputStyle": "soft",
+        "badgeStyle": "soft"
+      },
+      "motion": {
+        "duration": "680ms",
+        "ease": "cubic-bezier(.22,1,.36,1)",
+        "reveal": "fade-up",
+        "hoverScale": "1.03"
+      },
+      "color": {
+        "backgroundMode": "layered",
+        "contrast": "medium",
+        "surfaceStep": 4,
+        "borderMix": 0.18
+      }
+    }
+  }
+}

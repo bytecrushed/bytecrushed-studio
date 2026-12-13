@@ -1,28 +1,43 @@
 {
-  "storeEyebrow": "Catalogue",
-  "storeTitle": "Lorem Ipsum Store",
-  "storeDescription": "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "storeEyebrow": "Store Eyebrow",
+  "storeTitle": "Store Page Heading",
+  "storeDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
   "products": [
     {
       "id": "prod-1",
-      "name": "Lorem Starter Kit",
-      "slug": "lorem-starter-kit",
+      "name": "Product Name 1",
+      "slug": "product-1",
       "price": 49,
       "stock": 12,
-      "category": "Essentials",
-      "description": "Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.",
-      "productImage": { "url": "", "alt": "" }
+      "category": "Category 1",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.",
+      "productImage": {
+        "url": "",
+        "alt": ""
+      }
     },
     {
       "id": "prod-2",
-      "name": "Ipsum Pro Edition",
-      "slug": "ipsum-pro-edition",
+      "name": "Product Name 2",
+      "slug": "product-2",
       "price": 129,
       "stock": 8,
-      "category": "Pro",
-      "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
-      "productImage": { "url": "", "alt": "" }
+      "category": "Category 2",
+      "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.",
+      "productImage": {
+        "url": "",
+        "alt": ""
+      }
     }
   ],
-  "orders": []
+  "orders": [],
+  "discounts": [],
+  "settings": {
+    "lowStockThreshold": 5,
+    "orderEmail": "",
+    "taxRate": 0,
+    "shippingFlat": 0,
+    "freeShippingThreshold": 0
+  },
+  "reviews": []
 }

@@ -1,0 +1,154 @@
+{
+  "id": "about",
+  "name": "About Us",
+  "version": "1.0.0",
+  "description": "A focused About page for your story, mission, values, and team imagery, with editorial, centered, image-led, and timeline layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "editorial-split",
+      "name": "Editorial Split",
+      "description": "Story copy beside a lead image with values below.",
+      "default": true
+    },
+    {
+      "id": "centered-story",
+      "name": "Centered Story",
+      "description": "Centered introduction, wide image, narrative prose, and values.",
+      "default": false
+    },
+    {
+      "id": "image-led",
+      "name": "Image Led",
+      "description": "Full-width background image with an overlaid story panel and values below.",
+      "default": false
+    },
+    {
+      "id": "timeline-story",
+      "name": "Timeline Story",
+      "description": "Text-led story with numbered values and supporting imagery.",
+      "default": false
+    }
+  ],
+  "imageSlots": {
+    "featureImage": {
+      "label": "Lead Story Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x750",
+      "required": false,
+      "moduleId": "about",
+      "slotName": "featureImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-about-feature-image-01",
+          "width": 1200,
+          "height": 750,
+          "alt": "About lead image placeholder 1"
+        },
+        {
+          "seed": "bc-about-feature-image-02",
+          "width": 1200,
+          "height": 750,
+          "alt": "About lead image placeholder 2"
+        }
+      ]
+    },
+    "secondaryImage": {
+      "label": "Supporting Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "800x600",
+      "required": false,
+      "moduleId": "about",
+      "slotName": "secondaryImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-about-secondary-image-01",
+          "width": 800,
+          "height": 600,
+          "alt": "About supporting image placeholder 1"
+        },
+        {
+          "seed": "bc-about-secondary-image-02",
+          "width": 800,
+          "height": 600,
+          "alt": "About supporting image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "about.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "editorial-split",
+        "centered-story",
+        "image-led",
+        "timeline-story"
+      ],
+      "default": "editorial-split",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow Label",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Page Heading",
+      "required": true
+    },
+    "intro": {
+      "type": "textarea",
+      "label": "Intro",
+      "required": false
+    },
+    "body": {
+      "type": "textarea",
+      "label": "Story",
+      "required": false
+    },
+    "featureImage": {
+      "type": "image",
+      "label": "Lead Image",
+      "required": false
+    },
+    "secondaryImage": {
+      "type": "image",
+      "label": "Supporting Image",
+      "required": false
+    },
+    "values": {
+      "type": "list",
+      "label": "Values",
+      "reorderable": true,
+      "addRemove": true
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}
