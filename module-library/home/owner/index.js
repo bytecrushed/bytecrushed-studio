@@ -286,9 +286,9 @@ export function renderEditPage({ ctx }) {
                   <button type="button" class="bc-btn bc-btn-ghost" \${scopeAttr}-clear="\${esc(key)}" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Remove</button>
                 </div>
               </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+              <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
                 <input type="text" class="bc-input" \${scopeAttr}-url="\${esc(key)}" placeholder="Image URL or upload" value="\${esc(url)}" />
-                <input type="text" class="bc-input" \${scopeAttr}-alt="\${esc(key)}" placeholder="Alt text" value="\${esc(alt)}" />
+                <input type="hidden" \${scopeAttr}-alt="\${esc(key)}" value="\${esc(alt)}" />
               </div>
             </div>\`;
         }

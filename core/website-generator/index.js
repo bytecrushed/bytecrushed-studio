@@ -176,6 +176,121 @@ function isBlockedImportHost(hostname) {
   return false;
 }
 
+function cleanAltText(value, fallback = '') {
+  let text = String(value == null ? '' : value).trim();
+  if (!text) return fallback;
+  try {
+    if (/^https?:\\/\\//i.test(text)) {
+      const parsed = new URL(text);
+      text = decodeURIComponent(parsed.pathname.split('/').pop() || '');
+    }
+  } catch {}
+  text = text.split('?')[0].split('#')[0].replace(/^.*[\\/\\\\]/, '');
+  text = text.replace(/\\.[a-z0-9]{2,5}$/i, '');
+  text = text.replace(/[_-]+/g, ' ').replace(/\\s+/g, ' ').trim();
+  if (!text) return fallback;
+  if (/^media\\s+\\d{10,}/i.test(text)) return fallback;
+  if (/^[a-f0-9]{8,}$/i.test(text.replace(/\\s+/g, ''))) return fallback;
+  if (/^bc\\s+.*\\d+x\\d+$/i.test(text)) return fallback;
+  if (/^(image|img|photo|untitled|download|file)$/i.test(text)) return fallback;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function autoAltForImage(url, fallback = 'Website image') {
+  const value = String(url || '').trim();
+  if (!value) return '';
+  const target = value.split('?')[0].split('#')[0];
+  const targetName = target.split('/').pop();
+  const media = readMedia();
+  const item = media.find((entry) => {
+    if (!entry || !entry.url) return false;
+    const entryUrl = String(entry.url).split('?')[0].split('#')[0];
+    if (entryUrl === target) return true;
+    return Boolean(entry.filename && targetName === entry.filename);
+  });
+  if (item) {
+    const named = cleanAltText(item.name, '');
+    if (named) return named;
+    const stored = cleanAltText(item.alt, '');
+    if (stored) return stored;
+  }
+  return cleanAltText(value, fallback);
+}
+
+function imageAltFallback(moduleId, key, parentTitle) {
+  const parent = cleanAltText(parentTitle, '');
+  if (parent) return parent + ' image';
+  const labels = {
+    about: {
+      featureImage: 'About page lead image',
+      secondaryImage: 'About page supporting image'
+    },
+    contact: {
+      locationImage: 'Contact page location image',
+      supportingImage: 'Contact page supporting image'
+    },
+    booking: { bookingImage: 'Booking page image' },
+    events: { eventImage: 'Event image' },
+    blog: { coverImage: 'Article cover image' },
+    store: { productImage: 'Product image' },
+    gallery: { images: 'Gallery image' },
+    home: {
+      heroImage: 'Home page hero image',
+      featureImage: 'Home page feature image',
+      secondaryImage: 'Home page secondary image',
+      bannerImage: 'Home page banner image',
+      showcaseImage: 'Home page showcase image',
+      backgroundImage: 'Home page background image'
+    },
+    login: { authImage: 'Account page image' }
+  };
+  const moduleLabels = labels[moduleId] || {};
+  if (moduleLabels[key]) return moduleLabels[key];
+  const readable = cleanAltText(key, '');
+  if (moduleId && readable) return cleanAltText(moduleId, '') + ' ' + readable.toLowerCase();
+  return 'Website image';
+}
+
+function normalizeImageAlts(value, moduleId, parentKey = '', parentTitle = '') {
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      value[i] = normalizeImageAlts(value[i], moduleId, parentKey, parentTitle);
+    }
+    return value;
+  }
+  const key = String(parentKey || '');
+  const isImageKey = /(image|photo|logo|cover|thumbnail|avatar|banner|portrait|background)/i.test(key);
+  const hasAlt = Object.prototype.hasOwnProperty.call(value, 'alt');
+  if (typeof value.url === 'string' && (isImageKey || hasAlt)) {
+    if (moduleId === 'base' && key === 'brandLogo') {
+      const project = loadProject();
+      value.alt = cleanAltText(
+        project?.businessDetails?.businessName || project?.siteSettings?.siteTitle || project?.name,
+        'Logo'
+      );
+    } else {
+      const explicit = cleanAltText(value.caption || value.title || value.label || '', '');
+      const existing = cleanAltText(value.alt, '');
+      value.alt = explicit || autoAltForImage(value.url, existing || imageAltFallback(moduleId, key, parentTitle));
+    }
+  }
+  const childTitle =
+    typeof value.title === 'string'
+      ? value.title
+      : typeof value.name === 'string'
+        ? value.name
+        : parentTitle;
+  for (const childKey of Object.keys(value)) {
+    if (childKey === 'alt') continue;
+    const child = value[childKey];
+    if (child && typeof child === 'object') {
+      value[childKey] = normalizeImageAlts(child, moduleId, childKey, childTitle);
+    }
+  }
+  return value;
+}
+
 function assetUrl(file) {
   try {
     const stat = fs.statSync(path.join(PUBLIC_DIR, file));
@@ -658,8 +773,9 @@ function createModuleContext(project, modules) {
       return readJson(path.join(DATA_DIR, \`\${moduleId}.json\`), fallback);
     },
     writeModuleData(moduleId, data) {
-      writeJson(path.join(DATA_DIR, \`\${moduleId}.json\`), data);
-      return data;
+      const normalized = normalizeImageAlts(data, moduleId);
+      writeJson(path.join(DATA_DIR, \`\${moduleId}.json\`), normalized);
+      return normalized;
     },
     writePublicFile(relativePath, buffer) {
       const clean = String(relativePath || '').replace(/^[/]+/, '');
@@ -1123,7 +1239,7 @@ const server = http.createServer(async (req, res) => {
           filename,
           url: mediaPublicUrl(filename),
           name: String(body.name || filename).trim(),
-          alt: String(body.alt || '').trim(),
+          alt: cleanAltText(body.name || filename, 'Uploaded image'),
           mime,
           size: buffer.length,
           createdAt: new Date().toISOString()
@@ -1209,7 +1325,7 @@ const server = http.createServer(async (req, res) => {
           filename,
           url: mediaPublicUrl(filename),
           name: String(body.name || 'Stock photo').trim() || 'Stock photo',
-          alt: String(body.alt || '').trim(),
+          alt: cleanAltText(body.name || 'Stock photo', 'Stock photo'),
           creator: String(body.creator || '').trim(),
           credit: String(body.attribution || body.credit || '').trim(),
           sourceUrl: String(body.sourceUrl || '').trim(),
@@ -1229,8 +1345,10 @@ const server = http.createServer(async (req, res) => {
         const media = readMedia();
         const item = media.find((m) => m.id === id);
         if (!item) return sendJson(res, 404, { error: 'Media not found' });
-        if (body.alt !== undefined) item.alt = String(body.alt || '').trim();
-        if (body.name !== undefined) item.name = String(body.name || '').trim();
+        if (body.name !== undefined) {
+          item.name = String(body.name || '').trim();
+          item.alt = cleanAltText(item.name, item.alt || 'Media image');
+        }
         writeMedia(media);
         return sendJson(res, 200, { ok: true, item });
       }
@@ -1259,7 +1377,7 @@ const server = http.createServer(async (req, res) => {
         if (kind === 'image') {
           const value = body.value || {};
           const url = String(value.url || '').trim();
-          const alt = String(value.alt || '').trim();
+          const alt = autoAltForImage(url, cleanAltText(value.alt, '') || 'Website image');
           if (!url) delete pageMap[selector];
           else pageMap[selector] = { kind: 'image', value: { url, alt } };
         } else {
@@ -1292,7 +1410,7 @@ const server = http.createServer(async (req, res) => {
           copyrightText: String(pick(bizIn.copyrightText, body.copyrightText, curBiz.copyrightText || '')).trim(),
           brandLogo: {
             url: String(pick(bizIn.brandLogo?.url, body.brandLogoUrl, curBiz.brandLogo?.url || '')).trim(),
-            alt: String(pick(bizIn.brandLogo?.alt, body.brandLogoAlt, curBiz.brandLogo?.alt || '')).trim(),
+            alt: String(pick(bizIn.businessName, body.businessName, curBiz.businessName || cur.siteSettings?.siteTitle || cur.name || '')).trim() || 'Logo',
             includesBrandName: (() => {
               const value = pick(
                 bizIn.brandLogo?.includesBrandName,
@@ -1453,9 +1571,8 @@ const server = http.createServer(async (req, res) => {
             <div class="bc-panel">
               <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Global Assets</h2>
               <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Your logo appears in the site header. Leave it blank to use your business name as text.</p>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+              <div style="display:grid; grid-template-columns:1fr; gap:0.75rem;">
                 <label class="bc-label"><span>Logo URL</span><input class="bc-input" name="brandLogoUrl" value="\${escapeHtml(logo.url || '')}" placeholder="https://... or /uploads/..." /></label>
-                <label class="bc-label"><span>Logo Alt Text</span><input class="bc-input" name="brandLogoAlt" value="\${escapeHtml(logo.alt || '')}" /></label>
               </div>
               <label class="bc-label" style="margin-top:0.75rem;"><span>Does the logo include your brand name?</span>
                 <select class="bc-select" name="brandLogoIncludesBrandName">
@@ -1477,7 +1594,7 @@ const server = http.createServer(async (req, res) => {
           <script>
             (function() {
               function parseSocialLines(text) {
-                return String(text || '').split('\\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(line) {
+                return String(text || '').split('\\\\n').map(function(l) { return l.trim(); }).filter(Boolean).map(function(line) {
                   var parts = line.split('|');
                   return { platform: (parts[0] || '').trim(), href: (parts.slice(1).join('|') || '').trim() };
                 }).filter(function(s) { return s.platform || s.href; });
@@ -1502,7 +1619,6 @@ const server = http.createServer(async (req, res) => {
                     showSocials: fd.get('showSocials') === 'on',
                     brandLogo: {
                       url: fd.get('brandLogoUrl'),
-                      alt: fd.get('brandLogoAlt'),
                       includesBrandName: fd.get('brandLogoIncludesBrandName') === 'yes'
                     },
                     socialLinks: parseSocialLines(fd.get('socialLinks'))
@@ -1590,9 +1706,8 @@ const server = http.createServer(async (req, res) => {
                     '<div class="bc-media-thumb"><img src="' + esc(window.bcAssetUrl(item.url)) + '" alt="' + esc(item.alt || '') + '" /></div>' +
                     '<div class="bc-media-meta">' +
                       '<input class="bc-input" data-name="' + esc(item.id) + '" value="' + esc(item.name) + '" placeholder="File name" />' +
-                      '<input class="bc-input" data-alt="' + esc(item.id) + '" value="' + esc(item.alt || '') + '" placeholder="Alt text" />' +
                       '<div class="bc-row-actions">' +
-                        '<button type="button" class="bc-btn bc-btn-outline" data-edit-url="' + esc(item.url) + '" data-edit-name="' + esc(item.name) + '" data-edit-alt="' + esc(item.alt || '') + '">Edit</button>' +
+                        '<button type="button" class="bc-btn bc-btn-outline" data-edit-url="' + esc(item.url) + '" data-edit-name="' + esc(item.name) + '">Edit</button>' +
                         '<button type="button" class="bc-btn bc-btn-outline" data-copy="' + esc(item.url) + '">Copy URL</button>' +
                         '<button type="button" class="bc-btn bc-btn-danger" data-del="' + esc(item.id) + '">Delete</button>' +
                       '</div>' +
@@ -1626,22 +1741,23 @@ const server = http.createServer(async (req, res) => {
               });
               searchEl.addEventListener('input', render);
               gridEl.addEventListener('change', async function(e) {
-                var id = e.target.getAttribute('data-alt');
                 var nameId = e.target.getAttribute('data-name');
-                if (!id && !nameId) return;
-                var item = media.find(function(m) { return m.id === (id || nameId); });
+                if (!nameId) return;
+                var item = media.find(function(m) { return m.id === nameId; });
                 if (!item) return;
-                var payload = {};
-                if (id) payload.alt = e.target.value;
-                if (nameId) payload.name = e.target.value;
                 try {
-                  await fetch('/api/owner/media/' + encodeURIComponent(item.id), {
+                  var res = await fetch('/api/owner/media/' + encodeURIComponent(item.id), {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({ name: e.target.value })
                   });
-                  if (id) item.alt = e.target.value;
-                  if (nameId) item.name = e.target.value;
+                  var data = await res.json().catch(function() { return {}; });
+                  if (data.item) {
+                    item.name = data.item.name;
+                    item.alt = data.item.alt;
+                  } else {
+                    item.name = e.target.value;
+                  }
                   setStatus('Saved');
                 } catch (err) { setStatus('Save failed'); }
               });
@@ -1651,7 +1767,6 @@ const server = http.createServer(async (req, res) => {
                   window.bcOpenImageEditor({
                     url: window.bcAssetUrl(editUrl),
                     name: e.target.getAttribute('data-edit-name') || 'image',
-                    alt: e.target.getAttribute('data-edit-alt') || '',
                     onSaved: function(item) {
                       media.unshift(item);
                       render();
@@ -1762,7 +1877,6 @@ const server = http.createServer(async (req, res) => {
                   <div id="bc-media-stock-status" class="bc-media-status" role="status"></div>
                   <div id="bc-media-stock-grid" class="bc-media-grid"></div>
                 </div>
-                <label class="bc-label"><span>Alt text</span><input id="bc-media-modal-alt" class="bc-input" placeholder="Describe the image" /></label>
               </div>
               <div class="bc-media-dialog-actions">
                 <button type="button" id="bc-media-modal-edit" class="bc-btn bc-btn-outline">Edit selected</button>
@@ -1788,7 +1902,6 @@ const server = http.createServer(async (req, res) => {
               var mediaGrid = document.getElementById('bc-media-modal-grid');
               var mediaSearch = document.getElementById('bc-media-modal-search');
               var mediaUrlInput = document.getElementById('bc-media-modal-url');
-              var mediaAltInput = document.getElementById('bc-media-modal-alt');
               var mediaApply = document.getElementById('bc-media-modal-apply');
               var mediaItems = [];
               var picker = { path: '', selector: '', url: '', alt: '' };
@@ -1807,6 +1920,19 @@ const server = http.createServer(async (req, res) => {
                 return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
                   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
                 });
+              }
+              function autoAlt(value, fallback) {
+                var text = String(value == null ? '' : value).trim();
+                if (!text) return fallback || 'Website image';
+                try {
+                  if (/^https?:\\\\/\\\\//i.test(text)) text = decodeURIComponent(new URL(text).pathname.split('/').pop() || '');
+                } catch (err) {}
+                text = text.split('?')[0].split('#')[0].split('/').pop();
+                text = text.replace(/\\\\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').replace(/\\\\s+/g, ' ').trim();
+                if (!text || /^media\\\\s+\\\\d{10,}/i.test(text) || /^(image|img|photo|untitled|download|file)$/i.test(text)) {
+                  return fallback || 'Website image';
+                }
+                return text.charAt(0).toUpperCase() + text.slice(1);
               }
               function setMediaTab(tab) {
                 mediaTabs.forEach(function(btn) {
@@ -1886,15 +2012,10 @@ const server = http.createServer(async (req, res) => {
                 updateMediaApply();
                 renderStock();
                 setStockStatus('Importing photo...', 'loading');
-                var alt = String(mediaAltInput.value || '').trim();
-                if (!alt || alt === String(picker.originalAlt || '').trim()) {
-                  alt = item.title || 'Stock photo';
-                }
                 try {
                   var res = await window.bcOwnerFetch('/api/owner/media/import', 'POST', {
                     url: item.url,
                     name: item.title || 'Stock photo',
-                    alt: alt,
                     creator: item.creator || '',
                     attribution: item.attribution || '',
                     sourceUrl: item.foreign_landing_url || '',
@@ -1902,7 +2023,7 @@ const server = http.createServer(async (req, res) => {
                   });
                   var imported = res.item;
                   mediaItems.unshift(imported);
-                  selectMedia(imported.url, imported.alt || alt);
+                  selectMedia(imported.url, imported.name || item.title || '');
                   renderMedia();
                   setStockStatus('Added to your media library. Click Apply to use it.', '');
                 } catch (err) {
@@ -1917,11 +2038,10 @@ const server = http.createServer(async (req, res) => {
               function updateMediaApply() {
                 mediaApply.disabled = !picker.url || stockImporting;
               }
-              function selectMedia(url, alt) {
+              function selectMedia(url, name) {
                 picker.url = url || '';
-                picker.alt = alt || '';
+                picker.alt = autoAlt(name || picker.url, 'Website image');
                 mediaUrlInput.value = picker.url;
-                mediaAltInput.value = picker.alt;
                 updateMediaApply();
               }
               function renderMedia() {
@@ -1937,7 +2057,7 @@ const server = http.createServer(async (req, res) => {
                 mediaGrid.innerHTML = items.map(function(item) {
                   var selected = item.url === picker.url ? ' selected' : '';
                   var credit = [item.creator, item.license].filter(Boolean).join(' • ');
-                  return '<button type="button" class="bc-media-pick' + selected + '" data-url="' + escapeHtml(item.url) + '" data-alt="' + escapeHtml(item.alt || '') + '">' +
+                  return '<button type="button" class="bc-media-pick' + selected + '" data-url="' + escapeHtml(item.url) + '" data-name="' + escapeHtml(item.name || '') + '">' +
                     '<span class="bc-media-pick-thumb"><img src="' + escapeHtml(window.bcAssetUrl(item.url)) + '" alt="' + escapeHtml(item.alt || '') + '" /></span>' +
                     '<span class="bc-media-pick-name">' + escapeHtml(item.name || '') + '</span>' +
                     (credit ? '<span class="bc-stock-meta">' + escapeHtml(credit) + '</span>' : '') +
@@ -1962,13 +2082,11 @@ const server = http.createServer(async (req, res) => {
                   path: d.path || currentPath,
                   selector: d.selector || '',
                   url: (d.value && d.value.url) || '',
-                  alt: (d.value && d.value.alt) || '',
-                  originalAlt: (d.value && d.value.alt) || ''
+                  alt: ''
                 };
                 mediaModal.style.display = 'flex';
                 mediaSearch.value = '';
                 mediaUrlInput.value = picker.url;
-                mediaAltInput.value = picker.alt;
                 selectedStockIndex = -1;
                 stockImporting = false;
                 setStockStatus('');
@@ -2005,10 +2123,9 @@ const server = http.createServer(async (req, res) => {
                 renderStock();
                 importStock(item);
               });
-              mediaUrlInput.addEventListener('input', function() { selectMedia(mediaUrlInput.value, mediaAltInput.value); });
-              mediaAltInput.addEventListener('input', function() { picker.alt = mediaAltInput.value; });
+              mediaUrlInput.addEventListener('input', function() { selectMedia(mediaUrlInput.value, ''); });
               document.getElementById('bc-media-modal-use-url').addEventListener('click', function() {
-                selectMedia(mediaUrlInput.value.trim(), mediaAltInput.value);
+                selectMedia(mediaUrlInput.value.trim(), '');
               });
               document.getElementById('bc-media-modal-edit').addEventListener('click', function() {
                 if (!picker.url) return;
@@ -2016,10 +2133,9 @@ const server = http.createServer(async (req, res) => {
                 window.bcOpenImageEditor({
                   url: window.bcAssetUrl(picker.url),
                   name: found ? found.name : 'image',
-                  alt: mediaAltInput.value || '',
                   onSaved: function(item) {
                     mediaItems.unshift(item);
-                    selectMedia(item.url, item.alt || '');
+                    selectMedia(item.url, item.name || '');
                     renderMedia();
                   }
                 });
@@ -2027,16 +2143,16 @@ const server = http.createServer(async (req, res) => {
               mediaGrid.addEventListener('click', function(e) {
                 var card = e.target.closest('.bc-media-pick');
                 if (!card) return;
-                selectMedia(card.getAttribute('data-url') || '', card.getAttribute('data-alt') || '');
+                selectMedia(card.getAttribute('data-url') || '', card.getAttribute('data-name') || '');
                 renderMedia();
               });
               document.getElementById('bc-media-modal-upload').addEventListener('change', async function(e) {
                 var file = e.target.files && e.target.files[0];
                 if (!file) return;
                 try {
-                  var item = await window.bcMediaUpload(file, mediaAltInput.value || '');
+                  var item = await window.bcMediaUpload(file);
                   mediaItems.unshift(item);
-                  selectMedia(item.url, item.alt || '');
+                  selectMedia(item.url, item.name || '');
                   renderMedia();
                 } catch (err) {
                   window.alert(err.message || 'Upload failed');
@@ -2045,7 +2161,7 @@ const server = http.createServer(async (req, res) => {
               });
               mediaApply.addEventListener('click', function() {
                 if (!picker.url) return;
-                var value = { url: picker.url, alt: String(mediaAltInput.value || '').trim() };
+                var value = { url: picker.url, alt: picker.alt || autoAlt(picker.url, 'Website image') };
                 pending[picker.path + '|' + picker.selector] = {
                   path: picker.path,
                   selector: picker.selector,
@@ -2292,35 +2408,74 @@ const server = http.createServer(async (req, res) => {
     }
     const overlaysHtml = overlayParts.join('\\n');
 
-    // Route matching across installed modules that integrate into base
+    // Landing page: Home owns "/" when installed. Without Home, the first
+    // installed content module becomes the landing page.
     if (pathname === '/') {
-      const sectionParts = [];
       const homeMod = modules.find((m) => m.id === 'home');
-      if (homeMod?.public?.render) {
-        const rendered = await homeMod.public.render({ req, pathname, reqUrl, ctx });
-        const html = typeof rendered === 'string' ? rendered : rendered.html;
-        sectionParts.push(\`<div id="section-home" class="bc-home-section">\${html}</div>\`);
-      }
-      for (const mod of modules) {
-        if (mod.id === 'base' || mod.id === 'home') continue;
-        if (ctx.isModuleSeparatePage(mod.id)) continue;
-        if (mod.public?.renderSection) {
-          const html = await mod.public.renderSection({ pathname, reqUrl, ctx });
-          sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
-        } else if (mod.public?.render) {
-          const modRoute = ctx.moduleRoutes?.[mod.id] || '/';
-          const rendered = await mod.public.render({
+      if (!homeMod) {
+        const landingMod = modules.find(
+          (m) => m.id !== 'base' && m.id !== 'login' && m.public?.render
+        );
+        if (landingMod) {
+          const landingRoute = ctx.moduleRoutes?.[landingMod.id] || '/';
+          const rendered = await landingMod.public.render({
             req,
-            pathname: modRoute,
-            reqUrl: new URL(\`http://localhost\${modRoute}\`),
+            pathname: landingRoute,
+            reqUrl: new URL('http://localhost' + landingRoute),
             ctx
           });
           const html = typeof rendered === 'string' ? rendered : rendered.html;
-          sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
+          const title =
+            typeof rendered === 'object'
+              ? rendered.title || landingMod.manifest.name
+              : landingMod.manifest.name;
+          const description = typeof rendered === 'object' ? rendered.description || '' : '';
+          const ogImage = typeof rendered === 'object' ? rendered.ogImage || '' : '';
+          const canonical = typeof rendered === 'object' ? rendered.canonical || '' : '';
+          return sendHtml(
+            res,
+            200,
+            renderPublicDocument({
+              project,
+              headerHtml,
+              bodyHtml: html,
+              footerHtml,
+              overlaysHtml,
+              title,
+              description,
+              ogImage,
+              canonical
+            })
+          );
         }
-      }
-      if (sectionParts.length > 0) {
-        return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: sectionParts.join('\\n'), footerHtml, overlaysHtml, title: 'Home' }));
+      } else {
+        const sectionParts = [];
+        if (homeMod.public?.render) {
+          const rendered = await homeMod.public.render({ req, pathname, reqUrl, ctx });
+          const html = typeof rendered === 'string' ? rendered : rendered.html;
+          sectionParts.push(\`<div id="section-home" class="bc-home-section">\${html}</div>\`);
+        }
+        for (const mod of modules) {
+          if (mod.id === 'base' || mod.id === 'home') continue;
+          if (ctx.isModuleSeparatePage(mod.id)) continue;
+          if (mod.public?.renderSection) {
+            const html = await mod.public.renderSection({ pathname, reqUrl, ctx });
+            sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
+          } else if (mod.public?.render) {
+            const modRoute = ctx.moduleRoutes?.[mod.id] || '/';
+            const rendered = await mod.public.render({
+              req,
+              pathname: modRoute,
+              reqUrl: new URL(\`http://localhost\${modRoute}\`),
+              ctx
+            });
+            const html = typeof rendered === 'string' ? rendered : rendered.html;
+            sectionParts.push(\`<div id="section-\${escapeHtml(mod.id)}" class="bc-home-section">\${html}</div>\`);
+          }
+        }
+        if (sectionParts.length > 0) {
+          return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: sectionParts.join('\\n'), footerHtml, overlaysHtml, title: 'Home' }));
+        }
       }
     }
 
@@ -2342,29 +2497,6 @@ const server = http.createServer(async (req, res) => {
         const canonical = typeof rendered === 'object' ? (rendered.canonical || '') : '';
         return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml: html, footerHtml, overlaysHtml, title, description, ogImage, canonical }));
       }
-    }
-
-    // Fallback homepage if no module matched '/'
-    if (pathname === '/') {
-      const modLinks = modules
-        .filter((m) => m.id !== 'base')
-        .map((m) => \`<div class="bc-card"><h3>\${escapeHtml(m.manifest.name)}</h3><p>\${escapeHtml(m.manifest.description)}</p></div>\`)
-        .join('');
-      const bodyHtml = \`
-        <section class="bc-hero">
-          <div class="bc-container">
-            <h1>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</h1>
-            <p class="bc-hero-sub">\${escapeHtml(project.siteSettings?.tagline || '')}</p>
-            <div class="bc-hero-actions">
-              <a href="/manage" class="bc-btn bc-btn-primary">Open Owner Portal</a>
-            </div>
-          </div>
-        </section>
-        <section class="bc-section">
-          <div class="bc-container bc-grid">\${modLinks}</div>
-        </section>
-      \`;
-      return sendHtml(res, 200, renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, overlaysHtml, title: 'Home' }));
     }
 
     return sendHtml(
@@ -3096,6 +3228,11 @@ body.bc-owner-body {
 .bc-inline-status[data-state="save failed"] { color: hsl(var(--destructive)); }
 .bc-inline-page-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; }
 .bc-owner-main { padding: 2rem; max-width: 1600px; min-width: 0; width: 100%; margin: 0 auto; }
+.bc-owner-body input[name$="Alt"],
+.bc-owner-body input[id$="-alt"],
+.bc-owner-body input[data-field="alt"],
+.bc-owner-body input[data-img-alt],
+.bc-owner-body input[data-pimg-alt] { display: none !important; }
 .bc-owner-header { margin-bottom: 1.75rem; }
 .bc-owner-header h1 { margin: 0 0 0.35rem; font-size: 1.6rem; }
 .bc-owner-header h1, .bc-login-card h1 { font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif)); }
@@ -3353,18 +3490,17 @@ window.bcCompressImage = function(file, maxDim = 1800, quality = 0.85) {
   });
 };
 
-window.bcMediaSaveDataUrl = async function(dataUrl, name, alt) {
+window.bcMediaSaveDataUrl = async function(dataUrl, name) {
   const res = await window.bcOwnerFetch('/api/owner/media', 'POST', {
     dataUrl,
-    name: name || 'image',
-    alt: alt || ''
+    name: name || 'image'
   });
   return res.item;
 };
 
-window.bcMediaUpload = async function(file, alt) {
+window.bcMediaUpload = async function(file) {
   const compressed = await window.bcCompressImage(file);
-  return window.bcMediaSaveDataUrl(compressed.dataUrl, compressed.name, alt);
+  return window.bcMediaSaveDataUrl(compressed.dataUrl, compressed.name);
 };
 
 window.bcOpenImageEditor = function(options) {
@@ -3399,7 +3535,6 @@ window.bcOpenImageEditor = function(options) {
           '<canvas data-canvas></canvas>' +
           '<div class="bc-image-editor-crop" data-crop></div>' +
         '</div>' +
-        '<label class="bc-label"><span>Alt text</span><input class="bc-input" data-alt placeholder="Describe the image" /></label>' +
         '<div class="bc-image-editor-status" data-status></div>' +
       '</div>' +
       '<div class="bc-media-dialog-actions">' +
@@ -3412,10 +3547,8 @@ window.bcOpenImageEditor = function(options) {
   const canvas = root.querySelector('[data-canvas]');
   const cropEl = root.querySelector('[data-crop]');
   const stage = root.querySelector('[data-stage]');
-  const altInput = root.querySelector('[data-alt]');
   const statusEl = root.querySelector('[data-status]');
   const saveBtn = root.querySelector('[data-save]');
-  altInput.value = options.alt || '';
 
   function setStatus(text) { statusEl.textContent = text || ''; }
   function close() { if (root.parentNode) root.parentNode.removeChild(root); }
@@ -3527,7 +3660,7 @@ window.bcOpenImageEditor = function(options) {
     try {
       const dataUrl = renderOutput();
       const name = String(baseName).replace(/\\.[^.]+$/, '') + '-edited.jpg';
-      const item = await window.bcMediaSaveDataUrl(dataUrl, name, altInput.value || '');
+      const item = await window.bcMediaSaveDataUrl(dataUrl, name);
       if (typeof options.onSaved === 'function') options.onSaved(item);
       close();
     } catch (err) {

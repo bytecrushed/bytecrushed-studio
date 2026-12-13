@@ -29,9 +29,8 @@ export function renderEditPage({ ctx }) {
               <button type="button" id="bc-bk-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+          <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
             <input type="text" id="bc-bk-url" class="bc-input" placeholder="Image URL or upload" value="${esc(settings.bookingImage?.url || '')}" />
-            <input type="text" id="bc-bk-alt" class="bc-input" placeholder="Alt text" value="${esc(settings.bookingImage?.alt || '')}" />
           </div>
         </div>
 
@@ -45,7 +44,6 @@ export function renderEditPage({ ctx }) {
     <script>
       (function() {
         const imgUrl = document.getElementById('bc-bk-url');
-        const imgAlt = document.getElementById('bc-bk-alt');
 
         document.getElementById('bc-bk-upload').addEventListener('change', (e) => {
           const f = e.target.files?.[0];
@@ -54,7 +52,7 @@ export function renderEditPage({ ctx }) {
           r.onload = () => { imgUrl.value = r.result; };
           r.readAsDataURL(f);
         });
-        document.getElementById('bc-bk-clear').addEventListener('click', () => { imgUrl.value = ''; imgAlt.value = ''; });
+        document.getElementById('bc-bk-clear').addEventListener('click', () => { imgUrl.value = ''; });
 
         document.getElementById('bc-booking-settings-form').addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -65,7 +63,7 @@ export function renderEditPage({ ctx }) {
             heading: fd.get('heading'),
             description: fd.get('description'),
             timeSlots,
-            bookingImage: { url: imgUrl.value, alt: imgAlt.value }
+            bookingImage: { url: imgUrl.value }
           });
           document.getElementById('bc-bk-status').textContent = 'Saved!';
         });

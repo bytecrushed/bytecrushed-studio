@@ -114,6 +114,8 @@ export function getEffectiveNavigation(ctx) {
     typeof ctx.resolveModuleHref === 'function' ? ctx.resolveModuleHref(href) : href;
   const items = [];
   const existingHrefs = new Set();
+  const byId = new Map((ctx.modules || []).map((m) => [m && m.id, m]));
+  const hasHome = byId.has('home');
 
   const pushItem = (item) => {
     const resolved = resolveHref(item.href);
@@ -122,18 +124,29 @@ export function getEffectiveNavigation(ctx) {
     items.push({ ...item, href: resolved, children: [] });
   };
 
-  // Home is ALWAYS first in site navigation
-  pushItem({ id: 'home', label: 'Home', href: '/' });
+  // Home is first in navigation when the Home module is installed.
+  if (hasHome) {
+    pushItem({ id: 'home', label: 'Home', href: '/' });
+  }
 
   const orderedModules = getOrderedContentModules(ctx);
+  let landingAssigned = hasHome;
   for (const mod of orderedModules) {
     // Home is already first; login renders exclusively as a right-aligned header utility button
     if (mod.id === 'home' || mod.id === 'login') continue;
 
     const modNav = MODULE_NAV[mod.id] || mod.manifest?.nav || null;
-    if (modNav && modNav.href) {
-      pushItem({ id: `mod-${mod.id}`, label: modNav.label || mod.manifest?.name || mod.id, href: modNav.href });
+    if (!modNav || !modNav.href) continue;
+    const label = modNav.label || mod.manifest?.name || mod.id;
+
+    // Without Home, the first content module takes over the "/" landing slot.
+    if (!landingAssigned) {
+      pushItem({ id: `mod-${mod.id}`, label, href: '/' });
+      landingAssigned = true;
+      continue;
     }
+
+    pushItem({ id: `mod-${mod.id}`, label, href: modNav.href });
   }
 
   return items;

@@ -100,9 +100,8 @@ export function renderOwnerPage({ ctx }) {
               <button type="button" id="bc-cover-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+          <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
             <input type="text" id="bc-cover-url" class="bc-input" placeholder="Image URL or media library URL" />
-            <input type="text" id="bc-cover-alt" class="bc-input" placeholder="Alt text" />
           </div>
         </div>
 
@@ -167,7 +166,6 @@ export function renderOwnerPage({ ctx }) {
         const form = document.getElementById('bc-post-form');
         const contentEditor = document.getElementById('bc-post-content');
         const coverUrl = document.getElementById('bc-cover-url');
-        const coverAlt = document.getElementById('bc-cover-alt');
         const searchInput = document.getElementById('bc-post-search');
         const statusFilter = document.getElementById('bc-post-status-filter');
         const statusSelect = document.getElementById('bc-post-status');
@@ -238,7 +236,6 @@ export function renderOwnerPage({ ctx }) {
           form.tags.value = (post?.tags || []).join(', ');
           form.author.value = post?.author || 'Editorial Team';
           coverUrl.value = typeof post?.coverImage === 'string' ? post.coverImage : (post?.coverImage?.url || '');
-          coverAlt.value = typeof post?.coverImage === 'object' ? (post?.coverImage?.alt || '') : '';
           form.excerpt.value = post?.excerpt || '';
           form.seoTitle.value = post?.seoTitle || '';
           form.seoDescription.value = post?.seoDescription || '';
@@ -256,7 +253,6 @@ export function renderOwnerPage({ ctx }) {
           try {
             const item = await window.bcMediaUpload(file, form.title.value || 'Cover image');
             coverUrl.value = item.url;
-            coverAlt.value = coverAlt.value || item.alt || '';
           } catch (err) {
             window.alert(err.message || 'Upload failed');
           }
@@ -264,7 +260,6 @@ export function renderOwnerPage({ ctx }) {
         });
         document.getElementById('bc-cover-clear').addEventListener('click', () => {
           coverUrl.value = '';
-          coverAlt.value = '';
         });
 
         document.querySelector('[data-rte-toolbar]').addEventListener('click', (e) => {
@@ -323,7 +318,7 @@ export function renderOwnerPage({ ctx }) {
             category: form.category.value,
             tags: form.tags.value,
             author: form.author.value,
-            coverImage: { url: coverUrl.value, alt: coverAlt.value },
+            coverImage: { url: coverUrl.value },
             excerpt: form.excerpt.value,
             content: contentEditor.innerHTML,
             status,

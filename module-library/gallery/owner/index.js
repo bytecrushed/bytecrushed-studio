@@ -90,7 +90,6 @@ export function renderOwnerPage({ ctx }) {
               </div>
               <div class="bc-gallery-fields">
                 <label class="bc-label"><span>Caption</span><input class="bc-input" data-field="caption" data-idx="\${idx}" value="\${esc(image.caption || '')}" /></label>
-                <label class="bc-label"><span>Alt text</span><input class="bc-input" data-field="alt" data-idx="\${idx}" value="\${esc(image.alt || '')}" placeholder="Describe the image" /></label>
                 <label class="bc-label"><span>Collection</span><input class="bc-input" data-field="collection" data-idx="\${idx}" value="\${esc(image.collection || '')}" /></label>
                 <label class="bc-label" style="grid-column:1 / -1;"><span>Image URL</span><input class="bc-input" data-field="url" data-idx="\${idx}" value="\${esc(image.url || '')}" placeholder="Media library URL or external image URL" /></label>
               </div>

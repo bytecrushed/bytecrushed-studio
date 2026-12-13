@@ -25,13 +25,11 @@ export function renderOwnerPage({ ctx }) {
       <div class="bc-panel">
         <h2 style="margin:0 0 0.35rem; font-size:1.1rem;">Images</h2>
         <p class="bc-muted" style="margin:0 0 1rem; font-size:0.85rem;">Use the media library URL or an external image URL.</p>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+        <div style="display:grid; grid-template-columns:1fr; gap:0.75rem;">
           <label class="bc-label"><span>Lead Image URL</span><input class="bc-input" name="featureImageUrl" value="${esc(data.featureImage?.url || '')}" /></label>
-          <label class="bc-label"><span>Lead Image Alt</span><input class="bc-input" name="featureImageAlt" value="${esc(data.featureImage?.alt || '')}" /></label>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.75rem;">
+        <div style="display:grid; grid-template-columns:1fr; gap:0.75rem; margin-top:0.75rem;">
           <label class="bc-label"><span>Supporting Image URL</span><input class="bc-input" name="secondaryImageUrl" value="${esc(data.secondaryImage?.url || '')}" /></label>
-          <label class="bc-label"><span>Supporting Image Alt</span><input class="bc-input" name="secondaryImageAlt" value="${esc(data.secondaryImage?.alt || '')}" /></label>
         </div>
       </div>
 
@@ -64,8 +62,8 @@ export function renderOwnerPage({ ctx }) {
             heading: fd.get('heading'),
             intro: fd.get('intro'),
             body: fd.get('body'),
-            featureImage: { url: fd.get('featureImageUrl'), alt: fd.get('featureImageAlt') },
-            secondaryImage: { url: fd.get('secondaryImageUrl'), alt: fd.get('secondaryImageAlt') },
+            featureImage: { url: fd.get('featureImageUrl') },
+            secondaryImage: { url: fd.get('secondaryImageUrl') },
             values: parseValues(fd.get('values'))
           };
           try {

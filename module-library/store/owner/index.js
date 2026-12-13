@@ -94,9 +94,8 @@ export function renderOwnerPage({ ctx }) {
               <button type="button" id="bc-pimg-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+          <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
             <input type="text" id="bc-pimg-url" class="bc-input" placeholder="Media library URL or external image URL" />
-            <input type="text" id="bc-pimg-alt" class="bc-input" placeholder="Alt text" />
           </div>
         </div>
         <div class="bc-form-actions">
@@ -197,7 +196,6 @@ export function renderOwnerPage({ ctx }) {
         const editor = document.getElementById('bc-prod-editor');
         const form = document.getElementById('bc-prod-form');
         const imgUrl = document.getElementById('bc-pimg-url');
-        const imgAlt = document.getElementById('bc-pimg-alt');
         const downloadInput = document.getElementById('bc-prod-download');
         const digitalCheckbox = document.getElementById('bc-prod-digital');
         const variantsList = document.getElementById('bc-variants-list');
@@ -366,7 +364,6 @@ export function renderOwnerPage({ ctx }) {
           variants = product && Array.isArray(product.variants) ? product.variants.map(function(variant) { return { ...variant }; }) : [];
           renderVariants();
           imgUrl.value = product && product.productImage ? (product.productImage.url || '') : '';
-          imgAlt.value = product && product.productImage ? (product.productImage.alt || '') : '';
           editor.scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -389,13 +386,12 @@ export function renderOwnerPage({ ctx }) {
           try {
             const item = await window.bcMediaUpload(file, form.name.value || 'product-image');
             imgUrl.value = item.url;
-            if (!imgAlt.value) imgAlt.value = item.alt || '';
           } catch (err) {
             window.alert(err.message || 'Upload failed');
           }
           e.target.value = '';
         });
-        document.getElementById('bc-pimg-clear').addEventListener('click', function() { imgUrl.value = ''; imgAlt.value = ''; });
+        document.getElementById('bc-pimg-clear').addEventListener('click', function() { imgUrl.value = ''; });
 
         document.getElementById('bc-new-prod-btn').addEventListener('click', function() { openProductEditor(null); });
         document.getElementById('bc-add-variant').addEventListener('click', function() {
@@ -513,7 +509,7 @@ export function renderOwnerPage({ ctx }) {
               digital: digitalCheckbox.checked,
               downloadUrl: downloadInput.value,
               variants: variants,
-              productImage: { url: imgUrl.value, alt: imgAlt.value }
+              productImage: { url: imgUrl.value }
             });
             const saved = res.data || res;
             const idx = products.findIndex(function(p) { return p.id === saved.id; });
@@ -564,7 +560,7 @@ export function renderOwnerPage({ ctx }) {
             return row.map(function(value) {
               return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
             }).join(',');
-          }).join('\n');
+          }).join('\\n');
           const blob = new Blob([csv], { type: 'text/csv' });
           const link = document.createElement('a');
           link.href = URL.createObjectURL(blob);

@@ -39,9 +39,8 @@ export function renderOwnerPage({ ctx }) {
               <button type="button" id="bc-eimg-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+          <div style="display:grid; grid-template-columns:1fr; gap:0.5rem;">
             <input type="text" id="bc-eimg-url" class="bc-input" placeholder="Image URL or upload" />
-            <input type="text" id="bc-eimg-alt" class="bc-input" placeholder="Alt text" />
           </div>
         </div>
         <div class="bc-form-actions">
@@ -59,7 +58,6 @@ export function renderOwnerPage({ ctx }) {
         const editor = document.getElementById('bc-evt-editor');
         const form = document.getElementById('bc-evt-form');
         const imgUrl = document.getElementById('bc-eimg-url');
-        const imgAlt = document.getElementById('bc-eimg-alt');
 
         document.getElementById('bc-eimg-upload').addEventListener('change', (e) => {
           const f = e.target.files?.[0];
@@ -68,7 +66,7 @@ export function renderOwnerPage({ ctx }) {
           r.onload = () => { imgUrl.value = r.result; };
           r.readAsDataURL(f);
         });
-        document.getElementById('bc-eimg-clear').addEventListener('click', () => { imgUrl.value = ''; imgAlt.value = ''; });
+        document.getElementById('bc-eimg-clear').addEventListener('click', () => { imgUrl.value = ''; });
 
         function renderTable() {
           tbody.innerHTML = events.map((ev) => {
@@ -93,7 +91,6 @@ export function renderOwnerPage({ ctx }) {
           form.reset();
           form.id.value = '';
           imgUrl.value = '';
-          imgAlt.value = '';
         });
         document.getElementById('bc-cancel-evt').addEventListener('click', () => { editor.style.display = 'none'; });
 
@@ -110,7 +107,6 @@ export function renderOwnerPage({ ctx }) {
               form.location.value = ev.location || '';
               form.description.value = ev.description || '';
               imgUrl.value = ev.eventImage?.url || '';
-              imgAlt.value = ev.eventImage?.alt || '';
             }
           }
           if (e.target.dataset.del) {
@@ -130,7 +126,7 @@ export function renderOwnerPage({ ctx }) {
             capacity: Number(form.capacity.value),
             location: form.location.value,
             description: form.description.value,
-            eventImage: { url: imgUrl.value, alt: imgAlt.value }
+            eventImage: { url: imgUrl.value }
           });
           const idx = events.findIndex((x) => x.id === res.data.id);
           if (idx >= 0) events[idx] = res.data;

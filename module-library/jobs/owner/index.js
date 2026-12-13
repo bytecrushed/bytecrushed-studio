@@ -246,7 +246,7 @@ export function renderOwnerPage({ ctx }) {
             return row.map(function(value) {
               return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
             }).join(',');
-          }).join('\n');
+          }).join('\\n');
           const blob = new Blob([csv], { type: 'text/csv' });
           const link = document.createElement('a');
           link.href = URL.createObjectURL(blob);

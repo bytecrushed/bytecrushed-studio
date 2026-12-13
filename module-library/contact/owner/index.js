@@ -34,8 +34,7 @@ export function renderEditPage({ ctx }) {
                 <button type="button" id="bc-loc-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
               </div>
             </div>
-            <input type="text" id="bc-loc-url" class="bc-input" placeholder="Image URL or upload" value="${esc(locImg.url || '')}" style="margin-bottom:0.4rem;" />
-            <input type="text" id="bc-loc-alt" class="bc-input" placeholder="Alt text" value="${esc(locImg.alt || '')}" />
+            <input type="text" id="bc-loc-url" class="bc-input" placeholder="Image URL or upload" value="${esc(locImg.url || '')}" />
           </div>
 
           <div style="border:1px solid hsl(var(--border)); border-radius:var(--radius); padding:0.85rem;">
@@ -46,8 +45,7 @@ export function renderEditPage({ ctx }) {
                 <button type="button" id="bc-csupp-clear" class="bc-btn bc-btn-ghost" style="padding:0.3rem 0.6rem; font-size:0.75rem;">Remove</button>
               </div>
             </div>
-            <input type="text" id="bc-csupp-url" class="bc-input" placeholder="Image URL or upload" value="${esc(suppImg.url || '')}" style="margin-bottom:0.4rem;" />
-            <input type="text" id="bc-csupp-alt" class="bc-input" placeholder="Alt text" value="${esc(suppImg.alt || '')}" />
+            <input type="text" id="bc-csupp-url" class="bc-input" placeholder="Image URL or upload" value="${esc(suppImg.url || '')}" />
           </div>
         </div>
 
@@ -61,11 +59,9 @@ export function renderEditPage({ ctx }) {
     <script>
       (function() {
         const locUrl = document.getElementById('bc-loc-url');
-        const locAlt = document.getElementById('bc-loc-alt');
         const suppUrl = document.getElementById('bc-csupp-url');
-        const suppAlt = document.getElementById('bc-csupp-alt');
 
-        function wireUpload(inputId, urlEl, clearId, altEl) {
+        function wireUpload(inputId, urlEl, clearId) {
           document.getElementById(inputId).addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
@@ -75,19 +71,18 @@ export function renderEditPage({ ctx }) {
           });
           document.getElementById(clearId).addEventListener('click', () => {
             urlEl.value = '';
-            altEl.value = '';
           });
         }
-        wireUpload('bc-loc-upload', locUrl, 'bc-loc-clear', locAlt);
-        wireUpload('bc-csupp-upload', suppUrl, 'bc-csupp-clear', suppAlt);
+        wireUpload('bc-loc-upload', locUrl, 'bc-loc-clear');
+        wireUpload('bc-csupp-upload', suppUrl, 'bc-csupp-clear');
 
         document.getElementById('bc-contact-settings-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const payload = {
             ...Object.fromEntries(fd.entries()),
-            locationImage: { url: locUrl.value, alt: locAlt.value },
-            supportingImage: { url: suppUrl.value, alt: suppAlt.value }
+            locationImage: { url: locUrl.value },
+            supportingImage: { url: suppUrl.value }
           };
           await window.bcOwnerFetch('/api/owner/contact', 'POST', payload);
           document.getElementById('bc-contact-status').textContent = 'Saved!';
