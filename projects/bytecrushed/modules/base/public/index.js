@@ -1,16 +1,18 @@
 import { getBaseData, getEffectiveFooterLinks, getEffectiveNavigation } from '../shared/service.js';
 
-export function renderHeader({ req, pathname, ctx }) {
+export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
+  const isOwner = Boolean(ownerNav);
   const { header = {} } = getBaseData(ctx);
-  const navItems = getEffectiveNavigation(ctx);
+  const navItems = isOwner ? ownerNav.items || [] : getEffectiveNavigation(ctx);
   const shell = (typeof ctx.getFoundationStyle === 'function' ? ctx.getFoundationStyle() : null)?.shell || {};
-  const headerType = shell.header || 'minimal-bar';
-  const isCenteredHeader = ['centered-stack', 'editorial-rule', 'overlay-hero', 'fullscreen'].includes(headerType);
-  const isSplitHeader = headerType === 'split-brand';
-  const transparentHeader = Boolean(shell.transparentOverHero) && pathname === '/';
+  const headerType = isOwner ? 'minimal-bar' : shell.header || 'minimal-bar';
+  const isCenteredHeader = !isOwner && ['centered-stack', 'editorial-rule', 'overlay-hero', 'fullscreen'].includes(headerType);
+  const isSplitHeader = !isOwner && headerType === 'split-brand';
+  const transparentHeader = !isOwner && Boolean(shell.transparentOverHero) && pathname === '/';
   const esc = ctx.escapeHtml;
   const moduleIcon = (item, className = 'bc-public-nav-icon') => {
-    if (typeof ctx.renderModuleIcon !== 'function') return '';
+    if (item?.iconHtml) return item.iconHtml;
+    if (isOwner || typeof ctx.renderModuleIcon !== 'function') return '';
     const rawId = String(item?.id || '');
     const moduleId = rawId === 'home' ? 'home' : rawId.startsWith('mod-') ? rawId.slice(4) : '';
     if (!moduleId) return '';
@@ -21,31 +23,37 @@ export function renderHeader({ req, pathname, ctx }) {
   // Home and all other modules appear strictly as standard navigation items.
   const HEADER_UTILITY_MODULES = new Set(['store', 'login']);
   const headerActionParts = [];
-  for (const mod of ctx.modules || []) {
-    if (!HEADER_UTILITY_MODULES.has(mod.id)) continue;
-    if (typeof mod.public?.renderHeaderAction === 'function') {
-      const part = mod.public.renderHeaderAction({ req, pathname, ctx });
-      if (part) headerActionParts.push(part);
+  if (!isOwner) {
+    for (const mod of ctx.modules || []) {
+      if (!HEADER_UTILITY_MODULES.has(mod.id)) continue;
+      if (typeof mod.public?.renderHeaderAction === 'function') {
+        const part = mod.public.renderHeaderAction({ req, pathname, ctx });
+        if (part) headerActionParts.push(part);
+      }
     }
   }
-  const moduleActionsHtml = headerActionParts.length
-    ? `<div class="bc-header-module-actions">${headerActionParts.join('')}</div>`
-    : '';
+  const headerActionsHtml = isOwner
+    ? ownerNav.actionsHtml || ''
+    : headerActionParts.length
+      ? `<div class="bc-header-module-actions">${headerActionParts.join('')}</div>`
+      : '';
 
   const logoUrl = header.brandLogo?.url || header.logoUrl || '';
   const logoAlt = header.brandLogo?.alt || header.brandName || 'Brand';
   const logoIncludesBrandName = Boolean(header.brandLogo?.includesBrandName);
   const brandName = header.brandName || 'Website';
 
+  const brandHref = isOwner ? ownerNav.brandHref || '/manage/edit' : '/';
   const brandHtml = `
-    <a href="/" class="bc-brand" aria-label="${esc(brandName)}">
+    <a href="${esc(brandHref)}" class="bc-brand" aria-label="${esc(brandName)}">
       ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(logoAlt)}" class="bc-brand-img" />` : `<span class="bc-brand-mark" aria-hidden="true"></span>`}
       ${logoUrl && logoIncludesBrandName ? '' : `<span>${esc(brandName)}</span>`}
+      ${isOwner ? '<span class="bc-owner-brand-badge">Owner Portal</span>' : ''}
     </a>`;
 
   const navHtml = navItems
     .map((item) => {
-      const isActive = pathname === item.href;
+      const isActive = isOwner ? Boolean(item.active) : pathname === item.href;
       const children = Array.isArray(item.children) ? item.children : [];
       if (children.length > 0) {
         const subLinks = children
@@ -61,8 +69,12 @@ export function renderHeader({ req, pathname, ctx }) {
     .join('');
 
   const mobileNavHtml = navItems
-    .map((item) => `<a href="${esc(item.href)}" class="bc-mobile-link ${pathname === item.href ? 'active' : ''}">${moduleIcon(item)}${esc(item.label)}</a>`)
+    .map(
+      (item) =>
+        `<a href="${esc(item.href)}" class="bc-mobile-link ${isOwner ? (item.active ? 'active' : '') : pathname === item.href ? 'active' : ''}">${moduleIcon(item)}${esc(item.label)}</a>`
+    )
     .join('');
+  const mobileExtraHtml = isOwner ? ownerNav.mobileExtraHtml || '' : '';
 
   const headerInner =
     isCenteredHeader
@@ -71,7 +83,7 @@ export function renderHeader({ req, pathname, ctx }) {
           <div class="bc-header-centered-top">
             ${brandHtml}
             <div class="bc-header-centered-utils">
-              ${moduleActionsHtml}
+              ${headerActionsHtml}
               <button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>
             </div>
           </div>
@@ -84,7 +96,7 @@ export function renderHeader({ req, pathname, ctx }) {
           ${brandHtml}
           <nav class="bc-desktop-nav">${navHtml}</nav>
           <div class="bc-header-right">
-            ${moduleActionsHtml}
+            ${headerActionsHtml}
             <button type="button" class="bc-hamburger" data-bc-nav-toggle aria-label="Toggle Menu">☰</button>
           </div>
         </div>`;
@@ -92,10 +104,28 @@ export function renderHeader({ req, pathname, ctx }) {
   return `
   <style>
     .bc-site-header {
-      ${header.sticky !== false && shell.stickyHeader !== false ? 'position: sticky; top: 0; z-index: 40;' : ''}
+      ${header.sticky !== false && (isOwner || shell.stickyHeader !== false) ? 'position: sticky; top: 0; z-index: 40;' : ''}
       background: hsl(var(--background) / 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid hsl(var(--border));
+    }
+    .bc-owner-header-bar .bc-container { max-width: 1600px; margin: 0 auto; padding: 0 1.5rem; }
+    .bc-owner-header-bar .bc-header-inner { height: 64px; }
+    .bc-owner-header-bar .bc-desktop-nav { gap: 1rem; }
+    .bc-owner-header-bar .bc-nav-label,
+    .bc-owner-header-bar .bc-nav-caret { display: none; }
+    .bc-owner-header-bar .bc-nav-link { padding: 0.25rem; }
+    .bc-owner-brand-badge {
+      font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em;
+      color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border));
+      border-radius: 999px; padding: 0.14rem 0.4rem; white-space: nowrap;
+    }
+    .bc-owner-header-actions { display: flex; align-items: center; gap: 0.5rem; }
+    .bc-owner-header-actions .bc-btn { padding: 0.4rem 0.7rem; font-size: 0.8rem; }
+    .bc-owner-mobile-signout {
+      display: flex; align-items: center; gap: 0.55rem; width: 100%;
+      background: transparent; border: 0; padding: 0.4rem 0; cursor: pointer;
+      color: hsl(var(--foreground)); font: inherit; font-weight: 500; text-align: left;
     }
     .bc-header-inner { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 1.5rem; }
     .bc-header-split .bc-desktop-nav { flex: 1; justify-content: center; }
@@ -141,17 +171,23 @@ export function renderHeader({ req, pathname, ctx }) {
       .bc-desktop-nav .bc-nav-link { padding: 0.25rem; }
       .bc-desktop-nav .bc-public-nav-icon { width: 1.1rem; height: 1.1rem; }
     }
+    @media (max-width: 1100px) {
+      .bc-owner-header-bar .bc-desktop-nav { display: none; }
+      .bc-owner-header-bar .bc-hamburger { display: inline-flex; }
+    }
     @media (max-width: 768px) {
       .bc-desktop-nav, .bc-header-cta, .bc-header-centered-bar { display: none; }
       .bc-header-centered-top { justify-content: space-between; margin-bottom: 0; }
       .bc-header-centered-utils { position: static; }
+      .bc-owner-header-actions { display: none; }
       .bc-hamburger { display: inline-flex; }
     }
   </style>
-  <header class="bc-site-header ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''}">
+  <header class="bc-site-header ${transparentHeader ? 'bc-header-transparent' : ''} ${isSplitHeader ? 'bc-header-split' : ''} ${isOwner ? 'bc-owner-header-bar' : ''}">
     ${headerInner}
     <nav class="bc-mobile-nav" data-bc-mobile-nav>
       ${mobileNavHtml}
+      ${mobileExtraHtml}
     </nav>
   </header>`;
 }

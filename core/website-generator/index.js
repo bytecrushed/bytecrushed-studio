@@ -859,19 +859,69 @@ const INLINE_PAGES = [
   { id: 'login', label: 'Account', path: '/login' }
 ];
 
-function renderOwnerShell({ project, modules, activeModuleId, contentHtml, owner }) {
+async function renderOwnerShell({
+  project,
+  modules,
+  activeModuleId,
+  contentHtml,
+  owner,
+  req,
+  ctx,
+  pathname = '/manage'
+}) {
   const ownerThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
-  const navItems = modules
+  const baseMod = modules.find((m) => m.id === 'base');
+
+  const primaryNav = [
+    { id: 'edit', href: '/manage/edit', label: 'Edit Website', icon: 'pencil' },
+    { id: 'media', href: '/manage/media', label: 'Media', icon: 'gallery' },
+    { id: 'settings', href: '/manage/settings', label: 'Site Settings', icon: 'settings' }
+  ];
+  const featureNav = modules
     .filter((m) => m.id !== 'base' && m.id !== 'home' && m.owner && typeof m.owner.renderOwnerPage === 'function')
     .map((m) => {
-      const active = activeModuleId === m.id ? 'active' : '';
       const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, icon: 'page' };
-      return \`<a href="/manage/\${escapeHtml(m.id)}" class="bc-owner-nav-item \${active}" title="\${escapeHtml(m.manifest.name)}">
-        <span class="bc-nav-icon">\${ownerIcon(meta.icon, 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">\${escapeHtml(meta.label)}</span>
-      </a>\`;
-    })
-    .join('\\n');
+      return { id: m.id, href: \`/manage/\${m.id}\`, label: meta.label, icon: meta.icon };
+    });
+  const ownerNavItems = [...primaryNav, ...featureNav].map((item) => ({
+    id: item.id,
+    href: item.href,
+    label: item.label,
+    active: activeModuleId === item.id,
+    iconHtml: \`<span class="bc-nav-icon">\${ownerIcon(item.icon, 'bc-nav-svg')}</span>\`
+  }));
+
+  const ownerActionsHtml = \`
+    <div class="bc-owner-header-actions">
+      <a href="/" target="_blank" rel="noopener" class="bc-btn bc-btn-outline">View Site ↗</a>
+      <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
+        <button type="submit" class="bc-btn bc-btn-ghost">Sign Out</button>
+      </form>
+    </div>\`;
+  const ownerMobileExtraHtml = \`
+    <a href="/" target="_blank" rel="noopener" class="bc-mobile-link">View Public Site ↗</a>
+    <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
+      <button type="submit" class="bc-owner-mobile-signout">Sign Out</button>
+    </form>\`;
+
+  const headerHtml = baseMod?.public?.renderHeader
+    ? await baseMod.public.renderHeader({
+        req,
+        pathname,
+        ctx,
+        ownerNav: {
+          items: ownerNavItems,
+          brandHref: '/manage/edit',
+          actionsHtml: ownerActionsHtml,
+          mobileExtraHtml: ownerMobileExtraHtml
+        }
+      })
+    : \`<header class="bc-owner-header-bar" style="border-bottom:1px solid hsl(var(--border)); background:hsl(var(--card));">
+        <div class="bc-container" style="display:flex; align-items:center; justify-content:space-between; min-height:64px;">
+          <strong>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</strong>
+          <a href="/manage/edit" class="bc-btn bc-btn-outline">Owner Portal</a>
+        </div>
+      </header>\`;
 
   const activeMeta = OWNER_NAV_META[activeModuleId];
   const mainHtml = activeMeta
@@ -889,44 +939,7 @@ function renderOwnerShell({ project, modules, activeModuleId, contentHtml, owner
   <link rel="stylesheet" href="\${assetUrl('/owner.css')}" />
 </head>
 <body class="bc-owner-body">
-  <header class="bc-owner-mobile-bar">
-    <button type="button" class="bc-owner-menu-btn" data-bc-owner-menu aria-label="Open Navigation Menu">☰</button>
-    <div class="bc-owner-mobile-title">\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
-    <a href="/" target="_blank" class="bc-btn bc-btn-outline" style="padding:0.35rem 0.65rem; font-size:0.78rem;">Site ↗</a>
-  </header>
-  <div class="bc-owner-backdrop" data-bc-owner-close></div>
-  <aside class="bc-owner-sidebar" id="bc-owner-sidebar">
-    <div class="bc-owner-brand" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
-      <div>
-        <div class="bc-owner-brand-title">\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
-        <div class="bc-owner-brand-sub">Owner Portal</div>
-      </div>
-      <button type="button" class="bc-owner-close-btn" data-bc-owner-close aria-label="Close Menu">×</button>
-    </div>
-    <nav class="bc-owner-nav">
-      <div class="bc-owner-nav-label">Website</div>
-      <a href="/manage/edit" class="bc-owner-nav-item \${activeModuleId === 'edit' ? 'active' : ''}">
-        <span class="bc-nav-icon">\${ownerIcon('pencil', 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">Edit Website</span>
-      </a>
-      <a href="/manage/media" class="bc-owner-nav-item \${activeModuleId === 'media' ? 'active' : ''}">
-        <span class="bc-nav-icon">\${ownerIcon('gallery', 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">Media</span>
-      </a>
-      <a href="/manage/settings" class="bc-owner-nav-item \${activeModuleId === 'settings' ? 'active' : ''}">
-        <span class="bc-nav-icon">\${ownerIcon('settings', 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">Site Settings</span>
-      </a>
-      <div class="bc-owner-nav-label" style="margin-top:1rem;">Features</div>
-      \${navItems}
-    </nav>
-    <div class="bc-owner-sidebar-footer">
-      <a href="/" target="_blank" class="bc-btn bc-btn-outline bc-btn-full">View Public Site ↗</a>
-      <form method="POST" action="/api/owner/auth-logout" style="margin-top:0.5rem;">
-        <button type="submit" class="bc-btn bc-btn-ghost bc-btn-full">Sign Out</button>
-      </form>
-    </div>
-  </aside>
+  \${headerHtml}
   <main class="bc-owner-main">
     \${mainHtml}
   </main>
@@ -1413,7 +1426,20 @@ const server = http.createServer(async (req, res) => {
             })();
           </script>
         \`;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'settings', contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'settings',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
       // Media Library
       if (segment === 'media') {
@@ -1553,19 +1579,35 @@ const server = http.createServer(async (req, res) => {
             })();
           </script>
         \`;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'media', contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'media',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
 
       // Edit Website: click-to-edit on the live site
       if (segment === 'edit') {
         const pages = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render));
         if (!pages.length) {
-          return sendHtml(res, 200, renderOwnerShell({
+          return sendHtml(res, 200, await renderOwnerShell({
             project,
             modules,
             activeModuleId: 'edit',
             contentHtml: '<div class="bc-panel"><h2>Nothing to edit yet</h2><p class="bc-muted">Install a module with a public page to edit it here.</p></div>',
-            owner
+            owner,
+            req,
+            ctx,
+            pathname
           }));
         }
         const pageOptions = pages
@@ -1852,7 +1894,20 @@ const server = http.createServer(async (req, res) => {
             })();
           </script>
         \`;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'edit', contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'edit',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
 
       if (subPath === 'home/preview') {
@@ -1931,15 +1986,31 @@ const server = http.createServer(async (req, res) => {
       const targetMod = modules.find((m) => m.id === segment);
       if (targetMod?.owner?.renderOwnerPage) {
         const contentHtml = await targetMod.owner.renderOwnerPage({ req, pathname, ctx, owner });
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: targetMod.id, contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: targetMod.id,
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
 
-      return sendHtml(res, 404, renderOwnerShell({
+      return sendHtml(res, 404, await renderOwnerShell({
         project,
         modules,
         activeModuleId: segment,
         contentHtml: '<div class="bc-panel"><h2>Module Not Found</h2><p>This module is not installed or has no owner interface.</p></div>',
-        owner
+        owner,
+        req,
+        ctx,
+        pathname
       }));
     }
 
@@ -2739,31 +2810,12 @@ body.bc-owner-body {
   font-family: var(--font-body, var(--font-sans, system-ui, sans-serif));
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  display: flex;
   min-height: 100vh;
 }
-.bc-owner-sidebar {
-  width: 260px; flex-shrink: 0; background: hsl(var(--card));
-  border-right: 1px solid hsl(var(--border));
-  display: flex; flex-direction: column; padding: 1.25rem 1rem;
-}
-.bc-owner-brand { padding: 0.25rem 0.5rem 1rem; border-bottom: 1px solid hsl(var(--border)); margin-bottom: 1rem; }
-.bc-owner-brand-title { font-weight: 700; font-size: 1rem; }
-.bc-owner-brand-sub { font-size: 0.75rem; color: hsl(var(--muted-foreground)); letter-spacing: 0.05em; }
-.bc-owner-nav { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; }
-.bc-owner-nav-label { font-size: 0.7rem; font-weight: 600; color: hsl(var(--muted-foreground)); padding: 0.85rem 0.5rem 0.25rem; letter-spacing: 0.06em; }
-.bc-owner-nav-item {
-  display: flex; align-items: center; gap: 0.6rem;
-  padding: 0.5rem 0.75rem; border-radius: var(--radius, 0.5rem);
-  text-decoration: none; color: hsl(var(--foreground)); font-size: 0.9rem; font-weight: 500;
-}
-.bc-owner-nav-item:hover { background: hsl(var(--accent)); }
-.bc-owner-nav-item.active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .bc-nav-icon { width: 1.15rem; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; flex: 0 0 auto; }
 .bc-nav-svg { width: 1.05rem; height: 1.05rem; display: block; }
 .bc-owner-header-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.65rem; height: 1.65rem; margin-right: 0.5rem; vertical-align: -0.2rem; color: hsl(var(--primary)); }
 .bc-owner-header-svg { width: 1.4rem; height: 1.4rem; display: block; }
-.bc-nav-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-edit-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem; }
 .bc-edit-tab { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; font-size: 0.85rem; font-weight: 500; border: 1px solid hsl(var(--border)); border-radius: 9999px; background: hsl(var(--background)); color: hsl(var(--foreground)); cursor: pointer; }
 .bc-edit-tab:hover { background: hsl(var(--accent)); }
@@ -2776,15 +2828,10 @@ body.bc-owner-body {
 .bc-inline-status[data-state="saved"] { color: hsl(var(--primary)); }
 .bc-inline-status[data-state="save failed"] { color: hsl(var(--destructive)); }
 .bc-inline-page-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 500; }
-.bc-owner-sidebar-footer { padding-top: 1rem; border-top: 1px solid hsl(var(--border)); }
-.bc-owner-main { flex: 1; padding: 1.75rem 2rem; max-width: 1600px; min-width: 0; width: 100%; }
-.bc-owner-mobile-bar { display: none; }
-.bc-owner-backdrop { display: none; }
-.bc-owner-close-btn { display: none; background: transparent; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); width: 34px; height: 34px; font-size: 1.25rem; line-height: 1; cursor: pointer; color: hsl(var(--foreground)); }
-.bc-owner-menu-btn { background: transparent; border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); padding: 0.4rem 0.65rem; font-size: 1.1rem; line-height: 1; cursor: pointer; color: hsl(var(--foreground)); }
+.bc-owner-main { padding: 2rem; max-width: 1600px; min-width: 0; width: 100%; margin: 0 auto; }
 .bc-owner-header { margin-bottom: 1.75rem; }
 .bc-owner-header h1 { margin: 0 0 0.35rem; font-size: 1.6rem; }
-.bc-owner-header h1, .bc-owner-brand-title, .bc-login-card h1 { font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif)); }
+.bc-owner-header h1, .bc-login-card h1 { font-family: var(--font-heading, var(--font-sans, system-ui, sans-serif)); }
 .bc-owner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
 .bc-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem; margin-top: 1rem; }
 .bc-media-card { border: 1px solid hsl(var(--border)); border-radius: var(--radius, 0.5rem); overflow: hidden; background: hsl(var(--card)); display: flex; flex-direction: column; }
@@ -2949,26 +2996,9 @@ body.bc-owner-body {
   border-top: 1px solid hsl(var(--border) / 0.6); padding-top: 0.75rem;
 }
 @media (max-width: 860px) {
-  body.bc-owner-body { flex-direction: column; }
-  .bc-owner-mobile-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-    position: sticky; top: 0; z-index: 40;
-    background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border));
-    padding: 0.75rem 1rem;
-  }
-  .bc-owner-mobile-title { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .bc-owner-backdrop.open { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.45); }
-  .bc-owner-sidebar {
-    position: fixed; inset: 0 auto 0 0; z-index: 60; width: 280px; max-width: 85vw;
-    transform: translateX(-105%); transition: transform 0.2s ease;
-    overflow-y: auto; box-shadow: var(--shadow-md);
-  }
-  .bc-owner-sidebar.open { transform: translateX(0); }
-  .bc-owner-close-btn { display: inline-flex; align-items: center; justify-content: center; }
   .bc-owner-main { padding: 1.15rem 1rem 2rem; }
   .bc-panel { padding: 1rem; margin-bottom: 1rem; }
   .bc-owner-header h1 { font-size: 1.35rem; }
-  .bc-owner-nav-item { min-height: 42px; }
   .bc-btn { min-height: 40px; }
   .bc-gallery-item { grid-template-columns: 1fr; grid-template-areas: "thumb" "fields" "actions"; }
   .bc-gallery-thumb { width: 100%; }
@@ -2985,9 +3015,6 @@ body.bc-owner-body {
   .bc-input, .bc-textarea, .bc-select { font-size: 16px; }
   .bc-form-actions { flex-direction: column; align-items: stretch; }
   .bc-login-card { padding: 1.5rem 1.25rem; }
-  .bc-owner-nav-item { justify-content: center; }
-  .bc-nav-title { display: none; }
-  .bc-owner-nav-label { text-align: center; }
 }
 `;
 }
@@ -3235,29 +3262,25 @@ window.bcOpenImageEditor = function(options) {
 
 
 (function() {
-  const sidebar = document.getElementById('bc-owner-sidebar');
-  const backdrop = document.querySelector('.bc-owner-backdrop');
-  if (!sidebar) return;
-
-  function openMenu() {
-    sidebar.classList.add('open');
-    if (backdrop) backdrop.classList.add('open');
-  }
   function closeMenu() {
-    sidebar.classList.remove('open');
-    if (backdrop) backdrop.classList.remove('open');
+    document.querySelectorAll('[data-bc-mobile-nav].open').forEach(function(nav) {
+      nav.classList.remove('open');
+    });
   }
 
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-bc-owner-menu]')) {
-      openMenu();
+  document.addEventListener('click', function(e) {
+    var toggle = e.target.closest('[data-bc-nav-toggle]');
+    if (toggle) {
+      var header = toggle.closest('.bc-site-header');
+      var nav = header && header.querySelector('[data-bc-mobile-nav]');
+      if (nav) nav.classList.toggle('open');
       return;
     }
-    if (e.target.closest('[data-bc-owner-close]') || e.target.closest('.bc-owner-nav-item')) {
+    if (e.target.closest('[data-bc-mobile-nav] a, [data-bc-mobile-nav] button')) {
       closeMenu();
     }
   });
-  document.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') closeMenu();
   });
 })();

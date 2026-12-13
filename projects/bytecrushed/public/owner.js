@@ -240,29 +240,25 @@ window.bcOpenImageEditor = function(options) {
 
 
 (function() {
-  const sidebar = document.getElementById('bc-owner-sidebar');
-  const backdrop = document.querySelector('.bc-owner-backdrop');
-  if (!sidebar) return;
-
-  function openMenu() {
-    sidebar.classList.add('open');
-    if (backdrop) backdrop.classList.add('open');
-  }
   function closeMenu() {
-    sidebar.classList.remove('open');
-    if (backdrop) backdrop.classList.remove('open');
+    document.querySelectorAll('[data-bc-mobile-nav].open').forEach(function(nav) {
+      nav.classList.remove('open');
+    });
   }
 
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-bc-owner-menu]')) {
-      openMenu();
+  document.addEventListener('click', function(e) {
+    var toggle = e.target.closest('[data-bc-nav-toggle]');
+    if (toggle) {
+      var header = toggle.closest('.bc-site-header');
+      var nav = header && header.querySelector('[data-bc-mobile-nav]');
+      if (nav) nav.classList.toggle('open');
       return;
     }
-    if (e.target.closest('[data-bc-owner-close]') || e.target.closest('.bc-owner-nav-item')) {
+    if (e.target.closest('[data-bc-mobile-nav] a, [data-bc-mobile-nav] button')) {
       closeMenu();
     }
   });
-  document.addEventListener('keydown', (e) => {
+  document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') closeMenu();
   });
 })();

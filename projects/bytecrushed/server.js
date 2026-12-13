@@ -777,19 +777,69 @@ const INLINE_PAGES = [
   { id: 'login', label: 'Account', path: '/login' }
 ];
 
-function renderOwnerShell({ project, modules, activeModuleId, contentHtml, owner }) {
+async function renderOwnerShell({
+  project,
+  modules,
+  activeModuleId,
+  contentHtml,
+  owner,
+  req,
+  ctx,
+  pathname = '/manage'
+}) {
   const ownerThemeMode = project.themeMode === 'light' || project.themeMode === 'dark' ? project.themeMode : 'auto';
-  const navItems = modules
+  const baseMod = modules.find((m) => m.id === 'base');
+
+  const primaryNav = [
+    { id: 'edit', href: '/manage/edit', label: 'Edit Website', icon: 'pencil' },
+    { id: 'media', href: '/manage/media', label: 'Media', icon: 'gallery' },
+    { id: 'settings', href: '/manage/settings', label: 'Site Settings', icon: 'settings' }
+  ];
+  const featureNav = modules
     .filter((m) => m.id !== 'base' && m.id !== 'home' && m.owner && typeof m.owner.renderOwnerPage === 'function')
     .map((m) => {
-      const active = activeModuleId === m.id ? 'active' : '';
       const meta = OWNER_NAV_META[m.id] || { label: m.manifest.name, icon: 'page' };
-      return `<a href="/manage/${escapeHtml(m.id)}" class="bc-owner-nav-item ${active}" title="${escapeHtml(m.manifest.name)}">
-        <span class="bc-nav-icon">${ownerIcon(meta.icon, 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">${escapeHtml(meta.label)}</span>
-      </a>`;
-    })
-    .join('\n');
+      return { id: m.id, href: `/manage/${m.id}`, label: meta.label, icon: meta.icon };
+    });
+  const ownerNavItems = [...primaryNav, ...featureNav].map((item) => ({
+    id: item.id,
+    href: item.href,
+    label: item.label,
+    active: activeModuleId === item.id,
+    iconHtml: `<span class="bc-nav-icon">${ownerIcon(item.icon, 'bc-nav-svg')}</span>`
+  }));
+
+  const ownerActionsHtml = `
+    <div class="bc-owner-header-actions">
+      <a href="/" target="_blank" rel="noopener" class="bc-btn bc-btn-outline">View Site ↗</a>
+      <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
+        <button type="submit" class="bc-btn bc-btn-ghost">Sign Out</button>
+      </form>
+    </div>`;
+  const ownerMobileExtraHtml = `
+    <a href="/" target="_blank" rel="noopener" class="bc-mobile-link">View Public Site ↗</a>
+    <form method="POST" action="/api/owner/auth-logout" style="margin:0;">
+      <button type="submit" class="bc-owner-mobile-signout">Sign Out</button>
+    </form>`;
+
+  const headerHtml = baseMod?.public?.renderHeader
+    ? await baseMod.public.renderHeader({
+        req,
+        pathname,
+        ctx,
+        ownerNav: {
+          items: ownerNavItems,
+          brandHref: '/manage/edit',
+          actionsHtml: ownerActionsHtml,
+          mobileExtraHtml: ownerMobileExtraHtml
+        }
+      })
+    : `<header class="bc-owner-header-bar" style="border-bottom:1px solid hsl(var(--border)); background:hsl(var(--card));">
+        <div class="bc-container" style="display:flex; align-items:center; justify-content:space-between; min-height:64px;">
+          <strong>${escapeHtml(project.siteSettings?.siteTitle || project.name)}</strong>
+          <a href="/manage/edit" class="bc-btn bc-btn-outline">Owner Portal</a>
+        </div>
+      </header>`;
 
   const activeMeta = OWNER_NAV_META[activeModuleId];
   const mainHtml = activeMeta
@@ -807,44 +857,7 @@ function renderOwnerShell({ project, modules, activeModuleId, contentHtml, owner
   <link rel="stylesheet" href="${assetUrl('/owner.css')}" />
 </head>
 <body class="bc-owner-body">
-  <header class="bc-owner-mobile-bar">
-    <button type="button" class="bc-owner-menu-btn" data-bc-owner-menu aria-label="Open Navigation Menu">☰</button>
-    <div class="bc-owner-mobile-title">${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
-    <a href="/" target="_blank" class="bc-btn bc-btn-outline" style="padding:0.35rem 0.65rem; font-size:0.78rem;">Site ↗</a>
-  </header>
-  <div class="bc-owner-backdrop" data-bc-owner-close></div>
-  <aside class="bc-owner-sidebar" id="bc-owner-sidebar">
-    <div class="bc-owner-brand" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
-      <div>
-        <div class="bc-owner-brand-title">${escapeHtml(project.siteSettings?.siteTitle || project.name)}</div>
-        <div class="bc-owner-brand-sub">Owner Portal</div>
-      </div>
-      <button type="button" class="bc-owner-close-btn" data-bc-owner-close aria-label="Close Menu">×</button>
-    </div>
-    <nav class="bc-owner-nav">
-      <div class="bc-owner-nav-label">Website</div>
-      <a href="/manage/edit" class="bc-owner-nav-item ${activeModuleId === 'edit' ? 'active' : ''}">
-        <span class="bc-nav-icon">${ownerIcon('pencil', 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">Edit Website</span>
-      </a>
-      <a href="/manage/media" class="bc-owner-nav-item ${activeModuleId === 'media' ? 'active' : ''}">
-        <span class="bc-nav-icon">${ownerIcon('gallery', 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">Media</span>
-      </a>
-      <a href="/manage/settings" class="bc-owner-nav-item ${activeModuleId === 'settings' ? 'active' : ''}">
-        <span class="bc-nav-icon">${ownerIcon('settings', 'bc-nav-svg')}</span>
-        <span class="bc-nav-title">Site Settings</span>
-      </a>
-      <div class="bc-owner-nav-label" style="margin-top:1rem;">Features</div>
-      ${navItems}
-    </nav>
-    <div class="bc-owner-sidebar-footer">
-      <a href="/" target="_blank" class="bc-btn bc-btn-outline bc-btn-full">View Public Site ↗</a>
-      <form method="POST" action="/api/owner/auth-logout" style="margin-top:0.5rem;">
-        <button type="submit" class="bc-btn bc-btn-ghost bc-btn-full">Sign Out</button>
-      </form>
-    </div>
-  </aside>
+  ${headerHtml}
   <main class="bc-owner-main">
     ${mainHtml}
   </main>
@@ -1331,7 +1344,20 @@ const server = http.createServer(async (req, res) => {
             })();
           </script>
         `;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'settings', contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'settings',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
       // Media Library
       if (segment === 'media') {
@@ -1471,19 +1497,35 @@ const server = http.createServer(async (req, res) => {
             })();
           </script>
         `;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'media', contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'media',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
 
       // Edit Website: click-to-edit on the live site
       if (segment === 'edit') {
         const pages = INLINE_PAGES.filter((p) => modules.some((m) => m.id === p.id && m.public?.render));
         if (!pages.length) {
-          return sendHtml(res, 200, renderOwnerShell({
+          return sendHtml(res, 200, await renderOwnerShell({
             project,
             modules,
             activeModuleId: 'edit',
             contentHtml: '<div class="bc-panel"><h2>Nothing to edit yet</h2><p class="bc-muted">Install a module with a public page to edit it here.</p></div>',
-            owner
+            owner,
+            req,
+            ctx,
+            pathname
           }));
         }
         const pageOptions = pages
@@ -1770,7 +1812,20 @@ const server = http.createServer(async (req, res) => {
             })();
           </script>
         `;
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: 'edit', contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: 'edit',
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
 
       if (subPath === 'home/preview') {
@@ -1849,15 +1904,31 @@ const server = http.createServer(async (req, res) => {
       const targetMod = modules.find((m) => m.id === segment);
       if (targetMod?.owner?.renderOwnerPage) {
         const contentHtml = await targetMod.owner.renderOwnerPage({ req, pathname, ctx, owner });
-        return sendHtml(res, 200, renderOwnerShell({ project, modules, activeModuleId: targetMod.id, contentHtml, owner }));
+        return sendHtml(
+          res,
+          200,
+          await renderOwnerShell({
+            project,
+            modules,
+            activeModuleId: targetMod.id,
+            contentHtml,
+            owner,
+            req,
+            ctx,
+            pathname
+          })
+        );
       }
 
-      return sendHtml(res, 404, renderOwnerShell({
+      return sendHtml(res, 404, await renderOwnerShell({
         project,
         modules,
         activeModuleId: segment,
         contentHtml: '<div class="bc-panel"><h2>Module Not Found</h2><p>This module is not installed or has no owner interface.</p></div>',
-        owner
+        owner,
+        req,
+        ctx,
+        pathname
       }));
     }
 
