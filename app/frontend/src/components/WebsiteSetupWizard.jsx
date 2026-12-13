@@ -24,7 +24,7 @@ import { ScaledPreviewFrame } from '@/components/ScaledPreviewFrame';
 import { ColorSeedSwatches, ThemeColorsDialog } from '@/components/ThemeColorEditor';
 import { DEFAULT_THEME_SEEDS } from '@/lib/themeDefaults';
 import { groupModulesByCategory } from '@/lib/moduleCategories';
-import { DEFAULT_HOME_MODULE_IDS, MODULE_PAGE_ROUTES, isPageCapableModule } from '@/lib/pageRoutes';
+import { DEFAULT_HOME_MODULE_IDS, MODULE_PAGE_ROUTES, getModuleDisplayName, isPageCapableModule } from '@/lib/pageRoutes';
 import { NAV_DISPLAY_OPTIONS, getModuleNavDisplay } from '@/lib/moduleNavigation';
 
 function readAndResizeLogo(file) {
@@ -735,7 +735,7 @@ export function WebsiteSetupWizard({
                                 </span>
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                                    <span>{m.name}</span>
+                                    <span>{getModuleDisplayName(m.id, m.name, { navLabel: navSettings[m.id]?.label })}</span>
                                     {MODULE_PAGE_ROUTES[m.id] && (
                                       <code className="rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
                                         {MODULE_PAGE_ROUTES[m.id].path}
@@ -909,7 +909,7 @@ export function WebsiteSetupWizard({
                                 : 'bg-background hover:bg-accent'
                             }`}
                           >
-                            <div className="font-semibold">{mod.name}</div>
+                            <div className="font-semibold">{getModuleDisplayName(mod.id, mod.name, { navLabel: navSettings[mod.id]?.label })}</div>
                             {chosenObj && (
                               <div className={`text-[10px] ${isFocused ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
                                 {chosenObj.name}
@@ -923,7 +923,7 @@ export function WebsiteSetupWizard({
                     {activeLayoutMod && (
                       <div className="space-y-2 rounded-lg border bg-background p-3.5 shadow-sm">
                         <div className="text-xs font-semibold">
-                          {activeLayoutMod.name} — Choose Layout
+                          {getModuleDisplayName(activeLayoutMod.id, activeLayoutMod.name, { navLabel: navSettings[activeLayoutMod.id]?.label })} — Choose Layout
                         </div>
                         <div className="space-y-2">
                           {(activeLayoutMod.layouts || []).map((l) => {

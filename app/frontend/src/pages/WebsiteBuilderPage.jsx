@@ -35,7 +35,7 @@ import { ScaledPreviewFrame } from '@/components/ScaledPreviewFrame';
 import { ColorSeedSwatches, ThemeColorsDialog } from '@/components/ThemeColorEditor';
 import { DEFAULT_THEME_SEEDS } from '@/lib/themeDefaults';
 import { groupModulesByCategory } from '@/lib/moduleCategories';
-import { MODULE_PAGE_ROUTES, getEffectiveModuleMode, isPageCapableModule } from '@/lib/pageRoutes';
+import { MODULE_PAGE_ROUTES, getEffectiveModuleMode, getModuleDisplayName, isPageCapableModule } from '@/lib/pageRoutes';
 import { NAV_DISPLAY_OPTIONS, getHeaderNavDisplayFallback, getModuleNavDisplay, isModuleNavVisible } from '@/lib/moduleNavigation';
 import { getModuleIcon } from '@/lib/moduleIcons';
 
@@ -359,6 +359,7 @@ export function WebsiteBuilderPage({
     const q = moduleSearch.trim().toLowerCase();
     const matchesSearch =
       !q ||
+      getModuleDisplayName(m.id, m.name).toLowerCase().includes(q) ||
       m.name.toLowerCase().includes(q) ||
       m.id.toLowerCase().includes(q) ||
       (m.description || '').toLowerCase().includes(q) ||
@@ -371,7 +372,9 @@ export function WebsiteBuilderPage({
 
   const renderInstalledModuleRow = (mod, { extraBadge = null, orderIdx = null, canMoveUp = false, canMoveDown = false } = {}) => {
     const reg = activeProject.modules?.[mod.id];
-    const activeLayoutId = reg?.config?.layout || (mod.layouts || []).find((l) => l.default)?.id;
+    const moduleConfig = reg?.config || {};
+    const displayName = getModuleDisplayName(mod.id, mod.name, moduleConfig);
+    const activeLayoutId = moduleConfig.layout || (mod.layouts || []).find((l) => l.default)?.id;
     const activeLayoutObj = (mod.layouts || []).find((l) => l.id === activeLayoutId);
     const reqReasons = requiredByMap[mod.id] || [];
     const cannotRemove = mod.required || reqReasons.length > 0;
@@ -399,7 +402,6 @@ export function WebsiteBuilderPage({
     const isPageModule = isPageCapableModule(mod.id);
     const isLogin = mod.id === 'login';
     const isSeparate = separatePages.includes(mod.id);
-    const moduleConfig = reg?.config || {};
     const showInNav = isModuleNavVisible(moduleConfig);
     const headerDisplay = getModuleNavDisplay(moduleConfig, 'header', activeHeaderLayoutId);
     const footerDisplay = getModuleNavDisplay(moduleConfig, 'footer', activeHeaderLayoutId);
@@ -421,7 +423,7 @@ export function WebsiteBuilderPage({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="truncate text-sm font-medium">{mod.name}</span>
+            <span className="truncate text-sm font-medium">{displayName}</span>
             {mod.required && <Badge variant="outline" className="h-5 px-1.5 text-[10px]">Shell</Badge>}
             {extraBadge}
             {reqReasons.length > 0 && (
@@ -603,7 +605,7 @@ export function WebsiteBuilderPage({
               title={
                 reqReasons.length > 0
                   ? `Required by ${reqReasons.join(', ')} — disable or remove dependent items first`
-                  : `Remove ${mod.name}`
+                  : `Remove ${displayName}`
               }
               onClick={() => onRemoveModule(activeProject.slug, mod.id)}
             >
@@ -674,6 +676,9 @@ export function WebsiteBuilderPage({
   const modalLayoutConfig = layoutModalMod
     ? activeProject.modules?.[layoutModalMod.id]?.config || {}
     : {};
+  const modalLayoutDisplayName = layoutModalMod
+    ? getModuleDisplayName(layoutModalMod.id, layoutModalMod.name, modalLayoutConfig)
+    : '';
   const modalActiveLayoutId = layoutModalMod
     ? layoutModalMod.id === 'base' && layoutPickerGroup
       ? resolveBaseLayoutId(modalLayoutConfig, layoutPickerGroup, layoutModalMod.layouts)
@@ -1071,7 +1076,7 @@ export function WebsiteBuilderPage({
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-                                  <span>{mod.name}</span>
+                                  <span>{getModuleDisplayName(mod.id, mod.name)}</span>
                                   <Badge
                                     variant={mod.moduleType === 'functional' ? 'default' : 'outline'}
                                     className="text-[10px]"
@@ -1127,7 +1132,7 @@ export function WebsiteBuilderPage({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <DialogTitle>
-                  Choose {layoutPickerLabel ? `${layoutPickerLabel} ` : ''}Layout — {layoutModalMod?.name}
+                  Choose {layoutPickerLabel ? `${layoutPickerLabel} ` : ''}Layout — {modalLayoutDisplayName}
                 </DialogTitle>
                 <DialogDescription>
                   True-scale preview (1920×1080 desktop, 768×1024 tablet, or 390×844 mobile shrunk to fit).{' '}
@@ -1207,7 +1212,7 @@ export function WebsiteBuilderPage({
                   viewport={layoutPreviewViewport}
                   iframeKey={`${layoutModalMod.id}-${layoutPickerGroup || 'layout'}-${previewLayoutId}`}
                   src={`/api/projects/${encodeURIComponent(activeProject.slug)}/modules/${encodeURIComponent(layoutModalMod.id)}/layout-preview?layout=${encodeURIComponent(previewLayoutId)}${layoutPickerGroup ? `&scope=${encodeURIComponent(layoutPickerGroup)}` : ''}`}
-                  title={`${layoutModalMod.name} Layout Preview`}
+                  title={`${modalLayoutDisplayName} Layout Preview`}
                 />
               </div>
             </div>

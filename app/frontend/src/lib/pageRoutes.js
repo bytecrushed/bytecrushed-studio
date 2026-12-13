@@ -20,6 +20,11 @@ export const MODULE_PAGE_ROUTES = {
 
 export const DEFAULT_HOME_MODULE_IDS = ['hero', 'features', 'stats', 'testimonials', 'team', 'pricing', 'faq'];
 
+export function getModuleDisplayName(moduleId, fallbackName = '', config = {}) {
+  const customLabel = typeof config?.navLabel === 'string' ? config.navLabel.trim() : '';
+  return customLabel || MODULE_PAGE_ROUTES[moduleId]?.label || fallbackName || moduleId;
+}
+
 export function isPageCapableModule(moduleId) {
   return Boolean(MODULE_PAGE_ROUTES[moduleId]);
 }
