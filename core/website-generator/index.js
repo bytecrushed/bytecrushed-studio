@@ -856,16 +856,12 @@ function createModuleContext(project, modules) {
   const ROUTE_TO_MODULE = Object.fromEntries(
     Object.entries(MODULE_DEFAULT_ROUTE).map(([id, href]) => [href, id])
   );
-  const homepageCfg = project.homepageConfig || { mode: 'multi-page', separatePages: [] };
+  const homepageCfg = project.homepageConfig || { separatePages: [] };
   const installedIds = new Set(modules.map((m) => m.id));
 
   function isModuleSeparatePage(moduleId) {
     if (!MODULE_DEFAULT_ROUTE[moduleId]) return false;
-    if (homepageCfg.mode === 'single-page') return false;
-    if (homepageCfg.mode === 'custom') {
-      return Array.isArray(homepageCfg.separatePages) && homepageCfg.separatePages.includes(moduleId);
-    }
-    return true;
+    return Array.isArray(homepageCfg.separatePages) && homepageCfg.separatePages.includes(moduleId);
   }
 
   function isHrefAvailable(href) {
@@ -1794,7 +1790,7 @@ const server = http.createServer(async (req, res) => {
           tagline: project.siteSettings?.tagline || project.businessDetails?.tagline || '',
           themeMode: project.themeMode || 'auto',
           businessDetails: project.businessDetails || {},
-          homepageConfig: project.homepageConfig || { mode: 'multi-page', separatePages: [] }
+          homepageConfig: project.homepageConfig || { separatePages: [] }
         };
         return sendJson(res, 200, {
           project: safeProject,
@@ -7569,11 +7565,7 @@ export async function renderModuleLayoutPreviewHtml({
   try {
     const isModuleSeparatePage = (modId) => {
       if (!MODULE_ROUTE_BY_ID[modId]) return false;
-      if (effectiveHomepageConfig.mode === 'single-page') return false;
-      if (effectiveHomepageConfig.mode === 'custom') {
-        return effectiveHomepageConfig.separatePages.includes(modId);
-      }
-      return true;
+      return effectiveHomepageConfig.separatePages.includes(modId);
     };
     const resolveModuleHref = (href) => {
       if (!href || typeof href !== 'string') return href;
@@ -7749,7 +7741,6 @@ export async function renderVirtualSitePreviewHtml({
   themeAccents = null,
   themeBackgrounds = null,
   themeTokens = null,
-  homeMode = 'multi-page',
   separatePages = [],
   siteName = '',
   siteTagline = '',
@@ -7774,10 +7765,7 @@ export async function renderVirtualSitePreviewHtml({
     : typeof separatePages === 'string' && separatePages.trim()
       ? separatePages.split(',').map((s) => s.trim()).filter(Boolean)
       : [];
-  const effectiveHomepageConfig = normalizeHomepageConfig({
-    mode: homeMode || 'multi-page',
-    separatePages: parsedSeparate
-  });
+  const effectiveHomepageConfig = normalizeHomepageConfig({ separatePages: parsedSeparate });
 
   const displayTitle = String(siteName || '').trim() || 'Your Business Name';
   const displayTagline = String(siteTagline || '').trim() || 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
@@ -7894,11 +7882,7 @@ export async function renderVirtualSitePreviewHtml({
     const installedSet = new Set(loadedModules.map((m) => m.id));
     const isModuleSeparatePage = (modId) => {
       if (!MODULE_ROUTE_BY_ID[modId]) return false;
-      if (effectiveHomepageConfig.mode === 'single-page') return false;
-      if (effectiveHomepageConfig.mode === 'custom') {
-        return effectiveHomepageConfig.separatePages.includes(modId);
-      }
-      return true;
+      return effectiveHomepageConfig.separatePages.includes(modId);
     };
     const isHrefAvailable = (href) => {
       if (!href || typeof href !== 'string') return false;

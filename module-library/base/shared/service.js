@@ -103,7 +103,7 @@ function getOrderedContentModules(ctx) {
  * Page modules generate navigation items in moduleOrder. Section modules
  * compose the landing page and never create their own nav items.
  */
-export function getEffectiveNavigation(ctx) {
+export function getEffectiveNavigation(ctx, target = 'header') {
   const resolveHref = (href) =>
     typeof ctx.resolveModuleHref === 'function' ? ctx.resolveModuleHref(href) : href;
   const items = [];
@@ -129,22 +129,26 @@ export function getEffectiveNavigation(ctx) {
     const modNav = MODULE_NAV[mod.id] || mod.manifest?.nav || null;
     if (!modNav || !modNav.href) continue;
     const label = modNav.label || mod.manifest?.name || mod.id;
+    const config = mod.registration?.config || {};
+    const visible = target === 'footer'
+      ? config.showInFooter !== false
+      : config.showInHeader !== false;
 
     // Without section modules, the first page module takes over the "/" landing slot.
     if (!landingAssigned) {
-      pushItem({ id: `mod-${mod.id}`, label, href: '/' });
       landingAssigned = true;
+      if (visible) pushItem({ id: `mod-${mod.id}`, label, href: '/' });
       continue;
     }
 
-    pushItem({ id: `mod-${mod.id}`, label, href: modNav.href });
+    if (visible) pushItem({ id: `mod-${mod.id}`, label, href: modNav.href });
   }
 
   return items;
 }
 
 export function getEffectiveFooterLinks(ctx) {
-  return getEffectiveNavigation(ctx).map((item) => ({
+  return getEffectiveNavigation(ctx, 'footer').map((item) => ({
     label: item.label,
     href: item.href
   }));

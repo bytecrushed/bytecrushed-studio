@@ -17,10 +17,5 @@ export function isPageCapableModule(moduleId) {
 
 export function getEffectiveModuleMode(moduleId, homepageConfig) {
   if (!MODULE_PAGE_ROUTES[moduleId]) return 'home';
-  const mode = homepageConfig?.mode || 'multi-page';
-  if (mode === 'single-page') return 'home';
-  if (mode === 'custom') {
-    return (homepageConfig?.separatePages || []).includes(moduleId) ? 'separate' : 'home';
-  }
-  return 'separate';
+  return (homepageConfig?.separatePages || []).includes(moduleId) ? 'separate' : 'home';
 }

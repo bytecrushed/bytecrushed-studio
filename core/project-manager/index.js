@@ -239,7 +239,7 @@ export function listProjects() {
           ...safeProject,
           modules: normalized.modules,
           moduleOrder: normalized.moduleOrder,
-          homepageConfig: normalizeHomepageConfig(safeProject.homepageConfig),
+          homepageConfig: normalizeHomepageConfig(safeProject.homepageConfig, Object.keys(safeProject.modules || {})),
           businessDetails: normalizeBusinessDetails(safeProject.businessDetails, safeProject, baseData, contactData)
         })
       );
@@ -263,7 +263,7 @@ export function getProject(slug) {
     ...safeProject,
     modules: normalized.modules,
     moduleOrder: normalized.moduleOrder,
-    homepageConfig: normalizeHomepageConfig(safeProject.homepageConfig),
+    homepageConfig: normalizeHomepageConfig(safeProject.homepageConfig, Object.keys(safeProject.modules || {})),
     businessDetails: normalizeBusinessDetails(safeProject.businessDetails, safeProject, baseData, contactData),
     projectDir
   });
@@ -396,7 +396,7 @@ export function createProject({
     themeLight: effectiveThemeLight,
     themeDark: effectiveThemeDark,
     themeTokens: effectiveThemeTokens,
-    homepageConfig: normalizeHomepageConfig(homepageConfig),
+    homepageConfig: normalizeHomepageConfig(homepageConfig, resolved.moduleIds),
     siteSettings: {
       siteTitle: trimmedName,
       tagline: description.trim() || 'Built with ByteCrushed Studio',
@@ -517,8 +517,8 @@ export function updateProject(slug, updates = {}) {
     modules: normalized.modules,
     homepageConfig:
       updates.homepageConfig !== undefined
-        ? normalizeHomepageConfig(updates.homepageConfig)
-        : normalizeHomepageConfig(existing.homepageConfig),
+        ? normalizeHomepageConfig(updates.homepageConfig, Object.keys(existing.modules || {}))
+        : normalizeHomepageConfig(existing.homepageConfig, Object.keys(existing.modules || {})),
     siteSettings: updates.siteSettings
       ? { ...existing.siteSettings, ...updates.siteSettings }
       : existing.siteSettings,

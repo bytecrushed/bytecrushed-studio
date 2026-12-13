@@ -146,7 +146,7 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const isOwner = Boolean(ownerNav);
   const baseData = getBaseData(ctx);
   const { header = {}, footer = {} } = baseData;
-  const navItems = isOwner ? ownerNav.items || [] : getEffectiveNavigation(ctx);
+  const navItems = isOwner ? ownerNav.items || [] : getEffectiveNavigation(ctx, 'header');
   const headerLayout = !isOwner ? resolveHeaderLayout(ctx) : HEADER_LAYOUTS[DEFAULT_HEADER_LAYOUT];
   const shell = headerLayout;
   const navStyle = isOwner ? 'adaptive' : shell.navStyle || 'adaptive';

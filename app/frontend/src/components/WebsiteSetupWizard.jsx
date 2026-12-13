@@ -3,13 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  FileText,
   Globe,
   Layers,
   Monitor,
   Palette,
   Rocket,
-  ScrollText,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
@@ -72,7 +70,7 @@ function SelectedCheck({ active }) {
 const WIZARD_STEPS = [
   { id: 'identity', num: 1, title: 'Site Identity', short: 'Identity', icon: Sparkles },
   { id: 'modules', num: 2, title: 'Site Modules', short: 'Modules', icon: Layers },
-  { id: 'layouts', num: 3, title: 'Layouts & Routing', short: 'Layouts', icon: SlidersHorizontal },
+  { id: 'layouts', num: 3, title: 'Module Layouts', short: 'Layouts', icon: SlidersHorizontal },
   { id: 'launch', num: 4, title: 'Design & Launch', short: 'Launch', icon: Rocket }
 ];
 
@@ -108,8 +106,8 @@ export function WebsiteSetupWizard({
   const [logoAlt, setLogoAlt] = useState('');
   const [logoIncludesBrandName, setLogoIncludesBrandName] = useState('');
   const [logoError, setLogoError] = useState('');
-  const [homepageMode, setHomepageMode] = useState('multi-page');
   const [separatePages, setSeparatePages] = useState([]);
+  const [navFlags, setNavFlags] = useState({});
   const [ownerPassword, setOwnerPassword] = useState('');
 
   const [previewViewport, setPreviewViewport] = useState('desktop'); // 'desktop' | 'tablet' | 'mobile'
@@ -132,7 +130,11 @@ export function WebsiteSetupWizard({
     if (!open) return;
     setStepIdx(0);
     setError('');
-    setSelectedModules((prev) => (prev.length > 0 ? prev : ['base', 'hero', 'features', 'contact']));
+    const nextModules = selectedModules.length > 0 ? selectedModules : ['base', 'hero', 'features', 'contact'];
+    setSelectedModules(nextModules);
+    const pages = nextModules.filter((id) => isPageCapableModule(id));
+    setSeparatePages(pages);
+    setNavFlags(Object.fromEntries(pages.map((id) => [id, { header: true, footer: true }])));
   }, [open]);
 
   useEffect(() => {
@@ -209,9 +211,7 @@ export function WebsiteSetupWizard({
 
   const isModSeparateInPreview = (modId) => {
     if (!MODULE_PAGE_ROUTES[modId]) return false;
-    if (homepageMode === 'single-page') return false;
-    if (homepageMode === 'custom') return separatePages.includes(modId);
-    return true;
+    return separatePages.includes(modId);
   };
 
   const previewPages = [
@@ -233,13 +233,28 @@ export function WebsiteSetupWizard({
 
   const toggleModule = (id, locked) => {
     if (locked) return;
-    setSelectedModules((prev) => {
-      if (prev.includes(id)) {
-        const next = prev.filter((m) => m !== id);
-        if (MODULE_PAGE_ROUTES[id]?.path === previewPath) setPreviewPath('/');
-        return next;
+    if (selectedModules.includes(id)) {
+      const next = selectedModules.filter((m) => m !== id);
+      setSelectedModules(next);
+      setSeparatePages((prev) => prev.filter((m) => m !== id));
+      setNavFlags((prev) => {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
+      if (MODULE_PAGE_ROUTES[id]?.path === previewPath) setPreviewPath('/');
+      return;
+    }
+    const next = expandWithRequiredModules([...selectedModules, id]);
+    const addedPages = next.filter((m) => isPageCapableModule(m) && !selectedModules.includes(m));
+    setSelectedModules(next);
+    setSeparatePages((prev) => Array.from(new Set([...prev, ...addedPages])));
+    setNavFlags((prev) => {
+      const copy = { ...prev };
+      for (const pageId of addedPages) {
+        if (!copy[pageId]) copy[pageId] = { header: true, footer: true };
       }
-      return expandWithRequiredModules([...prev, id]);
+      return copy;
     });
   };
 
@@ -278,6 +293,15 @@ export function WebsiteSetupWizard({
     const chosen = getChosenLayoutId(mod);
     if (chosen) effectiveModuleConfig[mod.id] = { layout: chosen };
   }
+  for (const id of selectedModules) {
+    const flags = navFlags[id];
+    if (!flags) continue;
+    effectiveModuleConfig[id] = {
+      ...(effectiveModuleConfig[id] || {}),
+      showInHeader: flags.header !== false,
+      showInFooter: flags.footer !== false
+    };
+  }
   const currentStep = WIZARD_STEPS[stepIdx] || WIZARD_STEPS[0];
 
   const previewQuery = new URLSearchParams({
@@ -290,7 +314,6 @@ export function WebsiteSetupWizard({
     foundationStyleId,
     typeStyleId,
     themeTokens: JSON.stringify({ radius: themeRadius, thinLines }),
-    homeMode: homepageMode,
     separatePages: separatePages.filter((id) => validPageIdSet.has(id)).join(','),
     name: debouncedIdentity.name || '',
     tagline: debouncedIdentity.description || ''
@@ -387,7 +410,6 @@ export function WebsiteSetupWizard({
         modules: selectedModules,
         moduleConfig: effectiveModuleConfig,
         homepageConfig: {
-          mode: homepageMode,
           separatePages: separatePages.filter((id) => validPageIdSet.has(id))
         },
         themeMode,
@@ -726,86 +748,76 @@ export function WebsiteSetupWizard({
                     </div>
                   ))}
                 </div>
+                {configurablePageItems.length > 0 ? (
+                  <div className="space-y-2.5 rounded-lg border bg-background p-4 shadow-sm">
+                    <div>
+                      <h2 className="text-sm font-semibold">Page placement &amp; navigation</h2>
+                      <p className="text-xs text-muted-foreground">
+                        Choose whether each page module appears on Home or on its own URL, and whether it appears in the header and footer.
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {configurablePageItems.map((item) => {
+                        const isSeparate = separatePages.includes(item.id);
+                        const flags = navFlags[item.id] || { header: true, footer: true };
+                        return (
+                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-background px-3 py-2">
+                            <div className="min-w-0">
+                              <div className="text-xs font-medium">{item.label}</div>
+                              <div className="font-mono text-[10px] text-muted-foreground">{isSeparate ? item.path : `/#section-${item.id}`}</div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <div className="flex rounded border p-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSeparatePages((prev) => prev.filter((id) => id !== item.id))}
+                                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${!isSeparate ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                                >
+                                  On Home
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setSeparatePages((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]))}
+                                  className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${isSeparate ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                                >
+                                  Separate
+                                </button>
+                              </div>
+                              {item.id !== 'login' ? (
+                                <>
+                                  <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                    <input
+                                      type="checkbox"
+                                      checked={flags.header !== false}
+                                      onChange={(event) => setNavFlags((prev) => ({ ...prev, [item.id]: { ...(prev[item.id] || { header: true, footer: true }), header: event.target.checked } }))}
+                                    />
+                                    Header
+                                  </label>
+                                  <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                    <input
+                                      type="checkbox"
+                                      checked={flags.footer !== false}
+                                      onChange={(event) => setNavFlags((prev) => ({ ...prev, [item.id]: { ...(prev[item.id] || { header: true, footer: true }), footer: event.target.checked } }))}
+                                    />
+                                    Footer
+                                  </label>
+                                </>
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground">Account header utility</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </>
             )}
 
-            {/* STEP 3: MODULE LAYOUTS & PAGE ROUTING */}
+            {/* STEP 3: MODULE LAYOUTS */}
             {currentStep.id === 'layouts' && (
               <>
-                <div className="space-y-2.5 rounded-lg border bg-background p-4 shadow-sm">
-                  <div>
-                    <h2 className="text-sm font-semibold">Page Structure &amp; Routing</h2>
-                    <p className="text-xs text-muted-foreground">
-                      Choose whether modules open on separate pages, scroll together on Home, or mix both.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'multi-page', label: 'Separate Pages', desc: 'Own URLs', icon: FileText },
-                      { id: 'single-page', label: 'All on Home', desc: 'One-page scroll', icon: ScrollText },
-                      { id: 'custom', label: 'Custom Mix', desc: 'Pick per page', icon: SlidersHorizontal }
-                    ].map((opt) => {
-                      const Icon = opt.icon;
-                      const active = homepageMode === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setHomepageMode(opt.id);
-                            if (opt.id === 'single-page') setPreviewPath('/');
-                          }}
-                          className={`rounded-md border p-2.5 text-left transition-colors ${
-                            active
-                              ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
-                              : 'bg-background hover:bg-accent/50'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1 text-xs font-semibold">
-                            <Icon className="h-3.5 w-3.5 text-primary" />
-                            <span>{opt.label}</span>
-                          </div>
-                          <div className="mt-0.5 text-[10px] text-muted-foreground">{opt.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {homepageMode === 'custom' && configurablePageItems.length > 0 && (
-                    <div className="space-y-1.5 border-t pt-2.5">
-                      <div className="text-[11px] font-medium text-muted-foreground">
-                        Toggle which modules open as separate pages:
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {configurablePageItems.map((item) => {
-                          const checked = separatePages.includes(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() =>
-                                setSeparatePages((prev) =>
-                                  prev.includes(item.id)
-                                    ? prev.filter((x) => x !== item.id)
-                                    : [...prev, item.id]
-                                )
-                              }
-                              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                                checked
-                                  ? 'border-primary bg-primary/10 text-primary'
-                                  : 'bg-background text-muted-foreground hover:bg-accent/50'
-                              }`}
-                            >
-                              <SelectedCheck active={checked} />
-                              {item.label}: {checked ? item.path : 'On Home'}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
                 {selectedLayoutModules.length > 0 && (
                   <div className="space-y-3">
                     <div>
@@ -1034,8 +1046,10 @@ export function WebsiteSetupWizard({
                     <span className="font-medium text-foreground">{name.trim() || 'Not set'}</span>
                     <span>Modules:</span>
                     <span className="font-medium text-foreground">{selectedModules.length} installed</span>
-                    <span>Page Routing:</span>
-                    <span className="font-medium text-foreground">{homepageMode}</span>
+                    <span>Page placement:</span>
+                    <span className="font-medium text-foreground">
+                      {separatePages.length} separate · {configurablePageItems.length - separatePages.length} on Home
+                    </span>
                     <span>Colours:</span>
                     <span className="font-medium text-foreground">Custom light &amp; dark</span>
                     <span>Foundation:</span>

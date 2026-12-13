@@ -181,7 +181,6 @@ export function createApiRouter() {
         foundationStyleId: req.query.foundationStyleId ? String(req.query.foundationStyleId) : null,
         typeStyleId: req.query.typeStyleId ? String(req.query.typeStyleId) : null,
         themeTokens,
-        homeMode: req.query.homeMode ? String(req.query.homeMode) : 'multi-page',
         separatePages: req.query.separatePages ? String(req.query.separatePages) : '',
         siteName: req.query.name ? String(req.query.name) : '',
         siteTagline: req.query.tagline ? String(req.query.tagline) : '',

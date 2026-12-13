@@ -340,24 +340,24 @@ test('Projects assemble from modules with seeded configs and filtered links', as
   }
 });
 
-test('Homepage routing supports single-page scroll, multi-page, and custom per-page separation', async () => {
+test('Per-module placement and header/footer visibility control homepage composition and navigation', async () => {
   const slug = 'test-homepage-modes';
   const dir = getProjectDir(slug);
   if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
   try {
-    // 1) Create with explicit single-page homepageConfig at creation
+    // 1) Every page module is explicitly on Home: no page creates its own route.
     const proj = createProject({
       name: 'Scrollable Launch',
       slug,
       modules: ['base', 'hero', 'features', 'contact', 'gallery'],
-      homepageConfig: { mode: 'single-page', separatePages: [] },
+      homepageConfig: { separatePages: [] },
       moduleConfig: {
         hero: { layout: 'poster-grid' },
         features: { layout: 'feature-list' }
       }
     });
-    assert.equal(proj.homepageConfig.mode, 'single-page');
+    assert.deepEqual(proj.homepageConfig.separatePages, []);
     generateWebsite(slug);
 
     const preview = await startPreview(slug);
@@ -370,7 +370,6 @@ test('Homepage routing supports single-page scroll, multi-page, and custom per-p
     assert.ok(singleHome.includes('href="/#section-contact"'));
     assert.ok(singleHome.includes('href="/#section-gallery"'));
 
-    // Direct hits to page routes in single-page mode redirect to the on-home section.
     const contactRedirect = await fetch(`${preview.url}/contact`, { redirect: 'manual' });
     assert.equal(contactRedirect.status, 302);
     assert.equal(contactRedirect.headers.get('location'), '/#section-contact');
@@ -379,9 +378,9 @@ test('Homepage routing supports single-page scroll, multi-page, and custom per-p
     assert.equal(galleryRedirect.status, 302);
     assert.equal(galleryRedirect.headers.get('location'), '/#section-gallery');
 
-    // 2) Switch to custom mode: separate contact & gallery, keep section modules on home
+    // 2) Contact and Gallery become separate pages; section modules stay on Home.
     updateProject(slug, {
-      homepageConfig: { mode: 'custom', separatePages: ['contact', 'gallery'] }
+      homepageConfig: { separatePages: ['contact', 'gallery'] }
     });
     const customHome = await (await fetch(`${preview.url}/`)).text();
     assert.ok(customHome.includes('id="section-hero"'));
@@ -398,17 +397,18 @@ test('Homepage routing supports single-page scroll, multi-page, and custom per-p
     const gallerySeparate = await fetch(`${preview.url}/gallery`, { redirect: 'manual' });
     assert.equal(gallerySeparate.status, 200);
 
-    // 3) Switch to multi-page mode: contact and gallery are separate routes; sections stay on home
-    updateProject(slug, {
-      homepageConfig: { mode: 'multi-page', separatePages: [] }
-    });
-    const multiHome = await (await fetch(`${preview.url}/`)).text();
-    assert.ok(multiHome.includes('id="section-hero"'));
-    assert.ok(multiHome.includes('id="section-features"'));
-    assert.ok(!multiHome.includes('id="section-contact"'));
-    assert.ok(!multiHome.includes('id="section-gallery"'));
-    assert.ok(multiHome.includes('href="/contact"'));
-    assert.ok(multiHome.includes('href="/gallery"'));
+    // 3) Header and footer visibility are independent per module.
+    updateProjectModuleConfig(slug, 'contact', { showInHeader: false, showInFooter: true });
+    updateProjectModuleConfig(slug, 'gallery', { showInHeader: true, showInFooter: false });
+    generateWebsite(slug);
+
+    const navHome = await (await fetch(`${preview.url}/`)).text();
+    const header = navHome.match(/<header[\s\S]*?<\/header>/)?.[0] || '';
+    const footer = navHome.match(/<footer[\s\S]*?<\/footer>/)?.[0] || '';
+    assert.ok(header.includes('href="/gallery"'), 'Gallery should remain in the header');
+    assert.ok(!header.includes('href="/contact"'), 'Contact should be hidden from the header');
+    assert.ok(footer.includes('href="/contact"'), 'Contact should remain in the footer');
+    assert.ok(!footer.includes('href="/gallery"'), 'Gallery should be hidden from the footer');
   } finally {
     stopPreview(slug);
     if (fs.existsSync(dir)) deleteProject(slug);

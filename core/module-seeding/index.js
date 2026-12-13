@@ -15,15 +15,34 @@ const ROUTE_TO_MODULE_ID = Object.fromEntries(
   Object.entries(MODULE_ROUTE_BY_ID).map(([id, href]) => [href, id])
 );
 
-export function normalizeHomepageConfig(input = null) {
-  const mode =
-    input?.mode === 'single-page' || input?.mode === 'custom' || input?.mode === 'multi-page'
-      ? input.mode
-      : 'multi-page';
-  const separatePages = Array.isArray(input?.separatePages)
-    ? Array.from(new Set(input.separatePages.filter((id) => typeof id === 'string' && id.trim())))
-    : [];
-  return { mode, separatePages };
+const PAGE_MODULE_IDS = Object.keys(MODULE_ROUTE_BY_ID);
+
+export function normalizeHomepageConfig(input = null, installedModuleIds = null) {
+  const installed = Array.isArray(installedModuleIds) && installedModuleIds.length > 0
+    ? new Set(installedModuleIds)
+    : null;
+  const available = installed
+    ? PAGE_MODULE_IDS.filter((id) => installed.has(id))
+    : PAGE_MODULE_IDS;
+
+  let source;
+  if (input?.mode === 'single-page') {
+    source = [];
+  } else if (input?.mode === 'multi-page') {
+    source = available;
+  } else if (input?.mode === 'custom') {
+    source = Array.isArray(input.separatePages) ? input.separatePages : [];
+  } else if (Array.isArray(input?.separatePages)) {
+    source = input.separatePages;
+  } else {
+    source = available;
+  }
+
+  const allowed = new Set(available);
+  const separatePages = Array.from(
+    new Set(source.filter((id) => typeof id === 'string' && id.trim() && allowed.has(id)))
+  );
+  return { separatePages };
 }
 
 function isPlainObject(val) {
