@@ -392,7 +392,7 @@ test('Per-module placement and combined navigation visibility control homepage c
 
     // 3) Navigation visibility is combined for header and footer, while display styles are independent.
     updateProjectModuleConfig(slug, 'contact', { showInNav: false });
-    updateProjectModuleConfig(slug, 'gallery', { showInNav: true, headerDisplay: 'icon', footerDisplay: 'text' });
+    updateProjectModuleConfig(slug, 'gallery', { showInNav: true, headerDisplay: 'icon', footerDisplay: 'text', navLabel: 'Portfolio' });
     generateWebsite(slug);
 
     const navHome = await (await fetch(`${preview.url}/`)).text();
@@ -404,6 +404,8 @@ test('Per-module placement and combined navigation visibility control homepage c
     assert.ok(!footer.includes('href="/contact"'), 'Contact should be hidden from both header and footer');
     assert.ok(header.includes('bc-nav-item-icon'), 'Gallery should render icon-only in the header');
     assert.ok(footer.includes('bc-footer-link-text'), 'Gallery should render text-only in the footer');
+    assert.ok(header.includes('title="Portfolio"'), 'Gallery should use its custom navigation name');
+    assert.ok(footer.includes('>Portfolio</span>'), 'Footer should use the custom navigation name');
   } finally {
     stopPreview(slug);
     if (fs.existsSync(dir)) deleteProject(slug);

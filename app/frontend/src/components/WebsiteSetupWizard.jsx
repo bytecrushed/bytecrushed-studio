@@ -135,7 +135,7 @@ export function WebsiteSetupWizard({
     setSelectedModules(nextModules);
     const pages = nextModules.filter((id) => isPageCapableModule(id));
     setSeparatePages(pages.filter((id) => !DEFAULT_HOME_MODULE_IDS.includes(id)));
-    setNavSettings(Object.fromEntries(pages.map((id) => [id, { show: true, headerDisplay: null, footerDisplay: null }])));
+    setNavSettings(Object.fromEntries(pages.map((id) => [id, { show: true, headerDisplay: null, footerDisplay: null, label: '' }])));
   }, [open]);
 
   useEffect(() => {
@@ -259,7 +259,7 @@ export function WebsiteSetupWizard({
     setNavSettings((prev) => {
       const copy = { ...prev };
       for (const pageId of addedPages) {
-        if (!copy[pageId]) copy[pageId] = { show: true, headerDisplay: null, footerDisplay: null };
+        if (!copy[pageId]) copy[pageId] = { show: true, headerDisplay: null, footerDisplay: null, label: '' };
       }
       return copy;
     });
@@ -272,6 +272,7 @@ export function WebsiteSetupWizard({
         show: true,
         headerDisplay: null,
         footerDisplay: null,
+        label: '',
         ...(prev[id] || {}),
         ...updates
       }
@@ -322,6 +323,8 @@ export function WebsiteSetupWizard({
     };
     if (settings.headerDisplay) nextConfig.headerDisplay = settings.headerDisplay;
     if (settings.footerDisplay) nextConfig.footerDisplay = settings.footerDisplay;
+    const customLabel = String(settings.label || '').trim();
+    if (customLabel) nextConfig.navLabel = customLabel;
     effectiveModuleConfig[id] = nextConfig;
   }
   const currentStep = WIZARD_STEPS[stepIdx] || WIZARD_STEPS[0];
@@ -474,7 +477,7 @@ export function WebsiteSetupWizard({
     const pageModules = selectedModules
       .filter((id) => id !== 'base' && id !== 'login' && MODULE_PAGE_ROUTES[id])
       .filter((id) => navSettings[id]?.show !== false)
-      .map((id) => MODULE_PAGE_ROUTES[id].label);
+      .map((id) => String(navSettings[id]?.label || '').trim() || MODULE_PAGE_ROUTES[id].label);
     const hasHomeContent = selectedModules.some((id) => id !== 'base' && id !== 'login' && !isModSeparateInPreview(id));
     return hasHomeContent ? ['Home', ...pageModules] : pageModules;
   })();
@@ -782,7 +785,7 @@ export function WebsiteSetupWizard({
                     <div className="space-y-2">
                       {configurablePageItems.map((item) => {
                         const isSeparate = separatePages.includes(item.id);
-                        const settings = navSettings[item.id] || { show: true, headerDisplay: null, footerDisplay: null };
+                        const settings = navSettings[item.id] || { show: true, headerDisplay: null, footerDisplay: null, label: '' };
                         const showInNav = settings.show !== false;
                         const headerDisplay = getModuleNavDisplay(
                           { headerDisplay: settings.headerDisplay },
@@ -819,6 +822,15 @@ export function WebsiteSetupWizard({
                               </div>
                               {item.id !== 'login' ? (
                                 <>
+                                  <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                                    Name
+                                    <Input
+                                      value={settings.label || ''}
+                                      placeholder={item.label}
+                                      onChange={(event) => updateNavSetting(item.id, { label: event.target.value })}
+                                      className="h-6 w-28 px-1.5 text-[10px]"
+                                    />
+                                  </label>
                                   <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                                     <input
                                       type="checkbox"

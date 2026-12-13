@@ -97,6 +97,30 @@ function resolveBaseLayoutId(config, group, layouts) {
 }
 
 
+function ModuleNavNameInput({ value, placeholder, disabled, onCommit }) {
+  const [draft, setDraft] = useState(value || '');
+  useEffect(() => {
+    setDraft(value || '');
+  }, [value]);
+  const commit = () => {
+    const next = draft.trim();
+    if (next !== (value || '')) onCommit(next);
+  };
+  return (
+    <Input
+      value={draft}
+      disabled={disabled}
+      placeholder={placeholder}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur();
+      }}
+      className="h-6 w-28 px-1.5 text-[10px]"
+    />
+  );
+}
+
 export function WebsiteBuilderPage({
   project,
   modules,
@@ -305,9 +329,10 @@ export function WebsiteBuilderPage({
       const config = activeProject.modules?.[mod.id]?.config || {};
       const visible = isModuleNavVisible(config);
       const display = getModuleNavDisplay(config, target, activeHeaderLayoutId);
+      const label = String(config.navLabel || '').trim() || modRoute.label;
       if (!landingAssigned) {
         landingAssigned = true;
-        if (visible) items.push({ id: mod.id, moduleId: mod.id, label: modRoute.label, href: '/', display });
+        if (visible) items.push({ id: mod.id, moduleId: mod.id, label, href: '/', display });
         continue;
       }
       const isSep = getEffectiveModuleMode(mod.id, currentHomepageCfg) === 'separate';
@@ -315,7 +340,7 @@ export function WebsiteBuilderPage({
         items.push({
           id: mod.id,
           moduleId: mod.id,
-          label: modRoute.label,
+          label,
           href: isSep ? modRoute.path : `/#section-${mod.id}`,
           display
         });
@@ -378,6 +403,8 @@ export function WebsiteBuilderPage({
     const showInNav = isModuleNavVisible(moduleConfig);
     const headerDisplay = getModuleNavDisplay(moduleConfig, 'header', activeHeaderLayoutId);
     const footerDisplay = getModuleNavDisplay(moduleConfig, 'footer', activeHeaderLayoutId);
+    const navName = String(moduleConfig.navLabel || '').trim();
+    const defaultNavName = MODULE_PAGE_ROUTES[mod.id]?.label || mod.name;
 
     return (
       <div
@@ -437,6 +464,17 @@ export function WebsiteBuilderPage({
               </div>
               {!isLogin ? (
                 <>
+                  <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                    Name
+                    <ModuleNavNameInput
+                      value={navName}
+                      placeholder={defaultNavName}
+                      disabled={busy}
+                      onCommit={(next) => {
+                        if (next !== navName) setModuleNav(mod.id, { navLabel: next });
+                      }}
+                    />
+                  </label>
                   <label className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                     <input
                       type="checkbox"

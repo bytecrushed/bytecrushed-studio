@@ -176,8 +176,9 @@ export function getEffectiveNavigation(ctx, target = 'header') {
 
     const modNav = MODULE_NAV[mod.id] || mod.manifest?.nav || null;
     if (!modNav || !modNav.href) continue;
-    const label = modNav.label || mod.manifest?.name || mod.id;
     const config = mod.registration?.config || {};
+    const customLabel = String(config.navLabel || '').trim();
+    const label = customLabel || modNav.label || mod.manifest?.name || mod.id;
     const visible = isModuleNavVisible(config);
     const display = target === 'footer'
       ? normalizeNavDisplay(config.footerDisplay, 'text')
