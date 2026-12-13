@@ -1158,9 +1158,9 @@ async function renderOwnerShell({
   const baseMod = modules.find((m) => m.id === 'base');
 
   const primaryNav = [
+    { id: 'settings', href: '/manage/settings', label: 'Site Settings', icon: 'settings' },
     { id: 'edit', href: '/manage/edit', label: 'Edit Website', icon: 'pencil' },
-    { id: 'media', href: '/manage/media', label: 'Media', icon: 'gallery' },
-    { id: 'settings', href: '/manage/settings', label: 'Site Settings', icon: 'settings' }
+    { id: 'media', href: '/manage/media', label: 'Media', icon: 'gallery' }
   ];
   const featureNav = modules
     .filter((m) => m.id !== 'base' && m.id !== 'home' && m.owner && typeof m.owner.renderOwnerPage === 'function')
@@ -1196,7 +1196,7 @@ async function renderOwnerShell({
         ctx,
         ownerNav: {
           items: ownerNavItems,
-          brandHref: '/manage/edit',
+          brandHref: '/manage/settings',
           actionsHtml: ownerActionsHtml,
           mobileExtraHtml: ownerMobileExtraHtml
         }
@@ -1204,7 +1204,7 @@ async function renderOwnerShell({
     : \`<header class="bc-owner-header-bar" style="border-bottom:1px solid hsl(var(--border)); background:hsl(var(--card));">
         <div class="bc-container" style="display:flex; align-items:center; justify-content:space-between; min-height:64px;">
           <strong>\${escapeHtml(project.siteSettings?.siteTitle || project.name)}</strong>
-          <a href="/manage/edit" class="bc-btn bc-btn-outline">Owner Portal</a>
+          <a href="/manage/settings" class="bc-btn bc-btn-outline">Owner Portal</a>
         </div>
       </header>\`;
 
@@ -1310,7 +1310,7 @@ const server = http.createServer(async (req, res) => {
       if ((req.headers.accept || '').includes('application/json')) {
         return sendJson(res, 200, { ok: true, role: project.ownerAuth?.role || 'owner' }, { 'Set-Cookie': setCookies });
       }
-      res.writeHead(302, { Location: '/manage', 'Set-Cookie': setCookies });
+      res.writeHead(302, { Location: '/manage/settings', 'Set-Cookie': setCookies });
       return res.end();
     }
 
@@ -1328,7 +1328,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/manage/sign-in') {
       const owner = getAuthenticatedOwner(req, project);
       if (owner) {
-        res.writeHead(302, { Location: '/manage' });
+        res.writeHead(302, { Location: '/manage/settings' });
         return res.end();
       }
       return sendHtml(res, 200, renderOwnerLogin({ project }));
@@ -1665,16 +1665,16 @@ const server = http.createServer(async (req, res) => {
       }
 
       const subPath = pathname.replace(/^\\/manage\\/?/, '');
-      const segment = subPath.split('/')[0] || 'edit';
+      const segment = subPath.split('/')[0] || 'settings';
 
       if (!subPath || subPath === 'home') {
-        res.writeHead(302, { Location: '/manage/edit' });
+        res.writeHead(302, { Location: '/manage/settings' });
         return res.end();
       }
 
       // Base shell details are edited through Site Settings.
       if (segment === 'base') {
-        res.writeHead(302, { Location: '/manage/edit' });
+        res.writeHead(302, { Location: '/manage/settings' });
         return res.end();
       }
 

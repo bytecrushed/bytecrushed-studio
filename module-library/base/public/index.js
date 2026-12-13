@@ -43,7 +43,7 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
   const logoIncludesBrandName = Boolean(header.brandLogo?.includesBrandName);
   const brandName = header.brandName || 'Website';
 
-  const brandHref = isOwner ? ownerNav.brandHref || '/manage/edit' : '/';
+  const brandHref = isOwner ? ownerNav.brandHref || '/manage/settings' : '/';
   const brandHtml = `
     <a href="${esc(brandHref)}" class="bc-brand" aria-label="${esc(brandName)}">
       ${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(logoAlt)}" class="bc-brand-img" />` : `<span class="bc-brand-mark" aria-hidden="true"></span>`}
