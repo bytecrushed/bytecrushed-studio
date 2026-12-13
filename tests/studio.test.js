@@ -48,13 +48,11 @@ const BASIC_IDS = [
   'contact',
   'hero',
   'features',
-  'text',
   'stats',
   'testimonials',
   'team',
   'pricing',
-  'faq',
-  'cta'
+  'faq'
 ];
 
 const FUNCTIONAL_IDS = [

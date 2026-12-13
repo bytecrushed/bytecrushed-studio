@@ -1,13 +1,11 @@
 const MODULE_NAV = {
   hero: { label: 'Hero', href: '/hero' },
   features: { label: 'Features', href: '/features' },
-  text: { label: 'Text', href: '/text' },
   stats: { label: 'Stats', href: '/stats' },
   testimonials: { label: 'Testimonials', href: '/testimonials' },
   team: { label: 'Team', href: '/team' },
   pricing: { label: 'Pricing', href: '/pricing' },
   faq: { label: 'FAQ', href: '/faq' },
-  cta: { label: 'CTA', href: '/cta' },
   about: { label: 'About', href: '/about' },
   blog: { label: 'Blog', href: '/blog' },
   gallery: { label: 'Gallery', href: '/gallery' },
@@ -145,7 +143,7 @@ export function getEffectiveNavigation(ctx, target = 'header') {
       ? config.showInFooter !== false
       : config.showInHeader !== false;
 
-    // Without section modules, the first page module takes over the "/" landing slot.
+    // Without modules placed on Home, the first page module takes over the "/" landing slot.
     if (!landingAssigned) {
       landingAssigned = true;
       if (visible) pushItem({ id: `mod-${mod.id}`, label, href: '/' });

@@ -1,19 +1,17 @@
 export const MODULE_CATEGORY_GROUPS = [
   {
     id: 'core',
-    label: 'Home Sections & Essential Pages',
-    description: 'Build the landing page from section modules, plus About and Contact pages.',
+    label: 'Core Pages & Sections',
+    description: 'Compose the landing page and essential pages from content modules.',
     moduleIds: [
       'base',
       'hero',
       'features',
-      'text',
       'stats',
       'testimonials',
       'team',
       'pricing',
       'faq',
-      'cta',
       'about',
       'contact'
     ]

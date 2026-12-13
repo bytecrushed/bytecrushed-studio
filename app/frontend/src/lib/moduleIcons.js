@@ -3,14 +3,12 @@ import {
   Briefcase,
   Calendar,
   CreditCard,
-  FileText,
   HelpCircle,
   Home,
   Image,
   Layers,
   LayoutTemplate,
   Mail,
-  Megaphone,
   MessageSquare,
   Newspaper,
   Quote,
@@ -35,13 +33,11 @@ export const MODULE_ICONS = {
   base: Layers,
   hero: Sparkles,
   features: LayoutTemplate,
-  text: FileText,
   stats: BarChart3,
   testimonials: Quote,
   team: Users,
   pricing: CreditCard,
-  faq: HelpCircle,
-  cta: Megaphone
+  faq: HelpCircle
 };
 
 export function getModuleIcon(moduleId) {

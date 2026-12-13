@@ -1,13 +1,11 @@
 export const MODULE_ROUTE_BY_ID = {
   hero: '/hero',
   features: '/features',
-  text: '/text',
   stats: '/stats',
   testimonials: '/testimonials',
   team: '/team',
   pricing: '/pricing',
   faq: '/faq',
-  cta: '/cta',
   blog: '/blog',
   gallery: '/gallery',
   about: '/about',
@@ -25,7 +23,7 @@ const ROUTE_TO_MODULE_ID = Object.fromEntries(
 );
 
 const PAGE_MODULE_IDS = Object.keys(MODULE_ROUTE_BY_ID);
-const DEFAULT_HOME_MODULE_IDS = new Set(['hero', 'features', 'text', 'stats', 'testimonials', 'team', 'pricing', 'faq', 'cta']);
+const DEFAULT_HOME_MODULE_IDS = new Set(['hero', 'features', 'stats', 'testimonials', 'team', 'pricing', 'faq']);
 
 export function normalizeHomepageConfig(input = null, installedModuleIds = null) {
   const installed = Array.isArray(installedModuleIds) && installedModuleIds.length > 0

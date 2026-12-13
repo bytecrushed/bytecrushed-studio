@@ -844,13 +844,11 @@ function createModuleContext(project, modules) {
   const MODULE_DEFAULT_ROUTE = {
     hero: '/hero',
     features: '/features',
-    text: '/text',
     stats: '/stats',
     testimonials: '/testimonials',
     team: '/team',
     pricing: '/pricing',
     faq: '/faq',
-    cta: '/cta',
     blog: '/blog',
     gallery: '/gallery',
     about: '/about',

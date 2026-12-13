@@ -13,7 +13,6 @@ import {
   HelpCircle,
   Image,
   LayoutTemplate,
-  Megaphone,
   MessageSquare,
   Monitor,
   Plus,
@@ -24,7 +23,6 @@ import {
   Sparkles,
   Tablet,
   Trash2,
-  Type,
   Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -862,7 +860,7 @@ export function WebsiteBuilderPage({
                   </div>
                   {orderedSiteModules.length === 0 ? (
                     <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-                      Only the Base shell is installed. Add page or home-section modules to build your site navigation.
+                      Only the Base shell is installed. Add content modules to build your site and navigation.
                     </div>
                   ) : (
                     <div className="space-y-1.5">
