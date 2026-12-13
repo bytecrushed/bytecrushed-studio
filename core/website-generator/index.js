@@ -11,6 +11,7 @@ import {
 } from '../configuration/index.js';
 import {
   copyModuleIntoProject,
+  getModuleById,
   readStudioManifest,
   resolveModules,
   safeWriteProjectFile,
@@ -7215,6 +7216,7 @@ export function generateWebsite(slug, options = {}) {
   // Optionally sync module files from library (still respects developer modifications unless force=true)
   if (syncModules) {
     for (const moduleId of Object.keys(project.modules || {})) {
+      if (!getModuleById(moduleId)) continue;
       const modRes = copyModuleIntoProject(moduleId, projectDir, { force });
       report.written.push(...modRes.results.written);
       report.unchanged.push(...modRes.results.unchanged);

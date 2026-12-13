@@ -558,7 +558,7 @@ export function WebsiteBuilderPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => handleBuild(false)}>
+          <Button variant="outline" disabled={busy} onClick={() => handleBuild(true)}>
             <RefreshCw className="h-4 w-4" /> Rebuild Website
           </Button>
           <Button onClick={() => onOpenProjectTab('preview')}>
