@@ -1,0 +1,39 @@
+{
+  "id": "about-split",
+  "moduleId": "about",
+  "name": "Split",
+  "description": "Copy beside a lead image.",
+  "order": 1,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/sections",
+    "component": "1",
+    "path": "examples/marketing/sections/1.html",
+    "url": "https://www.hyperui.dev/components/marketing/sections",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "intro",
+      "body"
+    ],
+    "imageSlots": [
+      "featureImage",
+      "secondaryImage"
+    ],
+    "repeaters": [
+      "values"
+    ]
+  },
+  "retoken": {
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))",
+    "rounded": "var(--radius)"
+  },
+  "default": true
+}

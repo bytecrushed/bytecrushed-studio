@@ -1,0 +1,31 @@
+{
+  "id": "login-split",
+  "moduleId": "login",
+  "name": "Split",
+  "description": "Copy and image beside the auth card.",
+  "order": 1,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/sections",
+    "component": "1",
+    "path": "examples/marketing/sections/1.html",
+    "url": "https://www.hyperui.dev/components/marketing/sections",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "authImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {},
+  "default": true
+}

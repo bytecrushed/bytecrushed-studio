@@ -11,40 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "team-grid",
-      "name": "Team Grid",
-      "description": "Portrait grid.",
+      "id": "team-cards",
+      "name": "Cards",
+      "description": "Portrait grid with name and role.",
       "default": true
     },
     {
-      "id": "team-list",
-      "name": "Team List",
-      "description": "Compact single-column team list.",
-      "default": false
+      "id": "team-profiles",
+      "name": "Profiles",
+      "description": "Wide portraits with bios."
     },
     {
-      "id": "team-editorial",
-      "name": "Team Editorial",
-      "description": "Borderless editorial team rows.",
-      "default": false
-    },
-    {
-      "id": "team-spotlight",
-      "name": "Team Spotlight",
-      "description": "Featured leader with supporting team grid.",
-      "default": false
-    },
-    {
-      "id": "team-minimal",
-      "name": "Team Minimal",
-      "description": "Image-free team directory.",
-      "default": false
-    },
-    {
-      "id": "team-background",
-      "name": "Team Background",
-      "description": "Background image header with portrait grid.",
-      "default": false
+      "id": "team-compact",
+      "name": "Compact",
+      "description": "Circular portraits in a compact grid."
     }
   ],
   "imageSlots": {
@@ -121,14 +101,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "team-grid",
-        "team-list",
-        "team-editorial",
-        "team-spotlight",
-        "team-minimal",
-        "team-background"
+        "team-cards",
+        "team-profiles",
+        "team-compact"
       ],
-      "default": "team-grid",
+      "default": "team-cards",
       "label": "Layout"
     }
   },

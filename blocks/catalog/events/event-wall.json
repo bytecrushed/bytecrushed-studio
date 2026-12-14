@@ -1,0 +1,27 @@
+{
+  "id": "event-wall",
+  "moduleId": "events",
+  "name": "Event Wall",
+  "description": "Original event wall alias.",
+  "order": 4,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "eventImage"
+    ],
+    "repeaters": [
+      "events"
+    ]
+  },
+  "retoken": {}
+}

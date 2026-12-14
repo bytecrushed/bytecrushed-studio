@@ -1,0 +1,25 @@
+{
+  "id": "login-card",
+  "moduleId": "login",
+  "name": "Card",
+  "description": "Centered auth card.",
+  "order": 2,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "authImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {}
+}

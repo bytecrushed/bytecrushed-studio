@@ -1,34 +1,29 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { StudioLayout } from '@/layouts/StudioLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
-import { DeveloperAccessPage } from '@/pages/DeveloperAccessPage';
 import { GlobalSettingsPage } from '@/pages/GlobalSettingsPage';
-import { HostingPage } from '@/pages/HostingPage';
 import { ModuleLibraryPage } from '@/pages/ModuleLibraryPage';
 import { PlaceholderGalleryPage } from '@/pages/PlaceholderGalleryPage';
-import { PreviewPage } from '@/pages/PreviewPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { WebsiteBuilderPage } from '@/pages/WebsiteBuilderPage';
 import { api } from '@/lib/api';
 
 const VALID_GLOBAL_TABS = new Set(['dashboard', 'projects', 'modules', 'placeholders', 'settings']);
-const VALID_PROJECT_TABS = new Set(['builder', 'preview', 'hosting', 'developer']);
 
 function parseLocationHash() {
   const raw = (window.location.hash || '').replace(/^#\/?/, '');
   const parts = raw.split('/').filter(Boolean);
   if (parts[0] === 'site' && parts[1]) {
     const slug = decodeURIComponent(parts[1]);
-    const tab = VALID_PROJECT_TABS.has(parts[2]) ? parts[2] : 'builder';
-    return { openProjectSlug: slug, projectTab: tab, globalTab: 'projects' };
+    return { openProjectSlug: slug, globalTab: 'projects' };
   }
   const tab = VALID_GLOBAL_TABS.has(parts[0]) ? parts[0] : 'dashboard';
-  return { openProjectSlug: null, projectTab: 'builder', globalTab: tab };
+  return { openProjectSlug: null, globalTab: tab };
 }
 
-function writeLocationHash({ openProjectSlug, projectTab, globalTab }) {
+function writeLocationHash({ openProjectSlug, globalTab }) {
   const nextHash = openProjectSlug
-    ? `#/site/${encodeURIComponent(openProjectSlug)}/${projectTab || 'builder'}`
+    ? `#/site/${encodeURIComponent(openProjectSlug)}`
     : `#/${globalTab || 'dashboard'}`;
   if (window.location.hash !== nextHash) {
     window.history.pushState(null, '', nextHash);
@@ -56,7 +51,6 @@ export function App() {
   const initialRoute = parseLocationHash();
   const [globalTab, setGlobalTab] = useState(initialRoute.globalTab);
   const [openProjectSlug, setOpenProjectSlug] = useState(initialRoute.openProjectSlug);
-  const [projectTab, setProjectTab] = useState(initialRoute.projectTab);
 
   const [projects, setProjects] = useState([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
@@ -64,13 +58,12 @@ export function App() {
   const [studioTheme, setStudioTheme] = useState(null);
   const [foundationStylesConfig, setFoundationStylesConfig] = useState(null);
   const [typeStylesConfig, setTypeStylesConfig] = useState(null);
+  const [effectStylesConfig, setEffectStylesConfig] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
 
-  // Each page change should start at the top of the new page instead of
-  // inheriting the previous page's scroll offset.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-  }, [globalTab, openProjectSlug, projectTab]);
+  }, [globalTab, openProjectSlug]);
 
   const navigateGlobal = (tab) => {
     const nextTab = VALID_GLOBAL_TABS.has(tab) ? tab : 'dashboard';
@@ -79,25 +72,15 @@ export function App() {
     writeLocationHash({ openProjectSlug: null, globalTab: nextTab });
   };
 
-  const openProject = (slug, tab = 'builder') => {
-    const nextTab = VALID_PROJECT_TABS.has(tab) ? tab : 'builder';
+  const openProject = (slug) => {
     setOpenProjectSlug(slug);
-    setProjectTab(nextTab);
-    writeLocationHash({ openProjectSlug: slug, projectTab: nextTab });
-  };
-
-  const changeProjectTab = (tab) => {
-    if (!openProjectSlug) return;
-    const nextTab = VALID_PROJECT_TABS.has(tab) ? tab : 'builder';
-    setProjectTab(nextTab);
-    writeLocationHash({ openProjectSlug, projectTab: nextTab });
+    writeLocationHash({ openProjectSlug: slug });
   };
 
   useEffect(() => {
     const onPopOrHash = () => {
       const parsed = parseLocationHash();
       setOpenProjectSlug(parsed.openProjectSlug);
-      setProjectTab(parsed.projectTab);
       setGlobalTab(parsed.globalTab);
     };
     window.addEventListener('hashchange', onPopOrHash);
@@ -109,12 +92,13 @@ export function App() {
   }, []);
 
   const refreshAll = async () => {
-    const [projRes, modRes, foundationRes, typeRes, studioThemeRes] =
+    const [projRes, modRes, foundationRes, typeRes, effectRes, studioThemeRes] =
       await Promise.all([
         api.getProjects(),
         api.getModules(),
         api.getFoundationStyles(),
         api.getTypeStyles(),
+        api.getEffectStyles().catch(() => ({ effectStyles: {} })),
         api.getStudioTheme()
       ]);
     const list = projRes.projects || [];
@@ -123,6 +107,7 @@ export function App() {
     setModules(modRes.modules || []);
     setFoundationStylesConfig(foundationRes);
     setTypeStylesConfig(typeRes);
+    setEffectStylesConfig(effectRes);
     setStudioTheme(studioThemeRes.studioTheme);
     applyStudioThemeToDocument(studioThemeRes);
   };
@@ -145,7 +130,7 @@ export function App() {
   const handleCreateProject = async (payload) => {
     const res = await api.createProject(payload);
     await refreshAll();
-    openProject(res.project.slug, 'builder');
+    openProject(res.project.slug);
   };
 
   const handleDeleteProject = async (slug) => {
@@ -157,23 +142,27 @@ export function App() {
   };
 
   const handleUpdateProject = async (slug, updates) => {
-    await api.updateProject(slug, updates);
+    const res = await api.updateProject(slug, updates);
     await refreshAll();
+    return res;
   };
 
   const handleInstallModule = async (slug, moduleId) => {
-    await api.installModule(slug, moduleId);
+    const res = await api.installModule(slug, moduleId);
     await refreshAll();
+    return res;
   };
 
   const handleRemoveModule = async (slug, moduleId) => {
-    await api.removeModule(slug, moduleId);
+    const res = await api.removeModule(slug, moduleId);
     await refreshAll();
+    return res;
   };
 
   const handleUpdateModuleConfig = async (slug, moduleId, config) => {
-    await api.updateModuleConfig(slug, moduleId, config);
+    const res = await api.updateModuleConfig(slug, moduleId, config);
     await refreshAll();
+    return res;
   };
 
   const handleGenerate = async (slug, opts) => {
@@ -205,8 +194,6 @@ export function App() {
       globalTab={globalTab}
       onGlobalTabChange={navigateGlobal}
       openProject={openProjectObj}
-      projectTab={projectTab}
-      onProjectTabChange={changeProjectTab}
       projects={projects}
       onOpenProject={openProject}
       onCloseProject={navigateGlobal}
@@ -215,37 +202,19 @@ export function App() {
       onToggleMode={handleToggleMode}
     >
       {openProjectObj ? (
-        <>
-          {projectTab === 'builder' && (
-            <WebsiteBuilderPage
-              project={openProjectObj}
-              modules={modules}
-              foundationStyles={foundationStylesConfig?.foundationStyles}
-              typeStyles={typeStylesConfig?.typeStyles}
-              onUpdateProject={handleUpdateProject}
-              onInstallModule={handleInstallModule}
-              onRemoveModule={handleRemoveModule}
-              onUpdateModuleConfig={handleUpdateModuleConfig}
-              onGenerate={handleGenerate}
-              onOpenProjectTab={changeProjectTab}
-            />
-          )}
-
-          {projectTab === 'preview' && (
-            <PreviewPage project={openProjectObj} />
-          )}
-
-          {projectTab === 'hosting' && (
-            <HostingPage
-              project={openProjectObj}
-              onOpenGlobalSettings={() => navigateGlobal('settings')}
-            />
-          )}
-
-          {projectTab === 'developer' && (
-            <DeveloperAccessPage project={openProjectObj} />
-          )}
-        </>
+        <WebsiteBuilderPage
+          project={openProjectObj}
+          modules={modules}
+          foundationStyles={foundationStylesConfig?.foundationStyles}
+          typeStyles={typeStylesConfig?.typeStyles}
+          effectStyles={effectStylesConfig?.effectStyles}
+          onUpdateProject={handleUpdateProject}
+          onInstallModule={handleInstallModule}
+          onRemoveModule={handleRemoveModule}
+          onUpdateModuleConfig={handleUpdateModuleConfig}
+          onGenerate={handleGenerate}
+          onOpenGlobalSettings={() => navigateGlobal('settings')}
+        />
       ) : (
         <>
           {globalTab === 'dashboard' && (
@@ -272,9 +241,7 @@ export function App() {
             />
           )}
 
-          {globalTab === 'modules' && (
-            <ModuleLibraryPage modules={modules} />
-          )}
+          {globalTab === 'modules' && <ModuleLibraryPage modules={modules} />}
 
           {globalTab === 'placeholders' && <PlaceholderGalleryPage />}
 

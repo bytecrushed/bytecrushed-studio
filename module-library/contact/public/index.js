@@ -10,7 +10,6 @@ export function render({ ctx }) {
   const layout = ctx.getModuleLayout('contact');
   const manifest = ctx.getModule('contact')?.manifest;
   const locDef = manifest?.imageSlots?.locationImage || { aspectRatio: '16 / 10', label: 'Location Image' };
-  const suppDef = manifest?.imageSlots?.supportingImage || { aspectRatio: '4 / 3', label: 'Supporting Image' };
 
   const fieldsHtml = (settings.fields || [])
     .map((f) => {
@@ -27,9 +26,9 @@ export function render({ ctx }) {
     })
     .join('');
 
-  const formCardHtml = `
-    <div class="bc-card">
-      <form id="bc-contact-form">
+  const formCardHtml = (grid = false) => `
+    <div class="bc-card bc-contact-form-card">
+      <form id="bc-contact-form" class="${grid ? 'bc-contact-form-grid' : ''}">
         ${fieldsHtml}
         <button type="submit" class="bc-btn bc-btn-primary" style="width:100%;">${esc(settings.submitButtonLabel || 'Submit')}</button>
         <div id="bc-contact-result" style="margin-top:1rem; font-size:0.9rem;"></div>
@@ -45,7 +44,6 @@ export function render({ ctx }) {
     </div>`;
 
   const locSlot = ctx.renderImageSlot(settings.locationImage, locDef);
-  const suppSlot = ctx.renderImageSlot(settings.supportingImage, suppDef);
   const biz = typeof ctx.getBusinessDetails === 'function' ? ctx.getBusinessDetails() : null;
   const brandLogo = biz?.brandLogo || {};
   const logoHtml = brandLogo.url
@@ -56,26 +54,47 @@ export function render({ ctx }) {
     : '';
 
   let layoutHtml = '';
-  if (layout === 'centered-form') {
+  if (layout === 'contact-form' || layout === 'centered-form') {
     layoutHtml = `
-      <section class="bc-section">
-        <div class="bc-container">
-          <div style="max-width:720px; margin:0 auto 3rem; text-align:center;">
+      <section class="bc-block bc-block-contact-form bc-section" data-bc-source="hyperui:marketing/contact-forms/1">
+        <div class="bc-container bc-contact-form">
+          <div class="bc-contact-form-head">
             ${logoCentered}
+            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
             <h1 class="bc-display">${esc(settings.heading || 'Contact')}</h1>
-            <p class="bc-lead" style="margin:0 auto;">${esc(settings.description || '')}</p>
+            <p class="bc-lead">${esc(settings.description || '')}</p>
           </div>
-          <div class="bc-split" style="margin-bottom:3.5rem; align-items:stretch;">
-            <div>${locSlot}</div>
-            <div>${suppSlot}</div>
+          ${formCardHtml()}
+          ${infoListHtml}
+        </div>
+      </section>`;
+  } else if (layout === 'contact-grid') {
+    layoutHtml = `
+      <section class="bc-block bc-block-contact-grid bc-section" data-bc-source="hyperui:marketing/contact-forms/4">
+        <div class="bc-container bc-contact-grid">
+          <div class="bc-contact-grid-head">
+            ${logoHtml}
+            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
+            <h1 class="bc-display">${esc(settings.heading || 'Contact')}</h1>
+            <p class="bc-lead">${esc(settings.description || '')}</p>
+            ${infoListHtml}
           </div>
-          <div class="bc-split" style="align-items:start;">
-            <div class="bc-card">
-              <h2 class="bc-h2">Direct Details</h2>
-              ${infoListHtml}
-            </div>
-            ${formCardHtml}
+          ${formCardHtml(true)}
+        </div>
+      </section>`;
+  } else if (layout === 'contact-split' || layout === 'split-editorial') {
+    layoutHtml = `
+      <section class="bc-block bc-block-contact-split bc-section" data-bc-source="hyperui:marketing/contact-forms/5">
+        <div class="bc-container bc-split bc-contact-split">
+          <div>
+            ${logoHtml}
+            ${settings.eyebrow ? `<span class="bc-eyebrow">${esc(settings.eyebrow)}</span>` : ''}
+            <h1 class="bc-display">${esc(settings.heading || 'Contact')}</h1>
+            <p class="bc-lead">${esc(settings.description || '')}</p>
+            ${infoListHtml}
+            ${locSlot}
           </div>
+          <div>${formCardHtml()}</div>
         </div>
       </section>`;
   } else {
@@ -90,7 +109,7 @@ export function render({ ctx }) {
             ${infoListHtml}
             ${locSlot}
           </div>
-          <div>${formCardHtml}</div>
+          <div>${formCardHtml()}</div>
         </div>
       </section>`;
   }

@@ -1,0 +1,25 @@
+{
+  "eyebrow": "Testimonials Eyebrow",
+  "heading": "Testimonials Heading",
+  "quotes": [
+    {
+      "quote": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
+      "author": "Client Name 1",
+      "role": "Role / Company"
+    },
+    {
+      "quote": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.",
+      "author": "Client Name 2",
+      "role": "Role / Company"
+    },
+    {
+      "quote": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.",
+      "author": "Client Name 3",
+      "role": "Role / Company"
+    }
+  ],
+  "backgroundImage": {
+    "url": "",
+    "alt": ""
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "eyebrow": "Trusted by teams at",
+  "heading": "Trusted by many",
+  "description": "",
+  "logos": [
+    {
+      "name": "Northwind",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Contoso",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Fabrikam",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Adventure Works",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Tailspin",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Wingtip",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Litware",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Proseware",
+      "href": "",
+      "image": {
+        "url": "",
+        "alt": ""
+      }
+    }
+  ]
+}

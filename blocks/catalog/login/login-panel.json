@@ -1,0 +1,30 @@
+{
+  "id": "login-panel",
+  "moduleId": "login",
+  "name": "Panel",
+  "description": "Auth card over a background image.",
+  "order": 3,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/sections",
+    "component": "5",
+    "path": "examples/marketing/sections/5.html",
+    "url": "https://www.hyperui.dev/components/marketing/sections",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "authImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {}
+}

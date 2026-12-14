@@ -1,0 +1,42 @@
+{
+  "id": "newsletter-centered",
+  "moduleId": "newsletter",
+  "name": "Centered Panel",
+  "description": "Centered copy in a muted panel.",
+  "order": 2,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/newsletter-signup",
+    "component": "2",
+    "path": "examples/marketing/newsletter-signup/2.html",
+    "url": "https://www.hyperui.dev/components/marketing/newsletter-signup",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [
+    "newsletter-submit"
+  ],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description",
+      "placeholder",
+      "buttonLabel",
+      "helpText",
+      "privacyLabel",
+      "privacyHref",
+      "formAction",
+      "successMessage"
+    ],
+    "imageSlots": [],
+    "repeaters": []
+  },
+  "retoken": {
+    "rounded-2xl": "calc(var(--radius) * 1.15)",
+    "bg-gray-100": "hsl(var(--muted))",
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))"
+  }
+}

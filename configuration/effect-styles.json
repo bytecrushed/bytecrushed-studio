@@ -1,0 +1,37 @@
+{
+  "activeEffectStyleId": "default",
+  "effectStyles": {
+    "none": {
+      "id": "none",
+      "name": "None",
+      "description": "No extra depth or accent effects.",
+      "builtIn": true,
+      "depth": false,
+      "accent": false
+    },
+    "depth": {
+      "id": "depth",
+      "name": "Depth",
+      "description": "A minimal inner glow on containers, buttons, inputs, and image surfaces.",
+      "builtIn": true,
+      "depth": true,
+      "accent": false
+    },
+    "accent": {
+      "id": "accent",
+      "name": "Accent",
+      "description": "Accent punctuation, gradients, icon highlights, and background glows.",
+      "builtIn": true,
+      "depth": false,
+      "accent": true
+    },
+    "default": {
+      "id": "default",
+      "name": "Depth + Accent",
+      "description": "Depth glow plus accent flourishes.",
+      "builtIn": true,
+      "depth": true,
+      "accent": true
+    }
+  }
+}

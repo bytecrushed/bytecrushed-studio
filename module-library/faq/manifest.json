@@ -11,34 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "faq-list",
-      "name": "FAQ List",
-      "description": "Centered accordion list.",
+      "id": "faq-accordion",
+      "name": "Accordion",
+      "description": "Card accordion with disclosure chevrons.",
       "default": true
     },
     {
-      "id": "faq-two-column",
-      "name": "FAQ Two Column",
-      "description": "Two-column Q&A grid.",
-      "default": false
+      "id": "faq-divided",
+      "name": "Divided",
+      "description": "Divided list of expandable questions."
     },
     {
-      "id": "faq-editorial",
-      "name": "FAQ Editorial",
-      "description": "Borderless editorial FAQ rows.",
-      "default": false
-    },
-    {
-      "id": "faq-split",
-      "name": "FAQ Split",
-      "description": "Sidebar heading with accordion.",
-      "default": false
-    },
-    {
-      "id": "faq-background",
-      "name": "FAQ Background",
-      "description": "Background image header with FAQ list.",
-      "default": false
+      "id": "faq-panel",
+      "name": "Panel",
+      "description": "Muted panel with expandable questions."
     }
   ],
   "imageSlots": {
@@ -79,13 +65,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "faq-list",
-        "faq-two-column",
-        "faq-editorial",
-        "faq-split",
-        "faq-background"
+        "faq-accordion",
+        "faq-divided",
+        "faq-panel"
       ],
-      "default": "faq-list",
+      "default": "faq-accordion",
       "label": "Layout"
     }
   },

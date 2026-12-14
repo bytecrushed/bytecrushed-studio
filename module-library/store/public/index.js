@@ -828,6 +828,24 @@ export function render({ pathname = '/shop', reqUrl, ctx }) {
       </div>
     </article>`;
 
+  const filterFormHtml = `
+    <form method="get" action="/shop" class="bc-store-filter-form">
+      <input type="search" name="q" class="bc-input" placeholder="Search products..." value="${esc(query)}" />
+      <select name="category" class="bc-select">
+        <option value="">All categories</option>
+        ${categories.map((item) => `<option value="${esc(item)}" ${category === item ? 'selected' : ''}>${esc(item)}</option>`).join('')}
+      </select>
+      <select name="sort" class="bc-select">
+        <option value="">Default order</option>
+        <option value="price-asc" ${sort === 'price-asc' ? 'selected' : ''}>Price: low to high</option>
+        <option value="price-desc" ${sort === 'price-desc' ? 'selected' : ''}>Price: high to low</option>
+        <option value="name" ${sort === 'name' ? 'selected' : ''}>Name A–Z</option>
+      </select>
+      <button type="submit" class="bc-btn bc-btn-primary">Filter</button>
+      ${query || category || sort ? '<a href="/shop" class="bc-btn bc-btn-outline">Clear</a>' : ''}
+      <span class="bc-muted bc-store-filter-count">${products.length} product${products.length === 1 ? '' : 's'}</span>
+    </form>`;
+
   let catalogHtml = '';
   if (layout === 'product-list') {
     catalogHtml = `
@@ -853,8 +871,57 @@ export function render({ pathname = '/shop', reqUrl, ctx }) {
           )
           .join('')}
       </div>`;
+  } else if (layout === 'store-grid') {
+    catalogHtml = `<div class="bc-store-grid" data-bc-source="hyperui:marketing/product-cards/1">${products.map(renderCard).join('')}</div>`;
+  } else if (layout === 'store-collection') {
+    catalogHtml = `
+      <div class="bc-store-category-chips">
+        <a href="/shop" class="bc-badge ${!category ? 'is-active' : ''}" style="text-decoration:none;">All</a>
+        ${categories.map((item) => `<a href="/shop?category=${encodeURIComponent(item)}" class="bc-badge ${category === item ? 'is-active' : ''}" style="text-decoration:none;">${esc(item)}</a>`).join('')}
+      </div>
+      <div class="bc-store-grid" data-bc-source="hyperui:marketing/product-collections/1">${products.map(renderCard).join('')}</div>`;
+  } else if (layout === 'store-featured') {
+    const [featured, ...rest] = products;
+    catalogHtml = featured
+      ? `<article class="bc-store-featured" data-bc-source="hyperui:templates/storefront/1">
+          <a href="/shop/${esc(featured.slug || featured.id)}" class="bc-store-featured-media">${ctx.renderImageSlot(featured.productImage, { ...imgDef, aspectRatio: '4 / 3' })}</a>
+          <div class="bc-store-featured-copy">
+            <span class="bc-badge">${esc(featured.category)}</span>
+            <h2><a href="/shop/${esc(featured.slug || featured.id)}">${esc(featured.name)}</a></h2>
+            <p class="bc-muted">${esc(featured.description)}</p>
+            <strong>${esc(formatStorePrice(ctx, featured.price))}</strong>
+            <button type="button" class="bc-btn bc-btn-primary" data-add-cart="${esc(featured.id)}" ${featured.stock <= 0 ? 'disabled' : ''}>${featured.stock > 0 ? 'Add to Basket' : 'Sold Out'}</button>
+          </div>
+        </article>
+        ${rest.length ? `<div class="bc-store-grid">${rest.map(renderCard).join('')}</div>` : ''}`
+      : '<p class="bc-muted">No products yet.</p>';
+  } else if (layout === 'store-collection-filtered') {
+    catalogHtml = `<div class="bc-store-grid" data-bc-source="hyperui:marketing/product-collections/4">${products.map(renderCard).join('')}</div>`;
   } else {
     catalogHtml = `<div class="bc-grid">${products.map(renderCard).join('')}</div>`;
+  }
+
+  if (layout === 'store-collection-filtered') {
+    return {
+      title: data.storeTitle || 'Shop',
+      html: `
+        <section class="bc-section bc-layout-store-${layout}">
+          <div class="bc-container">
+            <div style="max-width:640px; margin-bottom:2rem;">
+              <h1 class="bc-display">${esc(data.storeTitle || 'Shop')}</h1>
+              ${data.storeDescription ? `<p class="bc-lead" style="margin-bottom:0;">${esc(data.storeDescription)}</p>` : ''}
+            </div>
+            <div class="bc-store-filtered">
+              <aside class="bc-store-filter-panel">
+                <h2 class="bc-h3">Filter</h2>
+                ${filterFormHtml}
+              </aside>
+              <div>${catalogHtml}</div>
+            </div>
+          </div>
+        </section>
+      `
+    };
   }
 
   return {
@@ -866,22 +933,7 @@ export function render({ pathname = '/shop', reqUrl, ctx }) {
             <h1 class="bc-display">${esc(data.storeTitle || 'Shop')}</h1>
             ${data.storeDescription ? `<p class="bc-lead" style="margin-bottom:0;">${esc(data.storeDescription)}</p>` : ''}
           </div>
-          <form method="get" action="/shop" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:1.75rem;">
-            <input type="search" name="q" class="bc-input" style="max-width:280px;" placeholder="Search products..." value="${esc(query)}" />
-            <select name="category" class="bc-select" style="max-width:200px;">
-              <option value="">All categories</option>
-              ${categories.map((item) => `<option value="${esc(item)}" ${category === item ? 'selected' : ''}>${esc(item)}</option>`).join('')}
-            </select>
-            <select name="sort" class="bc-select" style="max-width:190px;">
-              <option value="">Default order</option>
-              <option value="price-asc" ${sort === 'price-asc' ? 'selected' : ''}>Price: low to high</option>
-              <option value="price-desc" ${sort === 'price-desc' ? 'selected' : ''}>Price: high to low</option>
-              <option value="name" ${sort === 'name' ? 'selected' : ''}>Name A–Z</option>
-            </select>
-            <button type="submit" class="bc-btn bc-btn-primary">Filter</button>
-            ${query || category || sort ? '<a href="/shop" class="bc-btn bc-btn-outline">Clear</a>' : ''}
-            <span class="bc-muted" style="font-size:0.85rem; margin-left:auto;">${products.length} product${products.length === 1 ? '' : 's'}</span>
-          </form>
+          ${filterFormHtml}
           ${catalogHtml}
         </div>
       </section>

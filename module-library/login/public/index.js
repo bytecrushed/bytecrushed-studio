@@ -391,7 +391,7 @@ export function render({ req, pathname, reqUrl, ctx }) {
     </div>`;
 
   let bodyHtml = '';
-  if (layout === 'centered-card') {
+  if (layout === 'centered-card' || layout === 'login-card') {
     bodyHtml = `
       <section class="bc-section">
         <div class="bc-container" style="max-width:520px;">
@@ -401,6 +401,20 @@ export function render({ req, pathname, reqUrl, ctx }) {
             <p class="bc-muted" data-bc-edit="text">${esc(settings.description || '')}</p>
           </div>
           ${authCard}
+        </div>
+      </section>`;
+  } else if (layout === 'login-panel') {
+    bodyHtml = `
+      <section class="bc-section bc-bg-section bc-login-panel" data-bc-source="hyperui:marketing/sections/5">
+        ${ctx.renderImageSlot(settings.authImage, { ...slotDef, aspectRatio: 'auto' }, 'bc-bg-image')}
+        <div class="bc-bg-overlay"></div>
+        <div class="bc-container bc-bg-content bc-login-panel-inner">
+          <div class="bc-login-panel-card">
+            ${logoCentered}
+            <h1 class="bc-h1">${esc(settings.heading)}</h1>
+            <p class="bc-muted">${esc(settings.description || '')}</p>
+            ${authCard}
+          </div>
         </div>
       </section>`;
   } else {

@@ -52,7 +52,12 @@ const BASIC_IDS = [
   'testimonials',
   'team',
   'pricing',
-  'faq'
+  'faq',
+  'cta',
+  'logo-cloud',
+  'newsletter',
+  'announcement',
+  'process'
 ];
 
 const FUNCTIONAL_IDS = [
@@ -61,7 +66,6 @@ const FUNCTIONAL_IDS = [
   'booking',
   'store',
   'events',
-  'quotes',
   'jobs',
   'login'
 ];
@@ -239,11 +243,11 @@ test('End-to-end section modules, SQLite login module, and functional workflows'
     assert.ok(homeAfterSwitch.includes('Hero Heading'));
     assert.ok(homeAfterSwitch.includes('bc-hero-stage-frame'));
 
-    // Local Hosting: Nginx, systemd, deploy, rollback, start/stop process, backup & restore
-    updateProjectHosting(TEST_SLUG, { domain: 'client.example.com', port: 4321, sslEnabled: true, sslEmail: 'ops@example.com' });
+    // Hosting: Cloudflare Tunnel YAML, systemd, deploy, rollback, start/stop process, backup & restore
+    updateProjectHosting(TEST_SLUG, { domain: 'client.example.com', port: 4321 });
     const hConfigs = getGeneratedHostingConfigs(TEST_SLUG);
-    assert.ok(hConfigs.nginx.includes('server_name client.example.com;'));
-    assert.ok(hConfigs.nginx.includes('proxy_pass http://127.0.0.1:4321;'));
+    assert.ok(hConfigs.cloudflareYaml.includes('hostname: client.example.com'));
+    assert.ok(hConfigs.cloudflareYaml.includes('service: http://127.0.0.1:4321'));
     assert.ok(hConfigs.systemd.includes('Environment=PORT=4321'));
 
     const rel1 = await deployProject(TEST_SLUG);

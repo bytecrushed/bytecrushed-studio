@@ -1,0 +1,45 @@
+{
+  "id": "contact-grid",
+  "moduleId": "contact",
+  "name": "Grid Form",
+  "description": "Form fields in a two-column grid.",
+  "order": 3,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/contact-forms",
+    "component": "4",
+    "path": "examples/marketing/contact-forms/4.html",
+    "url": "https://www.hyperui.dev/components/marketing/contact-forms",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description",
+      "contactEmail",
+      "contactPhone",
+      "address",
+      "openingHours",
+      "submitButtonLabel",
+      "recipientEmail",
+      "successMessage",
+      "locationImage",
+      "supportingImage"
+    ],
+    "imageSlots": [
+      "locationImage",
+      "supportingImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))",
+    "bg-indigo-600": "hsl(var(--primary))",
+    "rounded-lg": "var(--radius)"
+  }
+}

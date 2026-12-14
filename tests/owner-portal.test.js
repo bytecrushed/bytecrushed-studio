@@ -6,12 +6,12 @@ import { createProject, deleteProject, getProjectDir } from '../core/project-man
 import { generateWebsite } from '../core/website-generator/index.js';
 
 const MODULE_KEYS = {
+  hero: ['primaryCtaLabel', 'primaryCtaHref'],
   contact: ['settings', 'submissions'],
   booking: ['settings', 'bookings'],
   gallery: ['images'],
   blog: ['posts'],
   store: ['products', 'orders', 'reviews', 'settings'],
-  quotes: ['settings', 'requests'],
   events: ['events'],
   jobs: ['jobs', 'applications'],
   login: ['settings', 'users'],
@@ -38,7 +38,6 @@ test('Owner Portal SPA: shared Studio UI shell, bootstrap data, and module works
         'booking',
         'store',
         'events',
-        'quotes',
         'jobs',
         'login'
       ],
@@ -112,6 +111,27 @@ test('Owner Portal SPA: shared Studio UI shell, bootstrap data, and module works
         assert.ok(key in body, `/api/owner/${moduleId} must include "${key}"`);
       }
     }
+
+    // Hero CTA button is managed from its own owner workspace.
+    const heroSave = await fetch(`${preview.url}/api/owner/hero`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: JSON.stringify({ primaryCtaLabel: 'Book a call', primaryCtaHref: '/contact' })
+    });
+    assert.equal(heroSave.status, 200);
+    const heroData = await (await fetch(`${preview.url}/api/owner/hero`, { headers: { Cookie: cookie } })).json();
+    assert.equal(heroData.primaryCtaLabel, 'Book a call');
+    assert.equal(heroData.primaryCtaHref, '/contact');
+    const homeHtml = await (await fetch(`${preview.url}/`)).text();
+    assert.ok(homeHtml.includes('Book a call'), 'Saved hero button label must render on the home page');
+
+    // Edit Website must not make buttons editable; buttons are configured in the owner workspace.
+    const inlineJs = await (await fetch(`${preview.url}/inline-edit.js`)).text();
+    assert.ok(!inlineJs.includes('main a.bc-btn, main button.bc-btn'), 'Inline editor must not target CTA buttons');
+    assert.ok(
+      inlineJs.includes("el.closest('button, [role=\"button\"], a.bc-btn, .bc-btn')"),
+      'Inline editor must exclude button elements from editing'
+    );
 
     // Appearance is still saved through the shared settings endpoint.
     const themeSave = await fetch(`${preview.url}/api/owner/settings`, {

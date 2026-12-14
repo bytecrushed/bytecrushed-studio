@@ -1,0 +1,879 @@
+{
+  "id": "home",
+  "name": "Home Page",
+  "version": "2.5.0",
+  "description": "Customizable homepage and content sections builder (Hero, About, Features, Media Split, Stats, Testimonials, Team, Pricing, FAQ, and CTA Banner) with per-section layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "sectionCatalog": [
+    {
+      "id": "hero",
+      "name": "Hero Banner",
+      "description": "High-impact display headline, supporting copy, a single configurable CTA button, and feature image slot.",
+      "defaultEnabled": true,
+      "route": null,
+      "layouts": [
+        {
+          "id": "poster-overlay",
+          "name": "Poster Overlay",
+          "description": "Full-bleed image with type overlaid at the bottom. Mobile-first, dramatic, image-led.",
+          "default": true
+        },
+        {
+          "id": "fullscreen-center",
+          "name": "Fullscreen Center",
+          "description": "Full-screen background image with centered display type.",
+          "default": false
+        },
+        {
+          "id": "background-panel",
+          "name": "Background Panel",
+          "description": "Background image with an offset content panel.",
+          "default": false
+        },
+        {
+          "id": "type-manifesto",
+          "name": "Type Manifesto",
+          "description": "Image-free, oversized typographic statement.",
+          "default": false
+        },
+        {
+          "id": "offset-editorial",
+          "name": "Offset Editorial",
+          "description": "Asymmetric text and image composition.",
+          "default": false
+        },
+        {
+          "id": "split-feature",
+          "name": "Split Feature",
+          "description": "Balanced two-column hero with copy and image.",
+          "default": false
+        },
+        {
+          "id": "minimal-stack",
+          "name": "Minimal Stack",
+          "description": "Image-free, left-aligned minimal hero.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "features",
+      "name": "Features & Capabilities",
+      "description": "Structured highlights or services grid with card, showcase, and numbered row layouts.",
+      "defaultEnabled": true,
+      "route": null,
+      "layouts": [
+        {
+          "id": "feature-wall",
+          "name": "Feature Wall",
+          "description": "Multi-column feature cards.",
+          "default": true
+        },
+        {
+          "id": "feature-list",
+          "name": "Feature List",
+          "description": "Single-column feature list.",
+          "default": false
+        },
+        {
+          "id": "feature-editorial",
+          "name": "Feature Editorial",
+          "description": "Borderless editorial feature rows.",
+          "default": false
+        },
+        {
+          "id": "feature-bento",
+          "name": "Feature Bento",
+          "description": "Bento grid with one showcase image and feature cards.",
+          "default": false
+        },
+        {
+          "id": "feature-icons",
+          "name": "Feature Icons",
+          "description": "Image-free numbered feature blocks.",
+          "default": false
+        },
+        {
+          "id": "feature-background",
+          "name": "Feature Background",
+          "description": "Background image with overlay and feature list.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "name": "Text & Image",
+      "description": "Text and image composition for story, intro, or spotlight content.",
+      "defaultEnabled": true,
+      "route": null,
+      "layouts": [
+        {
+          "id": "story-split",
+          "name": "Story Split",
+          "description": "Copy beside a single feature image.",
+          "default": true
+        },
+        {
+          "id": "image-left",
+          "name": "Image Left",
+          "description": "Image on the left with story copy on the right.",
+          "default": false
+        },
+        {
+          "id": "story-centered",
+          "name": "Story Centered",
+          "description": "Centered heading and intro above a wide image and prose.",
+          "default": false
+        },
+        {
+          "id": "story-editorial",
+          "name": "Story Editorial",
+          "description": "Text-led editorial layout with two supporting images.",
+          "default": false
+        },
+        {
+          "id": "story-background",
+          "name": "Story Background",
+          "description": "Background image with an overlaid story panel.",
+          "default": false
+        },
+        {
+          "id": "story-text",
+          "name": "Story Text",
+          "description": "Image-free text-only story.",
+          "default": false
+        },
+        {
+          "id": "story-duo",
+          "name": "Story Duo",
+          "description": "Story copy beside two stacked images.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "images",
+      "name": "Image Showcase",
+      "description": "Image-only section for photography, work, products, or atmosphere. No text required.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "image-grid",
+          "name": "Image Grid",
+          "description": "Clean multi-column image grid.",
+          "default": true
+        },
+        {
+          "id": "image-masonry",
+          "name": "Image Masonry",
+          "description": "Dense masonry composition with varied crops.",
+          "default": false
+        },
+        {
+          "id": "image-strip",
+          "name": "Image Strip",
+          "description": "Horizontal scroll-snap image strip.",
+          "default": false
+        },
+        {
+          "id": "image-full",
+          "name": "Image Full",
+          "description": "Single full-bleed image section.",
+          "default": false
+        },
+        {
+          "id": "image-duo",
+          "name": "Image Duo",
+          "description": "Two oversized images side by side.",
+          "default": false
+        },
+        {
+          "id": "image-collage",
+          "name": "Image Collage",
+          "description": "Three-image editorial collage.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "name": "Text Only",
+      "description": "Text-only editorial section for statements, intros, or long-form copy.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "text-centered",
+          "name": "Text Centered",
+          "description": "Centered editorial text with generous whitespace.",
+          "default": true
+        },
+        {
+          "id": "text-split",
+          "name": "Text Split",
+          "description": "Two-column intro and prose composition.",
+          "default": false
+        },
+        {
+          "id": "text-statement",
+          "name": "Text Statement",
+          "description": "Oversized statement heading with supporting copy.",
+          "default": false
+        },
+        {
+          "id": "text-columns",
+          "name": "Text Columns",
+          "description": "Newspaper-style multi-column text.",
+          "default": false
+        },
+        {
+          "id": "text-narrow",
+          "name": "Text Narrow",
+          "description": "Narrow single-column reading layout.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "stats",
+      "name": "Metrics & Stats",
+      "description": "Key numbers and performance highlights bar or metric cards.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "stat-bar",
+          "name": "Stat Bar",
+          "description": "Horizontal metric bar.",
+          "default": true
+        },
+        {
+          "id": "stat-cards",
+          "name": "Stat Cards",
+          "description": "Metric cards in a grid.",
+          "default": false
+        },
+        {
+          "id": "stat-editorial",
+          "name": "Stat Editorial",
+          "description": "Borderless editorial metric list.",
+          "default": false
+        },
+        {
+          "id": "stat-inline",
+          "name": "Stat Inline",
+          "description": "Single-row inline metrics.",
+          "default": false
+        },
+        {
+          "id": "stat-background",
+          "name": "Stat Background",
+          "description": "Background image with overlaid metrics.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "testimonials",
+      "name": "Testimonials & Quotes",
+      "description": "Client reviews and social proof cards or editorial quotes.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "quote-wall",
+          "name": "Quote Wall",
+          "description": "Multi-column testimonial cards.",
+          "default": true
+        },
+        {
+          "id": "quote-feature",
+          "name": "Featured Quote",
+          "description": "One large featured quote with supporting quotes.",
+          "default": false
+        },
+        {
+          "id": "quote-list",
+          "name": "Quote List",
+          "description": "Single-column quote list.",
+          "default": false
+        },
+        {
+          "id": "quote-rail",
+          "name": "Quote Rail",
+          "description": "Horizontal scroll-snap quote rail.",
+          "default": false
+        },
+        {
+          "id": "quote-background",
+          "name": "Quote Background",
+          "description": "Background image with a featured quote overlay.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "team",
+      "name": "Team & Leadership",
+      "description": "Team directory and leadership showcase with portrait slots.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "team-grid",
+          "name": "Team Grid",
+          "description": "Portrait grid.",
+          "default": true
+        },
+        {
+          "id": "team-list",
+          "name": "Team List",
+          "description": "Compact single-column team list.",
+          "default": false
+        },
+        {
+          "id": "team-editorial",
+          "name": "Team Editorial",
+          "description": "Borderless editorial team rows.",
+          "default": false
+        },
+        {
+          "id": "team-spotlight",
+          "name": "Team Spotlight",
+          "description": "Featured leader with supporting team grid.",
+          "default": false
+        },
+        {
+          "id": "team-minimal",
+          "name": "Team Minimal",
+          "description": "Image-free team directory.",
+          "default": false
+        },
+        {
+          "id": "team-background",
+          "name": "Team Background",
+          "description": "Background image header with portrait grid.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "pricing",
+      "name": "Pricing & Packages",
+      "description": "Structured pricing tiers and comparison rows.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "pricing-cards",
+          "name": "Pricing Cards",
+          "description": "Tier cards.",
+          "default": true
+        },
+        {
+          "id": "pricing-list",
+          "name": "Pricing List",
+          "description": "Single-column pricing rows.",
+          "default": false
+        },
+        {
+          "id": "pricing-compare",
+          "name": "Pricing Compare",
+          "description": "Comparison-oriented pricing rows.",
+          "default": false
+        },
+        {
+          "id": "pricing-minimal",
+          "name": "Pricing Minimal",
+          "description": "Image-free simple price list.",
+          "default": false
+        },
+        {
+          "id": "pricing-background",
+          "name": "Pricing Background",
+          "description": "Background image header with tier cards.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "name": "FAQ",
+      "description": "Frequently Asked Questions with accordion, two-column, or split layouts.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "faq-list",
+          "name": "FAQ List",
+          "description": "Centered accordion list.",
+          "default": true
+        },
+        {
+          "id": "faq-two-column",
+          "name": "FAQ Two Column",
+          "description": "Two-column Q&A grid.",
+          "default": false
+        },
+        {
+          "id": "faq-editorial",
+          "name": "FAQ Editorial",
+          "description": "Borderless editorial FAQ rows.",
+          "default": false
+        },
+        {
+          "id": "faq-split",
+          "name": "FAQ Split",
+          "description": "Sidebar heading with accordion.",
+          "default": false
+        },
+        {
+          "id": "faq-background",
+          "name": "FAQ Background",
+          "description": "Background image header with FAQ list.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "cta-banner",
+      "name": "Call-to-Action Banner",
+      "description": "Bold closing banner with headline, supporting copy, and optional image.",
+      "defaultEnabled": false,
+      "route": null,
+      "layouts": [
+        {
+          "id": "cta-band",
+          "name": "CTA Band",
+          "description": "Centered closing band.",
+          "default": true
+        },
+        {
+          "id": "cta-split",
+          "name": "CTA Split",
+          "description": "Split closing banner with image.",
+          "default": false
+        },
+        {
+          "id": "cta-full",
+          "name": "CTA Full",
+          "description": "Full-colour closing statement.",
+          "default": false
+        },
+        {
+          "id": "cta-background",
+          "name": "CTA Background",
+          "description": "Full-bleed background image closing banner.",
+          "default": false
+        },
+        {
+          "id": "cta-minimal",
+          "name": "CTA Minimal",
+          "description": "Image-free centered closing statement.",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "imageSlots": {
+    "heroImage": {
+      "label": "Hero Feature Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x750",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "heroImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-hero-image-01",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-hero-image-02",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 2"
+        },
+        {
+          "seed": "bc-home-hero-image-03",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 3"
+        }
+      ]
+    },
+    "aboutFeatureImage": {
+      "label": "About Feature Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x750",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "aboutFeatureImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-about-feature-image-01",
+          "width": 1200,
+          "height": 750,
+          "alt": "About Feature Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-about-feature-image-02",
+          "width": 1200,
+          "height": 750,
+          "alt": "About Feature Image placeholder 2"
+        }
+      ]
+    },
+    "aboutSecondaryImage": {
+      "label": "About Secondary Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "800x600",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "aboutSecondaryImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-about-secondary-image-01",
+          "width": 800,
+          "height": 600,
+          "alt": "About Secondary Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-about-secondary-image-02",
+          "width": 800,
+          "height": 600,
+          "alt": "About Secondary Image placeholder 2"
+        }
+      ]
+    },
+    "featuresShowcaseImage": {
+      "label": "Features Showcase Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "900x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "featuresShowcaseImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-features-showcase-image-01",
+          "width": 900,
+          "height": 675,
+          "alt": "Features Showcase Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-features-showcase-image-02",
+          "width": 900,
+          "height": 675,
+          "alt": "Features Showcase Image placeholder 2"
+        }
+      ]
+    },
+    "ctaBannerImage": {
+      "label": "CTA Banner Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "ctaBannerImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-cta-banner-image-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "CTA Banner Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-cta-banner-image-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "CTA Banner Image placeholder 2"
+        }
+      ]
+    },
+    "memberPortrait": {
+      "label": "Team Member Portrait",
+      "aspectRatio": "4 / 5",
+      "objectFit": "cover",
+      "objectPosition": "top",
+      "recommendedSize": "600x750",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "memberPortrait",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-member-portrait-01",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 1"
+        },
+        {
+          "seed": "bc-home-member-portrait-02",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 2"
+        },
+        {
+          "seed": "bc-home-member-portrait-03",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 3"
+        },
+        {
+          "seed": "bc-home-member-portrait-04",
+          "width": 600,
+          "height": 750,
+          "alt": "Team Member Portrait placeholder 4"
+        }
+      ]
+    },
+    "homeImage": {
+      "label": "Showcase Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "900x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "homeImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-showcase-image-01",
+          "width": 900,
+          "height": 675,
+          "alt": "Showcase image placeholder 1"
+        },
+        {
+          "seed": "bc-home-showcase-image-02",
+          "width": 900,
+          "height": 675,
+          "alt": "Showcase image placeholder 2"
+        },
+        {
+          "seed": "bc-home-showcase-image-03",
+          "width": 900,
+          "height": 675,
+          "alt": "Showcase image placeholder 3"
+        },
+        {
+          "seed": "bc-home-showcase-image-04",
+          "width": 900,
+          "height": 675,
+          "alt": "Showcase image placeholder 4"
+        },
+        {
+          "seed": "bc-home-showcase-image-05",
+          "width": 900,
+          "height": 675,
+          "alt": "Showcase image placeholder 5"
+        },
+        {
+          "seed": "bc-home-showcase-image-06",
+          "width": 900,
+          "height": 675,
+          "alt": "Showcase image placeholder 6"
+        }
+      ]
+    },
+    "statsBackgroundImage": {
+      "label": "Stats Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "statsBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-stats-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "Stats Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-stats-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "Stats Background Image placeholder 2"
+        }
+      ]
+    },
+    "testimonialsBackgroundImage": {
+      "label": "Testimonials Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x800",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "testimonialsBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-testimonials-background-01",
+          "width": 1200,
+          "height": 800,
+          "alt": "Testimonials Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-testimonials-background-02",
+          "width": 1200,
+          "height": 800,
+          "alt": "Testimonials Background Image placeholder 2"
+        }
+      ]
+    },
+    "teamBackgroundImage": {
+      "label": "Team Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "teamBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-team-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "Team Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-team-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "Team Background Image placeholder 2"
+        }
+      ]
+    },
+    "pricingBackgroundImage": {
+      "label": "Pricing Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "pricingBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-pricing-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "Pricing Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-pricing-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "Pricing Background Image placeholder 2"
+        }
+      ]
+    },
+    "faqBackgroundImage": {
+      "label": "FAQ Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "home",
+      "slotName": "faqBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-faq-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "FAQ Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-faq-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "FAQ Background Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "home.json"
+  },
+  "configSchema": {},
+  "editableContent": {
+    "hero": {
+      "type": "section",
+      "label": "Hero Banner"
+    },
+    "features": {
+      "type": "section",
+      "label": "Features & Capabilities"
+    },
+    "about": {
+      "type": "section",
+      "label": "Text & Image"
+    },
+    "images": {
+      "type": "section",
+      "label": "Image Showcase"
+    },
+    "text": {
+      "type": "section",
+      "label": "Text Only"
+    },
+    "stats": {
+      "type": "section",
+      "label": "Metrics & Stats"
+    },
+    "testimonials": {
+      "type": "section",
+      "label": "Testimonials & Quotes"
+    },
+    "team": {
+      "type": "section",
+      "label": "Team & Leadership"
+    },
+    "pricing": {
+      "type": "section",
+      "label": "Pricing & Packages"
+    },
+    "faq": {
+      "type": "section",
+      "label": "FAQ"
+    },
+    "cta-banner": {
+      "type": "section",
+      "label": "Call-to-Action Banner"
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

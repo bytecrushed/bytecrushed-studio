@@ -11,95 +11,137 @@
     {
       "id": "header-classic",
       "group": "header",
-      "name": "Classic",
-      "description": "Wide, compact bar with text-only navigation.",
+      "name": "Default",
+      "description": "Minimal bar with text navigation.",
       "default": true
     },
     {
       "id": "header-centered",
       "group": "header",
       "name": "Centered",
-      "description": "Centered brand and text navigation in a contained width."
+      "description": "Centered brand over a navigation bar."
     },
     {
       "id": "header-split",
       "group": "header",
       "name": "Split",
-      "description": "Tall split header with icon-and-text navigation at full width."
+      "description": "Split brand with icon and text navigation."
     },
     {
       "id": "header-overlay",
       "group": "header",
-      "name": "Overlay Icons",
-      "description": "Transparent, icon-only navigation over the opening section."
+      "name": "Overlay",
+      "description": "Transparent header over a hero."
     },
     {
       "id": "header-utility",
       "group": "header",
-      "name": "Utility Rail",
-      "description": "Contact and social utility strip above an adaptive, full-width navigation bar."
+      "name": "Utility",
+      "description": "Utility rail above the main navigation."
     },
     {
       "id": "header-masthead",
       "group": "header",
       "name": "Masthead",
-      "description": "Edge-to-edge oversized masthead with text-only navigation."
+      "description": "Large editorial masthead."
+    },
+    {
+      "id": "header-actions",
+      "group": "header",
+      "name": "Actions",
+      "description": "Navigation and actions aligned to the right."
+    },
+    {
+      "id": "header-icons",
+      "group": "header",
+      "name": "Icons",
+      "description": "Compact icon-only navigation."
+    },
+    {
+      "id": "header-account",
+      "group": "header",
+      "name": "Account",
+      "description": "Utility bar with account actions."
     },
     {
       "id": "mobile-sheet",
       "group": "mobile",
       "name": "Sheet",
-      "description": "Inline panel that opens beneath the header.",
+      "description": "Slide-out mobile navigation.",
       "default": true
-    },
-    {
-      "id": "footer-none",
-      "group": "footer",
-      "name": "No Footer",
-      "description": "Remove the footer entirely for a minimal ending."
-    },
-    {
-      "id": "footer-line",
-      "group": "footer",
-      "name": "Line",
-      "description": "Single thin row with copyright and inline links."
     },
     {
       "id": "footer-minimal",
       "group": "footer",
       "name": "Minimal",
-      "description": "Small brand row with inline links only.",
+      "description": "Minimal inline footer.",
       "default": true
+    },
+    {
+      "id": "footer-line",
+      "group": "footer",
+      "name": "Line",
+      "description": "Single-line legal footer."
     },
     {
       "id": "footer-compact",
       "group": "footer",
       "name": "Compact",
-      "description": "Brand and description with links and socials in a compact block."
+      "description": "Compact brand bar with links."
     },
     {
       "id": "footer-centered",
       "group": "footer",
       "name": "Centered",
-      "description": "Centered brand, inline links, and socials."
+      "description": "Centered editorial footer."
     },
     {
       "id": "footer-statement",
       "group": "footer",
       "name": "Statement",
-      "description": "Large statement footer with brand statement, description, and links."
+      "description": "Large statement brand footer."
     },
     {
       "id": "footer-columns",
       "group": "footer",
       "name": "Columns",
-      "description": "Four-column footer with navigation, contact, and social details."
+      "description": "Multi-column editorial footer."
     },
     {
       "id": "footer-wide",
       "group": "footer",
-      "name": "Wide Brand",
-      "description": "Oversized brand block with description, links, and socials."
+      "name": "Wide",
+      "description": "Wide brand footer."
+    },
+    {
+      "id": "footer-newsletter",
+      "group": "footer",
+      "name": "Newsletter",
+      "description": "Newsletter signup with link columns."
+    },
+    {
+      "id": "footer-social",
+      "group": "footer",
+      "name": "Social",
+      "description": "Company info with social links."
+    },
+    {
+      "id": "footer-sitemap",
+      "group": "footer",
+      "name": "Sitemap",
+      "description": "Four-column sitemap footer."
+    },
+    {
+      "id": "footer-cta",
+      "group": "footer",
+      "name": "CTA",
+      "description": "Call-to-action band above columns."
+    },
+    {
+      "id": "footer-slim",
+      "group": "footer",
+      "name": "Slim",
+      "description": "Slim footer with back to top."
     }
   ],
   "imageSlots": {

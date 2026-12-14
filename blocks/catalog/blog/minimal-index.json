@@ -1,0 +1,27 @@
+{
+  "id": "minimal-index",
+  "moduleId": "blog",
+  "name": "Minimal Index",
+  "description": "Text-forward article index.",
+  "order": 7,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "blogEyebrow",
+      "blogTitle",
+      "blogDescription"
+    ],
+    "imageSlots": [
+      "coverImage"
+    ],
+    "repeaters": [
+      "posts"
+    ]
+  },
+  "retoken": {}
+}

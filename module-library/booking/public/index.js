@@ -55,7 +55,7 @@ export function render({ ctx }) {
   const imgSlot = ctx.renderImageSlot(settings.bookingImage, slotDef);
 
   let bodyHtml = '';
-  if (layout === 'centered-card') {
+  if (layout === 'centered-card' || layout === 'booking-centered') {
     bodyHtml = `
       <section class="bc-section">
         <div class="bc-container" style="max-width:760px;">
@@ -66,13 +66,42 @@ export function render({ ctx }) {
           ${formHtml}
         </div>
       </section>`;
-  } else if (layout === 'minimal-inline') {
+  } else if (layout === 'minimal-inline' || layout === 'booking-minimal') {
     bodyHtml = `
       <section class="bc-section bc-layout-booking-${layout}">
         <div class="bc-container" style="max-width:680px;">
           <h1 class="bc-h1">${esc(settings.heading)}</h1>
           <p class="bc-lead">${esc(settings.description || '')}</p>
           ${formHtml}
+        </div>
+      </section>`;
+  } else if (layout === 'booking-steps') {
+    bodyHtml = `
+      <section class="bc-section bc-booking-steps" data-bc-source="hyperui:application/steps/1">
+        <div class="bc-container" style="max-width:760px;">
+          <div style="text-align:center; margin-bottom:2rem;">
+            <h1 class="bc-display">${esc(settings.heading)}</h1>
+            <p class="bc-lead" style="margin:0 auto;">${esc(settings.description || '')}</p>
+          </div>
+          <ol class="bc-booking-stepbar">
+            <li class="is-current"><span>1</span>Choose service</li>
+            <li><span>2</span>Pick a time</li>
+            <li><span>3</span>Your details</li>
+          </ol>
+          ${formHtml}
+        </div>
+      </section>`;
+  } else if (layout === 'booking-form') {
+    bodyHtml = `
+      <section class="bc-section bc-booking-form" data-bc-source="hyperui:application/form-layouts/1">
+        <div class="bc-container bc-booking-form-grid">
+          <div class="bc-booking-form-copy">
+            <h1 class="bc-display">${esc(settings.heading)}</h1>
+            <p class="bc-lead">${esc(settings.description || '')}</p>
+            ${bizInfoHtml}
+            ${imgSlot}
+          </div>
+          <div class="bc-booking-form-card">${formHtml}</div>
         </div>
       </section>`;
   } else {

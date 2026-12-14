@@ -1,0 +1,166 @@
+{
+  "id": "cta",
+  "name": "Call to Action",
+  "version": "1.0.0",
+  "description": "Conversion banners and call-to-action sections: dark band, split, offset image, centered, and overlay. Layouts derived from HyperUI (MIT).",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "cta-band",
+      "name": "Band",
+      "description": "Dark horizontal band with copy and actions.",
+      "default": true
+    },
+    {
+      "id": "cta-split",
+      "name": "Split",
+      "description": "Copy beside a supporting image."
+    },
+    {
+      "id": "cta-offset",
+      "name": "Offset",
+      "description": "Copy beside an offset image with an accent block."
+    },
+    {
+      "id": "cta-centered",
+      "name": "Centered",
+      "description": "Centered copy with a pair of actions."
+    },
+    {
+      "id": "cta-overlay",
+      "name": "Overlay",
+      "description": "Full-bleed background image with overlay text."
+    }
+  ],
+  "imageSlots": {
+    "bannerImage": {
+      "label": "Banner Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1000x750",
+      "required": false,
+      "moduleId": "cta",
+      "slotName": "bannerImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-cta-banner-image-01",
+          "width": 1000,
+          "height": 750,
+          "alt": "Call to action banner image placeholder 1"
+        },
+        {
+          "seed": "bc-cta-banner-image-02",
+          "width": 1000,
+          "height": 750,
+          "alt": "Call to action banner image placeholder 2"
+        }
+      ]
+    },
+    "backgroundImage": {
+      "label": "Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1600x900",
+      "required": false,
+      "moduleId": "cta",
+      "slotName": "backgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-cta-background-image-01",
+          "width": 1600,
+          "height": 900,
+          "alt": "Call to action background image placeholder 1"
+        },
+        {
+          "seed": "bc-cta-background-image-02",
+          "width": 1600,
+          "height": 900,
+          "alt": "Call to action background image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "cta.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "cta-band",
+        "cta-split",
+        "cta-offset",
+        "cta-centered",
+        "cta-overlay"
+      ],
+      "default": "cta-band",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": true
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Description",
+      "required": false
+    },
+    "primaryCtaLabel": {
+      "type": "text",
+      "label": "Primary Button Label",
+      "required": false
+    },
+    "primaryCtaHref": {
+      "type": "text",
+      "label": "Primary Button Link",
+      "required": false
+    },
+    "secondaryCtaLabel": {
+      "type": "text",
+      "label": "Secondary Button Label",
+      "required": false
+    },
+    "secondaryCtaHref": {
+      "type": "text",
+      "label": "Secondary Button Link",
+      "required": false
+    },
+    "bannerImage": {
+      "type": "image",
+      "label": "Banner Image",
+      "required": false
+    },
+    "backgroundImage": {
+      "type": "image",
+      "label": "Background Image",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "hero",
+  "name": "Hero Banner",
+  "version": "1.0.0",
+  "description": "High-impact display headline, supporting copy, a single configurable CTA button, and feature image.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "poster-grid",
+      "name": "Default",
+      "description": "The default layout.",
+      "default": true
+    }
+  ],
+  "imageSlots": {
+    "heroImage": {
+      "label": "Hero Feature Image",
+      "aspectRatio": "16 / 10",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x750",
+      "required": false,
+      "moduleId": "hero",
+      "slotName": "heroImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-hero-image-01",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-hero-image-02",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 2"
+        },
+        {
+          "seed": "bc-home-hero-image-03",
+          "width": 1200,
+          "height": 750,
+          "alt": "Hero Feature Image placeholder 3"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "hero.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "poster-grid"
+      ],
+      "default": "poster-grid",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "subheading": {
+      "type": "text",
+      "label": "Subheading",
+      "required": false
+    },
+    "primaryCtaLabel": {
+      "type": "text",
+      "label": "Button Label",
+      "required": false
+    },
+    "primaryCtaHref": {
+      "type": "text",
+      "label": "Button Link",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

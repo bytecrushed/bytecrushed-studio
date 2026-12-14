@@ -9,10 +9,12 @@
     "dev:server": "node --watch app/server.js",
     "dev:frontend": "npm --prefix app/frontend run dev",
     "build:frontend": "npm --prefix app/frontend run build",
-    "build:owner-editor": "npm --prefix app/owner-editor run build",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "build:owner-portal": "npm --prefix app/frontend run build:owner",
-    "build": "npm run build:frontend && npm run build:owner-portal && npm run build:owner-editor"
+    "blocks:sync": "node scripts/sync-blocks.mjs",
+    "blocks:css": "node scripts/build-blocks-css.mjs",
+    "blocks:build": "npm run blocks:sync && npm run blocks:css",
+    "build": "npm run build:frontend && npm run build:owner-portal"
   },
   "dependencies": {
     "express": "^4.21.2"

@@ -1,0 +1,22 @@
+{
+  "eyebrow": "How it works",
+  "heading": "A clear path from idea to launch",
+  "description": "Three steps, no surprises.",
+  "steps": [
+    {
+      "title": "Discover",
+      "description": "We map goals, constraints, and the people involved.",
+      "meta": "Week 1"
+    },
+    {
+      "title": "Design",
+      "description": "We shape the experience and validate the direction.",
+      "meta": "Weeks 2–4"
+    },
+    {
+      "title": "Launch",
+      "description": "We build, test, and ship with you.",
+      "meta": "Week 5+"
+    }
+  ]
+}

@@ -13,7 +13,6 @@ export const MODULE_ROUTE_BY_ID = {
   booking: '/book',
   store: '/shop',
   events: '/events',
-  quotes: '/quotes',
   jobs: '/careers',
   login: '/login'
 };

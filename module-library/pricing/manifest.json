@@ -12,33 +12,19 @@
   "layouts": [
     {
       "id": "pricing-cards",
-      "name": "Pricing Cards",
-      "description": "Tier cards.",
+      "name": "Cards",
+      "description": "Three-up plan cards.",
       "default": true
     },
     {
-      "id": "pricing-list",
-      "name": "Pricing List",
-      "description": "Single-column pricing rows.",
-      "default": false
+      "id": "pricing-featured",
+      "name": "Featured",
+      "description": "Plan cards with the featured tier emphasized."
     },
     {
-      "id": "pricing-compare",
-      "name": "Pricing Compare",
-      "description": "Comparison-oriented pricing rows.",
-      "default": false
-    },
-    {
-      "id": "pricing-minimal",
-      "name": "Pricing Minimal",
-      "description": "Image-free simple price list.",
-      "default": false
-    },
-    {
-      "id": "pricing-background",
-      "name": "Pricing Background",
-      "description": "Background image header with tier cards.",
-      "default": false
+      "id": "pricing-table",
+      "name": "Comparison Table",
+      "description": "Feature matrix across plans."
     }
   ],
   "imageSlots": {
@@ -80,10 +66,8 @@
       "type": "select",
       "options": [
         "pricing-cards",
-        "pricing-list",
-        "pricing-compare",
-        "pricing-minimal",
-        "pricing-background"
+        "pricing-featured",
+        "pricing-table"
       ],
       "default": "pricing-cards",
       "label": "Layout"

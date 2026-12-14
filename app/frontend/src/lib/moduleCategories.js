@@ -12,6 +12,11 @@ export const MODULE_CATEGORY_GROUPS = [
       'team',
       'pricing',
       'faq',
+      'cta',
+      'logo-cloud',
+      'newsletter',
+      'announcement',
+      'process',
       'about',
       'contact'
     ]
@@ -25,8 +30,8 @@ export const MODULE_CATEGORY_GROUPS = [
   {
     id: 'workflows',
     label: 'Commerce, Booking & Workflows',
-    description: 'Interactive client workflows: store, appointments, quotes, events, jobs, and accounts.',
-    moduleIds: ['store', 'booking', 'quotes', 'events', 'jobs', 'login']
+    description: 'Interactive client workflows: store, appointments, events, jobs, and accounts.',
+    moduleIds: ['store', 'booking', 'events', 'jobs', 'login']
   }
 ];
 

@@ -1,0 +1,27 @@
+{
+  "id": "masonry-flow",
+  "moduleId": "gallery",
+  "name": "Masonry Flow",
+  "description": "Masonry image grid.",
+  "order": 2,
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "galleryEyebrow",
+      "galleryTitle",
+      "galleryDescription"
+    ],
+    "imageSlots": [
+      "galleryItem"
+    ],
+    "repeaters": [
+      "images"
+    ]
+  },
+  "retoken": {}
+}

@@ -1,6 +1,86 @@
 {
   "placeholders": [
     {
+      "id": "ph-0ef91320f180",
+      "seed": "bc-cta-background-image-02",
+      "width": 1600,
+      "height": 900,
+      "category": "layout-cta",
+      "tags": [
+        "baked",
+        "cta",
+        "backgroundImage"
+      ],
+      "alt": "Call to action background image placeholder 2",
+      "filename": "bc-cta-background-image-02-1600x900.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-14T02:31:30.454Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-c36b5c746e64",
+      "seed": "bc-cta-background-image-01",
+      "width": 1600,
+      "height": 900,
+      "category": "layout-cta",
+      "tags": [
+        "baked",
+        "cta",
+        "backgroundImage"
+      ],
+      "alt": "Call to action background image placeholder 1",
+      "filename": "bc-cta-background-image-01-1600x900.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-14T02:31:30.343Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-976fdf523369",
+      "seed": "bc-cta-banner-image-02",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-cta",
+      "tags": [
+        "baked",
+        "cta",
+        "bannerImage"
+      ],
+      "alt": "Call to action banner image placeholder 2",
+      "filename": "bc-cta-banner-image-02-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-14T02:31:30.232Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
+      "id": "ph-cb5f77eaaa26",
+      "seed": "bc-cta-banner-image-01",
+      "width": 1000,
+      "height": 750,
+      "category": "layout-cta",
+      "tags": [
+        "baked",
+        "cta",
+        "bannerImage"
+      ],
+      "alt": "Call to action banner image placeholder 1",
+      "filename": "bc-cta-banner-image-01-1000x750.jpg",
+      "source": "picsum",
+      "baked": true,
+      "createdAt": "2026-12-14T02:31:29.924Z",
+      "lastUsedAt": null,
+      "usageCount": 0,
+      "trashedAt": null
+    },
+    {
       "id": "ph-58a932658452",
       "seed": "bc-about-secondary-image-02",
       "width": 800,

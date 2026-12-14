@@ -1,0 +1,18 @@
+{
+  "eyebrow": "Events Eyebrow",
+  "heading": "Events Page Heading",
+  "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "events": [
+    {
+      "id": "evt-1",
+      "title": "Event Title 1",
+      "date": "2027-02-15",
+      "time": "18:00",
+      "location": "Event Venue / Location",
+      "capacity": 30,
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation.",
+      "eventImage": { "url": "", "alt": "" },
+      "rsvps": []
+    }
+  ]
+}

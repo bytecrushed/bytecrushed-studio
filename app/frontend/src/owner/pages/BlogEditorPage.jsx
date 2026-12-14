@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CalendarClock,
@@ -14,30 +14,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Field, TextInput, TextArea, Modal } from '../components/ui.jsx';
-import { ownerApi, getSitePrefix, fileToDataUrl } from '../lib/api.js';
-
-let vendorPromise = null;
-function ensureVendor() {
-  if (window.bcYooptaEditor) return Promise.resolve(window.bcYooptaEditor);
-  if (vendorPromise) return vendorPromise;
-  vendorPromise = new Promise((resolve, reject) => {
-    const prefix = getSitePrefix();
-    const version = window.__BC_VENDOR_VERSION || '1';
-    if (!document.getElementById('bc-yoopta-css')) {
-      const link = document.createElement('link');
-      link.id = 'bc-yoopta-css';
-      link.rel = 'stylesheet';
-      link.href = `${prefix}/vendor/yoopta-editor.css?v=${version}`;
-      document.head.appendChild(link);
-    }
-    const script = document.createElement('script');
-    script.src = `${prefix}/vendor/yoopta-editor.js?v=${version}`;
-    script.onload = () => resolve(window.bcYooptaEditor);
-    script.onerror = () => reject(new Error('Could not load the document editor.'));
-    document.head.appendChild(script);
-  });
-  return vendorPromise;
-}
+import { PlateEditor } from '@/components/editor/PlateEditor';
+import { ownerApi, getSitePrefix } from '../lib/api.js';
 
 const EMPTY_POST = {
   id: '',
@@ -72,9 +50,7 @@ export function BlogEditorPage({ postId, navigate }) {
   const [savedAt, setSavedAt] = useState('');
   const [metaOpen, setMetaOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const editorMountRef = useRef(null);
   const editorRef = useRef(null);
-  const hydratedKeyRef = useRef('');
 
   const load = async () => {
     setLoading(true);
@@ -105,45 +81,6 @@ export function BlogEditorPage({ postId, navigate }) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
-
-  useEffect(() => {
-    if (loading || error) return undefined;
-    const key = postId || 'new';
-    if (hydratedKeyRef.current === key) return undefined;
-    hydratedKeyRef.current = key;
-    let cancelled = false;
-    ensureVendor()
-      .then((vendor) => {
-        if (cancelled || !editorMountRef.current || !vendor) return;
-        editorMountRef.current.innerHTML = '';
-        editorRef.current = vendor.mount(editorMountRef.current, {
-          contentJson: draft.contentJson || null,
-          contentHtml: draft.content || '',
-          placeholder: 'Start writing. Type / for headings, lists, images, tables, and more.',
-          onUpload: async (file) => {
-            const dataUrl = await fileToDataUrl(file);
-            const res = await ownerApi.media.upload({ dataUrl, name: file.name });
-            return {
-              id: res.item.id,
-              url: res.item.url,
-              alt: res.item.alt || file.name,
-              width: 1200,
-              height: 800
-            };
-          },
-          onChange: () => setDirty(true)
-        });
-      })
-      .catch((err) => setError(err.message || 'Could not load the editor.'));
-    return () => {
-      cancelled = true;
-      if (editorRef.current) {
-        try { editorRef.current.unmount(); } catch { /* ignore */ }
-        editorRef.current = null;
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, error, postId]);
 
   const update = (patch) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -229,6 +166,8 @@ export function BlogEditorPage({ postId, navigate }) {
   }
 
   const published = draft.status === 'published';
+  const hasPlateValue =
+    Array.isArray(draft.contentJson) && draft.contentJson.length > 0;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
@@ -286,7 +225,15 @@ export function BlogEditorPage({ postId, navigate }) {
             {published ? <Badge variant="secondary" className="ml-auto text-[10px]"><CheckCircle2 className="mr-1 h-3 w-3" /> Published</Badge> : <Badge variant="outline" className="ml-auto text-[10px]">Draft</Badge>}
           </div>
         </div>
-        <div ref={editorMountRef} className="min-h-[60vh]" />
+        <PlateEditor
+          key={postId || 'new'}
+          ref={editorRef}
+          value={hasPlateValue ? draft.contentJson : undefined}
+          html={hasPlateValue ? '' : draft.content || ''}
+          containerClassName="rounded-none border-0"
+          placeholder="Start writing. Type / for headings, lists, links, and more."
+          onChange={() => setDirty(true)}
+        />
       </div>
 
       <Modal

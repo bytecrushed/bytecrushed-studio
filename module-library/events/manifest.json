@@ -11,22 +11,25 @@
   ],
   "layouts": [
     {
-      "id": "event-wall",
-      "name": "Event Wall",
-      "description": "Multi-column event card wall.",
+      "id": "event-cards",
+      "name": "Cards",
+      "description": "Event cards with images.",
       "default": true
+    },
+    {
+      "id": "event-timeline",
+      "name": "Timeline",
+      "description": "Events as a dated timeline."
     },
     {
       "id": "event-list",
       "name": "Event List",
-      "description": "Single-column scannable event list.",
-      "default": false
+      "description": "Compact event rows."
     },
     {
-      "id": "event-timeline",
-      "name": "Event Timeline",
-      "description": "Vertical timeline with accent rule.",
-      "default": false
+      "id": "event-wall",
+      "name": "Event Wall",
+      "description": "Original event wall alias."
     }
   ],
   "imageSlots": {
@@ -79,11 +82,12 @@
     "layout": {
       "type": "select",
       "options": [
-        "event-wall",
+        "event-cards",
+        "event-timeline",
         "event-list",
-        "event-timeline"
+        "event-wall"
       ],
-      "default": "event-wall",
+      "default": "event-cards",
       "label": "Layout"
     }
   },

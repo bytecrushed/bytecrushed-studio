@@ -1,0 +1,35 @@
+{
+  "id": "cta-overlay",
+  "moduleId": "cta",
+  "name": "Overlay",
+  "description": "Full-bleed background image with overlay text.",
+  "order": 5,
+  "source": {
+    "library": "bytecrushed",
+    "derivedFrom": "hyperui:marketing/ctas",
+    "note": "Composed from the existing bc-bg-section pattern; HyperUI has no direct overlay CTA variant.",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description",
+      "primaryCtaLabel",
+      "primaryCtaHref",
+      "secondaryCtaLabel",
+      "secondaryCtaHref"
+    ],
+    "imageSlots": [
+      "backgroundImage",
+      "bannerImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {
+    "bg-gray-950/80": "hsl(var(--foreground) / 0.78)",
+    "text-white": "hsl(var(--background))"
+  }
+}

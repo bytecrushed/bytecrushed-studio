@@ -8,13 +8,8 @@ export function renderOwnerPage({ ctx }) {
   const data = getBlogData(ctx);
   const { posts = [], postsPerPage = 9 } = data;
   const esc = ctx.escapeHtml;
-  const resolveAsset = (file) => (typeof ctx.assetUrl === 'function' ? ctx.assetUrl(file) : file);
-  const yooptaCssUrl = resolveAsset('/vendor/yoopta-editor.css');
-  const yooptaJsUrl = resolveAsset('/vendor/yoopta-editor.js');
 
   return `
-    <link rel="stylesheet" href="${esc(yooptaCssUrl)}" />
-
     <!-- ARTICLES LIST VIEW -->
     <div id="op-blog-list-view">
       <div class="op-toolbar">
@@ -72,8 +67,7 @@ export function renderOwnerPage({ ctx }) {
           <input type="hidden" id="op-post-id" />
           <input type="text" id="op-post-title" placeholder="Article title..." style="width:100%; border:0; outline:none; background:transparent; color:var(--op-fg); font:750 clamp(22px, 3vw, 30px)/1.2 var(--op-font-sans); letter-spacing:-0.025em; margin-bottom:10px;" />
           <textarea id="op-post-excerpt" rows="2" placeholder="Add a brief summary or lead excerpt..." style="width:100%; border:0; border-bottom:1px solid var(--op-border); outline:none; background:transparent; color:var(--op-fg-muted); font:400 15px/1.5 var(--op-font-sans); resize:none; padding-bottom:12px; margin-bottom:18px;"></textarea>
-          <div id="bc-yoopta-root" class="bc-yoopta-root"></div>
-          <textarea id="bc-post-content-fallback" rows="14" class="bc-textarea" style="display:none;" placeholder="Write article content..."></textarea>
+          <textarea id="bc-post-content-fallback" rows="16" class="bc-textarea" placeholder="Write article content (HTML is supported)..." aria-label="Article content"></textarea>
         </div>
 
         <!-- Desktop / Wide Tablet Properties Inspector Rail -->
@@ -96,7 +90,6 @@ export function renderOwnerPage({ ctx }) {
       </div>
     </div>
 
-    <script src="${esc(yooptaJsUrl)}"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function() {
         const esc = window.bcEscapeHtml;
@@ -105,12 +98,10 @@ export function renderOwnerPage({ ctx }) {
           postsPerPage: ${Number(postsPerPage) || 9}
         };
         let statusFilter = '';
-        let yooptaInstance = null;
 
         const listView = document.getElementById('op-blog-list-view');
         const studioView = document.getElementById('op-blog-studio-view');
         const listEl = document.getElementById('bc-posts-list');
-        const yooptaRoot = document.getElementById('bc-yoopta-root');
         const fallbackTextarea = document.getElementById('bc-post-content-fallback');
         const statusSelect = document.getElementById('bc-post-status');
         const publishAtInput = document.getElementById('bc-post-publish-at');
@@ -182,30 +173,8 @@ export function renderOwnerPage({ ctx }) {
           }).join('') + '</div>';
         }
 
-        function unmountYoopta() {
-          if (yooptaInstance) {
-            try { yooptaInstance.unmount(); } catch (_) {}
-            yooptaInstance = null;
-          }
-          yooptaRoot.innerHTML = '';
-        }
-
-        function mountYoopta(post) {
-          unmountYoopta();
-          if (window.bcYooptaEditor && typeof window.bcYooptaEditor.mount === 'function') {
-            fallbackTextarea.style.display = 'none';
-            yooptaRoot.style.display = '';
-            yooptaInstance = window.bcYooptaEditor.mount(yooptaRoot, {
-              contentJson: post?.contentJson || null,
-              contentHtml: post?.content || '',
-              onUpload: async function(file) { return window.bcMediaUpload(file); },
-              placeholder: "Start writing... Type '/' for headings, callouts, images, and lists"
-            });
-          } else {
-            yooptaRoot.style.display = 'none';
-            fallbackTextarea.style.display = '';
-            fallbackTextarea.value = post?.content || '';
-          }
+        function mountArticleEditor(post) {
+          fallbackTextarea.value = post?.content || '';
         }
 
         function syncScheduleInput() {
@@ -246,12 +215,11 @@ export function renderOwnerPage({ ctx }) {
           }
           delBtn.style.display = post ? '' : 'none';
 
-          mountYoopta(post);
+          mountArticleEditor(post);
           if (!post) document.getElementById('op-post-title').focus();
         }
 
         function closeEditor() {
-          unmountYoopta();
           studioView.style.display = 'none';
           listView.style.display = '';
         }
@@ -269,13 +237,7 @@ export function renderOwnerPage({ ctx }) {
             const dt = publishAtInput.value ? new Date(publishAtInput.value) : new Date(Date.now() + 3600000);
             publishAt = dt.toISOString();
           }
-          let contentHtml = fallbackTextarea.value;
-          let contentJson = undefined;
-          if (yooptaInstance) {
-            const val = yooptaInstance.getValue();
-            contentHtml = val.contentHtml || '';
-            contentJson = val.contentJson || null;
-          }
+          const contentHtml = fallbackTextarea.value;
           const payload = {
             id: document.getElementById('op-post-id').value || undefined,
             title: title,
@@ -286,7 +248,6 @@ export function renderOwnerPage({ ctx }) {
             coverImage: { url: (document.getElementById('op-post-cover-url') || {}).value || '' },
             excerpt: document.getElementById('op-post-excerpt').value.trim(),
             content: contentHtml,
-            contentJson: contentJson,
             status: status,
             publishAt: publishAt,
             seoTitle: document.getElementById('op-post-seo-title').value.trim(),

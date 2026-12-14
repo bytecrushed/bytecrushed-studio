@@ -1,0 +1,34 @@
+{
+  "id": "logo-cloud-panel",
+  "moduleId": "logo-cloud",
+  "name": "Panels",
+  "description": "Logo tiles on muted panel backgrounds.",
+  "order": 3,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/logo-clouds",
+    "component": "4",
+    "path": "examples/marketing/logo-clouds/4.html",
+    "url": "https://www.hyperui.dev/components/marketing/logo-clouds",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [],
+    "repeaters": [
+      "logos"
+    ]
+  },
+  "retoken": {
+    "aspect-video": "aspect-ratio: 16 / 9",
+    "rounded-lg": "var(--radius)",
+    "bg-gray-100": "hsl(var(--muted))"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "library": "hyperui",
+  "repo": "https://github.com/markmead/hyperui",
+  "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+  "ref": "main",
+  "vendoredAt": "2026-12-14",
+  "license": "MIT",
+  "copyright": "Copyright (c) Mark Mead",
+  "fileCount": 660,
+  "bytes": 3391276,
+  "paths": {
+    "marketing": "examples/marketing",
+    "application": "examples/application",
+    "templates": "examples/templates",
+    "neobrutalism": "examples/neobrutalism"
+  },
+  "notes": "Raw Tailwind v4 HTML examples. Each variant has a light file and often a -dark.html twin. Vendored pristine; ByteCrushed transforms live in blocks/catalog and blocks/custom."
+}

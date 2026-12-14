@@ -36,7 +36,7 @@ export function render({ ctx }) {
   let listHtml = '';
   if (!events.length) {
     listHtml = '<p class="bc-muted">No upcoming events.</p>';
-  } else if (layout === 'event-list') {
+  } else if (layout === 'event-list' || layout === 'event-wall') {
     listHtml = `
       <div style="display:flex; flex-direction:column; gap:1rem;">
         ${events
@@ -54,6 +54,23 @@ export function render({ ctx }) {
           })
           .join('')}
       </div>`;
+  } else if (layout === 'event-timeline') {
+    listHtml = `<div class="bc-event-timeline" data-bc-source="hyperui:application/timelines/1">${events
+      .map((ev) => {
+        const left = remaining(ev);
+        return `<article class="bc-event-timeline-item">
+          <div class="bc-event-timeline-date"><strong>${esc(ev.date)}</strong><span>${esc(ev.time)}</span></div>
+          <div class="bc-event-timeline-body">
+            <h2>${esc(ev.title)}</h2>
+            <div class="bc-muted">${esc(ev.location)} • ${left} seats remaining</div>
+            <p class="bc-muted">${esc(ev.description)}</p>
+            <button type="button" class="bc-btn bc-btn-primary" data-rsvp-id="${esc(ev.id)}" data-rsvp-title="${esc(ev.title)}" ${left <= 0 ? 'disabled' : ''}>${left > 0 ? 'RSVP' : 'Full'}</button>
+          </div>
+        </article>`;
+      })
+      .join('')}</div>`;
+  } else if (layout === 'event-cards') {
+    listHtml = `<div class="bc-event-cards" data-bc-source="hyperui:marketing/cards/1">${events.map(renderCard).join('')}</div>`;
   } else {
     listHtml = `<div class="bc-grid">${events.map(renderCard).join('')}</div>`;
   }

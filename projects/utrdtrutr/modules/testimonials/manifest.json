@@ -1,0 +1,95 @@
+{
+  "id": "testimonials",
+  "name": "Testimonials & Quotes",
+  "version": "1.0.0",
+  "description": "Client reviews and social proof shown as cards, featured quotes, lists, or a rail.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "quote-cards",
+      "name": "Cards",
+      "description": "Grid of quote cards with avatars.",
+      "default": true
+    },
+    {
+      "id": "quote-rating",
+      "name": "Ratings",
+      "description": "Quote cards with star ratings."
+    },
+    {
+      "id": "quote-centered",
+      "name": "Centered",
+      "description": "Single centered quote with attribution."
+    }
+  ],
+  "imageSlots": {
+    "testimonialsBackgroundImage": {
+      "label": "Testimonials Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x800",
+      "required": false,
+      "moduleId": "testimonials",
+      "slotName": "testimonialsBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-testimonials-background-01",
+          "width": 1200,
+          "height": 800,
+          "alt": "Testimonials Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-testimonials-background-02",
+          "width": 1200,
+          "height": 800,
+          "alt": "Testimonials Background Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "testimonials.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "quote-cards",
+        "quote-rating",
+        "quote-centered"
+      ],
+      "default": "quote-cards",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

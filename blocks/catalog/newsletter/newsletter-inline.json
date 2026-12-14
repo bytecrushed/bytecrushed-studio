@@ -1,0 +1,43 @@
+{
+  "id": "newsletter-inline",
+  "moduleId": "newsletter",
+  "name": "Inline",
+  "description": "Left-aligned copy with an inline email form.",
+  "order": 1,
+  "default": true,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/newsletter-signup",
+    "component": "1",
+    "path": "examples/marketing/newsletter-signup/1.html",
+    "url": "https://www.hyperui.dev/components/marketing/newsletter-signup",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [
+    "newsletter-submit"
+  ],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description",
+      "placeholder",
+      "buttonLabel",
+      "helpText",
+      "privacyLabel",
+      "privacyHref",
+      "formAction",
+      "successMessage"
+    ],
+    "imageSlots": [],
+    "repeaters": []
+  },
+  "retoken": {
+    "text-indigo-700": "hsl(var(--primary))",
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))",
+    "bg-indigo-600": "hsl(var(--primary))"
+  }
+}

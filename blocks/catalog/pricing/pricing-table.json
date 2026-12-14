@@ -1,0 +1,37 @@
+{
+  "id": "pricing-table",
+  "moduleId": "pricing",
+  "name": "Comparison Table",
+  "description": "Feature matrix across plans.",
+  "order": 3,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/pricing",
+    "component": "4",
+    "path": "examples/marketing/pricing/4.html",
+    "url": "https://www.hyperui.dev/components/marketing/pricing",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "pricingBackgroundImage"
+    ],
+    "repeaters": [
+      "tiers"
+    ]
+  },
+  "retoken": {
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))",
+    "rounded-lg": "var(--radius)",
+    "bg-indigo-600": "hsl(var(--primary))"
+  }
+}

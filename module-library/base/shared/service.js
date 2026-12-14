@@ -13,7 +13,6 @@ const MODULE_NAV = {
   booking: { label: 'Book', href: '/book' },
   store: { label: 'Shop', href: '/shop' },
   events: { label: 'Events', href: '/events' },
-  quotes: { label: 'Quotes', href: '/quotes' },
   jobs: { label: 'Careers', href: '/careers' }
 };
 
@@ -50,9 +49,7 @@ function isModuleNavVisible(config = {}) {
 }
 
 function resolveHeaderNavDisplayFallback(ctx) {
-  const baseConfig = ctx.getModule?.('base')?.registration?.config || {};
-  const layoutId = baseConfig.headerLayout || LEGACY_HEADER_LAYOUTS[baseConfig.layout] || 'header-classic';
-  return HEADER_LAYOUT_NAV_DISPLAY[layoutId] || 'text';
+  return HEADER_LAYOUT_NAV_DISPLAY['header-classic'] || 'text';
 }
 
 export function getBaseData(ctx) {
@@ -166,8 +163,17 @@ export function getEffectiveNavigation(ctx, target = 'header') {
     items.push({ ...item, href: resolved, children: [] });
   };
 
+  const baseConfig = ctx.getModule?.('base')?.registration?.config || {};
   if (hasHomeContent) {
-    pushItem({ id: 'home', label: 'Home', href: '/', display: target === 'footer' ? 'text' : headerDisplayFallback });
+    const homeVisible = baseConfig.homeShowInNav !== false;
+    const homeLabel = String(baseConfig.homeNavLabel || '').trim() || 'Home';
+    const homeDisplay =
+      target === 'footer'
+        ? normalizeNavDisplay(baseConfig.homeFooterDisplay, 'text')
+        : normalizeNavDisplay(baseConfig.homeHeaderDisplay, headerDisplayFallback);
+    if (homeVisible) {
+      pushItem({ id: 'home', label: homeLabel, href: '/', display: homeDisplay });
+    }
   }
 
   let landingAssigned = hasHomeContent;

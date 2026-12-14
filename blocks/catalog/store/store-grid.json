@@ -1,0 +1,33 @@
+{
+  "id": "store-grid",
+  "moduleId": "store",
+  "name": "Grid",
+  "description": "Product card grid.",
+  "order": 1,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/product-cards",
+    "component": "1",
+    "path": "examples/marketing/product-cards/1.html",
+    "url": "https://www.hyperui.dev/components/marketing/product-cards",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "storeEyebrow",
+      "storeTitle",
+      "storeDescription"
+    ],
+    "imageSlots": [
+      "productImage"
+    ],
+    "repeaters": [
+      "products"
+    ]
+  },
+  "retoken": {},
+  "default": true
+}

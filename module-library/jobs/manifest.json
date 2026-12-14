@@ -11,22 +11,25 @@
   ],
   "layouts": [
     {
-      "id": "role-wall",
-      "name": "Role Wall",
-      "description": "Multi-column role cards.",
+      "id": "job-cards",
+      "name": "Cards",
+      "description": "Open roles as cards.",
       "default": true
     },
     {
       "id": "role-list",
       "name": "Role List",
-      "description": "Single-column role list for fast scanning.",
-      "default": false
+      "description": "Compact role rows."
     },
     {
-      "id": "role-editorial",
-      "name": "Role Editorial",
-      "description": "Borderless editorial role rows.",
-      "default": false
+      "id": "role-wall",
+      "name": "Role Wall",
+      "description": "Original role wall alias."
+    },
+    {
+      "id": "job-table",
+      "name": "Table",
+      "description": "Open roles in a table."
     }
   ],
   "imageSlots": {
@@ -67,11 +70,12 @@
     "layout": {
       "type": "select",
       "options": [
-        "role-wall",
+        "job-cards",
         "role-list",
-        "role-editorial"
+        "role-wall",
+        "job-table"
       ],
-      "default": "role-wall",
+      "default": "job-cards",
       "label": "Layout"
     }
   },

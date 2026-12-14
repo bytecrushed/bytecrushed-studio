@@ -323,9 +323,11 @@ ${darkVars}
 
 const FOUNDATION_STYLES_FILE = path.join(CONFIG_DIR, 'foundation-styles.json');
 const TYPE_STYLES_FILE = path.join(CONFIG_DIR, 'type-styles.json');
+const EFFECT_STYLES_FILE = path.join(CONFIG_DIR, 'effect-styles.json');
 
 const DEFAULT_FOUNDATION_STYLE_ID = 'minimal';
 const DEFAULT_TYPE_STYLE_ID = 'editorial-contrast';
+const DEFAULT_EFFECT_STYLE_ID = 'default';
 
 export function getFoundationStylesConfig() {
   return readJson(FOUNDATION_STYLES_FILE, {
@@ -435,6 +437,217 @@ export function setActiveTypeStyle(styleId) {
   const config = getTypeStylesConfig();
   if (styleId && config.typeStyles?.[styleId]) config.activeTypeStyleId = styleId;
   return saveTypeStylesConfig(config);
+}
+
+export function getEffectStylesConfig() {
+  return readJson(EFFECT_STYLES_FILE, {
+    activeEffectStyleId: DEFAULT_EFFECT_STYLE_ID,
+    effectStyles: {}
+  });
+}
+
+export function saveEffectStylesConfig(config) {
+  writeJson(EFFECT_STYLES_FILE, config);
+  return config;
+}
+
+export function getEffectStyle(styleId) {
+  const config = getEffectStylesConfig();
+  return (
+    config.effectStyles?.[styleId] ||
+    config.effectStyles?.[config.activeEffectStyleId] ||
+    Object.values(config.effectStyles || {})[0] ||
+    null
+  );
+}
+
+export function upsertEffectStyle(style) {
+  if (!style?.id || !style?.name) throw new Error('Effect style must include id and name');
+  const config = getEffectStylesConfig();
+  const existing = config.effectStyles?.[style.id] || {};
+  config.effectStyles = config.effectStyles || {};
+  config.effectStyles[style.id] = {
+    ...existing,
+    ...style,
+    depth: Boolean(style.depth ?? existing.depth),
+    accent: Boolean(style.accent ?? existing.accent)
+  };
+  return saveEffectStylesConfig(config);
+}
+
+export function deleteEffectStyle(styleId) {
+  const config = getEffectStylesConfig();
+  const target = config.effectStyles?.[styleId];
+  if (!target) throw new Error(`Effect style "${styleId}" not found`);
+  if (target.builtIn) throw new Error(`Cannot delete built-in effect style "${styleId}"`);
+  delete config.effectStyles[styleId];
+  if (config.activeEffectStyleId === styleId) config.activeEffectStyleId = DEFAULT_EFFECT_STYLE_ID;
+  return saveEffectStylesConfig(config);
+}
+
+export function setActiveEffectStyle(styleId) {
+  const config = getEffectStylesConfig();
+  if (styleId && config.effectStyles?.[styleId]) config.activeEffectStyleId = styleId;
+  return saveEffectStylesConfig(config);
+}
+
+export function buildEffectsCss(effectStyle) {
+  const style = effectStyle || getEffectStyle();
+  const blocks = [];
+
+  if (style?.depth) {
+    blocks.push(`/* Depth effect */
+:root {
+  --bc-depth-inner: inset 0 0 4px 0 rgba(255, 255, 255, 0.18);
+}
+:is(
+  button,
+  input,
+  textarea,
+  select,
+  .bc-btn,
+  .bc-btn-outline,
+  .bc-btn-primary,
+  .bc-input,
+  .bc-textarea,
+  .bc-select,
+  .bc-card,
+  .bc-card-interactive,
+  .bc-pricing-card,
+  .bc-drawer-panel,
+  .bc-image-slot,
+  .bc-faq-item,
+  .bc-accordion,
+  .bc-badge,
+  .bc-count-pill,
+  .bc-team-list-row,
+  .bc-team-editorial-row,
+  .bc-feature-list-row,
+  .bc-feature-editorial-row,
+  .bc-faq-editorial-row,
+  .bc-pricing-list-row,
+  .bc-blog-index-row,
+  .bc-blog-mosaic-item,
+  .bc-image-strip-item,
+  .bc-about-centered-image,
+  .bc-about-editorial-images,
+  .bc-blog-spread-media,
+  .bc-feature-bento-image,
+  .bc-gallery-contact,
+  .bc-gallery-filmstrip,
+  .bc-gallery-masonry,
+  .bc-gallery-spotlight,
+  .bc-gallery-spotlight-grid,
+  .bc-hero-frame-media,
+  .bc-hero-frame-media-col,
+  .bc-hero-masthead-img,
+  .bc-hero-masthead-media,
+  .bc-hero-monolith-img,
+  .bc-hero-monolith-media,
+  .bc-image-collage,
+  .bc-image-collage-fill,
+  .bc-image-collage-pair,
+  .bc-image-grid,
+  .bc-image-grid-row,
+  .bc-image-strip,
+  .bc-team-spotlight,
+  [class*="bc-"][class*="-card"]
+) {
+  box-shadow: var(--bc-depth-inner);
+}
+:is(.bc-card, .bc-card-interactive, .bc-pricing-card, .bc-drawer-panel, .bc-image-slot, .bc-faq-item) {
+  box-shadow: var(--bc-depth-inner), var(--shadow-sm);
+}
+:is(.bc-input, .bc-textarea, .bc-select, input, textarea, select):focus {
+  box-shadow: var(--bc-depth-inner), 0 0 0 3px hsl(var(--ring) / 0.15);
+}
+.bc-card-interactive:hover {
+  box-shadow: var(--bc-depth-inner), var(--shadow-md);
+}`);
+  }
+
+  if (style?.accent) {
+    blocks.push(`/* Accent flourishes */
+.bc-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 1.4rem;
+  height: 2px;
+  margin-right: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.15));
+  vertical-align: middle;
+}
+.bc-display::after {
+  content: '.';
+  color: hsl(var(--primary));
+}
+.bc-h1,
+.bc-h2 {
+  background-image: linear-gradient(100deg, currentColor 0%, currentColor 55%, hsl(var(--primary)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bc-bg-content .bc-h1,
+.bc-bg-content .bc-h2,
+.bc-cta-full .bc-h1,
+.bc-cta-full .bc-h2,
+.bc-hero-poster .bc-h1,
+.bc-hero-poster .bc-h2,
+.bc-hero-stage .bc-h1,
+.bc-hero-stage .bc-h2 {
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+}
+.bc-section-intro::before {
+  content: '';
+  display: block;
+  width: 2.75rem;
+  height: 3px;
+  margin-bottom: 1rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--primary) / 0.1));
+}
+.bc-section-intro-center::before {
+  margin-left: auto;
+  margin-right: auto;
+}
+.bc-public-nav-icon {
+  color: hsl(var(--primary));
+}
+.bc-feature-icon {
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.14);
+}
+.bc-feature-editorial-row > span,
+.bc-feature-list-row > span,
+.bc-stat-editorial-list span {
+  color: hsl(var(--primary));
+}
+.bc-card,
+.bc-pricing-card,
+.bc-faq-item,
+.bc-accordion,
+.bc-image-slot {
+  border-color: hsl(var(--primary) / 0.18);
+}
+.bc-card:hover,
+.bc-pricing-card:hover,
+.bc-faq-item:hover {
+  border-color: hsl(var(--primary) / 0.4);
+}
+.bc-section-muted,
+.bc-cta-band {
+  background-image: radial-gradient(circle at 12% 0%, hsl(var(--primary) / 0.1), transparent 42%), radial-gradient(circle at 88% 100%, hsl(var(--primary) / 0.08), transparent 38%);
+  background-repeat: no-repeat;
+}
+.bc-prose ul li::marker,
+.bc-prose ol li::marker {
+  color: hsl(var(--primary));
+}`);
+  }
+
+  return blocks.join('\n\n');
 }
 
 function cssFamily(role) {

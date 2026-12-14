@@ -1,0 +1,115 @@
+{
+  "id": "newsletter",
+  "name": "Newsletter Signup",
+  "version": "1.0.0",
+  "description": "Email capture sections: inline signup, centered panel, and dark panel with benefits. Layouts derived from HyperUI (MIT).",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "newsletter-inline",
+      "name": "Inline",
+      "description": "Left-aligned copy with an inline email form.",
+      "default": true
+    },
+    {
+      "id": "newsletter-centered",
+      "name": "Centered Panel",
+      "description": "Centered copy in a muted panel."
+    },
+    {
+      "id": "newsletter-dark",
+      "name": "Dark Panel",
+      "description": "Dark panel with benefits beside the form."
+    }
+  ],
+  "imageSlots": {},
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "newsletter.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "newsletter-inline",
+        "newsletter-centered",
+        "newsletter-dark"
+      ],
+      "default": "newsletter-inline",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": true
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Description",
+      "required": false
+    },
+    "placeholder": {
+      "type": "text",
+      "label": "Email Placeholder",
+      "required": false
+    },
+    "buttonLabel": {
+      "type": "text",
+      "label": "Button Label",
+      "required": false
+    },
+    "helpText": {
+      "type": "text",
+      "label": "Help Text",
+      "required": false
+    },
+    "privacyLabel": {
+      "type": "text",
+      "label": "Privacy Link Label",
+      "required": false
+    },
+    "privacyHref": {
+      "type": "text",
+      "label": "Privacy Link",
+      "required": false
+    },
+    "formAction": {
+      "type": "text",
+      "label": "Form Action",
+      "required": false
+    },
+    "successMessage": {
+      "type": "text",
+      "label": "Success Message",
+      "required": false
+    },
+    "benefits": {
+      "type": "repeater",
+      "label": "Benefits",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

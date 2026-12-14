@@ -1,0 +1,35 @@
+{
+  "id": "announcement-dismiss",
+  "moduleId": "announcement",
+  "name": "Dismissible Bar",
+  "description": "Announcement bar with a dismiss button.",
+  "order": 2,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/announcements",
+    "component": "2",
+    "path": "examples/marketing/announcements/2.html",
+    "url": "https://www.hyperui.dev/components/marketing/announcements",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [
+    "announcement-dismiss"
+  ],
+  "data": {
+    "fields": [
+      "heading",
+      "text",
+      "linkLabel",
+      "linkHref",
+      "tone"
+    ],
+    "imageSlots": [],
+    "repeaters": []
+  },
+  "retoken": {
+    "bg-indigo-600": "hsl(var(--primary))",
+    "text-white": "hsl(var(--primary-foreground))"
+  }
+}

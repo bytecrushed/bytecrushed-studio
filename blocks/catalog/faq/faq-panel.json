@@ -1,0 +1,36 @@
+{
+  "id": "faq-panel",
+  "moduleId": "faq",
+  "name": "Panel",
+  "description": "Muted panel with expandable questions.",
+  "order": 3,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/faqs",
+    "component": "3",
+    "path": "examples/marketing/faqs/3.html",
+    "url": "https://www.hyperui.dev/components/marketing/faqs",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading"
+    ],
+    "imageSlots": [
+      "faqBackgroundImage"
+    ],
+    "repeaters": [
+      "items"
+    ]
+  },
+  "retoken": {
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))",
+    "rounded-lg": "var(--radius)",
+    "bg-indigo-600": "hsl(var(--primary))"
+  }
+}

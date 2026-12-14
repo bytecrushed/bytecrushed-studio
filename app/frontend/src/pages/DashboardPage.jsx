@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Blocks, Eye, FolderPlus, Hammer, Palette, Server, Settings } from 'lucide-react';
+import { ArrowRight, ExternalLink, FolderPlus, Hammer, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -54,7 +54,7 @@ export function DashboardPage({ projects, modules, onOpenProject, onNavigateGlob
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Your Websites</CardTitle>
@@ -78,55 +78,22 @@ export function DashboardPage({ projects, modules, onOpenProject, onNavigateGlob
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Button size="sm" onClick={() => onOpenProject(p.slug, 'builder')}>
+                    <Button size="sm" onClick={() => onOpenProject(p.slug)}>
                       <Hammer className="h-3.5 w-3.5" /> Open
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'preview')}>
-                      <Eye className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'hosting')}>
-                      <Server className="h-3.5 w-3.5" />
-                    </Button>
+                    <a
+                      href={`/${encodeURIComponent(p.slug)}/`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      title="Open live website in new tab"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
                   </div>
                 </div>
               ))
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Global vs Website Scope</CardTitle>
-            <CardDescription>How ByteCrushed Studio separates shared platform tools from individual websites.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div className="flex items-start gap-3 rounded-md border p-3">
-              <Settings className="mt-0.5 h-4 w-4 text-primary" />
-              <div>
-                <div className="font-medium">Global Studio</div>
-                <p className="text-xs text-muted-foreground">
-                  Studio theme, Modules, Cloudflare Tunnel server connection, and Resend email delivery apply across all websites.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-md border p-3">
-              <Blocks className="mt-0.5 h-4 w-4 text-primary" />
-              <div>
-                <div className="font-medium">Per-Website Workspaces</div>
-                <p className="text-xs text-muted-foreground">
-                  Each website has its own Builder, Modules, Layouts, Live Preview, Domain/DNS Hosting, and Developer Files inside <code>projects/&lt;slug&gt;/</code>.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-md border p-3">
-              <Palette className="mt-0.5 h-4 w-4 text-primary" />
-              <div>
-                <div className="font-medium">Two-Sided Module Contract</div>
-                <p className="text-xs text-muted-foreground">
-                  Every generated website pairs a public visitor interface (/) with an owner portal (/manage) backed by shared project data.
-                </p>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>

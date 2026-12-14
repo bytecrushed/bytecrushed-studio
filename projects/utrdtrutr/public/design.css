@@ -1,0 +1,214 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root {
+  --radius-sm: calc(var(--radius) * 0.7);
+  --radius-lg: calc(var(--radius) * 1.35);
+  --border-width: 3px;
+  --divider-style: solid;
+  --section-space: clamp(2.5rem, 5vw, 4rem);
+  --container-width: 1360px;
+  --grid-gap: 0.75rem;
+  --card-radius: var(--radius);
+  --button-radius: var(--radius);
+  --input-radius: var(--radius);
+  --input-border-width: 3px;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --motion-duration: 120ms;
+  --motion-ease: cubic-bezier(.2,.9,.1,1);
+  --image-radius: var(--radius);
+  --image-hover-scale: 1.06;
+  --texture-opacity: 0;
+  --paragraph-spacing: 0.95em;
+  --heading-margin-top: 0;
+  --heading-margin-bottom: 0.45em;
+  --label-tracking: 0.12em;
+  --font-display: Fraunces, Georgia, serif;
+  --font-heading: Fraunces, Georgia, serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-accent: Fraunces, Georgia, serif;
+  --font-label: Inter, system-ui, sans-serif;
+  --font-mono: JetBrains Mono, monospace;
+  --font-numeric: Fraunces, Georgia, serif;
+  --font-editorial: Fraunces, Georgia, serif;
+}
+
+.type-display {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  font-style: normal;
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 20ch;
+  text-wrap: balance;
+}
+
+.type-heading {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  font-style: normal;
+  font-size: clamp(1.6rem, 3vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  max-width: 28ch;
+  text-wrap: balance;
+}
+
+.type-body {
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 1rem;
+  line-height: 1.75;
+  letter-spacing: -0.005em;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+.type-accent {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  line-height: 1.4;
+  letter-spacing: 0;
+  max-width: 48ch;
+  text-wrap: pretty;
+}
+
+.type-label {
+  font-family: Inter, system-ui, sans-serif;
+  font-weight: 600;
+  font-style: normal;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-wrap: nowrap;
+}
+
+.type-mono {
+  font-family: JetBrains Mono, monospace;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+.type-numeric {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 600;
+  font-style: normal;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: nowrap;
+}
+
+.type-editorial {
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 500;
+  font-style: italic;
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+body,
+.bc-body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: -0.005em;
+}
+
+.bc-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.bc-h1,
+.bc-h2,
+.bc-h3 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin-top: var(--heading-margin-top);
+  margin-bottom: var(--heading-margin-bottom);
+}
+
+.bc-lead {
+  font-family: var(--font-body);
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+  max-width: 68ch;
+}
+
+.bc-eyebrow {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+}
+
+.bc-btn,
+.bc-nav-link,
+.bc-badge {
+  font-family: var(--font-label);
+  letter-spacing: 0.12em;
+}
+
+.bc-section {
+  padding: var(--section-space) 0;
+}
+
+.bc-container {
+  max-width: var(--container-width);
+}
+
+.bc-grid {
+  gap: var(--grid-gap);
+}
+
+.bc-card {
+  border-radius: var(--card-radius);
+  border-width: var(--border-width);
+  box-shadow: var(--shadow-sm);
+}
+
+.bc-btn {
+  border-radius: var(--button-radius);
+  transition-duration: var(--motion-duration);
+  transition-timing-function: var(--motion-ease);
+}
+
+.bc-input,
+.bc-textarea,
+.bc-select {
+  border-radius: var(--input-radius);
+  border-width: var(--input-border-width);
+}
+
+.bc-image-slot,
+.bc-image-slot img {
+  border-radius: var(--image-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

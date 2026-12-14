@@ -38,6 +38,7 @@ function decorateProjectTheme(project) {
     ...project,
     foundationStyleId: project.foundationStyleId || 'minimal',
     typeStyleId: project.typeStyleId || 'editorial-contrast',
+    effectsStyleId: project.effectsStyleId || 'default',
     themeAccents: project.themeAccents || DEFAULT_THEME_SEEDS.accents,
     themeBackgrounds: project.themeBackgrounds || DEFAULT_THEME_SEEDS.backgrounds,
     themeLight: project.themeLight || legacyPalette?.light || DEFAULT_THEME_PALETTE.light,
@@ -101,7 +102,7 @@ export function getProjectDir(slug) {
 }
 
 export function normalizeProjectModules(modulesMap = {}, preferredOrder = null) {
-  const keys = Object.keys(modulesMap || {});
+  const keys = Object.keys(modulesMap || {}).filter((id) => id !== 'quotes');
   const keySet = new Set(keys);
   const nonBaseOrder = [];
 
@@ -279,6 +280,7 @@ export function createProject({
   homepageConfig = null,
   foundationStyleId = null,
   typeStyleId = null,
+  effectsStyleId = null,
   themeAccents = null,
   themeBackgrounds = null,
   themeLight = null,
@@ -321,6 +323,7 @@ export function createProject({
   const effectiveThemeId = themeId || 'site-theme';
   const effectiveFoundationStyleId = foundationStyleId || 'minimal';
   const effectiveTypeStyleId = typeStyleId || 'editorial-contrast';
+  const effectiveEffectsStyleId = effectsStyleId || 'default';
   const effectiveThemeMode = normalizeThemeMode(themeMode, 'auto');
   const effectiveThemeAccents = themeAccents || DEFAULT_THEME_SEEDS.accents;
   const effectiveThemeBackgrounds = themeBackgrounds || DEFAULT_THEME_SEEDS.backgrounds;
@@ -391,6 +394,7 @@ export function createProject({
     themeMode: effectiveThemeMode,
     foundationStyleId: effectiveFoundationStyleId,
     typeStyleId: effectiveTypeStyleId,
+    effectsStyleId: effectiveEffectsStyleId,
     themeAccents: effectiveThemeAccents,
     themeBackgrounds: effectiveThemeBackgrounds,
     themeLight: effectiveThemeLight,
@@ -441,8 +445,23 @@ export function updateProject(slug, updates = {}) {
     throw new Error(`Project "${slug}" not found`);
   }
 
+  const mergedModulesMap = structuredClone(existing.modules || {});
+  if (updates.moduleConfigs && typeof updates.moduleConfigs === 'object') {
+    for (const [modId, cfgPatch] of Object.entries(updates.moduleConfigs)) {
+      if (mergedModulesMap[modId] && cfgPatch && typeof cfgPatch === 'object') {
+        mergedModulesMap[modId] = {
+          ...mergedModulesMap[modId],
+          config: {
+            ...(mergedModulesMap[modId].config || {}),
+            ...structuredClone(cfgPatch)
+          }
+        };
+      }
+    }
+  }
+
   const normalized = normalizeProjectModules(
-    existing.modules,
+    mergedModulesMap,
     updates.moduleOrder !== undefined ? updates.moduleOrder : existing.moduleOrder
   );
 
@@ -497,6 +516,10 @@ export function updateProject(slug, updates = {}) {
       updates.typeStyleId !== undefined
         ? updates.typeStyleId
         : existing.typeStyleId || 'editorial-contrast',
+    effectsStyleId:
+      updates.effectsStyleId !== undefined
+        ? updates.effectsStyleId
+        : existing.effectsStyleId || 'default',
     themeAccents: nextThemeAccents,
     themeBackgrounds: nextThemeBackgrounds,
     themeLight:

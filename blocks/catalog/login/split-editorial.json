@@ -1,0 +1,25 @@
+{
+  "id": "split-editorial",
+  "moduleId": "login",
+  "name": "Split Editorial",
+  "description": "Original split auth layout.",
+  "order": 4,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "authImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {}
+}

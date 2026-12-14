@@ -11,40 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "feature-wall",
-      "name": "Feature Wall",
-      "description": "Multi-column feature cards.",
+      "id": "feature-grid",
+      "name": "Grid",
+      "description": "Centered heading with bordered feature cards.",
       "default": true
     },
     {
-      "id": "feature-list",
-      "name": "Feature List",
-      "description": "Single-column feature list.",
-      "default": false
+      "id": "feature-split",
+      "name": "Split",
+      "description": "Heading beside a stacked feature list."
     },
     {
-      "id": "feature-editorial",
-      "name": "Feature Editorial",
-      "description": "Borderless editorial feature rows.",
-      "default": false
-    },
-    {
-      "id": "feature-bento",
-      "name": "Feature Bento",
-      "description": "Bento grid with one showcase image and feature cards.",
-      "default": false
-    },
-    {
-      "id": "feature-icons",
-      "name": "Feature Icons",
-      "description": "Image-free numbered feature blocks.",
-      "default": false
-    },
-    {
-      "id": "feature-background",
-      "name": "Feature Background",
-      "description": "Background image with overlay and feature list.",
-      "default": false
+      "id": "feature-steps",
+      "name": "Steps",
+      "description": "Numbered feature cards."
     }
   ],
   "imageSlots": {
@@ -85,14 +65,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "feature-wall",
-        "feature-list",
-        "feature-editorial",
-        "feature-bento",
-        "feature-icons",
-        "feature-background"
+        "feature-grid",
+        "feature-split",
+        "feature-steps"
       ],
-      "default": "feature-wall",
+      "default": "feature-grid",
       "label": "Layout"
     }
   },

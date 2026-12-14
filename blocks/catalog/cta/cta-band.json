@@ -1,0 +1,39 @@
+{
+  "id": "cta-band",
+  "moduleId": "cta",
+  "name": "Band",
+  "description": "Dark horizontal band with copy and actions.",
+  "order": 1,
+  "default": true,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/ctas",
+    "component": "7",
+    "path": "examples/marketing/ctas/7.html",
+    "url": "https://www.hyperui.dev/components/marketing/ctas",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description",
+      "primaryCtaLabel",
+      "primaryCtaHref",
+      "secondaryCtaLabel",
+      "secondaryCtaHref"
+    ],
+    "imageSlots": [],
+    "repeaters": []
+  },
+  "retoken": {
+    "bg-gray-950": "hsl(var(--foreground))",
+    "text-white": "hsl(var(--background))",
+    "text-gray-300": "hsl(var(--background) / 0.78)",
+    "bg-indigo-300": "hsl(var(--primary))",
+    "border-gray-600": "hsl(var(--background) / 0.4)"
+  }
+}

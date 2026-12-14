@@ -95,7 +95,7 @@ export function sanitizeProviderConfig(cfg) {
   const st = cfg.stripe || {};
   return {
     serverName: cfg.serverName,
-    provider: cfg.provider || 'cloudflare-tunnel',
+    provider: 'cloudflare-tunnel',
     cloudflare: {
       studioDomain: cleanDomain(cf.studioDomain || ''),
       accountId: cf.accountId || '',
@@ -133,7 +133,7 @@ export function updateProviderConfig(updates = {}) {
   const next = {
     ...current,
     serverName: updates.serverName !== undefined ? String(updates.serverName).trim() || current.serverName : current.serverName,
-    provider: updates.provider === 'nginx' ? 'nginx' : 'cloudflare-tunnel',
+    provider: 'cloudflare-tunnel',
     cloudflare: {
       ...current.cloudflare,
       studioDomain:
@@ -619,7 +619,6 @@ export function buildAllTunnelIngressRules() {
 
   for (const proj of projects) {
     const h = proj.hosting || {};
-    if ((h.connectionMethod || 'cloudflare-tunnel') !== 'cloudflare-tunnel') continue;
     const port = Number(h.port || 4300);
     const hostnames = getProjectHostnames(h);
     if (hostnames.length === 0) continue;

@@ -14,7 +14,7 @@ export function render({ pathname, reqUrl, ctx }) {
   const esc = ctx.escapeHtml;
   const blogData = getBlogData(ctx);
   const configuredLayout = ctx.getModuleLayout('blog');
-  const layout = ['editorial-spread', 'magazine-mosaic', 'minimal-index', 'horizontal-rail'].includes(configuredLayout)
+  const layout = ['editorial-spread', 'magazine-mosaic', 'minimal-index', 'horizontal-rail', 'blog-grid', 'blog-horizontal', 'blog-overlay', 'blog-list', 'blog-feature'].includes(configuredLayout)
     ? configuredLayout
     : 'editorial-spread';
   const coverDef = ctx.getModule('blog')?.manifest?.imageSlots?.coverImage || {
@@ -158,6 +158,61 @@ export function render({ pathname, reqUrl, ctx }) {
       </div>`;
   } else if (layout === 'horizontal-rail') {
     contentHtml = `<div class="bc-blog-rail">${posts.map((p) => renderCard(p)).join('')}</div>`;
+  } else if (layout === 'blog-grid') {
+    contentHtml = `<div class="bc-blog-grid" data-bc-source="hyperui:marketing/blog-cards/1">${posts.map((p) => renderCard(p)).join('')}</div>`;
+  } else if (layout === 'blog-horizontal') {
+    contentHtml = `<div class="bc-blog-horizontal" data-bc-source="hyperui:marketing/blog-cards/2">${posts
+      .map(
+        (p) => `<article class="bc-blog-horizontal-item">
+          <a href="/blog/${esc(p.slug)}" class="bc-blog-horizontal-media">${ctx.renderImageSlot(normalizeCover(p), { ...coverDef, aspectRatio: '4 / 3' })}</a>
+          <div class="bc-blog-horizontal-copy">
+            <div class="bc-blog-horizontal-meta"><span class="bc-badge">${esc(p.category)}</span><span class="bc-muted">${new Date(p.publishAt || p.publishedAt).toLocaleDateString()} • ${getReadingTime(p.content)} min read</span></div>
+            <h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>
+            <p class="bc-muted">${esc(p.excerpt)}</p>
+            <a href="/blog/${esc(p.slug)}" class="bc-blog-readmore">Read Article →</a>
+          </div>
+        </article>`
+      )
+      .join('')}</div>`;
+  } else if (layout === 'blog-overlay') {
+    contentHtml = `<div class="bc-blog-overlay-grid" data-bc-source="hyperui:marketing/blog-cards/3">${posts
+      .map(
+        (p) => `<article class="bc-blog-overlay-card">
+          ${ctx.renderImageSlot(normalizeCover(p), { ...coverDef, aspectRatio: '4 / 3' }, 'bc-blog-overlay-img')}
+          <div class="bc-blog-overlay-body">
+            <span class="bc-badge">${esc(p.category)}</span>
+            <h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>
+            <p>${esc(p.excerpt)}</p>
+          </div>
+        </article>`
+      )
+      .join('')}</div>`;
+  } else if (layout === 'blog-list') {
+    contentHtml = `<div class="bc-blog-list" data-bc-source="hyperui:marketing/blog-cards/5">${posts
+      .map(
+        (p) => `<article class="bc-blog-list-item">
+          <div class="bc-blog-list-thumb">${ctx.renderImageSlot(normalizeCover(p), { ...coverDef, aspectRatio: '1 / 1' })}</div>
+          <div class="bc-blog-list-copy">
+            <div class="bc-blog-horizontal-meta"><span class="bc-badge">${esc(p.category)}</span><span class="bc-muted">${new Date(p.publishAt || p.publishedAt).toLocaleDateString()}</span></div>
+            <h2><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h2>
+            <p class="bc-muted">${esc(p.excerpt)}</p>
+          </div>
+        </article>`
+      )
+      .join('')}</div>`;
+  } else if (layout === 'blog-feature') {
+    const [lead, ...rest] = posts;
+    contentHtml = `<div class="bc-blog-feature" data-bc-source="hyperui:marketing/blog-cards/1">
+      <article class="bc-blog-feature-lead">
+        <a href="/blog/${esc(lead.slug)}" class="bc-blog-feature-media">${ctx.renderImageSlot(normalizeCover(lead), { ...coverDef, aspectRatio: '16 / 9' })}</a>
+        <div class="bc-blog-feature-copy">
+          <div class="bc-blog-horizontal-meta"><span class="bc-badge">${esc(lead.category)}</span><span class="bc-muted">${new Date(lead.publishAt || lead.publishedAt).toLocaleDateString()}</span></div>
+          <h2><a href="/blog/${esc(lead.slug)}">${esc(lead.title)}</a></h2>
+          <p class="bc-muted">${esc(lead.excerpt)}</p>
+        </div>
+      </article>
+      ${rest.length ? `<div class="bc-blog-feature-side">${rest.map((p) => `<article class="bc-blog-feature-item"><span class="bc-badge">${esc(p.category)}</span><h3><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a></h3><span class="bc-muted">${new Date(p.publishAt || p.publishedAt).toLocaleDateString()}</span></article>`).join('')}</div>` : ''}
+    </div>`;
   } else if (layout === 'magazine-mosaic') {
     contentHtml = `<div class="bc-blog-mosaic">${posts
       .map((p, index) => renderCard(p, `bc-blog-mosaic-item${index === 0 ? ' bc-blog-mosaic-item--wide' : ''}`))

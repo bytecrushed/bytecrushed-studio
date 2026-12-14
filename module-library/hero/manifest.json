@@ -11,46 +11,35 @@
   ],
   "layouts": [
     {
-      "id": "editorial-frame",
-      "name": "Editorial Frame",
-      "description": "Boxed 12-column architectural frame with top eyebrow rail, vertical divider, high-contrast display type, and full-height image.",
+      "id": "hero-split",
+      "name": "Split",
+      "description": "Copy beside a hero image.",
       "default": true
+    },
+    {
+      "id": "hero-wide",
+      "name": "Wide",
+      "description": "Narrow copy beside a wide hero image."
+    },
+    {
+      "id": "hero-centered",
+      "name": "Centered",
+      "description": "Centered headline, lead, and action."
+    },
+    {
+      "id": "hero-product",
+      "name": "Product",
+      "description": "Product copy beside a framed screenshot."
+    },
+    {
+      "id": "hero-image-led",
+      "name": "Image Led",
+      "description": "Full-bleed image with overlaid copy."
     },
     {
       "id": "poster-grid",
       "name": "Poster Grid",
-      "description": "Full-bleed image with a top hairline rail and a divided bottom 12-column grid pairing colossal display type with compact copy.",
-      "default": false
-    },
-    {
-      "id": "monolith-split",
-      "name": "Monolith Split",
-      "description": "Edge-to-edge architectural 50/50 split with a crisp vertical divider, structured text chamber, and flush full-bleed image.",
-      "default": false
-    },
-    {
-      "id": "magazine-masthead",
-      "name": "Magazine Masthead",
-      "description": "Monumental full-width masthead headline over a ruled 12-column utility strip and wide cinematic image frame.",
-      "default": false
-    },
-    {
-      "id": "floating-dossier",
-      "name": "Floating Dossier",
-      "description": "Full-bleed backdrop anchored by a structured multi-zone container card with divided header, display body, and action footer.",
-      "default": false
-    },
-    {
-      "id": "centered-stage",
-      "name": "Centered Stage",
-      "description": "Full-bleed atmospheric backdrop with an architectural inner frame, centered colossal headline, and divided bottom rail.",
-      "default": false
-    },
-    {
-      "id": "type-manifesto",
-      "name": "Type Manifesto",
-      "description": "Image-free Swiss typographic statement with ruled top rail, monumental display type, and right-aligned detail grid.",
-      "default": false
+      "description": "Poster-style hero with a background image."
     }
   ],
   "imageSlots": {
@@ -97,15 +86,14 @@
     "layout": {
       "type": "select",
       "options": [
-        "editorial-frame",
-        "poster-grid",
-        "monolith-split",
-        "magazine-masthead",
-        "floating-dossier",
-        "centered-stage",
-        "type-manifesto"
+        "hero-split",
+        "hero-wide",
+        "hero-centered",
+        "hero-product",
+        "hero-image-led",
+        "poster-grid"
       ],
-      "default": "editorial-frame",
+      "default": "hero-split",
       "label": "Layout"
     }
   },

@@ -11,22 +11,25 @@
   ],
   "layouts": [
     {
-      "id": "split-editorial",
-      "name": "Split Editorial",
-      "description": "Brand copy and image beside the account card.",
+      "id": "login-split",
+      "name": "Split",
+      "description": "Copy and image beside the auth card.",
       "default": true
     },
     {
-      "id": "centered-card",
-      "name": "Centered Card",
-      "description": "Focused centered account card.",
-      "default": false
+      "id": "login-card",
+      "name": "Card",
+      "description": "Centered auth card."
     },
     {
-      "id": "full-screen-type",
-      "name": "Full-Screen Type",
-      "description": "Large type-led account page with card overlay.",
-      "default": false
+      "id": "login-panel",
+      "name": "Panel",
+      "description": "Auth card over a background image."
+    },
+    {
+      "id": "split-editorial",
+      "name": "Split Editorial",
+      "description": "Original split auth layout."
     }
   ],
   "imageSlots": {
@@ -67,11 +70,12 @@
     "layout": {
       "type": "select",
       "options": [
-        "split-editorial",
-        "centered-card",
-        "full-screen-type"
+        "login-split",
+        "login-card",
+        "login-panel",
+        "split-editorial"
       ],
-      "default": "split-editorial",
+      "default": "login-split",
       "label": "Layout"
     }
   },

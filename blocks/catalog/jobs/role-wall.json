@@ -1,0 +1,27 @@
+{
+  "id": "role-wall",
+  "moduleId": "jobs",
+  "name": "Role Wall",
+  "description": "Original role wall alias.",
+  "order": 3,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "teamImage"
+    ],
+    "repeaters": [
+      "jobs"
+    ]
+  },
+  "retoken": {}
+}

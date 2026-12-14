@@ -35,3 +35,17 @@ export function getModuleNavDisplay(config = {}, target = 'header', headerLayout
   const value = target === 'footer' ? config.footerDisplay : config.headerDisplay;
   return normalizeNavDisplay(value, fallback);
 }
+
+export function isHomeNavVisible(baseConfig = {}) {
+  return baseConfig.homeShowInNav !== false;
+}
+
+export function getHomeNavLabel(baseConfig = {}) {
+  return String(baseConfig.homeNavLabel || '').trim() || 'Home';
+}
+
+export function getHomeNavDisplay(baseConfig = {}, target = 'header', headerLayoutId = null) {
+  const fallback = target === 'footer' ? 'text' : getHeaderNavDisplayFallback(headerLayoutId);
+  const value = target === 'footer' ? baseConfig.homeFooterDisplay : baseConfig.homeHeaderDisplay;
+  return normalizeNavDisplay(value, fallback);
+}

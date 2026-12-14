@@ -11,22 +11,30 @@
   ],
   "layouts": [
     {
-      "id": "split-scheduler",
-      "name": "Split Scheduler",
-      "description": "Copy and business details beside the booking form.",
+      "id": "booking-form",
+      "name": "Form",
+      "description": "Booking copy beside the form.",
       "default": true
     },
     {
-      "id": "centered-card",
-      "name": "Centered Card",
-      "description": "Centered booking card with a focused single-column flow.",
-      "default": false
+      "id": "booking-steps",
+      "name": "Steps",
+      "description": "Progress steps above the form."
     },
     {
-      "id": "minimal-inline",
-      "name": "Minimal Inline",
-      "description": "Borderless, underline-based quick booking layout.",
-      "default": false
+      "id": "booking-centered",
+      "name": "Centered",
+      "description": "Centered booking card."
+    },
+    {
+      "id": "booking-minimal",
+      "name": "Minimal",
+      "description": "Minimal inline booking form."
+    },
+    {
+      "id": "split-scheduler",
+      "name": "Split Scheduler",
+      "description": "Original split scheduler."
     }
   ],
   "imageSlots": {
@@ -67,11 +75,13 @@
     "layout": {
       "type": "select",
       "options": [
-        "split-scheduler",
-        "centered-card",
-        "minimal-inline"
+        "booking-form",
+        "booking-steps",
+        "booking-centered",
+        "booking-minimal",
+        "split-scheduler"
       ],
-      "default": "split-scheduler",
+      "default": "booking-form",
       "label": "Layout"
     }
   },

@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ['class'],
-  content: ['./index.html', './src/**/*.{js,jsx}'],
+  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -37,7 +37,9 @@ export default {
         card: {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))'
-        }
+        },
+        brand: 'hsl(var(--primary) / <alpha-value>)',
+        highlight: 'hsl(var(--highlight, 48 96% 89%) / <alpha-value>)'
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -46,7 +48,8 @@ export default {
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-mono)', 'monospace']
+        mono: ['var(--font-mono)', 'monospace'],
+        heading: ['var(--font-heading)', 'var(--font-sans)', 'system-ui', 'sans-serif']
       }
     }
   },

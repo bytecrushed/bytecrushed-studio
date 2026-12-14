@@ -1,0 +1,112 @@
+{
+  "id": "store",
+  "name": "E-Commerce Store",
+  "version": "1.4.0",
+  "description": "Full product catalogue with variants, digital downloads, search, categories, inventory and low-stock alerts, taxes and shipping, discount codes, secure checkout, order management, customer reviews, CSV export, and confirmation emails.",
+  "category": "commerce",
+  "moduleType": "functional",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "product-wall",
+      "name": "Default",
+      "description": "The default layout.",
+      "default": true
+    }
+  ],
+  "imageSlots": {
+    "productImage": {
+      "label": "Product Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "800x600",
+      "required": false,
+      "moduleId": "store",
+      "slotName": "productImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-store-product-image-01",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 1"
+        },
+        {
+          "seed": "bc-store-product-image-02",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 2"
+        },
+        {
+          "seed": "bc-store-product-image-03",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 3"
+        },
+        {
+          "seed": "bc-store-product-image-04",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 4"
+        },
+        {
+          "seed": "bc-store-product-image-05",
+          "width": 800,
+          "height": 600,
+          "alt": "Product Image placeholder 5"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "store.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "product-wall"
+      ],
+      "default": "product-wall",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "storeEyebrow": {
+      "type": "text",
+      "label": "Store Eyebrow",
+      "required": false
+    },
+    "storeTitle": {
+      "type": "text",
+      "label": "Store Heading",
+      "required": true
+    },
+    "storeDescription": {
+      "type": "textarea",
+      "label": "Store Intro",
+      "required": false
+    },
+    "products": {
+      "type": "list",
+      "label": "Products",
+      "reorderable": false,
+      "addRemove": true
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

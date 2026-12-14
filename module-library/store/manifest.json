@@ -11,22 +11,35 @@
   ],
   "layouts": [
     {
+      "id": "store-grid",
+      "name": "Grid",
+      "description": "Product card grid.",
+      "default": true
+    },
+    {
+      "id": "store-collection",
+      "name": "Collection",
+      "description": "Category chips above a product grid."
+    },
+    {
+      "id": "store-collection-filtered",
+      "name": "Filtered Collection",
+      "description": "Sidebar filters beside a product grid."
+    },
+    {
+      "id": "store-featured",
+      "name": "Featured",
+      "description": "Featured product with a supporting grid."
+    },
+    {
       "id": "product-wall",
       "name": "Product Wall",
-      "description": "Multi-column product wall.",
-      "default": true
+      "description": "Original product card wall."
     },
     {
       "id": "product-list",
       "name": "Product List",
-      "description": "Single-column catalogue rows.",
-      "default": false
-    },
-    {
-      "id": "product-rail",
-      "name": "Product Rail",
-      "description": "Scroll-snap horizontal product rail.",
-      "default": false
+      "description": "Horizontal product rows."
     }
   ],
   "imageSlots": {
@@ -85,11 +98,14 @@
     "layout": {
       "type": "select",
       "options": [
+        "store-grid",
+        "store-collection",
+        "store-collection-filtered",
+        "store-featured",
         "product-wall",
-        "product-list",
-        "product-rail"
+        "product-list"
       ],
-      "default": "product-wall",
+      "default": "store-grid",
       "label": "Layout"
     }
   },

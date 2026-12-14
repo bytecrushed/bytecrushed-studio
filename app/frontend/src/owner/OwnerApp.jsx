@@ -13,7 +13,6 @@ import {
   Moon,
   Newspaper,
   Pencil,
-  Quote,
   Settings,
   ShoppingBag,
   Sun,
@@ -37,7 +36,6 @@ import { GalleryPage } from './pages/GalleryPage.jsx';
 import { BlogPage } from './pages/BlogPage.jsx';
 import { BlogEditorPage } from './pages/BlogEditorPage.jsx';
 import { StorePage } from './pages/StorePage.jsx';
-import { QuotesPage } from './pages/QuotesPage.jsx';
 import { EventsPage } from './pages/EventsPage.jsx';
 import { JobsPage } from './pages/JobsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -75,7 +73,6 @@ const PAGE_COMPONENTS = {
   gallery: GalleryPage,
   blog: BlogPage,
   store: StorePage,
-  quotes: QuotesPage,
   events: EventsPage,
   jobs: JobsPage,
   login: LoginPage

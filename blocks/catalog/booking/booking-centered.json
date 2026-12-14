@@ -1,0 +1,27 @@
+{
+  "id": "booking-centered",
+  "moduleId": "booking",
+  "name": "Centered",
+  "description": "Centered booking card.",
+  "order": 3,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "bookingImage"
+    ],
+    "repeaters": [
+      "services"
+    ]
+  },
+  "retoken": {}
+}

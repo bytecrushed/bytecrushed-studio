@@ -11,28 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "editorial-split",
-      "name": "Editorial Split",
-      "description": "Story copy beside a lead image with values below.",
+      "id": "about-split",
+      "name": "Split",
+      "description": "Copy beside a lead image.",
       "default": true
     },
     {
-      "id": "centered-story",
-      "name": "Centered Story",
-      "description": "Centered introduction, wide image, narrative prose, and values.",
-      "default": false
+      "id": "about-wide",
+      "name": "Wide Split",
+      "description": "Narrow copy beside a wide image."
     },
     {
-      "id": "image-led",
-      "name": "Image Led",
-      "description": "Full-width background image with an overlaid story panel and values below.",
-      "default": false
-    },
-    {
-      "id": "timeline-story",
-      "name": "Timeline Story",
-      "description": "Text-led story with numbered values and supporting imagery.",
-      "default": false
+      "id": "about-stacked",
+      "name": "Stacked",
+      "description": "Copy above a full-width image."
     }
   ],
   "imageSlots": {
@@ -97,12 +89,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "editorial-split",
-        "centered-story",
-        "image-led",
-        "timeline-story"
+        "about-split",
+        "about-wide",
+        "about-stacked"
       ],
-      "default": "editorial-split",
+      "default": "about-split",
       "label": "Layout"
     }
   },

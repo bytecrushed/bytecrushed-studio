@@ -1,0 +1,27 @@
+{
+  "id": "product-wall",
+  "moduleId": "store",
+  "name": "Product Wall",
+  "description": "Original product card wall.",
+  "order": 5,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "storeEyebrow",
+      "storeTitle",
+      "storeDescription"
+    ],
+    "imageSlots": [
+      "productImage"
+    ],
+    "repeaters": [
+      "products"
+    ]
+  },
+  "retoken": {}
+}

@@ -1,0 +1,32 @@
+{
+  "id": "hero-wide",
+  "moduleId": "hero",
+  "name": "Wide",
+  "description": "Narrow copy beside a wide hero image.",
+  "order": 2,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/sections",
+    "component": "2",
+    "path": "examples/marketing/sections/2.html",
+    "url": "https://www.hyperui.dev/components/marketing/sections",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "subheading",
+      "primaryCtaLabel",
+      "primaryCtaHref"
+    ],
+    "imageSlots": [
+      "heroImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {}
+}

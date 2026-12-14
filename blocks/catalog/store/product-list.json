@@ -1,0 +1,27 @@
+{
+  "id": "product-list",
+  "moduleId": "store",
+  "name": "Product List",
+  "description": "Horizontal product rows.",
+  "order": 6,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "storeEyebrow",
+      "storeTitle",
+      "storeDescription"
+    ],
+    "imageSlots": [
+      "productImage"
+    ],
+    "repeaters": [
+      "products"
+    ]
+  },
+  "retoken": {}
+}

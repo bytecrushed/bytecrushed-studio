@@ -1,0 +1,38 @@
+{
+  "id": "announcement-card",
+  "moduleId": "announcement",
+  "name": "Card",
+  "description": "Inline announcement card with title and link.",
+  "order": 3,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/announcements",
+    "component": "4",
+    "path": "examples/marketing/announcements/4.html",
+    "url": "https://www.hyperui.dev/components/marketing/announcements",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [
+    "announcement-dismiss"
+  ],
+  "data": {
+    "fields": [
+      "heading",
+      "text",
+      "linkLabel",
+      "linkHref",
+      "tone",
+      "dismissible"
+    ],
+    "imageSlots": [],
+    "repeaters": []
+  },
+  "retoken": {
+    "rounded-xl": "calc(var(--radius) * 0.9)",
+    "bg-white": "hsl(var(--card))",
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-600": "hsl(var(--muted-foreground))"
+  }
+}

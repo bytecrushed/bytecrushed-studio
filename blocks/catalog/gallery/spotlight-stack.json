@@ -1,0 +1,28 @@
+{
+  "id": "spotlight-stack",
+  "moduleId": "gallery",
+  "name": "Spotlight Stack",
+  "description": "Editorial spotlight stack.",
+  "order": 1,
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "galleryEyebrow",
+      "galleryTitle",
+      "galleryDescription"
+    ],
+    "imageSlots": [
+      "galleryItem"
+    ],
+    "repeaters": [
+      "images"
+    ]
+  },
+  "retoken": {},
+  "default": true
+}

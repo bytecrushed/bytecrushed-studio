@@ -66,6 +66,39 @@ const HEADER_LAYOUTS = {
     headerHeight: '128px',
     headerAlign: 'left',
     logoStyle: 'bold'
+  },
+  'header-actions': {
+    header: 'action-bar',
+    mobileNav: 'sheet',
+    navStyle: 'text-only',
+    shellWidth: 'wide',
+    stickyHeader: true,
+    transparentOverHero: false,
+    headerHeight: '72px',
+    headerAlign: 'right',
+    logoStyle: 'text'
+  },
+  'header-icons': {
+    header: 'icon-bar',
+    mobileNav: 'sheet',
+    navStyle: 'icons-only',
+    shellWidth: 'contained',
+    stickyHeader: true,
+    transparentOverHero: false,
+    headerHeight: '64px',
+    headerAlign: 'center',
+    logoStyle: 'mark'
+  },
+  'header-account': {
+    header: 'utility-bar',
+    mobileNav: 'sheet',
+    navStyle: 'both',
+    shellWidth: 'full',
+    stickyHeader: true,
+    transparentOverHero: false,
+    headerHeight: '88px',
+    headerAlign: 'left',
+    logoStyle: 'text'
   }
 };
 
@@ -77,7 +110,12 @@ const FOOTER_LAYOUTS = {
   'footer-centered': { footer: 'centered-editorial', shellWidth: 'contained' },
   'footer-statement': { footer: 'large-statement', shellWidth: 'full' },
   'footer-columns': { footer: 'editorial-columns', shellWidth: 'full' },
-  'footer-wide': { footer: 'wide-brand', shellWidth: 'full' }
+  'footer-wide': { footer: 'wide-brand', shellWidth: 'full' },
+  'footer-newsletter': { footer: 'newsletter', shellWidth: 'wide' },
+  'footer-social': { footer: 'social', shellWidth: 'full' },
+  'footer-sitemap': { footer: 'sitemap', shellWidth: 'wide' },
+  'footer-cta': { footer: 'cta', shellWidth: 'full' },
+  'footer-slim': { footer: 'slim', shellWidth: 'full' }
 };
 
 const MOBILE_LAYOUTS = {
@@ -120,26 +158,31 @@ function baseShellConfig(ctx) {
   return mod?.registration?.config || {};
 }
 
+function resolveConfiguredLayout(ctx, group) {
+  const mod = typeof ctx.getModule === 'function' ? ctx.getModule('base') : null;
+  const config = mod?.registration?.config || {};
+  const key = group === 'header' ? 'headerLayout' : group === 'footer' ? 'footerLayout' : 'mobileLayout';
+  const fallback = group === 'header' ? DEFAULT_HEADER_LAYOUT : group === 'footer' ? DEFAULT_FOOTER_LAYOUT : DEFAULT_MOBILE_LAYOUT;
+  const requested = config[key] || config.layout || null;
+  if (!requested) return fallback;
+  if (group === 'header') return LEGACY_HEADER_LAYOUTS[requested] || requested;
+  if (group === 'footer') return LEGACY_FOOTER_LAYOUTS[requested] || requested;
+  return requested;
+}
+
 function resolveHeaderLayout(ctx) {
-  const config = baseShellConfig(ctx);
-  const layoutId = normalizeLayoutId(
-    config.headerLayout || LEGACY_HEADER_LAYOUTS[config.layout] || DEFAULT_HEADER_LAYOUT,
-    'header'
-  );
-  return HEADER_LAYOUTS[layoutId] || HEADER_LAYOUTS[DEFAULT_HEADER_LAYOUT];
+  const id = resolveConfiguredLayout(ctx, 'header');
+  return HEADER_LAYOUTS[id] || HEADER_LAYOUTS[DEFAULT_HEADER_LAYOUT];
 }
 
 function resolveFooterLayout(ctx) {
-  const config = baseShellConfig(ctx);
-  const layoutId = normalizeLayoutId(
-    config.footerLayout || LEGACY_FOOTER_LAYOUTS[config.layout] || DEFAULT_FOOTER_LAYOUT,
-    'footer'
-  );
-  return FOOTER_LAYOUTS[layoutId] || FOOTER_LAYOUTS[DEFAULT_FOOTER_LAYOUT];
+  const id = resolveConfiguredLayout(ctx, 'footer');
+  return FOOTER_LAYOUTS[id] || FOOTER_LAYOUTS[DEFAULT_FOOTER_LAYOUT];
 }
 
-function resolveMobileLayout() {
-  return MOBILE_LAYOUTS[DEFAULT_MOBILE_LAYOUT];
+function resolveMobileLayout(ctx) {
+  const id = resolveConfiguredLayout(ctx, 'mobile');
+  return MOBILE_LAYOUTS[id] || MOBILE_LAYOUTS[DEFAULT_MOBILE_LAYOUT];
 }
 
 export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
@@ -346,6 +389,9 @@ export function renderHeader({ req, pathname, ctx, ownerNav = null }) {
     .bc-header-utility-link { color: hsl(var(--muted-foreground)); text-decoration: none; font-weight: 500; }
     .bc-header-utility-link:hover { color: hsl(var(--foreground)); }
     .bc-header-utility-main { height: 64px; }
+    .bc-header-action-bar .bc-desktop-nav { margin-left: auto; }
+    .bc-header-icon-bar .bc-desktop-nav { margin-left: auto; gap: 0.65rem; }
+    .bc-header-icon-bar .bc-nav-link { padding: 0.35rem; }
     .bc-header-overlay-hero { background: transparent !important; backdrop-filter: none !important; border-bottom-color: transparent !important; }
     .bc-header-fullscreen { padding-top: 1.8rem; padding-bottom: 1.4rem; }
     .bc-header-fullscreen-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
@@ -534,6 +580,95 @@ export function renderFooter({ ctx }) {
           ${socialHtml ? `<div class="bc-footer-inline-links">${socialHtml}</div>` : ''}
         </div>
       </div>`;
+  } else if (footerType === 'newsletter') {
+    bodyInner = `
+      <div class="bc-footer-newsletter" data-bc-source="hyperui:marketing/footers/1">
+        <div class="bc-footer-newsletter-copy">
+          ${footerLogo}
+          ${showFooterTitle ? `<div class="bc-footer-newsletter-title">${esc(title)}</div>` : ''}
+          <p class="bc-muted">${esc(footer.brandDescription || '')}</p>
+        </div>
+        <div class="bc-footer-newsletter-action">
+          <h2 class="bc-h3">Join the newsletter</h2>
+          <form class="bc-newsletter-form" action="#" method="post" data-bc-newsletter data-bc-newsletter-success="Thanks for subscribing.">
+            <label class="bc-newsletter-field">
+              <span class="bc-sr-only">Email address</span>
+              <input type="email" name="email" autocomplete="email" required placeholder="you@company.com" class="bc-newsletter-input" />
+            </label>
+            <button type="submit" class="bc-btn bc-btn-primary bc-newsletter-submit">Subscribe</button>
+            <p class="bc-newsletter-note" data-bc-newsletter-note hidden>Thanks for subscribing.</p>
+          </form>
+        </div>
+      </div>
+      <div class="bc-footer-sitemap-grid bc-footer-newsletter-links">
+        <div class="bc-footer-col"><div class="bc-footer-title">Navigation</div>${linksHtml}</div>
+        <div class="bc-footer-col"><div class="bc-footer-title">Contact</div>
+          ${footer.contactEmail ? `<span class="bc-muted">${esc(footer.contactEmail)}</span>` : ''}
+          ${footer.contactPhone ? `<span class="bc-muted">${esc(footer.contactPhone)}</span>` : ''}
+          ${footer.address ? `<span class="bc-muted">${esc(footer.address)}</span>` : ''}
+        </div>
+        ${socialHtml ? `<div class="bc-footer-col"><div class="bc-footer-title">Connect</div>${socialHtml}</div>` : ''}
+      </div>`;
+  } else if (footerType === 'social') {
+    bodyInner = `
+      <div class="bc-footer-social" data-bc-source="hyperui:marketing/footers/5">
+        <div>
+          ${footerLogo}
+          ${showFooterTitle ? `<div class="bc-footer-social-title">${esc(title)}</div>` : ''}
+          <p class="bc-muted">${esc(footer.brandDescription || '')}</p>
+        </div>
+        <div class="bc-footer-social-side">
+          <div class="bc-footer-title">Follow</div>
+          <div class="bc-footer-inline-links">${socialHtml}</div>
+          <div class="bc-footer-inline-links">${linksHtml}</div>
+        </div>
+      </div>`;
+  } else if (footerType === 'sitemap') {
+    bodyInner = `
+      <div class="bc-footer-sitemap" data-bc-source="hyperui:marketing/footers/3">
+        <div class="bc-footer-col">
+          ${footerLogo}
+          ${showFooterTitle ? `<div class="bc-footer-title">${esc(title)}</div>` : ''}
+          <p class="bc-muted">${esc(footer.brandDescription || '')}</p>
+        </div>
+        <div class="bc-footer-col"><div class="bc-footer-title">Navigation</div>${linksHtml}</div>
+        <div class="bc-footer-col"><div class="bc-footer-title">Contact</div>
+          ${footer.contactEmail ? `<span class="bc-muted">${esc(footer.contactEmail)}</span>` : ''}
+          ${footer.contactPhone ? `<span class="bc-muted">${esc(footer.contactPhone)}</span>` : ''}
+          ${footer.address ? `<span class="bc-muted">${esc(footer.address)}</span>` : ''}
+        </div>
+        <div class="bc-footer-col"><div class="bc-footer-title">Connect</div>${socialHtml}</div>
+      </div>`;
+  } else if (footerType === 'cta') {
+    bodyInner = `
+      <div class="bc-footer-cta" data-bc-source="hyperui:marketing/footers/4">
+        <div>
+          <h2 class="bc-h2">${esc(footer.ctaHeading || 'Ready to get started?')}</h2>
+          <p class="bc-muted">${esc(footer.ctaDescription || footer.brandDescription || '')}</p>
+        </div>
+        <div class="bc-footer-inline-links">${linksHtml}</div>
+      </div>
+      <div class="bc-footer-grid">
+        <div class="bc-footer-col">
+          ${footerLogo}
+          ${showFooterTitle ? `<div class="bc-footer-title">${esc(title)}</div>` : ''}
+          <p class="bc-muted">${esc(footer.brandDescription || '')}</p>
+        </div>
+        <div class="bc-footer-col"><div class="bc-footer-title">Contact</div>
+          ${footer.contactEmail ? `<span class="bc-muted">${esc(footer.contactEmail)}</span>` : ''}
+          ${footer.contactPhone ? `<span class="bc-muted">${esc(footer.contactPhone)}</span>` : ''}
+          ${footer.address ? `<span class="bc-muted">${esc(footer.address)}</span>` : ''}
+        </div>
+        ${socialHtml ? `<div class="bc-footer-col"><div class="bc-footer-title">Connect</div>${socialHtml}</div>` : ''}
+      </div>`;
+  } else if (footerType === 'slim') {
+    bodyInner = `
+      <div class="bc-footer-slim" data-bc-source="hyperui:marketing/footers/6">
+        <span>${esc(footer.copyrightText || '')}</span>
+        <nav class="bc-footer-line-links">${linksHtml}</nav>
+        <a href="#top" class="bc-footer-backtop">Back to top ↑</a>
+      </div>`;
+    showFooterBottom = false;
   } else if (isMinimalFooter) {
     bodyInner = `
       <div class="bc-footer-minimal-row">
@@ -610,6 +745,21 @@ export function renderFooter({ ctx }) {
     .bc-footer-wide { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 3rem; padding-bottom: 2.5rem; }
     .bc-footer-wide-title { font-size: clamp(2rem, 5vw, 4.25rem); font-weight: 800; letter-spacing: -0.045em; line-height: 0.94; }
     .bc-footer-wide-side { display: flex; flex-direction: column; gap: 1rem; justify-content: flex-end; }
+    .bc-footer-newsletter { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2.5rem; padding-bottom: 2.5rem; border-bottom: 1px solid hsl(var(--border)); }
+    .bc-footer-newsletter-title { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; margin-bottom: 0.85rem; }
+    .bc-footer-newsletter-action { align-self: center; }
+    .bc-footer-newsletter-links { margin-top: 2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bc-footer-social { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2.5rem; padding-bottom: 2.25rem; }
+    .bc-footer-social-title { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
+    .bc-footer-social-side { display: flex; flex-direction: column; gap: 0.85rem; }
+    .bc-footer-sitemap { display: grid; grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)); gap: 2rem; padding-bottom: 2.5rem; }
+    .bc-footer-sitemap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+    .bc-footer-cta { display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap; padding: 2rem 0 2.5rem; margin-bottom: 2rem; border-bottom: 1px solid hsl(var(--border)); }
+    .bc-footer-cta .bc-h2 { margin: 0 0 0.4rem; }
+    .bc-footer-cta p { margin: 0; max-width: 56ch; }
+    .bc-footer-slim { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1.5rem; font-size: 0.82rem; color: hsl(var(--muted-foreground)); }
+    .bc-footer-backtop { color: hsl(var(--foreground)); text-decoration: none; font-weight: 600; }
+    .bc-footer-backtop:hover { color: hsl(var(--primary)); }
     .bc-footer-bottom {
       padding-top: 1.5rem; border-top: 1px solid hsl(var(--border));
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
@@ -618,6 +768,9 @@ export function renderFooter({ ctx }) {
     @media (max-width: 860px) {
       .bc-footer-grid { grid-template-columns: 1fr 1fr; }
       .bc-footer-wide { grid-template-columns: 1fr; gap: 1.5rem; }
+      .bc-footer-newsletter, .bc-footer-social { grid-template-columns: 1fr; gap: 1.5rem; }
+      .bc-footer-sitemap, .bc-footer-sitemap-grid, .bc-footer-newsletter-links { grid-template-columns: 1fr 1fr; }
+      .bc-footer-cta { align-items: flex-start; }
       .bc-footer-statement-brand { font-size: clamp(2.2rem, 10vw, 3.6rem); }
       .bc-footer-compact-side { align-items: flex-start; }
       .bc-footer-minimal-copy { margin-left: 0; width: 100%; }

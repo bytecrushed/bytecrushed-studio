@@ -13,26 +13,23 @@
     {
       "id": "spotlight-stack",
       "name": "Spotlight Stack",
-      "description": "Large lead image with a supporting grid below. Mobile-first and editorial.",
+      "description": "Editorial spotlight stack.",
       "default": true
     },
     {
       "id": "masonry-flow",
       "name": "Masonry Flow",
-      "description": "Dense masonry flow with varied portrait, square, and landscape crops.",
-      "default": false
+      "description": "Masonry image grid."
     },
     {
       "id": "contact-sheet",
       "name": "Contact Sheet",
-      "description": "Compact archival thumbnail grid with restrained captions.",
-      "default": false
+      "description": "Dense contact-sheet grid."
     },
     {
       "id": "horizontal-filmstrip",
-      "name": "Horizontal Filmstrip",
-      "description": "Scroll-snap horizontal image rail for touch and desktop.",
-      "default": false
+      "name": "Filmstrip",
+      "description": "Horizontal image rail."
     }
   ],
   "imageSlots": {

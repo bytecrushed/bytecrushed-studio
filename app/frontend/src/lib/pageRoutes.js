@@ -13,7 +13,6 @@ export const MODULE_PAGE_ROUTES = {
   booking: { label: 'Book', path: '/book' },
   store: { label: 'Shop', path: '/shop' },
   events: { label: 'Events', path: '/events' },
-  quotes: { label: 'Quotes', path: '/quotes' },
   jobs: { label: 'Careers', path: '/careers' },
   login: { label: 'Account', path: '/login' }
 };

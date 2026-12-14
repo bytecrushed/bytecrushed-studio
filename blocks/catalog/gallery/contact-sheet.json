@@ -1,0 +1,27 @@
+{
+  "id": "contact-sheet",
+  "moduleId": "gallery",
+  "name": "Contact Sheet",
+  "description": "Dense contact-sheet grid.",
+  "order": 3,
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "galleryEyebrow",
+      "galleryTitle",
+      "galleryDescription"
+    ],
+    "imageSlots": [
+      "galleryItem"
+    ],
+    "repeaters": [
+      "images"
+    ]
+  },
+  "retoken": {}
+}

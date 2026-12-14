@@ -11,34 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "quote-wall",
-      "name": "Quote Wall",
-      "description": "Multi-column testimonial cards.",
+      "id": "quote-cards",
+      "name": "Cards",
+      "description": "Grid of quote cards with avatars.",
       "default": true
     },
     {
-      "id": "quote-feature",
-      "name": "Featured Quote",
-      "description": "One large featured quote with supporting quotes.",
-      "default": false
+      "id": "quote-rating",
+      "name": "Ratings",
+      "description": "Quote cards with star ratings."
     },
     {
-      "id": "quote-list",
-      "name": "Quote List",
-      "description": "Single-column quote list.",
-      "default": false
-    },
-    {
-      "id": "quote-rail",
-      "name": "Quote Rail",
-      "description": "Horizontal scroll-snap quote rail.",
-      "default": false
-    },
-    {
-      "id": "quote-background",
-      "name": "Quote Background",
-      "description": "Background image with a featured quote overlay.",
-      "default": false
+      "id": "quote-centered",
+      "name": "Centered",
+      "description": "Single centered quote with attribution."
     }
   ],
   "imageSlots": {
@@ -79,13 +65,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "quote-wall",
-        "quote-feature",
-        "quote-list",
-        "quote-rail",
-        "quote-background"
+        "quote-cards",
+        "quote-rating",
+        "quote-centered"
       ],
-      "default": "quote-wall",
+      "default": "quote-cards",
       "label": "Layout"
     }
   },

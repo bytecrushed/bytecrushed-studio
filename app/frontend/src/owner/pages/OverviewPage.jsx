@@ -23,7 +23,7 @@ export function OverviewPage({ bootstrap, navigate }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:gap-5">
-        <StatCard label="Open activity" value={stats.totalAttention || 0} hint="Orders, bookings, inquiries, quotes, and applications" icon={Mail} />
+        <StatCard label="Open activity" value={stats.totalAttention || 0} hint="Orders, bookings, inquiries, and applications" icon={Mail} />
         <StatCard label="Workspaces" value={moduleRows.length} hint="Installed module workspaces" icon={CalendarDays} />
         <StatCard label="Media" value={bootstrap?.mediaCount || 0} hint="Uploaded and referenced website images" icon={ImageIcon} />
         <StatCard label="Pages" value={bootstrap?.pageCount || 0} hint="Public pages available to edit" icon={FileText} />

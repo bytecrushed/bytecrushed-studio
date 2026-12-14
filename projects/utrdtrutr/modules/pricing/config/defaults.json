@@ -1,0 +1,48 @@
+{
+  "eyebrow": "Pricing Eyebrow",
+  "heading": "Pricing Heading",
+  "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "tiers": [
+    {
+      "name": "Plan Name 1",
+      "price": "$499",
+      "period": "one-time",
+      "description": "Lorem ipsum dolor sit amet.",
+      "features": [
+        "Included Feature 1",
+        "Included Feature 2",
+        "Included Feature 3"
+      ],
+      "featured": false
+    },
+    {
+      "name": "Plan Name 2",
+      "price": "$1,299",
+      "period": "one-time",
+      "description": "Consectetur adipiscing elit.",
+      "features": [
+        "Included Feature 1",
+        "Included Feature 2",
+        "Included Feature 3",
+        "Included Feature 4"
+      ],
+      "featured": true
+    },
+    {
+      "name": "Plan Name 3",
+      "price": "Custom",
+      "period": "tailored",
+      "description": "Duis aute irure dolor in reprehenderit.",
+      "features": [
+        "Included Feature 1",
+        "Included Feature 2",
+        "Included Feature 3"
+      ],
+      "featured": false
+    }
+  ],
+  "backgroundImage": {
+    "url": "",
+    "alt": ""
+  }
+}

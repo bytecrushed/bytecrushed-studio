@@ -1,0 +1,27 @@
+{
+  "id": "horizontal-filmstrip",
+  "moduleId": "gallery",
+  "name": "Filmstrip",
+  "description": "Horizontal image rail.",
+  "order": 4,
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "galleryEyebrow",
+      "galleryTitle",
+      "galleryDescription"
+    ],
+    "imageSlots": [
+      "galleryItem"
+    ],
+    "repeaters": [
+      "images"
+    ]
+  },
+  "retoken": {}
+}

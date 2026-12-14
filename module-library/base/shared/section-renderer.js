@@ -149,6 +149,77 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </section>`;
     }
 
+    if (layout === 'hero-split') {
+      return `<section class="bc-hero bc-hero-split" data-bc-source="hyperui:marketing/sections/1">
+        <div class="bc-container bc-hero-split-grid">
+          <div class="bc-hero-split-copy">
+            ${eyebrowHtml}
+            <h1 class="bc-display">${headingText}</h1>
+            ${leadHtml}
+            ${ctas}
+          </div>
+          <div class="bc-hero-split-media">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '4 / 3' }, 'bc-hero-split-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-wide') {
+      return `<section class="bc-hero bc-hero-wide" data-bc-source="hyperui:marketing/sections/2">
+        <div class="bc-container bc-hero-wide-grid">
+          <div class="bc-hero-wide-copy">
+            ${eyebrowHtml}
+            <h1 class="bc-display">${headingText}</h1>
+            ${leadHtml}
+            ${ctas}
+          </div>
+          <div class="bc-hero-wide-media">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '16 / 9' }, 'bc-hero-wide-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-centered') {
+      return `<section class="bc-hero bc-hero-centered" data-bc-source="hyperui:marketing/ctas/5">
+        <div class="bc-container bc-hero-centered-inner">
+          ${eyebrowHtml}
+          <h1 class="bc-display">${headingText}</h1>
+          ${leadHtml}
+          ${ctas}
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-product') {
+      return `<section class="bc-hero bc-hero-product" data-bc-source="hyperui:templates/developer-tool/1">
+        <div class="bc-container bc-hero-product-grid">
+          <div class="bc-hero-product-copy">
+            ${eyebrowHtml}
+            <h1 class="bc-display">${headingText}</h1>
+            ${leadHtml}
+            ${ctas}
+          </div>
+          <div class="bc-hero-product-frame">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '16 / 10' }, 'bc-hero-product-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-image-led') {
+      return `<section class="bc-hero bc-bg-section bc-hero-image-led" data-bc-source="hyperui:marketing/sections/5">
+        ${bgLayer(d.heroImage, slotDef)}
+        <div class="bc-container bc-bg-content bc-hero-image-led-inner">
+          ${eyebrowHtml}
+          <h1 class="bc-display">${headingText}</h1>
+          ${leadHtml}
+          ${ctas}
+        </div>
+      </section>`;
+    }
+
     // Default: editorial-frame
     return `<section class="bc-hero bc-hero-frame">
       <div class="bc-container">
@@ -181,10 +252,56 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </div>`;
     const cardsHtml = items.map(card).join('');
     const head = `
-      ${eyebrow(d.eyebrow)}
+      ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
       <h2 class="bc-h1">${esc(d.heading || '')}</h2>
       ${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}
     `;
+
+    const featureIcon = `<span class="bc-feature-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="22" height="22"><path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" /></svg></span>`;
+    const gridCard = (it) => `<div class="bc-card" data-bc-no-edit="1">
+      ${featureIcon}
+      <h3 class="bc-feature-card-title">${esc(it.title)}</h3>
+      <p class="bc-muted bc-feature-card-copy">${esc(it.description)}</p>
+    </div>`;
+
+    if (layout === 'feature-grid' || layout === 'feature-wall') {
+      return `<section class="bc-block bc-block-feature-grid bc-section" data-bc-source="hyperui:marketing/feature-grids/1">
+        <div class="bc-container">
+          <div class="bc-section-intro bc-section-intro-center">${head}</div>
+          <div class="bc-grid" data-bc-no-edit="1">${items.map(gridCard).join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'feature-split') {
+      return `<section class="bc-block bc-block-feature-split bc-section" data-bc-source="hyperui:marketing/feature-grids/2">
+        <div class="bc-container bc-feature-split">
+          <div class="bc-section-intro">${head}</div>
+          <div class="bc-feature-split-list" data-bc-no-edit="1">${items
+            .map(
+              (it) => `<div class="bc-feature-split-item">${featureIcon}<div><h3>${esc(it.title)}</h3><p class="bc-muted">${esc(it.description)}</p></div></div>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'feature-steps') {
+      return `<section class="bc-block bc-block-feature-steps bc-section" data-bc-source="hyperui:marketing/feature-grids/5">
+        <div class="bc-container">
+          <div class="bc-section-intro bc-section-intro-center">${head}</div>
+          <div class="bc-grid" data-bc-no-edit="1">${items
+            .map(
+              (it, i) => `<div class="bc-card">
+                <span class="bc-feature-step" aria-hidden="true">${i + 1}</span>
+                <h3 class="bc-feature-card-title">${esc(it.title)}</h3>
+                <p class="bc-muted bc-feature-card-copy">${esc(it.description)}</p>
+              </div>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
 
     if (layout === 'feature-list') {
       return `<section class="bc-section"><div class="bc-container">
@@ -457,6 +574,47 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const metricCard = (m) => `<div class="bc-card" data-bc-no-edit="1"><div style="font-size:2.25rem; font-weight:700; color:hsl(var(--primary));">${esc(m.value)}</div><div class="bc-muted" style="margin-top:0.25rem; font-weight:500;">${esc(m.label)}</div></div>`;
     const metricPlain = (m) => `<div data-bc-no-edit="1"><div style="font-size:clamp(1.85rem, 3vw, 2.5rem); font-weight:700; letter-spacing:-0.02em;">${esc(m.value)}</div><div class="bc-muted" style="font-size:0.9rem; margin-top:0.25rem;">${esc(m.label)}</div></div>`;
 
+    const statHead = d.heading
+      ? `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading)}</h2></div>`
+      : '';
+    const statIcon = `<span class="bc-stat-icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="26" height="26"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg></span>`;
+
+    if (layout === 'stat-bordered' || layout === 'stat-bar') {
+      return `<section class="bc-block bc-block-stat-bordered bc-section" data-bc-source="hyperui:marketing/stats/1">
+        <div class="bc-container">
+          ${statHead}
+          <div class="bc-stat-bordered-grid" data-bc-no-edit="1">${metrics
+            .map((m) => `<div class="bc-stat-bordered"><strong>${esc(m.value)}</strong><span>${esc(m.label)}</span></div>`)
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'stat-icon') {
+      return `<section class="bc-block bc-block-stat-icon bc-section" data-bc-source="hyperui:application/stats/4">
+        <div class="bc-container">
+          ${statHead}
+          <div class="bc-grid">${metrics
+            .map((m) => `<div class="bc-card bc-stat-icon">${statIcon}<div><strong>${esc(m.value)}</strong><span>${esc(m.label)}</span></div></div>`)
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'stat-stacked') {
+      return `<section class="bc-block bc-block-stat-stacked bc-section" data-bc-source="hyperui:application/stats/6">
+        <div class="bc-container">
+          ${statHead}
+          <div class="bc-grid">${metrics
+            .map((m) => `<div class="bc-card bc-stat-stacked">
+              <div class="bc-stat-stacked-top">${statIcon}<span class="bc-muted">${esc(m.label)}</span></div>
+              <strong>${esc(m.value)}</strong>
+            </div>`)
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
     if (layout === 'stat-cards') {
       return `<section class="bc-section"><div class="bc-container">
         ${d.heading ? `<div class="bc-section-intro">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading)}</h2></div>` : ''}
@@ -503,6 +661,71 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </blockquote>`;
     let body = '';
 
+    const initials = (name) =>
+      String(name || '')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0))
+        .join('')
+        .toUpperCase() || '?';
+    const quoteAvatar = (q) =>
+      q.avatar?.url
+        ? `<img src="${esc(q.avatar.url)}" alt="${esc(q.avatar.alt || q.author || '')}" class="bc-quote-avatar" loading="lazy" />`
+        : `<span class="bc-quote-avatar bc-quote-avatar-fallback" aria-hidden="true">${esc(initials(q.author))}</span>`;
+    const quoteStars = (rating) => {
+      const value = Math.max(0, Math.min(5, Math.round(Number(rating) || 5)));
+      return `<span class="bc-quote-stars" aria-hidden="true">${'★'.repeat(value)}${'☆'.repeat(5 - value)}</span>`;
+    };
+    const quoteHead = `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
+
+    if (layout === 'quote-cards' || layout === 'quote-wall') {
+      return `<section class="bc-block bc-block-quote-cards bc-section bc-section-muted" data-bc-source="hyperui:marketing/testimonials/2">
+        <div class="bc-container">
+          ${d.heading ? quoteHead : ''}
+          <div class="bc-quote-cards" data-bc-no-edit="1">${quotes
+            .map(
+              (q) => `<figure class="bc-card bc-quote-card">
+                <blockquote><p>“${esc(q.quote)}”</p></blockquote>
+                <figcaption class="bc-quote-author">${quoteAvatar(q)}<div><strong>${esc(q.author)}</strong><span class="bc-muted">${esc(q.role || '')}</span></div></figcaption>
+              </figure>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'quote-rating') {
+      return `<section class="bc-block bc-block-quote-rating bc-section" data-bc-source="hyperui:marketing/testimonials/3">
+        <div class="bc-container">
+          ${d.heading ? quoteHead : ''}
+          <div class="bc-quote-rating-list" data-bc-no-edit="1">${quotes
+            .map(
+              (q) => `<figure class="bc-card bc-quote-rating-card">
+                ${quoteStars(q.rating)}
+                <blockquote><p>“${esc(q.quote)}”</p></blockquote>
+                <figcaption class="bc-quote-author">${quoteAvatar(q)}<div><strong>${esc(q.author)}</strong><span class="bc-muted">${esc(q.role || '')}</span></div></figcaption>
+              </figure>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'quote-centered') {
+      const lead = quotes[0] || {};
+      return `<section class="bc-block bc-block-quote-centered bc-section" data-bc-source="hyperui:marketing/testimonials/1">
+        <div class="bc-container bc-quote-centered">
+          ${d.heading ? quoteHead : ''}
+          ${lead.quote ? `<figure class="bc-quote-centered-figure" data-bc-no-edit="1">
+            <span class="bc-quote-mark" aria-hidden="true">“</span>
+            <blockquote><p>${esc(lead.quote)}</p></blockquote>
+            <figcaption class="bc-quote-author bc-quote-author-center">${quoteAvatar(lead)}<div><strong>${esc(lead.author)}</strong><span class="bc-muted">${esc(lead.role || '')}</span></div></figcaption>
+          </figure>` : ''}
+        </div>
+      </section>`;
+    }
+
     if (layout === 'quote-feature' && quotes.length > 0) {
       const [lead, ...rest] = quotes;
       body = `<blockquote class="bc-card bc-quote-feature" data-bc-no-edit="1">
@@ -548,6 +771,60 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </article>`;
     const head = `<div class="bc-section-intro">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
     let body = '';
+
+    const teamHead = `<div class="bc-section-intro">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
+
+    if (layout === 'team-cards' || layout === 'team-grid') {
+      return `<section class="bc-block bc-block-team-cards bc-section" data-bc-source="hyperui:marketing/team-sections/1">
+        <div class="bc-container">
+          ${d.heading || d.eyebrow ? teamHead : ''}
+          <div class="bc-team-cards" data-bc-no-edit="1">${members
+            .map(
+              (m) => `<article class="bc-team-card">
+                ${ctx.renderImageSlot(m.portrait, { ...pDef, aspectRatio: '4 / 5' }, 'bc-team-card-img')}
+                <h3>${esc(m.name)}</h3>
+                <p class="bc-muted">${esc(m.role)}</p>
+              </article>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'team-profiles') {
+      return `<section class="bc-block bc-block-team-profiles bc-section" data-bc-source="hyperui:marketing/team-sections/2">
+        <div class="bc-container">
+          ${d.heading || d.eyebrow ? teamHead : ''}
+          <div class="bc-team-profiles" data-bc-no-edit="1">${members
+            .map(
+              (m) => `<article class="bc-team-profile">
+                ${ctx.renderImageSlot(m.portrait, { ...pDef, aspectRatio: '3 / 2' }, 'bc-team-profile-img')}
+                <h3>${esc(m.name)}</h3>
+                <p class="bc-team-role">${esc(m.role)}</p>
+                ${m.bio ? `<p class="bc-muted">${esc(m.bio)}</p>` : ''}
+              </article>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'team-compact') {
+      return `<section class="bc-block bc-block-team-compact bc-section" data-bc-source="hyperui:marketing/team-sections/3">
+        <div class="bc-container">
+          ${d.heading ? `<h2 class="bc-h2 bc-team-compact-title">${esc(d.heading)}</h2>` : ''}
+          <div class="bc-team-compact" data-bc-no-edit="1">${members
+            .map(
+              (m) => `<article class="bc-team-compact-item">
+                ${ctx.renderImageSlot(m.portrait, { ...pDef, aspectRatio: '1 / 1' }, 'bc-team-compact-img')}
+                <h3>${esc(m.name)}</h3>
+                <p class="bc-muted">${esc(m.role)}</p>
+              </article>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
 
     if (layout === 'team-list') {
       body = `<div class="bc-team-list" data-bc-no-edit="1">${members
@@ -604,6 +881,61 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const head = `<div class="bc-section-intro bc-section-intro-center">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || '')}</h2>${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}</div>`;
     let body = '';
 
+    const pricingHead = `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2>${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}</div>`;
+    const tierCta = (t) =>
+      t.ctaLabel
+        ? `<a href="${esc(t.ctaHref && canLink(t.ctaHref) ? resolveHref(t.ctaHref) : '/contact')}" class="bc-btn ${t.featured ? 'bc-btn-primary' : 'bc-btn-outline'} bc-pricing-cta">${esc(t.ctaLabel)}</a>`
+        : '';
+    const pricingCard = (t) => `<div class="bc-card bc-pricing-card ${t.featured ? 'bc-pricing-featured' : ''}" data-bc-no-edit="1">
+      <div class="bc-pricing-card-head">
+        <h3>${esc(t.name)}</h3>
+        ${t.featured ? '<span class="bc-badge">Most popular</span>' : ''}
+      </div>
+      <p class="bc-muted bc-pricing-card-copy">${esc(t.description || '')}</p>
+      <div class="bc-pricing-price"><strong>${esc(t.price)}</strong>${t.period ? `<span class="bc-muted">/ ${esc(t.period)}</span>` : ''}</div>
+      <ul class="bc-pricing-features">${(t.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      ${tierCta(t)}
+    </div>`;
+
+    if (layout === 'pricing-cards' || layout === 'pricing-toggle' || layout === 'pricing-simple') {
+      return `<section class="bc-block bc-block-pricing-cards bc-section" data-bc-source="hyperui:marketing/pricing/2">
+        <div class="bc-container">
+          ${pricingHead}
+          <div class="bc-grid">${tiers.map(pricingCard).join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'pricing-featured') {
+      return `<section class="bc-block bc-block-pricing-featured bc-section" data-bc-source="hyperui:marketing/pricing/1">
+        <div class="bc-container">
+          ${pricingHead}
+          <div class="bc-pricing-featured-grid">${tiers.map(pricingCard).join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'pricing-table') {
+      const featureRows = Array.from(
+        new Set(tiers.flatMap((t) => (Array.isArray(t.features) ? t.features : [])))
+      );
+      return `<section class="bc-block bc-block-pricing-table bc-section" data-bc-source="hyperui:marketing/pricing/4">
+        <div class="bc-container">
+          ${pricingHead}
+          <div class="bc-pricing-matrix-wrap" data-bc-no-edit="1">
+            <table class="bc-pricing-matrix">
+              <caption class="bc-sr-only">Plan comparison</caption>
+              <thead><tr><th scope="col">Features</th>${tiers.map((t) => `<th scope="col">${esc(t.name)}</th>`).join('')}</tr></thead>
+              <tbody>
+                <tr><th scope="row">Price</th>${tiers.map((t) => `<td><strong>${esc(t.price)}</strong>${t.period ? `<span class="bc-muted"> / ${esc(t.period)}</span>` : ''}</td>`).join('')}</tr>
+                ${featureRows.map((feature) => `<tr><th scope="row">${esc(feature)}</th>${tiers.map((t) => `<td>${(t.features || []).includes(feature) ? '✓' : '—'}</td>`).join('')}</tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>`;
+    }
+
     if (layout === 'pricing-list') {
       body = `<div class="bc-pricing-list" data-bc-no-edit="1">${tiers
         .map((t) => `<div class="bc-card bc-pricing-list-row"><div><strong>${esc(t.name)}</strong><p class="bc-muted">${esc(t.description || '')}</p></div><div><strong>${esc(t.price)}</strong><span class="bc-muted">/ ${esc(t.period || '')}</span></div></div>`)
@@ -638,6 +970,53 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       .join('');
     const head = `<div class="bc-section-intro">${eyebrow(d.eyebrow)}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
 
+    const faqHead = `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
+    const faqItem = (it) => `<details class="bc-faq-item bc-faq-accordion-item" data-bc-no-edit="1">
+      <summary><span>${esc(it.question)}</span><span class="bc-faq-chevron" aria-hidden="true">⌄</span></summary>
+      <p class="bc-muted">${esc(it.answer)}</p>
+    </details>`;
+
+    if (layout === 'faq-accordion' || layout === 'faq-list') {
+      return `<section class="bc-block bc-block-faq-accordion bc-section" data-bc-source="hyperui:marketing/faqs/1">
+        <div class="bc-container bc-faq-list">
+          ${faqHead}
+          ${items.map(faqItem).join('')}
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'faq-divided') {
+      return `<section class="bc-block bc-block-faq-divided bc-section" data-bc-source="hyperui:marketing/faqs/2">
+        <div class="bc-container bc-faq-divided">
+          ${faqHead}
+          <div data-bc-no-edit="1">${items
+            .map(
+              (it) => `<details class="bc-faq-divided-item">
+                <summary><span>${esc(it.question)}</span><span class="bc-faq-chevron" aria-hidden="true">⌄</span></summary>
+                <p class="bc-muted">${esc(it.answer)}</p>
+              </details>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'faq-panel') {
+      return `<section class="bc-block bc-block-faq-panel bc-section bc-section-muted" data-bc-source="hyperui:marketing/faqs/3">
+        <div class="bc-container bc-faq-panel">
+          ${faqHead}
+          <div class="bc-faq-panel-list" data-bc-no-edit="1">${items
+            .map(
+              (it) => `<details class="bc-faq-item">
+                <summary><span>${esc(it.question)}</span><span class="bc-faq-chevron" aria-hidden="true">⌄</span></summary>
+                <p class="bc-muted">${esc(it.answer)}</p>
+              </details>`
+            )
+            .join('')}</div>
+        </div>
+      </section>`;
+    }
+
     if (layout === 'faq-two-column') {
       return `<section class="bc-section"><div class="bc-container">${head}<div class="bc-grid" data-bc-no-edit="1">${items
         .map((it) => `<div class="bc-card"><h3>${esc(it.question)}</h3><p class="bc-muted">${esc(it.answer)}</p></div>`)
@@ -668,33 +1047,332 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
   }
 
   if (type === 'cta-banner') {
-    const slotDef = slots.ctaBannerImage || { aspectRatio: '16 / 9', label: 'Banner Image' };
+    const bannerSlot =
+      slots.bannerImage ||
+      slots.ctaBannerImage ||
+      { aspectRatio: '4 / 3', label: 'Banner Image' };
+    const bgSlot = slots.backgroundImage || bannerSlot;
+
+    const ctaLink = (label, href, options = {}) => {
+      const text = String(label || '').trim();
+      if (!text) return '';
+      const target = String(href || '').trim();
+      const hrefAttr = target && canLink(target) ? `href="${esc(resolveHref(target))}"` : 'href="#"';
+      if (options.onDark && options.variant !== 'primary') {
+        return `<a ${hrefAttr} class="bc-btn" style="background:transparent; border:1px solid hsl(var(--background) / 0.4); color:hsl(var(--background));">${esc(text)}</a>`;
+      }
+      return `<a ${hrefAttr} class="bc-btn bc-btn-${options.variant || 'primary'}">${esc(text)}</a>`;
+    };
+
+    const actionButtons = (onDark = false) => {
+      const primary = ctaLink(d.primaryCtaLabel, d.primaryCtaHref, { onDark });
+      const secondary = ctaLink(d.secondaryCtaLabel, d.secondaryCtaHref, { onDark, variant: 'outline' });
+      return `${primary}${secondary}`;
+    };
+    const actionsRow = (onDark = false) => {
+      const buttons = actionButtons(onDark);
+      return buttons ? `<div class="bc-hero-actions">${buttons}</div>` : '';
+    };
+    const centeredActions = (onDark = false) => {
+      const buttons = actionButtons(onDark);
+      return buttons
+        ? `<div class="bc-hero-actions" style="justify-content:center;">${buttons}</div>`
+        : '';
+    };
+
     const copy = `
-      ${eyebrow(d.eyebrow)}
+      ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
       <h2 class="bc-h1">${esc(d.heading || '')}</h2>
       ${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}
     `;
 
-    if (layout === 'cta-split') {
-      return `<section class="bc-section bc-section-muted"><div class="bc-container bc-split"><div>${copy}</div><div>${ctx.renderImageSlot(d.bannerImage, slotDef)}</div></div></section>`;
-    }
+    // Retired ids alias to the HyperUI-derived layouts (non-breaking migration).
+    const effectiveLayout =
+      layout === 'cta-background'
+        ? 'cta-overlay'
+        : layout === 'cta-full'
+          ? 'cta-band'
+          : layout === 'cta-minimal'
+            ? 'cta-centered'
+            : layout;
 
-    if (layout === 'cta-full') {
-      return `<section class="bc-section bc-cta-full"><div class="bc-container"><div class="bc-cta-full-inner">${copy}</div></div></section>`;
-    }
-
-    if (layout === 'cta-background') {
-      return `<section class="bc-section bc-bg-section bc-cta-background">
-        ${bgLayer(d.bannerImage, slotDef)}
-        <div class="bc-container bc-bg-content bc-cta-background-inner">${copy}</div>
+    if (effectiveLayout === 'cta-split') {
+      return `<section class="bc-block bc-block-cta-split bc-section" data-bc-source="hyperui:marketing/ctas/1">
+        <div class="bc-container bc-split">
+          <div>${copy}${actionsRow()}</div>
+          <div>${ctx.renderImageSlot(d.bannerImage, { ...bannerSlot, aspectRatio: '4 / 3' })}</div>
+        </div>
       </section>`;
     }
 
-    if (layout === 'cta-minimal') {
-      return `<section class="bc-section"><div class="bc-container bc-cta-minimal">${copy}</div></section>`;
+    if (effectiveLayout === 'cta-offset') {
+      return `<section class="bc-block bc-block-cta-offset bc-section" data-bc-source="hyperui:marketing/ctas/3">
+        <div class="bc-container bc-split">
+          <div>${copy}${actionsRow()}</div>
+          <div style="position:relative; padding:2rem 0 0 2rem;">
+            <div aria-hidden="true" style="position:absolute; top:2rem; bottom:0; left:0; right:2rem; background:hsl(var(--primary) / 0.12); border-radius:var(--radius);"></div>
+            <div style="position:relative;">${ctx.renderImageSlot(d.bannerImage, { ...bannerSlot, aspectRatio: '4 / 3' })}</div>
+          </div>
+        </div>
+      </section>`;
     }
 
-    return `<section class="bc-section bc-section-muted"><div class="bc-container bc-cta-band">${copy}</div></section>`;
+    if (effectiveLayout === 'cta-overlay') {
+      return `<section class="bc-block bc-block-cta-overlay bc-section bc-bg-section bc-cta-background" data-bc-source="bytecrushed:cta-overlay">
+        ${bgLayer(d.backgroundImage || d.bannerImage, bgSlot)}
+        <div class="bc-container bc-bg-content bc-cta-background-inner">${copy}${actionsRow()}</div>
+      </section>`;
+    }
+
+    if (effectiveLayout === 'cta-centered') {
+      return `<section class="bc-block bc-block-cta-centered bc-section bc-section-muted" data-bc-source="hyperui:marketing/banners/1">
+        <div class="bc-container bc-cta-band">
+          ${copy}
+          ${centeredActions()}
+        </div>
+      </section>`;
+    }
+
+    return `<section class="bc-block bc-block-cta-band bc-section" data-bc-source="hyperui:marketing/ctas/7">
+      <div class="bc-container">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.5rem; padding:clamp(1.75rem,4vw,2.75rem); border-radius:var(--radius); background:hsl(var(--foreground)); color:hsl(var(--background));">
+          <div style="max-width:54ch;">
+            ${d.eyebrow ? `<span class="bc-eyebrow" style="color:hsl(var(--primary));">${esc(d.eyebrow)}</span>` : ''}
+            <h2 class="bc-h1" style="color:hsl(var(--background)); margin:0 0 0.5rem;">${esc(d.heading || '')}</h2>
+            ${d.description ? `<p style="margin:0; color:hsl(var(--background) / 0.78); line-height:1.6;">${esc(d.description)}</p>` : ''}
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">${actionButtons(true)}</div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (type === 'logo-cloud') {
+    const logos = (Array.isArray(d.logos) ? d.logos : []).filter(
+      (logo) => logo && (logo.image?.url || logo.name)
+    );
+
+    const logoItem = (logo) => {
+      const name = String(logo.name || '').trim();
+      const imageUrl = String(logo.image?.url || '').trim();
+      const alt = String(logo.image?.alt || name || 'Partner logo').trim();
+      const inner = imageUrl
+        ? `<img src="${esc(imageUrl)}" alt="${esc(alt)}" class="bc-logo-cloud-img" loading="lazy" />`
+        : `<span class="bc-logo-cloud-wordmark">${esc(name)}</span>`;
+      const href = String(logo.href || '').trim();
+      const content = href && canLink(href)
+        ? `<a href="${esc(resolveHref(href))}" class="bc-logo-cloud-link">${inner}</a>`
+        : inner;
+      return `<div class="bc-logo-cloud-item">${content}</div>`;
+    };
+
+    const grid = `<div class="bc-logo-cloud-grid">${logos.map(logoItem).join('')}</div>`;
+    const intro = `
+      ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
+      ${d.heading ? `<h2 class="bc-h2">${esc(d.heading)}</h2>` : ''}
+      ${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}
+    `;
+
+    if (layout === 'logo-cloud-titled') {
+      return `<section class="bc-block bc-block-logo-cloud-titled bc-section" data-bc-source="hyperui:marketing/logo-clouds/2">
+        <div class="bc-container">
+          <div class="bc-section-intro bc-section-intro-center">${intro}</div>
+          ${grid}
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'logo-cloud-panel') {
+      return `<section class="bc-block bc-block-logo-cloud-panel bc-section" data-bc-source="hyperui:marketing/logo-clouds/4">
+        <div class="bc-container">
+          ${d.heading || d.eyebrow || d.description ? `<div class="bc-section-intro">${intro}</div>` : ''}
+          <div class="bc-logo-cloud-panel">${grid}</div>
+        </div>
+      </section>`;
+    }
+
+    return `<section class="bc-block bc-block-logo-cloud-grid bc-section" data-bc-source="hyperui:marketing/logo-clouds/1">
+      <div class="bc-container">
+        ${d.eyebrow ? `<p class="bc-logo-cloud-caption">${esc(d.eyebrow)}</p>` : ''}
+        ${grid}
+      </div>
+    </section>`;
+  }
+
+  if (type === 'newsletter') {
+    const placeholder = String(d.placeholder || 'you@company.com').trim();
+    const buttonLabel = String(d.buttonLabel || 'Subscribe').trim();
+    const helpText = String(d.helpText || '').trim();
+    const privacyLabel = String(d.privacyLabel || '').trim();
+    const privacyHref = String(d.privacyHref || '').trim();
+    const formAction = String(d.formAction || '').trim() || '#';
+    const success = String(d.successMessage || 'Thanks — you are on the list.').trim();
+    const benefits = (Array.isArray(d.benefits) ? d.benefits : [])
+      .map((benefit) => String(benefit || '').trim())
+      .filter(Boolean);
+
+    const form = `<form class="bc-newsletter-form" action="${esc(formAction)}" method="post" data-bc-newsletter data-bc-newsletter-success="${esc(success)}">
+      <label class="bc-newsletter-field">
+        <span class="bc-sr-only">Email address</span>
+        <input type="email" name="email" autocomplete="email" required placeholder="${esc(placeholder)}" class="bc-newsletter-input" />
+      </label>
+      <button type="submit" class="bc-btn bc-btn-primary bc-newsletter-submit">${esc(buttonLabel)}</button>
+      <p class="bc-newsletter-note" data-bc-newsletter-note hidden>${esc(success)}</p>
+    </form>`;
+
+    const help = helpText || privacyLabel
+      ? `<p class="bc-newsletter-help">${esc(helpText)}${
+          privacyLabel
+            ? ` <a href="${esc(privacyHref && canLink(privacyHref) ? resolveHref(privacyHref) : '#')}" class="bc-newsletter-privacy">${esc(privacyLabel)}</a>`
+            : ''
+        }</p>`
+      : '';
+
+    if (layout === 'newsletter-centered') {
+      return `<section class="bc-block bc-block-newsletter-centered bc-section" data-bc-source="hyperui:marketing/newsletter-signup/2">
+        <div class="bc-container">
+          <div class="bc-newsletter-panel bc-newsletter-panel-center">
+            ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
+            <h2 class="bc-h2">${esc(d.heading || '')}</h2>
+            ${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}
+            ${form}
+            ${help}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'newsletter-dark') {
+      const list = benefits.length
+        ? `<ul class="bc-newsletter-benefits">${benefits
+            .map((benefit) => `<li>${esc(benefit)}</li>`)
+            .join('')}</ul>`
+        : '';
+      return `<section class="bc-block bc-block-newsletter-dark bc-section" data-bc-source="hyperui:marketing/newsletter-signup/4">
+        <div class="bc-container">
+          <div class="bc-newsletter-panel bc-newsletter-panel-dark">
+            <div class="bc-newsletter-copy">
+              ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
+              <h2 class="bc-h2">${esc(d.heading || '')}</h2>
+              ${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}
+              ${list}
+            </div>
+            <div class="bc-newsletter-action">
+              ${form}
+              ${help}
+            </div>
+          </div>
+        </div>
+      </section>`;
+    }
+
+    return `<section class="bc-block bc-block-newsletter-inline bc-section" data-bc-source="hyperui:marketing/newsletter-signup/1">
+      <div class="bc-container">
+        <div class="bc-newsletter-inline">
+          ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
+          <h2 class="bc-h2">${esc(d.heading || '')}</h2>
+          ${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}
+          ${form}
+          ${help}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  if (type === 'process') {
+    const steps = Array.isArray(d.steps) ? d.steps : [];
+    const head = `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2>${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}</div>`;
+    const stepMeta = (step) => (step.meta ? `<span class="bc-process-meta">${esc(step.meta)}</span>` : '');
+
+    if (layout === 'process-numbered') {
+      return `<section class="bc-block bc-block-process-numbered bc-section" data-bc-source="hyperui:application/steps/1">
+        <div class="bc-container">
+          ${head}
+          <ol class="bc-process-numbered" data-bc-no-edit="1">${steps
+            .map(
+              (step, index) => `<li class="bc-process-numbered-item">
+                <span class="bc-process-number" aria-hidden="true">${index + 1}</span>
+                ${stepMeta(step)}
+                <h3>${esc(step.title)}</h3>
+                <p class="bc-muted">${esc(step.description)}</p>
+              </li>`
+            )
+            .join('')}</ol>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'process-steps') {
+      return `<section class="bc-block bc-block-process-steps bc-section" data-bc-source="hyperui:application/steps/5">
+        <div class="bc-container">
+          ${head}
+          <ol class="bc-process-steps" data-bc-no-edit="1">${steps
+            .map(
+              (step, index) => `<li class="bc-process-step ${index === 0 ? 'is-current' : ''}">
+                <span class="bc-process-step-dot" aria-hidden="true">${index + 1}</span>
+                <div><h3>${esc(step.title)}</h3><p class="bc-muted">${esc(step.description)}</p>${stepMeta(step)}</div>
+              </li>`
+            )
+            .join('')}</ol>
+        </div>
+      </section>`;
+    }
+
+    return `<section class="bc-block bc-block-process-timeline bc-section" data-bc-source="hyperui:application/timelines/1">
+      <div class="bc-container">
+        ${head}
+        <ol class="bc-process-timeline" data-bc-no-edit="1">${steps
+          .map(
+            (step, index) => `<li class="bc-process-timeline-item">
+              <div class="bc-process-timeline-marker" aria-hidden="true">${index + 1}</div>
+              <div class="bc-process-timeline-body">
+                ${stepMeta(step)}
+                <h3>${esc(step.title)}</h3>
+                <p class="bc-muted">${esc(step.description)}</p>
+              </div>
+            </li>`
+          )
+          .join('')}</ol>
+      </div>
+    </section>`;
+  }
+
+  if (type === 'announcement') {
+    const tone = ['primary', 'foreground', 'muted'].includes(d.tone) ? d.tone : 'primary';
+    const dismissible =
+      layout === 'announcement-dismiss'
+        ? true
+        : layout === 'announcement-bar'
+          ? false
+          : d.dismissible !== false;
+    const link = String(d.linkLabel || '').trim() && d.linkHref && canLink(d.linkHref)
+      ? `<a href="${esc(resolveHref(d.linkHref))}" class="bc-announcement-link">${esc(d.linkLabel)}</a>`
+      : '';
+    const closeButton = dismissible
+      ? `<button type="button" class="bc-announcement-close" data-bc-dismiss aria-label="Dismiss announcement">&times;</button>`
+      : '';
+
+    if (layout === 'announcement-card') {
+      return `<section class="bc-block bc-block-announcement-card bc-section" data-bc-source="hyperui:marketing/announcements/4">
+        <div class="bc-container">
+          <div class="bc-announcement bc-announcement-card bc-announcement-${tone}" data-bc-announcement="announcement" ${dismissible ? 'data-bc-dismissible="1"' : ''}>
+            <div class="bc-announcement-body">
+              <p class="bc-announcement-title">${esc(d.heading || '')}</p>
+              ${d.text ? `<p class="bc-announcement-text">${esc(d.text)}</p>` : ''}
+              ${link}
+            </div>
+            ${closeButton}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    return `<div class="bc-block bc-block-${layout} bc-announcement bc-announcement-bar bc-announcement-${tone}" role="status" data-bc-announcement="announcement" ${dismissible ? 'data-bc-dismissible="1"' : ''}>
+      <div class="bc-container bc-announcement-inner">
+        <p class="bc-announcement-text">${esc(d.text || d.heading || '')} ${link}</p>
+        ${closeButton}
+      </div>
+    </div>`;
   }
 
   return '';

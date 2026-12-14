@@ -49,6 +49,66 @@ export function render({ ctx }) {
         .join('')}</div>`
     : '';
 
+  if (layout === 'about-split' || layout === 'editorial-split') {
+    return {
+      title: data.heading || 'About Us',
+      description: data.intro || '',
+      html: `<section class="bc-block bc-block-about-split bc-section" data-bc-source="hyperui:marketing/sections/1">
+        <div class="bc-container bc-split bc-about-split">
+          <div>
+            ${logoHtml}
+            ${eyebrow}
+            ${heading}
+            ${intro}
+            <div class="bc-prose">${prose}</div>
+          </div>
+          <div>${feature}</div>
+        </div>
+        ${valuesGrid ? `<div class="bc-container bc-about-values">${valuesGrid}</div>` : ''}
+      </section>`
+    };
+  }
+
+  if (layout === 'about-wide') {
+    return {
+      title: data.heading || 'About Us',
+      description: data.intro || '',
+      html: `<section class="bc-block bc-block-about-wide bc-section" data-bc-source="hyperui:marketing/sections/2">
+        <div class="bc-container bc-about-wide">
+          <div class="bc-about-wide-copy">
+            ${logoHtml}
+            ${eyebrow}
+            ${heading}
+            ${intro}
+            <div class="bc-prose">${prose}</div>
+          </div>
+          <div class="bc-about-wide-media">${feature}</div>
+        </div>
+        ${valuesGrid ? `<div class="bc-container bc-about-values">${valuesGrid}</div>` : ''}
+      </section>`
+    };
+  }
+
+  if (layout === 'about-stacked') {
+    return {
+      title: data.heading || 'About Us',
+      description: data.intro || '',
+      html: `<section class="bc-block bc-block-about-stacked bc-section" data-bc-source="hyperui:marketing/sections/4">
+        <div class="bc-container bc-about-stacked">
+          <div class="bc-about-stacked-copy">
+            ${logoHtml}
+            ${eyebrow}
+            ${heading}
+            ${intro}
+            <div class="bc-prose">${prose}</div>
+          </div>
+          <div>${feature}</div>
+        </div>
+        ${valuesGrid ? `<div class="bc-container bc-about-values">${valuesGrid}</div>` : ''}
+      </section>`
+    };
+  }
+
   if (layout === 'centered-story') {
     return {
       title: data.heading || 'About Us',

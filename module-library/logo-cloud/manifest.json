@@ -1,0 +1,80 @@
+{
+  "id": "logo-cloud",
+  "name": "Logo Cloud",
+  "version": "1.0.0",
+  "description": "Partner and client logo walls: hairline grid, titled grid, and panel layouts. Layouts derived from HyperUI (MIT).",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "logo-cloud-grid",
+      "name": "Grid",
+      "description": "Hairline grid of partner logos.",
+      "default": true
+    },
+    {
+      "id": "logo-cloud-titled",
+      "name": "Titled Grid",
+      "description": "Centered heading above a logo grid."
+    },
+    {
+      "id": "logo-cloud-panel",
+      "name": "Panels",
+      "description": "Logo tiles on muted panel backgrounds."
+    }
+  ],
+  "imageSlots": {},
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "logo-cloud.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "logo-cloud-grid",
+        "logo-cloud-titled",
+        "logo-cloud-panel"
+      ],
+      "default": "logo-cloud-grid",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Caption",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Description",
+      "required": false
+    },
+    "logos": {
+      "type": "repeater",
+      "label": "Logos",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

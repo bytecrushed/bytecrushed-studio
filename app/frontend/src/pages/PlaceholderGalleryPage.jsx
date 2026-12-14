@@ -39,9 +39,6 @@ export function PlaceholderGalleryPage() {
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
             <Images className="h-6 w-6 text-primary" /> Placeholders
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Global placeholder images reused by every website. Placeholders are independent of themes and foundations.
-          </p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={cleanup}>
           <RefreshCw className="h-3.5 w-3.5" /> Clean unused

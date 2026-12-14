@@ -1,0 +1,80 @@
+{
+  "id": "process",
+  "name": "Process & Timeline",
+  "version": "1.0.0",
+  "description": "Explain a sequence of steps or milestones: vertical timeline, numbered steps, and horizontal progress. Layouts derived from HyperUI (MIT).",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "process-timeline",
+      "name": "Timeline",
+      "description": "Vertical timeline with numbered markers.",
+      "default": true
+    },
+    {
+      "id": "process-numbered",
+      "name": "Numbered",
+      "description": "Numbered step cards in a grid."
+    },
+    {
+      "id": "process-steps",
+      "name": "Steps",
+      "description": "Horizontal progress steps."
+    }
+  ],
+  "imageSlots": {},
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "process.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "process-timeline",
+        "process-numbered",
+        "process-steps"
+      ],
+      "default": "process-timeline",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "description": {
+      "type": "textarea",
+      "label": "Description",
+      "required": false
+    },
+    "steps": {
+      "type": "repeater",
+      "label": "Steps",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "event-list",
+  "moduleId": "events",
+  "name": "Event List",
+  "description": "Compact event rows.",
+  "order": 3,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "eventImage"
+    ],
+    "repeaters": [
+      "events"
+    ]
+  },
+  "retoken": {}
+}

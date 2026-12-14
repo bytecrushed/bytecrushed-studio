@@ -11,34 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "stat-bar",
-      "name": "Stat Bar",
-      "description": "Horizontal metric bar.",
+      "id": "stat-bordered",
+      "name": "Bordered",
+      "description": "Centered heading with bordered stat blocks.",
       "default": true
     },
     {
-      "id": "stat-cards",
-      "name": "Stat Cards",
-      "description": "Metric cards in a grid.",
-      "default": false
+      "id": "stat-icon",
+      "name": "Icon Cards",
+      "description": "Stat cards with an icon badge."
     },
     {
-      "id": "stat-editorial",
-      "name": "Stat Editorial",
-      "description": "Borderless editorial metric list.",
-      "default": false
-    },
-    {
-      "id": "stat-inline",
-      "name": "Stat Inline",
-      "description": "Single-row inline metrics.",
-      "default": false
-    },
-    {
-      "id": "stat-background",
-      "name": "Stat Background",
-      "description": "Background image with overlaid metrics.",
-      "default": false
+      "id": "stat-stacked",
+      "name": "Stacked",
+      "description": "Label above value in stacked cards."
     }
   ],
   "imageSlots": {
@@ -79,13 +65,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "stat-bar",
-        "stat-cards",
-        "stat-editorial",
-        "stat-inline",
-        "stat-background"
+        "stat-bordered",
+        "stat-icon",
+        "stat-stacked"
       ],
-      "default": "stat-bar",
+      "default": "stat-bordered",
       "label": "Layout"
     }
   },

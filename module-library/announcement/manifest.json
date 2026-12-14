@@ -1,0 +1,90 @@
+{
+  "id": "announcement",
+  "name": "Announcement",
+  "version": "1.0.0",
+  "description": "Site-wide announcement bars and cards with optional dismissal. Layouts derived from HyperUI (MIT).",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "announcement-bar",
+      "name": "Bar",
+      "description": "Centered announcement bar.",
+      "default": true
+    },
+    {
+      "id": "announcement-dismiss",
+      "name": "Dismissible Bar",
+      "description": "Announcement bar with a dismiss button."
+    },
+    {
+      "id": "announcement-card",
+      "name": "Card",
+      "description": "Inline announcement card with title and link."
+    }
+  ],
+  "imageSlots": {},
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "announcement.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "announcement-bar",
+        "announcement-dismiss",
+        "announcement-card"
+      ],
+      "default": "announcement-bar",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "heading": {
+      "type": "text",
+      "label": "Title",
+      "required": false
+    },
+    "text": {
+      "type": "text",
+      "label": "Message",
+      "required": true
+    },
+    "linkLabel": {
+      "type": "text",
+      "label": "Link Label",
+      "required": false
+    },
+    "linkHref": {
+      "type": "text",
+      "label": "Link",
+      "required": false
+    },
+    "tone": {
+      "type": "select",
+      "label": "Tone",
+      "required": false
+    },
+    "dismissible": {
+      "type": "boolean",
+      "label": "Dismissible",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

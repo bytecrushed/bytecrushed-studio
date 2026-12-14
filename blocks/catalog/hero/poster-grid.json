@@ -1,0 +1,27 @@
+{
+  "id": "poster-grid",
+  "moduleId": "hero",
+  "name": "Poster Grid",
+  "description": "Poster-style hero with a background image.",
+  "order": 6,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "subheading",
+      "primaryCtaLabel",
+      "primaryCtaHref"
+    ],
+    "imageSlots": [
+      "heroImage"
+    ],
+    "repeaters": []
+  },
+  "retoken": {}
+}

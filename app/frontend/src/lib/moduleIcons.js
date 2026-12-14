@@ -1,6 +1,8 @@
 import {
   BarChart3,
+  Bell,
   Briefcase,
+  Building2,
   Calendar,
   CreditCard,
   HelpCircle,
@@ -8,10 +10,12 @@ import {
   Image,
   Layers,
   LayoutTemplate,
+  ListOrdered,
   Mail,
-  MessageSquare,
+  Megaphone,
   Newspaper,
   Quote,
+  Send,
   ShoppingBag,
   Sparkles,
   Ticket,
@@ -22,7 +26,6 @@ import {
 export const MODULE_ICONS = {
   home: Home,
   gallery: Image,
-  quotes: MessageSquare,
   contact: Mail,
   login: User,
   blog: Newspaper,
@@ -37,7 +40,12 @@ export const MODULE_ICONS = {
   testimonials: Quote,
   team: Users,
   pricing: CreditCard,
-  faq: HelpCircle
+  faq: HelpCircle,
+  cta: Megaphone,
+  'logo-cloud': Building2,
+  newsletter: Send,
+  announcement: Bell,
+  process: ListOrdered
 };
 
 export function getModuleIcon(moduleId) {

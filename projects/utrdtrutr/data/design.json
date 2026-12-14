@@ -1,0 +1,170 @@
+{
+  "themeId": "site-theme",
+  "paletteId": null,
+  "theme": {
+    "id": "site-theme",
+    "tokens": {
+      "radius": "0.75rem",
+      "fontSans": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
+      "fontMono": "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      "shadowSm": "0 1px 2px 0 rgb(0 0 0 / 0.04)",
+      "shadowMd": "0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.06)",
+      "shadowLg": "0 10px 15px -3px rgb(0 0 0 / 0.10), 0 4px 6px -4px rgb(0 0 0 / 0.06)",
+      "thinLines": false
+    }
+  },
+  "foundationStyle": {
+    "id": "bold",
+    "name": "Bold",
+    "category": "bold",
+    "builtIn": true,
+    "description": "Dense black-and-white blocks, heavy 3px rules, solid surfaces, and fast motion.",
+    "geometry": {
+      "borderWidth": "3px",
+      "dividerStyle": "solid"
+    },
+    "spacing": {
+      "density": "compact",
+      "sectionSpace": "clamp(2.5rem, 5vw, 4rem)",
+      "containerWidth": "1360px",
+      "gridGap": "0.75rem"
+    },
+    "surface": {
+      "card": "filled",
+      "shadowSm": "none",
+      "shadowMd": "none",
+      "shadowLg": "none",
+      "texture": "none",
+      "textureOpacity": 0
+    },
+    "imagery": {
+      "hover": "scale",
+      "fit": "cover"
+    },
+    "components": {
+      "inputStyle": "boxed",
+      "badgeStyle": "solid"
+    },
+    "motion": {
+      "duration": "120ms",
+      "ease": "cubic-bezier(.2,.9,.1,1)",
+      "reveal": "slide-up",
+      "hoverScale": "1.06"
+    },
+    "color": {
+      "backgroundMode": "layered",
+      "contrast": "high",
+      "surfaceStep": 6,
+      "borderMix": 0.28
+    }
+  },
+  "typeStyle": {
+    "id": "editorial-contrast",
+    "name": "Editorial Contrast",
+    "category": "editorial",
+    "builtIn": true,
+    "description": "High-contrast serif display with a neutral sans body and mono details.",
+    "sources": [
+      "google"
+    ],
+    "imports": [
+      "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    ],
+    "roles": {
+      "display": {
+        "family": "Fraunces",
+        "fallback": "Georgia, serif",
+        "weight": 600,
+        "style": "normal",
+        "size": "clamp(2.75rem, 6vw, 5.5rem)",
+        "lineHeight": 1.02,
+        "letterSpacing": "-0.035em",
+        "maxWidth": "20ch",
+        "textWrap": "balance"
+      },
+      "heading": {
+        "family": "Fraunces",
+        "fallback": "Georgia, serif",
+        "weight": 600,
+        "style": "normal",
+        "size": "clamp(1.6rem, 3vw, 2.6rem)",
+        "lineHeight": 1.12,
+        "letterSpacing": "-0.02em",
+        "maxWidth": "28ch",
+        "textWrap": "balance"
+      },
+      "body": {
+        "family": "Inter",
+        "fallback": "system-ui, sans-serif",
+        "weight": 400,
+        "style": "normal",
+        "size": "1rem",
+        "lineHeight": 1.75,
+        "letterSpacing": "-0.005em",
+        "maxWidth": "68ch",
+        "textWrap": "pretty"
+      },
+      "accent": {
+        "family": "Fraunces",
+        "fallback": "Georgia, serif",
+        "weight": 500,
+        "style": "italic",
+        "size": "clamp(1.15rem, 2vw, 1.6rem)",
+        "lineHeight": 1.4,
+        "letterSpacing": "0",
+        "maxWidth": "48ch",
+        "textWrap": "pretty"
+      },
+      "label": {
+        "family": "Inter",
+        "fallback": "system-ui, sans-serif",
+        "weight": 600,
+        "style": "normal",
+        "size": "0.72rem",
+        "lineHeight": 1.2,
+        "letterSpacing": "0.12em",
+        "maxWidth": "none",
+        "textWrap": "nowrap"
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "fallback": "monospace",
+        "weight": 400,
+        "style": "normal",
+        "size": "0.85rem",
+        "lineHeight": 1.6,
+        "letterSpacing": "0",
+        "maxWidth": "none",
+        "textWrap": "pretty"
+      },
+      "numeric": {
+        "family": "Fraunces",
+        "fallback": "Georgia, serif",
+        "weight": 600,
+        "style": "normal",
+        "size": "clamp(2rem, 4vw, 3.5rem)",
+        "lineHeight": 1,
+        "letterSpacing": "-0.03em",
+        "maxWidth": "none",
+        "textWrap": "nowrap"
+      },
+      "editorial": {
+        "family": "Fraunces",
+        "fallback": "Georgia, serif",
+        "weight": 500,
+        "style": "italic",
+        "size": "clamp(1.35rem, 2.5vw, 2rem)",
+        "lineHeight": 1.45,
+        "letterSpacing": "-0.01em",
+        "maxWidth": "44ch",
+        "textWrap": "pretty"
+      }
+    },
+    "spacing": {
+      "paragraph": "0.95em",
+      "headingMarginTop": "0",
+      "headingMarginBottom": "0.45em",
+      "labelTracking": "0.12em"
+    }
+  }
+}

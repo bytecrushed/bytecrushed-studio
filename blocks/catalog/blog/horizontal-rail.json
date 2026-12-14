@@ -1,0 +1,27 @@
+{
+  "id": "horizontal-rail",
+  "moduleId": "blog",
+  "name": "Horizontal Rail",
+  "description": "Scrollable article rail.",
+  "order": 8,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "blogEyebrow",
+      "blogTitle",
+      "blogDescription"
+    ],
+    "imageSlots": [
+      "coverImage"
+    ],
+    "repeaters": [
+      "posts"
+    ]
+  },
+  "retoken": {}
+}

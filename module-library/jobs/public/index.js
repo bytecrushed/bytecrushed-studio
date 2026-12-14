@@ -191,7 +191,7 @@ export function render({ pathname, ctx }) {
   let contentHtml = '';
   if (!openJobs.length) {
     contentHtml = '<p class="bc-muted">No open roles at this time.</p>';
-  } else if (layout === 'role-list') {
+  } else if (layout === 'role-list' || layout === 'role-wall') {
     contentHtml = `
       <div style="display:flex; flex-direction:column; gap:1rem;">
         ${openJobs
@@ -211,6 +211,29 @@ export function render({ pathname, ctx }) {
           )
           .join('')}
       </div>`;
+  } else if (layout === 'job-table') {
+    contentHtml = `
+      <div class="bc-job-table-wrap" data-bc-source="hyperui:application/tables/3">
+        <table class="bc-job-table">
+          <caption class="bc-sr-only">Open roles</caption>
+          <thead><tr><th scope="col">Role</th><th scope="col">Department</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col"><span class="bc-sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            ${openJobs
+              .map(
+                (job) => `<tr>
+                  <th scope="row"><a href="/careers/${esc(job.slug)}">${esc(job.title)}</a></th>
+                  <td><span class="bc-badge">${esc(job.department)}</span></td>
+                  <td>${esc(job.location)}</td>
+                  <td>${esc(job.type)}</td>
+                  <td class="bc-job-table-actions"><button type="button" class="bc-btn bc-btn-primary" data-apply-id="${esc(job.id)}" data-apply-title="${esc(job.title)}">Apply</button></td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>`;
+  } else if (layout === 'job-cards') {
+    contentHtml = `<div class="bc-job-cards" data-bc-source="hyperui:marketing/cards/1">${openJobs.map(renderCard).join('')}</div>`;
   } else {
     contentHtml = `<div class="bc-grid">${openJobs.map(renderCard).join('')}</div>`;
   }

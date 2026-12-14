@@ -15,13 +15,10 @@ import {
   deleteProject,
   getProject,
   installModuleInProject,
-  listProjectFiles,
   listProjects,
-  readProjectFile,
   removeModuleFromProject,
   updateProject,
-  updateProjectModuleConfig,
-  writeProjectFile
+  updateProjectModuleConfig
 } from '../../core/project-manager/index.js';
 import {
   cleanupPlaceholders,
@@ -33,12 +30,14 @@ import {
   restorePlaceholder
 } from '../../core/placeholder-gallery/index.js';
 import {
+  deleteEffectStyle,
   deleteFoundationStyle,
   deleteTheme,
   deleteTypeStyle,
   buildStudioThemeCss,
   generateCssFromTheme,
   generateDesignCss,
+  getEffectStylesConfig,
   getFoundationStyle,
   getFoundationStylesConfig,
   getPalette,
@@ -49,9 +48,11 @@ import {
   getTypeStylesConfig,
   resolveThemeDesign,
   saveStudioThemeConfig,
+  setActiveEffectStyle,
   setActiveFoundationStyle,
   setActiveTheme,
   setActiveTypeStyle,
+  upsertEffectStyle,
   upsertFoundationStyle,
   upsertTheme,
   upsertTypeStyle
@@ -218,10 +219,15 @@ export function createApiRouter() {
     res.json({ project, preview: getPreviewStatus(req.params.slug) });
   });
 
-  router.patch('/projects/:slug', (req, res) => {
+  router.patch('/projects/:slug', async (req, res) => {
     try {
-      const project = updateProject(req.params.slug, req.body || {});
-      res.json({ project });
+      await ensureLayoutPlaceholders();
+      updateProject(req.params.slug, req.body || {});
+      const generation = generateWebsite(req.params.slug);
+      if (generation.written.includes('server.js')) {
+        stopPreview(req.params.slug);
+      }
+      res.json({ project: getProject(req.params.slug), generation });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -260,10 +266,15 @@ export function createApiRouter() {
     }
   });
 
-  router.patch('/projects/:slug/modules/:moduleId', (req, res) => {
+  router.patch('/projects/:slug/modules/:moduleId', async (req, res) => {
     try {
-      const project = updateProjectModuleConfig(req.params.slug, req.params.moduleId, req.body || {});
-      res.json({ project });
+      await ensureLayoutPlaceholders();
+      updateProjectModuleConfig(req.params.slug, req.params.moduleId, req.body || {});
+      const generation = generateWebsite(req.params.slug);
+      if (generation.written.includes('server.js')) {
+        stopPreview(req.params.slug);
+      }
+      res.json({ project: getProject(req.params.slug), generation });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -317,33 +328,6 @@ export function createApiRouter() {
         stopPreview(req.params.slug);
       }
       res.json({ report, project: getProject(req.params.slug) });
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
-  // Developer Access: Project Files
-  router.get('/projects/:slug/files', (req, res) => {
-    try {
-      res.json({ files: listProjectFiles(req.params.slug) });
-    } catch (err) {
-      res.status(404).json({ error: err.message });
-    }
-  });
-
-  router.get('/projects/:slug/file', (req, res) => {
-    try {
-      const filePath = String(req.query.path || '');
-      res.json(readProjectFile(req.params.slug, filePath));
-    } catch (err) {
-      res.status(400).json({ error: err.message });
-    }
-  });
-
-  router.put('/projects/:slug/file', (req, res) => {
-    try {
-      const { path: filePath, content } = req.body || {};
-      res.json(writeProjectFile(req.params.slug, filePath, content ?? ''));
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -511,6 +495,31 @@ export function createApiRouter() {
   router.delete('/type-styles/:id', (req, res) => {
     try {
       res.json(deleteTypeStyle(req.params.id));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  // Effect styles (depth/accent effects, independent of foundation and type)
+  router.get('/effect-styles', (_req, res) => {
+    res.json(getEffectStylesConfig());
+  });
+
+  router.post('/effect-styles/active', (req, res) => {
+    res.json(setActiveEffectStyle(req.body?.styleId));
+  });
+
+  router.post('/effect-styles', (req, res) => {
+    try {
+      res.json(upsertEffectStyle(req.body));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  router.delete('/effect-styles/:id', (req, res) => {
+    try {
+      res.json(deleteEffectStyle(req.params.id));
     } catch (err) {
       res.status(400).json({ error: err.message });
     }

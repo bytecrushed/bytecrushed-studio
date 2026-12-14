@@ -303,9 +303,6 @@ export function GlobalSettingsPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Global Settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Configure the Studio interface theme and shared platform services — Cloudflare Tunnel, Resend email delivery, and Stripe payments.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={tunnelProc.connected ? 'default' : tunnelProc.running ? 'secondary' : 'outline'}>
@@ -348,9 +345,6 @@ export function GlobalSettingsPage({
                 <Palette className="h-4 w-4 text-primary" />
                 ByteCrushed Studio Theme
               </CardTitle>
-              <CardDescription>
-                Configure the theme used by the ByteCrushed Studio interface. Client websites keep their own themes.
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 lg:grid-cols-2">
@@ -502,9 +496,6 @@ export function GlobalSettingsPage({
                     {tunnelBadgeLabel}
                   </Badge>
                 </div>
-                <CardDescription>
-                  Enter your settings once — ByteCrushed Studio automatically provisions the tunnel, keeps the connector running, and routes both this Studio app and every client website.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSaveCloudflare} className="space-y-3">
@@ -708,9 +699,6 @@ export function GlobalSettingsPage({
                 <Cloud className="h-4 w-4 text-primary" />
                 Active Tunnel Routes on {providerData?.provider?.serverName || 'This Server'}
               </CardTitle>
-              <CardDescription>
-                Managed automatically whenever you save your Studio domain or update a client website&apos;s domain.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               {!studioRoute && siteRoutes.length === 0 ? (
@@ -763,9 +751,6 @@ export function GlobalSettingsPage({
                   <Mail className="h-4 w-4 text-primary" />
                   Global Resend Configuration
                 </CardTitle>
-                <CardDescription>
-                  Shared across every hosted and previewed client website for transactional emails (e.g. account verification emails sent from your ByteCrushed address).
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSaveResend} className="space-y-3">
@@ -777,9 +762,6 @@ export function GlobalSettingsPage({
                       placeholder="ByteCrushed <noreply@bytecrushed.com>"
                       required
                     />
-                    <p className="text-[11px] text-muted-foreground">
-                      Use a domain verified in your Resend account (e.g. <code>noreply@bytecrushed.com</code>).
-                    </p>
                   </div>
 
                   <div className="space-y-1.5">
@@ -815,9 +797,6 @@ export function GlobalSettingsPage({
             <Card>
               <CardHeader>
                 <CardTitle>Send Test Email</CardTitle>
-                <CardDescription>
-                  Verify your global Resend API URL, key, and sender address right from the Studio GUI.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSendTestEmail} className="space-y-3">
@@ -846,7 +825,7 @@ export function GlobalSettingsPage({
         </TabsContent>
 
         <TabsContent value="stripe" className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4">
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
@@ -860,9 +839,6 @@ export function GlobalSettingsPage({
                     </Badge>
                   )}
                 </div>
-                <CardDescription>
-                  Managed centrally by you in gitignored <code>configuration/hosting.json</code>. Every client website with the Store module automatically gets real Stripe Checkout with zero client setup.
-                </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSaveStripe} className="space-y-3">
@@ -947,56 +923,6 @@ export function GlobalSettingsPage({
                     )}
                   </div>
                 </form>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>How Dev-Managed Stripe Works</CardTitle>
-                <CardDescription>
-                  Zero payment configuration for clients — handled entirely through your Stripe account.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <div className="rounded-md border bg-muted/30 p-3 space-y-1">
-                  <div className="font-semibold text-foreground">Connection Status</div>
-                  {stripe.verifiedAt ? (
-                    <div className="text-primary">
-                      Verified as <strong>{stripe.accountName}</strong> ({String(stripe.mode || 'test').toUpperCase()}) •{' '}
-                      {new Date(stripe.verifiedAt).toLocaleString()}
-                    </div>
-                  ) : stripe.hasSecretKey ? (
-                    <div className="text-muted-foreground">
-                      Secret key saved. Click &quot;Verify Connection&quot; to test against the Stripe API.
-                    </div>
-                  ) : (
-                    <div className="text-muted-foreground">
-                      Not connected yet. While disconnected, Store checkouts fall back to manual order requests.
-                    </div>
-                  )}
-                </div>
-
-                <div className="rounded-md border p-3 space-y-1.5">
-                  <div className="font-semibold text-foreground">Multi-Site Payment Tracking</div>
-                  <p className="text-muted-foreground">
-                    Every Checkout Session automatically attaches Stripe metadata (<code>project_slug</code>,{' '}
-                    <code>site_name</code>, and <code>order_id</code>) so you can filter and reconcile payouts per client website in your Stripe Dashboard.
-                  </p>
-                </div>
-
-                <div className="rounded-md border p-3 space-y-1.5">
-                  <div className="font-semibold text-foreground">Optional Webhook Endpoint</div>
-                  <p className="text-muted-foreground">
-                    Orders confirm automatically when customers return from Stripe Checkout. For guaranteed confirmation even if a customer closes their tab early, point a Stripe webhook to:
-                  </p>
-                  <code className="block rounded bg-muted px-2.5 py-1.5 font-mono text-[11px] text-foreground">
-                    https://&lt;client-domain&gt;/api/public/store/webhook
-                  </code>
-                  <p className="text-muted-foreground">
-                    Events: <code>checkout.session.completed</code>, <code>checkout.session.expired</code>,{' '}
-                    <code>charge.refunded</code>.
-                  </p>
-                </div>
               </CardContent>
             </Card>
           </div>

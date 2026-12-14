@@ -1,0 +1,17 @@
+{
+  "eyebrow": "The Friday Brief",
+  "heading": "One email a week on what shipped in design and code",
+  "description": "Five short reads, picked by our team. Free, every Friday morning, and you can leave with one click.",
+  "placeholder": "you@company.com",
+  "buttonLabel": "Subscribe",
+  "helpText": "Join 12,400 readers. No spam, and we never share your email.",
+  "privacyLabel": "Privacy policy",
+  "privacyHref": "",
+  "formAction": "",
+  "successMessage": "Thanks — check your inbox to confirm.",
+  "benefits": [
+    "Early access to every new feature",
+    "Release notes written by the people who built it",
+    "A yearly discount for subscribers"
+  ]
+}

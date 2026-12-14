@@ -1,0 +1,32 @@
+{
+  "id": "blog-horizontal",
+  "moduleId": "blog",
+  "name": "Horizontal",
+  "description": "Image-left article rows.",
+  "order": 3,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/blog-cards",
+    "component": "2",
+    "path": "examples/marketing/blog-cards/2.html",
+    "url": "https://www.hyperui.dev/components/marketing/blog-cards",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "blogEyebrow",
+      "blogTitle",
+      "blogDescription"
+    ],
+    "imageSlots": [
+      "coverImage"
+    ],
+    "repeaters": [
+      "posts"
+    ]
+  },
+  "retoken": {}
+}

@@ -1,0 +1,43 @@
+{
+  "id": "newsletter-dark",
+  "moduleId": "newsletter",
+  "name": "Dark Panel",
+  "description": "Dark panel with benefits beside the form.",
+  "order": 3,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/newsletter-signup",
+    "component": "4",
+    "path": "examples/marketing/newsletter-signup/4.html",
+    "url": "https://www.hyperui.dev/components/marketing/newsletter-signup",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [
+    "newsletter-submit"
+  ],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description",
+      "placeholder",
+      "buttonLabel",
+      "helpText",
+      "formAction",
+      "successMessage",
+      "benefits"
+    ],
+    "imageSlots": [],
+    "repeaters": [
+      "benefits"
+    ]
+  },
+  "retoken": {
+    "bg-gray-950": "hsl(var(--foreground))",
+    "text-white": "hsl(var(--background))",
+    "text-gray-300": "hsl(var(--background) / 0.8)",
+    "bg-indigo-500": "hsl(var(--primary))"
+  }
+}

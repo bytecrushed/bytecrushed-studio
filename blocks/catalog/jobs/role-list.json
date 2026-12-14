@@ -1,0 +1,32 @@
+{
+  "id": "role-list",
+  "moduleId": "jobs",
+  "name": "Role List",
+  "description": "Compact role rows.",
+  "order": 2,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "hyperui",
+    "category": "application/tables",
+    "component": "1",
+    "path": "examples/application/tables/1.html",
+    "url": "https://www.hyperui.dev/components/application/tables",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "teamImage"
+    ],
+    "repeaters": [
+      "jobs"
+    ]
+  },
+  "retoken": {}
+}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Code2, Eye, FolderPlus, Hammer, Server, Trash2 } from 'lucide-react';
+import { ExternalLink, FolderPlus, Hammer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -61,18 +61,17 @@ export function ProjectsPage({
                 </div>
               </CardContent>
               <CardFooter className="flex flex-wrap gap-1.5">
-                <Button size="sm" onClick={() => onOpenProject(p.slug, 'builder')}>
-                  <Hammer className="h-3.5 w-3.5" /> Builder
+                <Button size="sm" onClick={() => onOpenProject(p.slug)}>
+                  <Hammer className="h-3.5 w-3.5" /> Open Workspace
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'preview')}>
-                  <Eye className="h-3.5 w-3.5" /> Preview
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'hosting')}>
-                  <Server className="h-3.5 w-3.5" /> Hosting
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => onOpenProject(p.slug, 'developer')}>
-                  <Code2 className="h-3.5 w-3.5" /> Files
-                </Button>
+                <a
+                  href={`/${encodeURIComponent(p.slug)}/`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-2.5 text-xs font-medium transition-colors hover:bg-accent"
+                >
+                  Live Site <ExternalLink className="h-3.5 w-3.5" />
+                </a>
                 <Button
                   size="sm"
                   variant="ghost"

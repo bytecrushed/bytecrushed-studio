@@ -88,9 +88,7 @@ export function getProjectHosting(slug) {
     additionalDomains: Array.isArray(stored.additionalDomains) ? stored.additionalDomains : [],
     includeWww: stored.includeWww !== undefined ? Boolean(stored.includeWww) : true,
     port: Number(stored.port ?? pickDefaultPort(slug)),
-    connectionMethod: stored.connectionMethod === 'nginx' ? 'nginx' : 'cloudflare-tunnel',
-    sslEnabled: Boolean(stored.sslEnabled),
-    sslEmail: stored.sslEmail || ''
+    connectionMethod: 'cloudflare-tunnel'
   };
   const deployments = readJson(path.join(projectDir, 'deployments.json'), { releases: [] });
   const proc = hostedProcesses.get(slug);
@@ -153,14 +151,7 @@ export function updateProjectHosting(slug, updates = {}) {
           ? Boolean(current.includeWww)
           : true,
     port: Number(updates.port ?? current.port ?? pickDefaultPort(slug)),
-    connectionMethod:
-      updates.connectionMethod === 'nginx'
-        ? 'nginx'
-        : updates.connectionMethod === 'cloudflare-tunnel'
-          ? 'cloudflare-tunnel'
-          : current.connectionMethod || 'cloudflare-tunnel',
-    sslEnabled: updates.sslEnabled !== undefined ? Boolean(updates.sslEnabled) : Boolean(current.sslEnabled),
-    sslEmail: updates.sslEmail ?? current.sslEmail ?? ''
+    connectionMethod: 'cloudflare-tunnel'
   };
   project.updatedAt = new Date().toISOString();
   writeJson(projectFile, project);
@@ -179,61 +170,7 @@ export function updateProjectHosting(slug, updates = {}) {
   return getProjectHosting(slug);
 }
 
-// --- Local Nginx & Systemd Config Generators ---
-
-export function generateNginxConfig({ slug, domain, port, sslEnabled }) {
-  const safeDomain = domain || `${slug}.local`;
-  const appPort = Number(port || 4300);
-
-  if (sslEnabled) {
-    return `server {
-    listen 80;
-    server_name ${safeDomain};
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name ${safeDomain};
-
-    ssl_certificate /etc/letsencrypt/live/${safeDomain}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${safeDomain}/privkey.pem;
-
-    client_max_body_size 20M;
-
-    location / {
-        proxy_pass http://127.0.0.1:${appPort};
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-`;
-  }
-
-  return `server {
-    listen 80;
-    server_name ${safeDomain};
-
-    client_max_body_size 20M;
-
-    location / {
-        proxy_pass http://127.0.0.1:${appPort};
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-`;
-}
+// --- Systemd & Cloudflare Tunnel Config Generators ---
 
 export function generateSystemdUnit({ slug, appDir, port }) {
   const appPort = Number(port || 4300);
@@ -274,22 +211,13 @@ export function getGeneratedHostingConfigs(slug) {
   const cloudflareYaml = `tunnel: ${providerSummary.tunnelId || '<tunnel-id>'}\ningress:\n${tunnelLines}\n  - service: http_status:404\n`;
 
   return {
-    nginx: generateNginxConfig({
-      slug,
-      domain: hosting.domain,
-      port: hosting.port,
-      sslEnabled: hosting.sslEnabled
-    }),
     systemd: generateSystemdUnit({
       slug,
       appDir: path.join(projectDir, 'current'),
       port: hosting.port
     }),
     cloudflareYaml,
-    dnsRecords,
-    certbotCommand: hosting.sslEnabled
-      ? `sudo certbot --nginx -d ${hosting.domain} --non-interactive --agree-tos -m ${hosting.sslEmail || 'admin@' + hosting.domain}`
-      : null
+    dnsRecords
   };
 }
 

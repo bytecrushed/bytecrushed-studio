@@ -11,28 +11,50 @@
   ],
   "layouts": [
     {
-      "id": "editorial-spread",
-      "name": "Editorial Spread",
-      "description": "Large featured story paired with an editorial article grid. Mobile-first and reading-led.",
+      "id": "blog-grid",
+      "name": "Grid",
+      "description": "Three-up article cards.",
       "default": true
     },
     {
-      "id": "magazine-mosaic",
-      "name": "Magazine Mosaic",
-      "description": "Asymmetric mosaic of article cards with one wide lead story.",
-      "default": false
+      "id": "blog-feature",
+      "name": "Featured",
+      "description": "Lead story with a side list."
+    },
+    {
+      "id": "blog-horizontal",
+      "name": "Horizontal",
+      "description": "Image-left article rows."
+    },
+    {
+      "id": "blog-overlay",
+      "name": "Overlay",
+      "description": "Image cards with overlay copy."
+    },
+    {
+      "id": "blog-list",
+      "name": "List",
+      "description": "Compact article list."
+    },
+    {
+      "id": "editorial-spread",
+      "name": "Editorial Spread",
+      "description": "Feature story with a supporting grid."
     },
     {
       "id": "minimal-index",
       "name": "Minimal Index",
-      "description": "Image-free typographic index focused on headlines, dates, and reading time.",
-      "default": false
+      "description": "Text-forward article index."
     },
     {
       "id": "horizontal-rail",
       "name": "Horizontal Rail",
-      "description": "Scroll-snap horizontal article rail that works on touch and desktop.",
-      "default": false
+      "description": "Scrollable article rail."
+    },
+    {
+      "id": "magazine-mosaic",
+      "name": "Magazine Mosaic",
+      "description": "Mosaic of article cards."
     }
   ],
   "imageSlots": {
@@ -91,12 +113,17 @@
     "layout": {
       "type": "select",
       "options": [
+        "blog-grid",
+        "blog-feature",
+        "blog-horizontal",
+        "blog-overlay",
+        "blog-list",
         "editorial-spread",
-        "magazine-mosaic",
         "minimal-index",
-        "horizontal-rail"
+        "horizontal-rail",
+        "magazine-mosaic"
       ],
-      "default": "editorial-spread",
+      "default": "blog-grid",
       "label": "Layout"
     },
     "postsPerPage": {

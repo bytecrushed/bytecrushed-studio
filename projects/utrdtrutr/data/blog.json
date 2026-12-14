@@ -1,0 +1,31 @@
+{
+  "blogEyebrow": "Blog Eyebrow",
+  "blogTitle": "Blog Page Heading",
+  "blogDescription": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "posts": [
+    {
+      "id": "post-welcome",
+      "title": "Article Title 1",
+      "slug": "article-title-1",
+      "excerpt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit.",
+      "content": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+      "category": "Category 1",
+      "tags": [
+        "tag-1",
+        "tag-2"
+      ],
+      "coverImage": {
+        "url": "",
+        "alt": ""
+      },
+      "author": "Author Name",
+      "published": true,
+      "publishedAt": "2026-12-11T00:00:00.000Z",
+      "status": "published",
+      "seoTitle": "",
+      "seoDescription": "",
+      "canonical": ""
+    }
+  ],
+  "postsPerPage": 9
+}

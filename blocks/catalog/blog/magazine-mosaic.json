@@ -1,0 +1,27 @@
+{
+  "id": "magazine-mosaic",
+  "moduleId": "blog",
+  "name": "Magazine Mosaic",
+  "description": "Mosaic of article cards.",
+  "order": 9,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "blogEyebrow",
+      "blogTitle",
+      "blogDescription"
+    ],
+    "imageSlots": [
+      "coverImage"
+    ],
+    "repeaters": [
+      "posts"
+    ]
+  },
+  "retoken": {}
+}

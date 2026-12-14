@@ -1,0 +1,17 @@
+{
+  "eyebrow": "",
+  "heading": "Ready to build something great?",
+  "description": "Start free and launch your next website in minutes.",
+  "primaryCtaLabel": "Get started",
+  "primaryCtaHref": "/contact",
+  "secondaryCtaLabel": "Learn more",
+  "secondaryCtaHref": "/about",
+  "bannerImage": {
+    "url": "",
+    "alt": ""
+  },
+  "backgroundImage": {
+    "url": "",
+    "alt": ""
+  }
+}

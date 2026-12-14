@@ -1,26 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   Blocks,
   ChevronLeft,
   ChevronRight,
-  Code2,
-  Eye,
   FolderKanban,
   FolderPlus,
   Globe,
-  Hammer,
   Images,
   LayoutDashboard,
   Menu,
   Moon,
-  Server,
   Settings,
   Sun,
   X
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const GLOBAL_NAV_ITEMS = [
@@ -29,13 +24,6 @@ const GLOBAL_NAV_ITEMS = [
   { id: 'modules', label: 'Modules', icon: Blocks },
   { id: 'placeholders', label: 'Placeholders', icon: Images },
   { id: 'settings', label: 'Global Settings', icon: Settings }
-];
-
-const PROJECT_NAV_ITEMS = [
-  { id: 'builder', label: 'Builder & Settings', icon: Hammer },
-  { id: 'preview', label: 'Live Preview', icon: Eye },
-  { id: 'hosting', label: 'Hosting & Domains', icon: Server },
-  { id: 'developer', label: 'Developer Files', icon: Code2 }
 ];
 
 const SIDEBAR_COLLAPSED_KEY = 'bc-studio-sidebar-collapsed';
@@ -52,8 +40,6 @@ export function StudioLayout({
   globalTab,
   onGlobalTabChange,
   openProject,
-  projectTab,
-  onProjectTabChange,
   projects = [],
   onOpenProject,
   onCloseProject,
@@ -63,7 +49,7 @@ export function StudioLayout({
   children
 }) {
   const inProject = Boolean(openProject);
-  const pageKey = openProject ? `site:${openProject.slug}:${projectTab}` : `global:${globalTab}`;
+  const pageKey = openProject ? `site:${openProject.slug}` : `global:${globalTab}`;
   const [collapsed, setCollapsed] = useState(readCollapsedPreference);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(
@@ -119,12 +105,8 @@ export function StudioLayout({
     onGlobalTabChange(tab);
     closeMobile();
   };
-  const handleProjectTab = (tab) => {
-    onProjectTabChange(tab);
-    closeMobile();
-  };
-  const handleOpenProject = (slug, tab) => {
-    onOpenProject(slug, tab);
+  const handleOpenProject = (slug) => {
+    onOpenProject(slug);
     closeMobile();
   };
   const handleCloseProject = (tab) => {
@@ -172,7 +154,7 @@ export function StudioLayout({
             {inProject ? openProject.name : 'ByteCrushed Studio'}
           </div>
           <div className="truncate text-[11px] text-muted-foreground">
-            {inProject ? 'Website Workspace' : 'Global Platform'}
+            {inProject ? 'Website Workspace' : 'Studio Platform'}
           </div>
         </button>
         {themeToggle('')}
@@ -217,7 +199,7 @@ export function StudioLayout({
                 ByteCrushed Studio
               </div>
               <div className={cn('text-xs text-muted-foreground', collapsed && 'lg:hidden')}>
-                {inProject ? 'Website Workspace' : 'Global Platform'}
+                Studio Platform
               </div>
               <span
                 className={cn(
@@ -258,215 +240,131 @@ export function StudioLayout({
             </div>
           </div>
 
-          {inProject ? (
-            <>
+          <nav
+            className={cn(
+              'flex-1 space-y-4 overflow-y-auto p-3',
+              collapsed && 'lg:p-2'
+            )}
+          >
+            {/* Global Platform Links */}
+            <div className="space-y-1">
               <div
                 className={cn(
-                  'space-y-2.5 border-b bg-primary/5 px-3 py-3',
+                  'px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground',
                   collapsed && 'lg:hidden'
                 )}
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 w-full justify-start gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => handleCloseProject('projects')}
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Back to All Websites
-                </Button>
-
-                <div className="rounded-md border border-primary/25 bg-background px-2.5 py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
-                      Website Scope
-                    </span>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {Object.keys(openProject.modules || {}).length} mods
-                    </Badge>
-                  </div>
-                  <div className="mt-1 truncate text-sm font-semibold">{openProject.name}</div>
-                  <div className="truncate font-mono text-[11px] text-muted-foreground">
-                    /{openProject.slug}
-                  </div>
-
-                  {projects.length > 1 && (
-                    <div className="mt-2 border-t pt-2">
-                      <label className="sr-only" htmlFor="bc-switch-website">
-                        Switch website
-                      </label>
-                      <select
-                        id="bc-switch-website"
-                        className="h-7 w-full rounded border border-input bg-muted/40 px-2 text-xs text-foreground"
-                        value={openProject.slug}
-                        onChange={(e) => handleOpenProject(e.target.value, projectTab)}
-                      >
-                        {projects.map((p) => (
-                          <option key={p.slug} value={p.slug}>
-                            Switch: {p.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
+                Studio
               </div>
-
-              {collapsed && (
-                <div className="hidden border-b bg-primary/5 px-2 py-3 lg:flex lg:justify-center">
+              {GLOBAL_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = !inProject && globalTab === item.id;
+                return (
                   <button
+                    key={item.id}
                     type="button"
-                    onClick={() => handleCloseProject('projects')}
-                    title={`${openProject.name} — back to all websites`}
-                    aria-label={`${openProject.name} — back to all websites`}
-                    className="flex h-9 w-9 items-center justify-center rounded-md border border-primary/25 bg-background text-primary transition-colors hover:bg-accent"
+                    onClick={() => handleGlobalTab(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      collapsed && 'lg:justify-center lg:px-0',
+                      isActive
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                    )}
                   >
-                    <Globe className="h-4 w-4" />
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className={cn(collapsed && 'lg:hidden')}>{item.label}</span>
+                    </span>
+                    {item.id === 'projects' && (
+                      <Badge
+                        variant={isActive ? 'secondary' : 'outline'}
+                        className={cn('h-5 px-1.5 text-[10px]', collapsed && 'lg:hidden')}
+                      >
+                        {projects.length}
+                      </Badge>
+                    )}
                   </button>
-                </div>
-              )}
+                );
+              })}
+            </div>
 
-              <nav
+            {/* Direct Per-Website Entries */}
+            <div className="space-y-1 border-t pt-3">
+              <div
                 className={cn(
-                  'flex-1 space-y-1 overflow-y-auto p-3',
-                  collapsed && 'lg:p-2'
+                  'flex items-center justify-between px-3 pb-1',
+                  collapsed && 'lg:justify-center lg:px-0'
                 )}
               >
-                <div
+                <span
                   className={cn(
-                    'px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground',
+                    'text-[10px] font-semibold uppercase tracking-wider text-muted-foreground',
                     collapsed && 'lg:hidden'
                   )}
                 >
-                  This Website
-                </div>
-                {PROJECT_NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = projectTab === item.id;
+                  Websites
+                </span>
+                <button
+                  type="button"
+                  onClick={handleOpenCreate}
+                  title="Create new website"
+                  aria-label="Create new website"
+                  className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {projects.length === 0 ? (
+                <p className={cn('px-3 py-1 text-xs text-muted-foreground', collapsed && 'lg:hidden')}>
+                  No websites yet.
+                </p>
+              ) : (
+                projects.map((p) => {
+                  const isSiteActive = openProject?.slug === p.slug;
+                  const monogram = (p.name || p.slug || 'W').trim().slice(0, 2).toUpperCase();
                   return (
                     <button
-                      key={item.id}
+                      key={p.slug}
                       type="button"
-                      onClick={() => handleProjectTab(item.id)}
-                      title={item.label}
-                      aria-label={item.label}
-                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => handleOpenProject(p.slug)}
+                      title={p.name}
+                      aria-label={p.name}
+                      aria-current={isSiteActive ? 'page' : undefined}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        'flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors',
                         collapsed && 'lg:justify-center lg:px-0',
-                        isActive
+                        isSiteActive
                           ? 'bg-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                       )}
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span className={cn(collapsed && 'lg:hidden')}>{item.label}</span>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Globe className={cn('h-4 w-4 shrink-0', collapsed && 'lg:hidden')} />
+                        <span
+                          className={cn(
+                            'hidden h-6 w-6 shrink-0 items-center justify-center rounded text-[10px] font-bold',
+                            isSiteActive
+                              ? 'bg-primary-foreground/20 text-primary-foreground'
+                              : 'bg-muted text-foreground',
+                            collapsed && 'lg:inline-flex'
+                          )}
+                        >
+                          {monogram}
+                        </span>
+                        <span className={cn('truncate', collapsed && 'lg:hidden')}>{p.name}</span>
+                      </span>
                     </button>
                   );
-                })}
-              </nav>
-            </>
-          ) : (
-            <>
-              <nav
-                className={cn(
-                  'flex-1 space-y-4 overflow-y-auto p-3',
-                  collapsed && 'lg:p-2'
-                )}
-              >
-                <div className="space-y-1">
-                  <div
-                    className={cn(
-                      'px-3 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground',
-                      collapsed && 'lg:hidden'
-                    )}
-                  >
-                    Global Studio
-                  </div>
-                  {GLOBAL_NAV_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = globalTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleGlobalTab(item.id)}
-                        title={item.label}
-                        aria-label={item.label}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={cn(
-                          'flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                          collapsed && 'lg:justify-center lg:px-0',
-                          isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                        )}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon className="h-4 w-4 shrink-0" />
-                          <span className={cn(collapsed && 'lg:hidden')}>{item.label}</span>
-                        </span>
-                        {item.id === 'projects' && (
-                          <Badge
-                            variant={isActive ? 'secondary' : 'outline'}
-                            className={cn('h-5 px-1.5 text-[10px]', collapsed && 'lg:hidden')}
-                          >
-                            {projects.length}
-                          </Badge>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                })
+              )}
+            </div>
+          </nav>
 
-                <div className={cn('space-y-1 border-t pt-3', collapsed && 'lg:hidden')}>
-                  <div className="flex items-center justify-between px-3 pb-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Websites
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleOpenCreate}
-                      title="Create new website"
-                      aria-label="Create new website"
-                      className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      <FolderPlus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  {projects.length === 0 ? (
-                    <p className="px-3 py-1 text-xs text-muted-foreground">No websites yet.</p>
-                  ) : (
-                    projects.map((p) => (
-                      <button
-                        key={p.slug}
-                        type="button"
-                        onClick={() => handleOpenProject(p.slug, 'builder')}
-                        title={p.name}
-                        className="flex w-full items-center justify-between gap-2 rounded-md px-3 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <Globe className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                          <span className="truncate">{p.name}</span>
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </nav>
-
-              <div
-                className={cn(
-                  'border-t p-3 text-[11px] text-muted-foreground',
-                  collapsed && 'lg:hidden'
-                )}
-              >
-                Two-Sided Module Architecture • Public + Owner
-              </div>
-            </>
-          )}
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">

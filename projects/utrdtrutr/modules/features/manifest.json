@@ -1,0 +1,100 @@
+{
+  "id": "features",
+  "name": "Features & Capabilities",
+  "version": "1.0.0",
+  "description": "Structured highlights or services grid with card, showcase, icons, and numbered row layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "feature-grid",
+      "name": "Grid",
+      "description": "Centered heading with bordered feature cards.",
+      "default": true
+    },
+    {
+      "id": "feature-split",
+      "name": "Split",
+      "description": "Heading beside a stacked feature list."
+    },
+    {
+      "id": "feature-steps",
+      "name": "Steps",
+      "description": "Numbered feature cards."
+    }
+  ],
+  "imageSlots": {
+    "featuresShowcaseImage": {
+      "label": "Features Showcase Image",
+      "aspectRatio": "4 / 3",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "900x675",
+      "required": false,
+      "moduleId": "features",
+      "slotName": "featuresShowcaseImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-features-showcase-image-01",
+          "width": 900,
+          "height": 675,
+          "alt": "Features Showcase Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-features-showcase-image-02",
+          "width": 900,
+          "height": 675,
+          "alt": "Features Showcase Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "features.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "feature-grid",
+        "feature-split",
+        "feature-steps"
+      ],
+      "default": "feature-grid",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    },
+    "description": {
+      "type": "text",
+      "label": "Description",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

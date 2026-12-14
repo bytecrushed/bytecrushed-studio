@@ -1,0 +1,95 @@
+{
+  "id": "faq",
+  "name": "FAQ",
+  "version": "1.0.0",
+  "description": "Frequently asked questions with accordion, two-column, split, and background layouts.",
+  "category": "content",
+  "moduleType": "basic",
+  "required": false,
+  "dependencies": [
+    "base"
+  ],
+  "layouts": [
+    {
+      "id": "faq-accordion",
+      "name": "Accordion",
+      "description": "Card accordion with disclosure chevrons.",
+      "default": true
+    },
+    {
+      "id": "faq-divided",
+      "name": "Divided",
+      "description": "Divided list of expandable questions."
+    },
+    {
+      "id": "faq-panel",
+      "name": "Panel",
+      "description": "Muted panel with expandable questions."
+    }
+  ],
+  "imageSlots": {
+    "faqBackgroundImage": {
+      "label": "FAQ Background Image",
+      "aspectRatio": "16 / 9",
+      "objectFit": "cover",
+      "objectPosition": "center",
+      "recommendedSize": "1200x675",
+      "required": false,
+      "moduleId": "faq",
+      "slotName": "faqBackgroundImage",
+      "placeholderPool": [
+        {
+          "seed": "bc-home-faq-background-01",
+          "width": 1200,
+          "height": 675,
+          "alt": "FAQ Background Image placeholder 1"
+        },
+        {
+          "seed": "bc-home-faq-background-02",
+          "width": 1200,
+          "height": 675,
+          "alt": "FAQ Background Image placeholder 2"
+        }
+      ]
+    }
+  },
+  "entryPoints": {
+    "public": "public/index.js",
+    "owner": "owner/index.js"
+  },
+  "shared": {
+    "entryPoint": "shared/service.js",
+    "dataFile": "faq.json"
+  },
+  "configSchema": {
+    "layout": {
+      "type": "select",
+      "options": [
+        "faq-accordion",
+        "faq-divided",
+        "faq-panel"
+      ],
+      "default": "faq-accordion",
+      "label": "Layout"
+    }
+  },
+  "editableContent": {
+    "eyebrow": {
+      "type": "text",
+      "label": "Eyebrow",
+      "required": false
+    },
+    "heading": {
+      "type": "text",
+      "label": "Heading",
+      "required": false
+    }
+  },
+  "files": [
+    "manifest.json",
+    "config/defaults.json",
+    "shared/service.js",
+    "public/index.js",
+    "owner/index.js"
+  ]
+}

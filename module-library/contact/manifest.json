@@ -11,22 +11,20 @@
   ],
   "layouts": [
     {
-      "id": "split-editorial",
-      "name": "Split Editorial",
-      "description": "Balanced contact copy and form with direct details.",
+      "id": "contact-split",
+      "name": "Split",
+      "description": "Copy and contact details beside the form.",
       "default": true
     },
     {
-      "id": "centered-form",
-      "name": "Centered Form",
-      "description": "Centered, stacked contact page focused on the form.",
-      "default": false
+      "id": "contact-form",
+      "name": "Form",
+      "description": "Centered contact form card."
     },
     {
-      "id": "full-bleed-lines",
-      "name": "Full-Bleed Lines",
-      "description": "Editorial stacked layout with borderless underline form.",
-      "default": false
+      "id": "contact-grid",
+      "name": "Grid Form",
+      "description": "Form fields in a two-column grid."
     }
   ],
   "imageSlots": {
@@ -91,11 +89,11 @@
     "layout": {
       "type": "select",
       "options": [
-        "split-editorial",
-        "centered-form",
-        "full-bleed-lines"
+        "contact-split",
+        "contact-form",
+        "contact-grid"
       ],
-      "default": "split-editorial",
+      "default": "contact-split",
       "label": "Layout"
     }
   },

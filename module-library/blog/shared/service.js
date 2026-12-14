@@ -20,7 +20,8 @@ export function isPostPublic(post, now = Date.now()) {
 }
 
 function normalizeContentJson(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  // Plate stores an array of blocks; legacy Yoopta content is a keyed object.
+  if (!value || typeof value !== 'object') return null;
   return value;
 }
 

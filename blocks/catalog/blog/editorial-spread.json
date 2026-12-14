@@ -1,0 +1,27 @@
+{
+  "id": "editorial-spread",
+  "moduleId": "blog",
+  "name": "Editorial Spread",
+  "description": "Feature story with a supporting grid.",
+  "order": 6,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "blogEyebrow",
+      "blogTitle",
+      "blogDescription"
+    ],
+    "imageSlots": [
+      "coverImage"
+    ],
+    "repeaters": [
+      "posts"
+    ]
+  },
+  "retoken": {}
+}

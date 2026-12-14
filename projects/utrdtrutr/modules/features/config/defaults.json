@@ -1,0 +1,23 @@
+{
+  "eyebrow": "Features Eyebrow",
+  "heading": "Features Heading",
+  "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+  "showcaseImage": {
+    "url": "",
+    "alt": ""
+  },
+  "items": [
+    {
+      "title": "Feature Title 1",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt."
+    },
+    {
+      "title": "Feature Title 2",
+      "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip."
+    },
+    {
+      "title": "Feature Title 3",
+      "description": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "split-scheduler",
+  "moduleId": "booking",
+  "name": "Split Scheduler",
+  "description": "Original split scheduler.",
+  "order": 5,
+  "tailwind": "v4",
+  "interactions": [],
+  "source": {
+    "library": "bytecrushed",
+    "license": "MIT"
+  },
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [
+      "bookingImage"
+    ],
+    "repeaters": [
+      "services"
+    ]
+  },
+  "retoken": {}
+}

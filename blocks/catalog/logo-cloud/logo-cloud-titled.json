@@ -1,0 +1,34 @@
+{
+  "id": "logo-cloud-titled",
+  "moduleId": "logo-cloud",
+  "name": "Titled Grid",
+  "description": "Centered heading above a logo grid.",
+  "order": 2,
+  "source": {
+    "library": "hyperui",
+    "category": "marketing/logo-clouds",
+    "component": "2",
+    "path": "examples/marketing/logo-clouds/2.html",
+    "url": "https://www.hyperui.dev/components/marketing/logo-clouds",
+    "commit": "01d8d6d95a86c2a854d1cec2818bdfd5890b2380",
+    "license": "MIT"
+  },
+  "tailwind": "v4",
+  "interactions": [],
+  "data": {
+    "fields": [
+      "eyebrow",
+      "heading",
+      "description"
+    ],
+    "imageSlots": [],
+    "repeaters": [
+      "logos"
+    ]
+  },
+  "retoken": {
+    "text-gray-900": "hsl(var(--foreground))",
+    "text-gray-700": "hsl(var(--muted-foreground))",
+    "max-w-lg": "max-width: 32rem"
+  }
+}
