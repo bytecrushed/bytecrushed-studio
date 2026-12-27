@@ -14,5 +14,6 @@ data/*.db-wal
 data/*.db-shm
 projects/*
 !projects/.gitkeep
-backups/
+/backups/
+/data/backups/
 .studio-runtime/
