@@ -159,9 +159,9 @@ export function render({ pathname, reqUrl, ctx }) {
   } else if (layout === 'horizontal-rail') {
     contentHtml = `<div class="bc-blog-rail">${posts.map((p) => renderCard(p)).join('')}</div>`;
   } else if (layout === 'blog-grid') {
-    contentHtml = `<div class="bc-blog-grid" data-bc-source="hyperui:marketing/blog-cards/1">${posts.map((p) => renderCard(p)).join('')}</div>`;
+    contentHtml = `<div class="bc-blog-grid">${posts.map((p) => renderCard(p)).join('')}</div>`;
   } else if (layout === 'blog-horizontal') {
-    contentHtml = `<div class="bc-blog-horizontal" data-bc-source="hyperui:marketing/blog-cards/2">${posts
+    contentHtml = `<div class="bc-blog-horizontal">${posts
       .map(
         (p) => `<article class="bc-blog-horizontal-item">
           <a href="/blog/${esc(p.slug)}" class="bc-blog-horizontal-media">${ctx.renderImageSlot(normalizeCover(p), { ...coverDef, aspectRatio: '4 / 3' })}</a>
@@ -175,7 +175,7 @@ export function render({ pathname, reqUrl, ctx }) {
       )
       .join('')}</div>`;
   } else if (layout === 'blog-overlay') {
-    contentHtml = `<div class="bc-blog-overlay-grid" data-bc-source="hyperui:marketing/blog-cards/3">${posts
+    contentHtml = `<div class="bc-blog-overlay-grid">${posts
       .map(
         (p) => `<article class="bc-blog-overlay-card">
           ${ctx.renderImageSlot(normalizeCover(p), { ...coverDef, aspectRatio: '4 / 3' }, 'bc-blog-overlay-img')}
@@ -188,7 +188,7 @@ export function render({ pathname, reqUrl, ctx }) {
       )
       .join('')}</div>`;
   } else if (layout === 'blog-list') {
-    contentHtml = `<div class="bc-blog-list" data-bc-source="hyperui:marketing/blog-cards/5">${posts
+    contentHtml = `<div class="bc-blog-list">${posts
       .map(
         (p) => `<article class="bc-blog-list-item">
           <div class="bc-blog-list-thumb">${ctx.renderImageSlot(normalizeCover(p), { ...coverDef, aspectRatio: '1 / 1' })}</div>
@@ -202,7 +202,7 @@ export function render({ pathname, reqUrl, ctx }) {
       .join('')}</div>`;
   } else if (layout === 'blog-feature') {
     const [lead, ...rest] = posts;
-    contentHtml = `<div class="bc-blog-feature" data-bc-source="hyperui:marketing/blog-cards/1">
+    contentHtml = `<div class="bc-blog-feature">
       <article class="bc-blog-feature-lead">
         <a href="/blog/${esc(lead.slug)}" class="bc-blog-feature-media">${ctx.renderImageSlot(normalizeCover(lead), { ...coverDef, aspectRatio: '16 / 9' })}</a>
         <div class="bc-blog-feature-copy">

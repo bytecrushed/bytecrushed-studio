@@ -213,7 +213,7 @@ export function render({ pathname, ctx }) {
       </div>`;
   } else if (layout === 'job-table') {
     contentHtml = `
-      <div class="bc-job-table-wrap" data-bc-source="hyperui:application/tables/3">
+      <div class="bc-job-table-wrap">
         <table class="bc-job-table">
           <caption class="bc-sr-only">Open roles</caption>
           <thead><tr><th scope="col">Role</th><th scope="col">Department</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col"><span class="bc-sr-only">Actions</span></th></tr></thead>
@@ -233,7 +233,7 @@ export function render({ pathname, ctx }) {
         </table>
       </div>`;
   } else if (layout === 'job-cards') {
-    contentHtml = `<div class="bc-job-cards" data-bc-source="hyperui:marketing/cards/1">${openJobs.map(renderCard).join('')}</div>`;
+    contentHtml = `<div class="bc-job-cards">${openJobs.map(renderCard).join('')}</div>`;
   } else {
     contentHtml = `<div class="bc-grid">${openJobs.map(renderCard).join('')}</div>`;
   }

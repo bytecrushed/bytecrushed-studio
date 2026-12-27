@@ -149,6 +149,77 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </section>`;
     }
 
+    if (layout === 'hero-split') {
+      return `<section class="bc-hero bc-hero-split">
+        <div class="bc-container bc-hero-split-grid">
+          <div class="bc-hero-split-copy">
+            ${eyebrowHtml}
+            <h1 class="bc-display">${headingText}</h1>
+            ${leadHtml}
+            ${ctas}
+          </div>
+          <div class="bc-hero-split-media">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '4 / 3' }, 'bc-hero-split-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-wide') {
+      return `<section class="bc-hero bc-hero-wide">
+        <div class="bc-container bc-hero-wide-grid">
+          <div class="bc-hero-wide-copy">
+            ${eyebrowHtml}
+            <h1 class="bc-display">${headingText}</h1>
+            ${leadHtml}
+            ${ctas}
+          </div>
+          <div class="bc-hero-wide-media">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '16 / 9' }, 'bc-hero-wide-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-centered') {
+      return `<section class="bc-hero bc-hero-centered">
+        <div class="bc-container bc-hero-centered-inner">
+          ${eyebrowHtml}
+          <h1 class="bc-display">${headingText}</h1>
+          ${leadHtml}
+          ${ctas}
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-product') {
+      return `<section class="bc-hero bc-hero-product">
+        <div class="bc-container bc-hero-product-grid">
+          <div class="bc-hero-product-copy">
+            ${eyebrowHtml}
+            <h1 class="bc-display">${headingText}</h1>
+            ${leadHtml}
+            ${ctas}
+          </div>
+          <div class="bc-hero-product-frame">
+            ${ctx.renderImageSlot(d.heroImage, { ...slotDef, aspectRatio: '16 / 10' }, 'bc-hero-product-img')}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'hero-image-led') {
+      return `<section class="bc-hero bc-bg-section bc-hero-image-led">
+        ${bgLayer(d.heroImage, slotDef)}
+        <div class="bc-container bc-bg-content bc-hero-image-led-inner">
+          ${eyebrowHtml}
+          <h1 class="bc-display">${headingText}</h1>
+          ${leadHtml}
+          ${ctas}
+        </div>
+      </section>`;
+    }
+
     // Default: editorial-frame
     return `<section class="bc-hero bc-hero-frame">
       <div class="bc-container">
@@ -194,7 +265,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     </div>`;
 
     if (layout === 'feature-grid' || layout === 'feature-wall') {
-      return `<section class="bc-block bc-block-feature-grid bc-section" data-bc-source="hyperui:marketing/feature-grids/1">
+      return `<section class="bc-block bc-block-feature-grid bc-section">
         <div class="bc-container">
           <div class="bc-section-intro bc-section-intro-center">${head}</div>
           <div class="bc-grid" data-bc-no-edit="1">${items.map(gridCard).join('')}</div>
@@ -203,7 +274,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'feature-split') {
-      return `<section class="bc-block bc-block-feature-split bc-section" data-bc-source="hyperui:marketing/feature-grids/2">
+      return `<section class="bc-block bc-block-feature-split bc-section">
         <div class="bc-container bc-feature-split">
           <div class="bc-section-intro">${head}</div>
           <div class="bc-feature-split-list" data-bc-no-edit="1">${items
@@ -216,7 +287,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'feature-steps') {
-      return `<section class="bc-block bc-block-feature-steps bc-section" data-bc-source="hyperui:marketing/feature-grids/5">
+      return `<section class="bc-block bc-block-feature-steps bc-section">
         <div class="bc-container">
           <div class="bc-section-intro bc-section-intro-center">${head}</div>
           <div class="bc-grid" data-bc-no-edit="1">${items
@@ -509,7 +580,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const statIcon = `<span class="bc-stat-icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="26" height="26"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg></span>`;
 
     if (layout === 'stat-bordered' || layout === 'stat-bar') {
-      return `<section class="bc-block bc-block-stat-bordered bc-section" data-bc-source="hyperui:marketing/stats/1">
+      return `<section class="bc-block bc-block-stat-bordered bc-section">
         <div class="bc-container">
           ${statHead}
           <div class="bc-stat-bordered-grid" data-bc-no-edit="1">${metrics
@@ -520,7 +591,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'stat-icon') {
-      return `<section class="bc-block bc-block-stat-icon bc-section" data-bc-source="hyperui:application/stats/4">
+      return `<section class="bc-block bc-block-stat-icon bc-section">
         <div class="bc-container">
           ${statHead}
           <div class="bc-grid">${metrics
@@ -531,7 +602,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'stat-stacked') {
-      return `<section class="bc-block bc-block-stat-stacked bc-section" data-bc-source="hyperui:application/stats/6">
+      return `<section class="bc-block bc-block-stat-stacked bc-section">
         <div class="bc-container">
           ${statHead}
           <div class="bc-grid">${metrics
@@ -609,7 +680,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const quoteHead = `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
 
     if (layout === 'quote-cards' || layout === 'quote-wall') {
-      return `<section class="bc-block bc-block-quote-cards bc-section bc-section-muted" data-bc-source="hyperui:marketing/testimonials/2">
+      return `<section class="bc-block bc-block-quote-cards bc-section bc-section-muted">
         <div class="bc-container">
           ${d.heading ? quoteHead : ''}
           <div class="bc-quote-cards" data-bc-no-edit="1">${quotes
@@ -625,7 +696,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'quote-rating') {
-      return `<section class="bc-block bc-block-quote-rating bc-section" data-bc-source="hyperui:marketing/testimonials/3">
+      return `<section class="bc-block bc-block-quote-rating bc-section">
         <div class="bc-container">
           ${d.heading ? quoteHead : ''}
           <div class="bc-quote-rating-list" data-bc-no-edit="1">${quotes
@@ -643,7 +714,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
 
     if (layout === 'quote-centered') {
       const lead = quotes[0] || {};
-      return `<section class="bc-block bc-block-quote-centered bc-section" data-bc-source="hyperui:marketing/testimonials/1">
+      return `<section class="bc-block bc-block-quote-centered bc-section">
         <div class="bc-container bc-quote-centered">
           ${d.heading ? quoteHead : ''}
           ${lead.quote ? `<figure class="bc-quote-centered-figure" data-bc-no-edit="1">
@@ -704,7 +775,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     const teamHead = `<div class="bc-section-intro">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2></div>`;
 
     if (layout === 'team-cards' || layout === 'team-grid') {
-      return `<section class="bc-block bc-block-team-cards bc-section" data-bc-source="hyperui:marketing/team-sections/1">
+      return `<section class="bc-block bc-block-team-cards bc-section">
         <div class="bc-container">
           ${d.heading || d.eyebrow ? teamHead : ''}
           <div class="bc-team-cards" data-bc-no-edit="1">${members
@@ -721,7 +792,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'team-profiles') {
-      return `<section class="bc-block bc-block-team-profiles bc-section" data-bc-source="hyperui:marketing/team-sections/2">
+      return `<section class="bc-block bc-block-team-profiles bc-section">
         <div class="bc-container">
           ${d.heading || d.eyebrow ? teamHead : ''}
           <div class="bc-team-profiles" data-bc-no-edit="1">${members
@@ -739,7 +810,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'team-compact') {
-      return `<section class="bc-block bc-block-team-compact bc-section" data-bc-source="hyperui:marketing/team-sections/3">
+      return `<section class="bc-block bc-block-team-compact bc-section">
         <div class="bc-container">
           ${d.heading ? `<h2 class="bc-h2 bc-team-compact-title">${esc(d.heading)}</h2>` : ''}
           <div class="bc-team-compact" data-bc-no-edit="1">${members
@@ -827,7 +898,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     </div>`;
 
     if (layout === 'pricing-cards' || layout === 'pricing-toggle' || layout === 'pricing-simple') {
-      return `<section class="bc-block bc-block-pricing-cards bc-section" data-bc-source="hyperui:marketing/pricing/2">
+      return `<section class="bc-block bc-block-pricing-cards bc-section">
         <div class="bc-container">
           ${pricingHead}
           <div class="bc-grid">${tiers.map(pricingCard).join('')}</div>
@@ -836,7 +907,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'pricing-featured') {
-      return `<section class="bc-block bc-block-pricing-featured bc-section" data-bc-source="hyperui:marketing/pricing/1">
+      return `<section class="bc-block bc-block-pricing-featured bc-section">
         <div class="bc-container">
           ${pricingHead}
           <div class="bc-pricing-featured-grid">${tiers.map(pricingCard).join('')}</div>
@@ -848,7 +919,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       const featureRows = Array.from(
         new Set(tiers.flatMap((t) => (Array.isArray(t.features) ? t.features : [])))
       );
-      return `<section class="bc-block bc-block-pricing-table bc-section" data-bc-source="hyperui:marketing/pricing/4">
+      return `<section class="bc-block bc-block-pricing-table bc-section">
         <div class="bc-container">
           ${pricingHead}
           <div class="bc-pricing-matrix-wrap" data-bc-no-edit="1">
@@ -906,7 +977,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     </details>`;
 
     if (layout === 'faq-accordion' || layout === 'faq-list') {
-      return `<section class="bc-block bc-block-faq-accordion bc-section" data-bc-source="hyperui:marketing/faqs/1">
+      return `<section class="bc-block bc-block-faq-accordion bc-section">
         <div class="bc-container bc-faq-list">
           ${faqHead}
           ${items.map(faqItem).join('')}
@@ -915,7 +986,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'faq-divided') {
-      return `<section class="bc-block bc-block-faq-divided bc-section" data-bc-source="hyperui:marketing/faqs/2">
+      return `<section class="bc-block bc-block-faq-divided bc-section">
         <div class="bc-container bc-faq-divided">
           ${faqHead}
           <div data-bc-no-edit="1">${items
@@ -931,7 +1002,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'faq-panel') {
-      return `<section class="bc-block bc-block-faq-panel bc-section bc-section-muted" data-bc-source="hyperui:marketing/faqs/3">
+      return `<section class="bc-block bc-block-faq-panel bc-section bc-section-muted">
         <div class="bc-container bc-faq-panel">
           ${faqHead}
           <div class="bc-faq-panel-list" data-bc-no-edit="1">${items
@@ -1026,7 +1097,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
             : layout;
 
     if (effectiveLayout === 'cta-split') {
-      return `<section class="bc-block bc-block-cta-split bc-section" data-bc-source="hyperui:marketing/ctas/1">
+      return `<section class="bc-block bc-block-cta-split bc-section">
         <div class="bc-container bc-split">
           <div>${copy}${actionsRow()}</div>
           <div>${ctx.renderImageSlot(d.bannerImage, { ...bannerSlot, aspectRatio: '4 / 3' })}</div>
@@ -1035,7 +1106,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (effectiveLayout === 'cta-offset') {
-      return `<section class="bc-block bc-block-cta-offset bc-section" data-bc-source="hyperui:marketing/ctas/3">
+      return `<section class="bc-block bc-block-cta-offset bc-section">
         <div class="bc-container bc-split">
           <div>${copy}${actionsRow()}</div>
           <div style="position:relative; padding:2rem 0 0 2rem;">
@@ -1047,14 +1118,14 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (effectiveLayout === 'cta-overlay') {
-      return `<section class="bc-block bc-block-cta-overlay bc-section bc-bg-section bc-cta-background" data-bc-source="bytecrushed:cta-overlay">
+      return `<section class="bc-block bc-block-cta-overlay bc-section bc-bg-section bc-cta-background">
         ${bgLayer(d.backgroundImage || d.bannerImage, bgSlot)}
         <div class="bc-container bc-bg-content bc-cta-background-inner">${copy}${actionsRow()}</div>
       </section>`;
     }
 
     if (effectiveLayout === 'cta-centered') {
-      return `<section class="bc-block bc-block-cta-centered bc-section bc-section-muted" data-bc-source="hyperui:marketing/banners/1">
+      return `<section class="bc-block bc-block-cta-centered bc-section bc-section-muted">
         <div class="bc-container bc-cta-band">
           ${copy}
           ${centeredActions()}
@@ -1062,7 +1133,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </section>`;
     }
 
-    return `<section class="bc-block bc-block-cta-band bc-section" data-bc-source="hyperui:marketing/ctas/7">
+    return `<section class="bc-block bc-block-cta-band bc-section">
       <div class="bc-container">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.5rem; padding:clamp(1.75rem,4vw,2.75rem); border-radius:var(--radius); background:hsl(var(--foreground)); color:hsl(var(--background));">
           <div style="max-width:54ch;">
@@ -1103,7 +1174,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     `;
 
     if (layout === 'logo-cloud-titled') {
-      return `<section class="bc-block bc-block-logo-cloud-titled bc-section" data-bc-source="hyperui:marketing/logo-clouds/2">
+      return `<section class="bc-block bc-block-logo-cloud-titled bc-section">
         <div class="bc-container">
           <div class="bc-section-intro bc-section-intro-center">${intro}</div>
           ${grid}
@@ -1112,7 +1183,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
     }
 
     if (layout === 'logo-cloud-panel') {
-      return `<section class="bc-block bc-block-logo-cloud-panel bc-section" data-bc-source="hyperui:marketing/logo-clouds/4">
+      return `<section class="bc-block bc-block-logo-cloud-panel bc-section">
         <div class="bc-container">
           ${d.heading || d.eyebrow || d.description ? `<div class="bc-section-intro">${intro}</div>` : ''}
           <div class="bc-logo-cloud-panel">${grid}</div>
@@ -1120,7 +1191,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </section>`;
     }
 
-    return `<section class="bc-block bc-block-logo-cloud-grid bc-section" data-bc-source="hyperui:marketing/logo-clouds/1">
+    return `<section class="bc-block bc-block-logo-cloud-grid bc-section">
       <div class="bc-container">
         ${d.eyebrow ? `<p class="bc-logo-cloud-caption">${esc(d.eyebrow)}</p>` : ''}
         ${grid}
@@ -1158,7 +1229,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       : '';
 
     if (layout === 'newsletter-centered') {
-      return `<section class="bc-block bc-block-newsletter-centered bc-section" data-bc-source="hyperui:marketing/newsletter-signup/2">
+      return `<section class="bc-block bc-block-newsletter-centered bc-section">
         <div class="bc-container">
           <div class="bc-newsletter-panel bc-newsletter-panel-center">
             ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
@@ -1177,7 +1248,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
             .map((benefit) => `<li>${esc(benefit)}</li>`)
             .join('')}</ul>`
         : '';
-      return `<section class="bc-block bc-block-newsletter-dark bc-section" data-bc-source="hyperui:marketing/newsletter-signup/4">
+      return `<section class="bc-block bc-block-newsletter-dark bc-section">
         <div class="bc-container">
           <div class="bc-newsletter-panel bc-newsletter-panel-dark">
             <div class="bc-newsletter-copy">
@@ -1195,7 +1266,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       </section>`;
     }
 
-    return `<section class="bc-block bc-block-newsletter-inline bc-section" data-bc-source="hyperui:marketing/newsletter-signup/1">
+    return `<section class="bc-block bc-block-newsletter-inline bc-section">
       <div class="bc-container">
         <div class="bc-newsletter-inline">
           ${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}
@@ -1204,6 +1275,64 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
           ${form}
           ${help}
         </div>
+      </div>
+    </section>`;
+  }
+
+  if (type === 'process') {
+    const steps = Array.isArray(d.steps) ? d.steps : [];
+    const head = `<div class="bc-section-intro bc-section-intro-center">${d.eyebrow ? `<span class="bc-eyebrow">${esc(d.eyebrow)}</span>` : ''}<h2 class="bc-h1">${esc(d.heading || '')}</h2>${d.description ? `<p class="bc-lead">${esc(d.description)}</p>` : ''}</div>`;
+    const stepMeta = (step) => (step.meta ? `<span class="bc-process-meta">${esc(step.meta)}</span>` : '');
+
+    if (layout === 'process-numbered') {
+      return `<section class="bc-block bc-block-process-numbered bc-section">
+        <div class="bc-container">
+          ${head}
+          <ol class="bc-process-numbered" data-bc-no-edit="1">${steps
+            .map(
+              (step, index) => `<li class="bc-process-numbered-item">
+                <span class="bc-process-number" aria-hidden="true">${index + 1}</span>
+                ${stepMeta(step)}
+                <h3>${esc(step.title)}</h3>
+                <p class="bc-muted">${esc(step.description)}</p>
+              </li>`
+            )
+            .join('')}</ol>
+        </div>
+      </section>`;
+    }
+
+    if (layout === 'process-steps') {
+      return `<section class="bc-block bc-block-process-steps bc-section">
+        <div class="bc-container">
+          ${head}
+          <ol class="bc-process-steps" data-bc-no-edit="1">${steps
+            .map(
+              (step, index) => `<li class="bc-process-step ${index === 0 ? 'is-current' : ''}">
+                <span class="bc-process-step-dot" aria-hidden="true">${index + 1}</span>
+                <div><h3>${esc(step.title)}</h3><p class="bc-muted">${esc(step.description)}</p>${stepMeta(step)}</div>
+              </li>`
+            )
+            .join('')}</ol>
+        </div>
+      </section>`;
+    }
+
+    return `<section class="bc-block bc-block-process-timeline bc-section">
+      <div class="bc-container">
+        ${head}
+        <ol class="bc-process-timeline" data-bc-no-edit="1">${steps
+          .map(
+            (step, index) => `<li class="bc-process-timeline-item">
+              <div class="bc-process-timeline-marker" aria-hidden="true">${index + 1}</div>
+              <div class="bc-process-timeline-body">
+                ${stepMeta(step)}
+                <h3>${esc(step.title)}</h3>
+                <p class="bc-muted">${esc(step.description)}</p>
+              </div>
+            </li>`
+          )
+          .join('')}</ol>
       </div>
     </section>`;
   }
@@ -1224,7 +1353,7 @@ export function renderSectionHtml(type, layout, sectionData, ctx, moduleId = typ
       : '';
 
     if (layout === 'announcement-card') {
-      return `<section class="bc-block bc-block-announcement-card bc-section" data-bc-source="hyperui:marketing/announcements/4">
+      return `<section class="bc-block bc-block-announcement-card bc-section">
         <div class="bc-container">
           <div class="bc-announcement bc-announcement-card bc-announcement-${tone}" data-bc-announcement="announcement" ${dismissible ? 'data-bc-dismissible="1"' : ''}>
             <div class="bc-announcement-body">

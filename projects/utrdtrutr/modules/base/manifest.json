@@ -12,22 +12,136 @@
       "id": "header-classic",
       "group": "header",
       "name": "Default",
-      "description": "The default layout.",
+      "description": "Minimal bar with text navigation.",
       "default": true
+    },
+    {
+      "id": "header-centered",
+      "group": "header",
+      "name": "Centered",
+      "description": "Centered brand over a navigation bar."
+    },
+    {
+      "id": "header-split",
+      "group": "header",
+      "name": "Split",
+      "description": "Split brand with icon and text navigation."
+    },
+    {
+      "id": "header-overlay",
+      "group": "header",
+      "name": "Overlay",
+      "description": "Transparent header over a hero."
+    },
+    {
+      "id": "header-utility",
+      "group": "header",
+      "name": "Utility",
+      "description": "Utility rail above the main navigation."
+    },
+    {
+      "id": "header-masthead",
+      "group": "header",
+      "name": "Masthead",
+      "description": "Large editorial masthead."
+    },
+    {
+      "id": "header-actions",
+      "group": "header",
+      "name": "Actions",
+      "description": "Navigation and actions aligned to the right."
+    },
+    {
+      "id": "header-icons",
+      "group": "header",
+      "name": "Icons",
+      "description": "Compact icon-only navigation."
+    },
+    {
+      "id": "header-account",
+      "group": "header",
+      "name": "Account",
+      "description": "Utility bar with account actions."
     },
     {
       "id": "mobile-sheet",
       "group": "mobile",
-      "name": "Default",
-      "description": "The default layout.",
+      "name": "Sheet",
+      "description": "Slide-out mobile navigation.",
       "default": true
     },
     {
       "id": "footer-minimal",
       "group": "footer",
-      "name": "Default",
-      "description": "The default layout.",
+      "name": "Minimal",
+      "description": "Minimal inline footer.",
       "default": true
+    },
+    {
+      "id": "footer-line",
+      "group": "footer",
+      "name": "Line",
+      "description": "Single-line legal footer."
+    },
+    {
+      "id": "footer-compact",
+      "group": "footer",
+      "name": "Compact",
+      "description": "Compact brand bar with links."
+    },
+    {
+      "id": "footer-centered",
+      "group": "footer",
+      "name": "Centered",
+      "description": "Centered editorial footer."
+    },
+    {
+      "id": "footer-statement",
+      "group": "footer",
+      "name": "Statement",
+      "description": "Large statement brand footer."
+    },
+    {
+      "id": "footer-columns",
+      "group": "footer",
+      "name": "Columns",
+      "description": "Multi-column editorial footer."
+    },
+    {
+      "id": "footer-wide",
+      "group": "footer",
+      "name": "Wide",
+      "description": "Wide brand footer."
+    },
+    {
+      "id": "footer-newsletter",
+      "group": "footer",
+      "name": "Newsletter",
+      "description": "Newsletter signup with link columns."
+    },
+    {
+      "id": "footer-social",
+      "group": "footer",
+      "name": "Social",
+      "description": "Company info with social links."
+    },
+    {
+      "id": "footer-sitemap",
+      "group": "footer",
+      "name": "Sitemap",
+      "description": "Four-column sitemap footer."
+    },
+    {
+      "id": "footer-cta",
+      "group": "footer",
+      "name": "CTA",
+      "description": "Call-to-action band above columns."
+    },
+    {
+      "id": "footer-slim",
+      "group": "footer",
+      "name": "Slim",
+      "description": "Slim footer with back to top."
     }
   ],
   "imageSlots": {

@@ -715,8 +715,16 @@ test('Global dev-managed Stripe payments: verify, checkout session, status sync,
     assert.equal(createSessionCall.params['line_items[0][quantity]'], '2');
 
     // Stock is NOT deducted before payment completes
-    const storeMid = JSON.parse(fs.readFileSync(path.join(shopDir, 'data', 'store.json'), 'utf8'));
-    assert.equal(storeMid.products[0].stock, initialStock);
+    const { DatabaseSync } = await import('node:sqlite');
+    const readProductStock = (prodId) => {
+      const db = new DatabaseSync(path.join(shopDir, 'data', 'site.db'));
+      try {
+        return db.prepare('SELECT stock FROM store_products WHERE id = ?').get(prodId)?.stock;
+      } finally {
+        db.close();
+      }
+    };
+    assert.equal(readProductStock(firstProd.id), initialStock);
 
     // 2. Return verification confirms payment and deducts stock exactly once
     const statusRes1 = await fetch(`${preview.url}/api/public/store/checkout-status?session_id=cs_test_1`);
@@ -728,8 +736,7 @@ test('Global dev-managed Stripe payments: verify, checkout session, status sync,
 
     // Calling status again must be idempotent (no double stock deduction)
     await fetch(`${preview.url}/api/public/store/checkout-status?session_id=cs_test_1`);
-    const storeAfterPay = JSON.parse(fs.readFileSync(path.join(shopDir, 'data', 'store.json'), 'utf8'));
-    assert.equal(storeAfterPay.products[0].stock, initialStock - 2);
+    assert.equal(readProductStock(firstProd.id), initialStock - 2);
 
     // 3. Invalid webhook signature is rejected
     const badWh = await fetch(`${preview.url}/api/public/store/webhook`, {

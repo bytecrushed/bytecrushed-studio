@@ -77,7 +77,7 @@ export function render({ ctx }) {
       </section>`;
   } else if (layout === 'booking-steps') {
     bodyHtml = `
-      <section class="bc-section bc-booking-steps" data-bc-source="hyperui:application/steps/1">
+      <section class="bc-section bc-booking-steps">
         <div class="bc-container" style="max-width:760px;">
           <div style="text-align:center; margin-bottom:2rem;">
             <h1 class="bc-display">${esc(settings.heading)}</h1>
@@ -93,7 +93,7 @@ export function render({ ctx }) {
       </section>`;
   } else if (layout === 'booking-form') {
     bodyHtml = `
-      <section class="bc-section bc-booking-form" data-bc-source="hyperui:application/form-layouts/1">
+      <section class="bc-section bc-booking-form">
         <div class="bc-container bc-booking-form-grid">
           <div class="bc-booking-form-copy">
             <h1 class="bc-display">${esc(settings.heading)}</h1>

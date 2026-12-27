@@ -12,9 +12,24 @@
   "layouts": [
     {
       "id": "spotlight-stack",
-      "name": "Default",
-      "description": "The default layout.",
+      "name": "Spotlight Stack",
+      "description": "Editorial spotlight stack.",
       "default": true
+    },
+    {
+      "id": "masonry-flow",
+      "name": "Masonry Flow",
+      "description": "Masonry image grid."
+    },
+    {
+      "id": "contact-sheet",
+      "name": "Contact Sheet",
+      "description": "Dense contact-sheet grid."
+    },
+    {
+      "id": "horizontal-filmstrip",
+      "name": "Filmstrip",
+      "description": "Horizontal image rail."
     }
   ],
   "imageSlots": {
@@ -91,7 +106,10 @@
     "layout": {
       "type": "select",
       "options": [
-        "spotlight-stack"
+        "spotlight-stack",
+        "masonry-flow",
+        "contact-sheet",
+        "horizontal-filmstrip"
       ],
       "default": "spotlight-stack",
       "label": "Layout"

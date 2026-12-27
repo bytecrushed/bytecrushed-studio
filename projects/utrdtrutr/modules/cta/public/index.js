@@ -6,11 +6,10 @@ export function matchRoute() {
 }
 
 export function render({ ctx }) {
-  const mod = ctx.getModule?.('cta');
   const data = ctx.readModuleData('cta', {});
   const layout =
-    mod?.registration?.config?.layout ||
     (typeof ctx.getModuleLayout === 'function' ? ctx.getModuleLayout('cta') : '') ||
+    ctx.getModule?.('cta')?.registration?.config?.layout ||
     'cta-band';
   return {
     title: data.heading || 'Call to Action',

@@ -1004,6 +1004,7 @@ function renderPublicDocument({ project, headerHtml, bodyHtml, footerHtml, overl
   <link rel="stylesheet" href="${assetUrl('/theme.css')}" />
   <link rel="stylesheet" href="${assetUrl('/site.css')}" />
   <link rel="stylesheet" href="${assetUrl('/design.css')}" />
+  ${fs.existsSync(path.join(PUBLIC_DIR, 'blocks.css')) ? `<link rel="stylesheet" href="${assetUrl('/blocks.css')}" />` : ''}
 </head>
 <body class="${bodyClass}">
   ${headerHtml}
@@ -1167,14 +1168,18 @@ function isInlinePageAvailable(page, modules, project = null) {
   return true;
 }
 
-function computeOwnerStats(modules) {
+function computeOwnerStats(modules, ctx = null) {
   const badges = {};
   const summaries = {};
   const attention = [];
   const hasMod = (id) => modules.some((m) => m.id === id);
 
   if (hasMod('store')) {
-    const store = readJson(path.join(DATA_DIR, 'store.json'), {});
+    const storeMod = modules.find((m) => m.id === 'store');
+    const store =
+      ctx && typeof storeMod?.shared?.getStoreData === 'function'
+        ? storeMod.shared.getStoreData(ctx)
+        : readJson(path.join(DATA_DIR, 'store.json'), {});
     const orders = Array.isArray(store.orders) ? store.orders : [];
     const products = Array.isArray(store.products) ? store.products : [];
     const reviews = Array.isArray(store.reviews) ? store.reviews : [];
@@ -1349,7 +1354,7 @@ async function renderOwnerShell({
   const siteTitle = project.siteSettings?.siteTitle || project.businessDetails?.businessName || project.name || 'Website';
   const monogram = String(siteTitle).trim().slice(0, 2).toUpperCase() || 'BC';
   const logoUrl = project.businessDetails?.brandLogo?.url || '';
-  const stats = computeOwnerStats(modules);
+  const stats = computeOwnerStats(modules, ctx);
 
   const workspaceNav = [
     { id: 'overview', href: '/manage', label: 'Overview', shortLabel: 'Home', icon: 'overview', badge: stats.totalAttention || 0 },
@@ -1580,7 +1585,7 @@ const server = http.createServer(async (req, res) => {
     const project = loadProject();
 
     // Static generated assets (no module loading needed)
-    if (pathname === '/theme.css' || pathname === '/design.css' || pathname === '/site.css' || pathname === '/site.js' || pathname === '/inline-edit.js' || pathname === '/owner.css' || pathname === '/owner.js') {
+    if (pathname === '/theme.css' || pathname === '/design.css' || pathname === '/site.css' || pathname === '/blocks.css' || pathname === '/site.js' || pathname === '/inline-edit.js' || pathname === '/owner.css' || pathname === '/owner.js') {
       const filePath = path.join(PUBLIC_DIR, pathname.slice(1));
       if (fs.existsSync(filePath)) {
         const ext = path.extname(filePath);
@@ -1651,9 +1656,13 @@ const server = http.createServer(async (req, res) => {
       );
 
       const cookieName = getOwnerCookieName(project);
+      const isHttps =
+        String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() === 'https' ||
+        Boolean(req.socket?.encrypted);
+      const secureAttr = isHttps ? '; Secure' : '';
       const setCookies = [
-        `${cookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`,
-        `${LEGACY_COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0`
+        `${cookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secureAttr}`,
+        `${LEGACY_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax${secureAttr}; Max-Age=0`
       ];
       if ((req.headers.accept || '').includes('application/json')) {
         return sendJson(res, 200, { ok: true, role: project.ownerAuth?.role || 'owner' }, { 'Set-Cookie': setCookies });
@@ -1664,9 +1673,13 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/owner/auth-logout' && req.method === 'POST') {
       const cookieName = getOwnerCookieName(project);
+      const isHttps =
+        String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() === 'https' ||
+        Boolean(req.socket?.encrypted);
+      const secureAttr = isHttps ? '; Secure' : '';
       const clearCookies = [
-        `${cookieName}=; Path=/; HttpOnly; Max-Age=0`,
-        `${LEGACY_COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0`
+        `${cookieName}=; Path=/; HttpOnly; SameSite=Lax${secureAttr}; Max-Age=0`,
+        `${LEGACY_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax${secureAttr}; Max-Age=0`
       ];
       res.writeHead(302, { Location: '/manage/sign-in', 'Set-Cookie': clearCookies });
       return res.end();
@@ -1722,7 +1735,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/owner/bootstrap' && req.method === 'GET') {
         const baseMod = modules.find((m) => m.id === 'base');
         const nav = baseMod?.shared?.getEffectiveNavigation ? baseMod.shared.getEffectiveNavigation(ctx) : [];
-        const stats = computeOwnerStats(modules);
+        const stats = computeOwnerStats(modules, ctx);
         const safeProject = {
           id: project.id,
           name: project.name,
@@ -2071,7 +2084,7 @@ const server = http.createServer(async (req, res) => {
 
       // Overview / Command Center (/manage)
       if (!subPath || segment === 'overview') {
-        const stats = computeOwnerStats(modules);
+        const stats = computeOwnerStats(modules, ctx);
         const siteTitle = project.siteSettings?.siteTitle || project.businessDetails?.businessName || project.name || 'Website';
         const mediaCount = collectSiteMedia().length;
         const featureMods = modules.filter((m) => m.id !== 'base' && m.id !== 'about' && m.owner?.renderOwnerPage);

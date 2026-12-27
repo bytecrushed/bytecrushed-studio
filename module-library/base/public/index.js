@@ -582,7 +582,7 @@ export function renderFooter({ ctx }) {
       </div>`;
   } else if (footerType === 'newsletter') {
     bodyInner = `
-      <div class="bc-footer-newsletter" data-bc-source="hyperui:marketing/footers/1">
+      <div class="bc-footer-newsletter">
         <div class="bc-footer-newsletter-copy">
           ${footerLogo}
           ${showFooterTitle ? `<div class="bc-footer-newsletter-title">${esc(title)}</div>` : ''}
@@ -611,7 +611,7 @@ export function renderFooter({ ctx }) {
       </div>`;
   } else if (footerType === 'social') {
     bodyInner = `
-      <div class="bc-footer-social" data-bc-source="hyperui:marketing/footers/5">
+      <div class="bc-footer-social">
         <div>
           ${footerLogo}
           ${showFooterTitle ? `<div class="bc-footer-social-title">${esc(title)}</div>` : ''}
@@ -625,7 +625,7 @@ export function renderFooter({ ctx }) {
       </div>`;
   } else if (footerType === 'sitemap') {
     bodyInner = `
-      <div class="bc-footer-sitemap" data-bc-source="hyperui:marketing/footers/3">
+      <div class="bc-footer-sitemap">
         <div class="bc-footer-col">
           ${footerLogo}
           ${showFooterTitle ? `<div class="bc-footer-title">${esc(title)}</div>` : ''}
@@ -641,7 +641,7 @@ export function renderFooter({ ctx }) {
       </div>`;
   } else if (footerType === 'cta') {
     bodyInner = `
-      <div class="bc-footer-cta" data-bc-source="hyperui:marketing/footers/4">
+      <div class="bc-footer-cta">
         <div>
           <h2 class="bc-h2">${esc(footer.ctaHeading || 'Ready to get started?')}</h2>
           <p class="bc-muted">${esc(footer.ctaDescription || footer.brandDescription || '')}</p>
@@ -663,7 +663,7 @@ export function renderFooter({ ctx }) {
       </div>`;
   } else if (footerType === 'slim') {
     bodyInner = `
-      <div class="bc-footer-slim" data-bc-source="hyperui:marketing/footers/6">
+      <div class="bc-footer-slim">
         <span>${esc(footer.copyrightText || '')}</span>
         <nav class="bc-footer-line-links">${linksHtml}</nav>
         <a href="#top" class="bc-footer-backtop">Back to top ↑</a>

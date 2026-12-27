@@ -558,19 +558,6 @@ function renderCheckoutPage({ data, ctx }) {
           const errEl = document.getElementById('bc-co-error');
           const nameInput = document.getElementById('bc-co-name');
           const emailInput = document.getElementById('bc-co-email');
-          function findVariant(prod, item) {
-            return prod && item && item.variantId && Array.isArray(prod.variants)
-              ? prod.variants.find((variant) => variant.id === item.variantId)
-              : null;
-          }
-          function itemPrice(prod, item) {
-            const variant = findVariant(prod, item);
-            return Number(variant ? variant.price : (prod ? prod.price : 0));
-          }
-          function itemLabel(prod, item) {
-            const variant = findVariant(prod, item);
-            return String(prod ? prod.name : '') + (variant && variant.label ? ' — ' + variant.label : '');
-          }
 
           if (window.bcCurrentUser) {
             if (nameInput && !nameInput.value && window.bcCurrentUser.name) nameInput.value = window.bcCurrentUser.name;
@@ -872,18 +859,18 @@ export function render({ pathname = '/shop', reqUrl, ctx }) {
           .join('')}
       </div>`;
   } else if (layout === 'store-grid') {
-    catalogHtml = `<div class="bc-store-grid" data-bc-source="hyperui:marketing/product-cards/1">${products.map(renderCard).join('')}</div>`;
+    catalogHtml = `<div class="bc-store-grid">${products.map(renderCard).join('')}</div>`;
   } else if (layout === 'store-collection') {
     catalogHtml = `
       <div class="bc-store-category-chips">
         <a href="/shop" class="bc-badge ${!category ? 'is-active' : ''}" style="text-decoration:none;">All</a>
         ${categories.map((item) => `<a href="/shop?category=${encodeURIComponent(item)}" class="bc-badge ${category === item ? 'is-active' : ''}" style="text-decoration:none;">${esc(item)}</a>`).join('')}
       </div>
-      <div class="bc-store-grid" data-bc-source="hyperui:marketing/product-collections/1">${products.map(renderCard).join('')}</div>`;
+      <div class="bc-store-grid">${products.map(renderCard).join('')}</div>`;
   } else if (layout === 'store-featured') {
     const [featured, ...rest] = products;
     catalogHtml = featured
-      ? `<article class="bc-store-featured" data-bc-source="hyperui:templates/storefront/1">
+      ? `<article class="bc-store-featured">
           <a href="/shop/${esc(featured.slug || featured.id)}" class="bc-store-featured-media">${ctx.renderImageSlot(featured.productImage, { ...imgDef, aspectRatio: '4 / 3' })}</a>
           <div class="bc-store-featured-copy">
             <span class="bc-badge">${esc(featured.category)}</span>
@@ -896,7 +883,7 @@ export function render({ pathname = '/shop', reqUrl, ctx }) {
         ${rest.length ? `<div class="bc-store-grid">${rest.map(renderCard).join('')}</div>` : ''}`
       : '<p class="bc-muted">No products yet.</p>';
   } else if (layout === 'store-collection-filtered') {
-    catalogHtml = `<div class="bc-store-grid" data-bc-source="hyperui:marketing/product-collections/4">${products.map(renderCard).join('')}</div>`;
+    catalogHtml = `<div class="bc-store-grid">${products.map(renderCard).join('')}</div>`;
   } else {
     catalogHtml = `<div class="bc-grid">${products.map(renderCard).join('')}</div>`;
   }

@@ -11,10 +11,25 @@
   ],
   "layouts": [
     {
-      "id": "split-editorial",
-      "name": "Default",
-      "description": "The default layout.",
+      "id": "login-split",
+      "name": "Split",
+      "description": "Copy and image beside the auth card.",
       "default": true
+    },
+    {
+      "id": "login-card",
+      "name": "Card",
+      "description": "Centered auth card."
+    },
+    {
+      "id": "login-panel",
+      "name": "Panel",
+      "description": "Auth card over a background image."
+    },
+    {
+      "id": "split-editorial",
+      "name": "Split Editorial",
+      "description": "Original split auth layout."
     }
   ],
   "imageSlots": {
@@ -55,9 +70,12 @@
     "layout": {
       "type": "select",
       "options": [
+        "login-split",
+        "login-card",
+        "login-panel",
         "split-editorial"
       ],
-      "default": "split-editorial",
+      "default": "login-split",
       "label": "Layout"
     }
   },

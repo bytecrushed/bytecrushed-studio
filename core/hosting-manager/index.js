@@ -339,7 +339,7 @@ export function stopAllHostedSites() {
 
 function copyProjectSnapshot(srcDir, destDir) {
   ensureDir(destDir);
-  const items = ['server.js', 'package.json', 'project.json', 'modules', 'public'];
+  const items = ['server.js', 'package.json', 'project.json', 'README.md', '.env.example', 'modules', 'public'];
   for (const item of items) {
     const src = path.join(srcDir, item);
     if (fs.existsSync(src)) {

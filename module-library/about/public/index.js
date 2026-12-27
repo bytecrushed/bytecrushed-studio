@@ -53,7 +53,7 @@ export function render({ ctx }) {
     return {
       title: data.heading || 'About Us',
       description: data.intro || '',
-      html: `<section class="bc-block bc-block-about-split bc-section" data-bc-source="hyperui:marketing/sections/1">
+      html: `<section class="bc-block bc-block-about-split bc-section">
         <div class="bc-container bc-split bc-about-split">
           <div>
             ${logoHtml}
@@ -73,7 +73,7 @@ export function render({ ctx }) {
     return {
       title: data.heading || 'About Us',
       description: data.intro || '',
-      html: `<section class="bc-block bc-block-about-wide bc-section" data-bc-source="hyperui:marketing/sections/2">
+      html: `<section class="bc-block bc-block-about-wide bc-section">
         <div class="bc-container bc-about-wide">
           <div class="bc-about-wide-copy">
             ${logoHtml}
@@ -93,7 +93,7 @@ export function render({ ctx }) {
     return {
       title: data.heading || 'About Us',
       description: data.intro || '',
-      html: `<section class="bc-block bc-block-about-stacked bc-section" data-bc-source="hyperui:marketing/sections/4">
+      html: `<section class="bc-block bc-block-about-stacked bc-section">
         <div class="bc-container bc-about-stacked">
           <div class="bc-about-stacked-copy">
             ${logoHtml}

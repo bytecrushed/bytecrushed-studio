@@ -11,10 +11,35 @@
   ],
   "layouts": [
     {
-      "id": "poster-grid",
-      "name": "Default",
-      "description": "The default layout.",
+      "id": "hero-split",
+      "name": "Split",
+      "description": "Copy beside a hero image.",
       "default": true
+    },
+    {
+      "id": "hero-wide",
+      "name": "Wide",
+      "description": "Narrow copy beside a wide hero image."
+    },
+    {
+      "id": "hero-centered",
+      "name": "Centered",
+      "description": "Centered headline, lead, and action."
+    },
+    {
+      "id": "hero-product",
+      "name": "Product",
+      "description": "Product copy beside a framed screenshot."
+    },
+    {
+      "id": "hero-image-led",
+      "name": "Image Led",
+      "description": "Full-bleed image with overlaid copy."
+    },
+    {
+      "id": "poster-grid",
+      "name": "Poster Grid",
+      "description": "Poster-style hero with a background image."
     }
   ],
   "imageSlots": {
@@ -61,9 +86,14 @@
     "layout": {
       "type": "select",
       "options": [
+        "hero-split",
+        "hero-wide",
+        "hero-centered",
+        "hero-product",
+        "hero-image-led",
         "poster-grid"
       ],
-      "default": "poster-grid",
+      "default": "hero-split",
       "label": "Layout"
     }
   },

@@ -56,7 +56,7 @@ export function render({ ctx }) {
   let layoutHtml = '';
   if (layout === 'contact-form' || layout === 'centered-form') {
     layoutHtml = `
-      <section class="bc-block bc-block-contact-form bc-section" data-bc-source="hyperui:marketing/contact-forms/1">
+      <section class="bc-block bc-block-contact-form bc-section">
         <div class="bc-container bc-contact-form">
           <div class="bc-contact-form-head">
             ${logoCentered}
@@ -70,7 +70,7 @@ export function render({ ctx }) {
       </section>`;
   } else if (layout === 'contact-grid') {
     layoutHtml = `
-      <section class="bc-block bc-block-contact-grid bc-section" data-bc-source="hyperui:marketing/contact-forms/4">
+      <section class="bc-block bc-block-contact-grid bc-section">
         <div class="bc-container bc-contact-grid">
           <div class="bc-contact-grid-head">
             ${logoHtml}
@@ -84,7 +84,7 @@ export function render({ ctx }) {
       </section>`;
   } else if (layout === 'contact-split' || layout === 'split-editorial') {
     layoutHtml = `
-      <section class="bc-block bc-block-contact-split bc-section" data-bc-source="hyperui:marketing/contact-forms/5">
+      <section class="bc-block bc-block-contact-split bc-section">
         <div class="bc-container bc-split bc-contact-split">
           <div>
             ${logoHtml}

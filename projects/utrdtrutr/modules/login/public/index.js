@@ -391,7 +391,7 @@ export function render({ req, pathname, reqUrl, ctx }) {
     </div>`;
 
   let bodyHtml = '';
-  if (layout === 'centered-card') {
+  if (layout === 'centered-card' || layout === 'login-card') {
     bodyHtml = `
       <section class="bc-section">
         <div class="bc-container" style="max-width:520px;">
@@ -401,6 +401,20 @@ export function render({ req, pathname, reqUrl, ctx }) {
             <p class="bc-muted" data-bc-edit="text">${esc(settings.description || '')}</p>
           </div>
           ${authCard}
+        </div>
+      </section>`;
+  } else if (layout === 'login-panel') {
+    bodyHtml = `
+      <section class="bc-section bc-bg-section bc-login-panel">
+        ${ctx.renderImageSlot(settings.authImage, { ...slotDef, aspectRatio: 'auto' }, 'bc-bg-image')}
+        <div class="bc-bg-overlay"></div>
+        <div class="bc-container bc-bg-content bc-login-panel-inner">
+          <div class="bc-login-panel-card">
+            ${logoCentered}
+            <h1 class="bc-h1">${esc(settings.heading)}</h1>
+            <p class="bc-muted">${esc(settings.description || '')}</p>
+            ${authCard}
+          </div>
         </div>
       </section>`;
   } else {
@@ -558,16 +572,20 @@ export function render({ req, pathname, reqUrl, ctx }) {
 }
 
 export async function handleApi({ req, parts, body, ctx }) {
-  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || (req.socket?.encrypted ? 'https' : 'http'))
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
   const prefix = String(req.headers['x-forwarded-prefix'] || '').replace(/\/+$/, '');
   const origin = `${proto}://${host}${prefix}`;
+  const secureAttr = proto === 'https' ? '; Secure' : '';
 
   if (req.method === 'POST' && parts[3] === 'register') {
     try {
       const result = await registerUser(ctx, { ...body, origin });
       const headers = result.token
-        ? { 'Set-Cookie': `bc_user_session=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Lax` }
+        ? { 'Set-Cookie': `bc_user_session=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Lax${secureAttr}` }
         : {};
       return {
         status: 201,
@@ -583,7 +601,7 @@ export async function handleApi({ req, parts, body, ctx }) {
       const { user, token } = verifyEmailToken(ctx, body.token);
       return {
         status: 200,
-        headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax` },
+        headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secureAttr}` },
         data: { ok: true, user }
       };
     } catch (err) {
@@ -615,7 +633,7 @@ export async function handleApi({ req, parts, body, ctx }) {
       }
       return {
         status: 200,
-        headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Lax` },
+        headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(result.token)}; Path=/; HttpOnly; SameSite=Lax${secureAttr}` },
         data: { ok: true, user: result.user }
       };
     } catch (err) {
@@ -627,7 +645,7 @@ export async function handleApi({ req, parts, body, ctx }) {
       const { user, token } = verifyTwoFactor(ctx, body);
       return {
         status: 200,
-        headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax` },
+        headers: { 'Set-Cookie': `bc_user_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secureAttr}` },
         data: { ok: true, user }
       };
     } catch (err) {
@@ -646,7 +664,7 @@ export async function handleApi({ req, parts, body, ctx }) {
     logoutSession(ctx, req);
     return {
       status: 200,
-      headers: { 'Set-Cookie': 'bc_user_session=; Path=/; HttpOnly; Max-Age=0' },
+      headers: { 'Set-Cookie': `bc_user_session=; Path=/; HttpOnly; SameSite=Lax${secureAttr}; Max-Age=0` },
       data: { ok: true }
     };
   }

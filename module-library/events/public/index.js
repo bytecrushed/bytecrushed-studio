@@ -55,7 +55,7 @@ export function render({ ctx }) {
           .join('')}
       </div>`;
   } else if (layout === 'event-timeline') {
-    listHtml = `<div class="bc-event-timeline" data-bc-source="hyperui:application/timelines/1">${events
+    listHtml = `<div class="bc-event-timeline">${events
       .map((ev) => {
         const left = remaining(ev);
         return `<article class="bc-event-timeline-item">
@@ -70,7 +70,7 @@ export function render({ ctx }) {
       })
       .join('')}</div>`;
   } else if (layout === 'event-cards') {
-    listHtml = `<div class="bc-event-cards" data-bc-source="hyperui:marketing/cards/1">${events.map(renderCard).join('')}</div>`;
+    listHtml = `<div class="bc-event-cards">${events.map(renderCard).join('')}</div>`;
   } else {
     listHtml = `<div class="bc-grid">${events.map(renderCard).join('')}</div>`;
   }

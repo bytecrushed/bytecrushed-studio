@@ -11,10 +11,50 @@
   ],
   "layouts": [
     {
-      "id": "editorial-spread",
-      "name": "Default",
-      "description": "The default layout.",
+      "id": "blog-grid",
+      "name": "Grid",
+      "description": "Three-up article cards.",
       "default": true
+    },
+    {
+      "id": "blog-feature",
+      "name": "Featured",
+      "description": "Lead story with a side list."
+    },
+    {
+      "id": "blog-horizontal",
+      "name": "Horizontal",
+      "description": "Image-left article rows."
+    },
+    {
+      "id": "blog-overlay",
+      "name": "Overlay",
+      "description": "Image cards with overlay copy."
+    },
+    {
+      "id": "blog-list",
+      "name": "List",
+      "description": "Compact article list."
+    },
+    {
+      "id": "editorial-spread",
+      "name": "Editorial Spread",
+      "description": "Feature story with a supporting grid."
+    },
+    {
+      "id": "minimal-index",
+      "name": "Minimal Index",
+      "description": "Text-forward article index."
+    },
+    {
+      "id": "horizontal-rail",
+      "name": "Horizontal Rail",
+      "description": "Scrollable article rail."
+    },
+    {
+      "id": "magazine-mosaic",
+      "name": "Magazine Mosaic",
+      "description": "Mosaic of article cards."
     }
   ],
   "imageSlots": {
@@ -73,9 +113,17 @@
     "layout": {
       "type": "select",
       "options": [
-        "editorial-spread"
+        "blog-grid",
+        "blog-feature",
+        "blog-horizontal",
+        "blog-overlay",
+        "blog-list",
+        "editorial-spread",
+        "minimal-index",
+        "horizontal-rail",
+        "magazine-mosaic"
       ],
-      "default": "editorial-spread",
+      "default": "blog-grid",
       "label": "Layout"
     },
     "postsPerPage": {
