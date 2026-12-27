@@ -29,7 +29,13 @@ export const metadata: Metadata = {
     template: '%s — ByteCrushed'
   },
   description:
-    'Handcrafted Next.js websites, online stores, and managed Cloudflare edge hosting built for ambitious UK businesses — with a calm client portal and clean full-code buyouts.'
+    'Handcrafted Next.js websites, online stores, and managed Cloudflare edge hosting built for ambitious UK businesses — with a calm client portal and clean full-code buyouts.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'ByteCrushed Portal'
+  }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

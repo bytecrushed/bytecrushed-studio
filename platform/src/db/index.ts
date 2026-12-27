@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS claim_tokens (
   site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
   invited_email TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'owner',
+  permissions_json TEXT NOT NULL DEFAULT '["*"]',
   plan_tier TEXT NOT NULL DEFAULT 'essential',
   expires_at INTEGER NOT NULL,
   claimed_at INTEGER,
@@ -165,6 +166,18 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
+
+CREATE TABLE IF NOT EXISTS backups (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  file_path TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'manual',
+  created_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_backups_site ON backups(site_id);
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY,
@@ -200,6 +213,11 @@ export function getSqlite(): Database.Database {
     sqlite.pragma('journal_mode = WAL');
     sqlite.pragma('foreign_keys = ON');
     sqlite.exec(INIT_SQL);
+    // Safe additive column check for existing Phase 1 DBs
+    const claimCols = sqlite.prepare('PRAGMA table_info(claim_tokens)').all() as Array<{ name: string }>;
+    if (!claimCols.some((c) => c.name === 'permissions_json')) {
+      sqlite.exec(`ALTER TABLE claim_tokens ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '["*"]'`);
+    }
     globalForDb.__bcSqlite = sqlite;
   }
   return globalForDb.__bcSqlite;

@@ -177,6 +177,7 @@ export const claimTokens = sqliteTable(
       .references(() => sites.id, { onDelete: 'cascade' }),
     invitedEmail: text('invited_email').notNull(),
     role: text('role').notNull().default('owner'),
+    permissionsJson: text('permissions_json').notNull().default('["*"]'),
     planTier: text('plan_tier').notNull().default('essential'),
     expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
     claimedAt: integer('claimed_at', { mode: 'timestamp_ms' }),
@@ -218,6 +219,23 @@ export const pushSubscriptions = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
   },
   (table) => [index('idx_push_user').on(table.userId)]
+);
+
+export const backups = sqliteTable(
+  'backups',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    filename: text('filename').notNull(),
+    filePath: text('file_path').notNull(),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    source: text('source').notNull().default('manual'), // manual | scheduled | pre_restore
+    createdByUserId: text('created_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [index('idx_backups_site').on(table.siteId)]
 );
 
 export const auditLogs = sqliteTable(

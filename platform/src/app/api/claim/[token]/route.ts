@@ -102,13 +102,20 @@ export async function POST(
     .get();
 
   if (!existingMembership) {
+    const grantedPerms =
+      row.claim.role === 'staff'
+        ? row.claim.permissionsJson && row.claim.permissionsJson !== '["*"]'
+          ? row.claim.permissionsJson
+          : '["content","blog","bookings","contact"]'
+        : '["*"]';
+
     db.insert(siteMemberships)
       .values({
         id: `mem_${crypto.randomUUID()}`,
         siteId: row.site.id,
         userId: user.id,
         role: row.claim.role === 'staff' ? 'staff' : 'owner',
-        permissionsJson: row.claim.role === 'staff' ? '["content","store","blog","booking","contact"]' : '["*"]',
+        permissionsJson: grantedPerms,
         createdAt: now
       })
       .run();

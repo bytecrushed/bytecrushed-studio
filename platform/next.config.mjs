@@ -3,6 +3,7 @@ const nextConfig = {
   transpilePackages: ['@bytecrushed/design-system', '@bytecrushed/blocks', '@bytecrushed/recipes'],
   serverExternalPackages: [
     'better-sqlite3',
+    'web-push',
     '@bytecrushed/site-db',
     '@bytecrushed/generator',
     '@bytecrushed/hosting'

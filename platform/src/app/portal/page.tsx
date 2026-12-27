@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Globe, Shield, Sparkles } from 'lucide-react';
+import { ArrowRight, Globe, Shield } from 'lucide-react';
 import { listUserSites, requireUser } from '@/lib/guards';
 import { TwoFactorSetupCard } from '@/components/TwoFactorSetupCard';
 
@@ -68,10 +68,10 @@ export default async function PortalHomePage() {
                         /{site.slug} · {site.planTier} plan · role: {site.membershipRole}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] px-3 py-1.5 text-xs text-[var(--ink-muted)]">
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-                      Portal Workspaces Ready in Phase 3
-                    </span>
+                    <Link href={`/portal/${site.slug}`} className="bc-btn-accent !px-3.5 !py-2 !text-xs">
+                      Open Portal
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
 
                   <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-4">
