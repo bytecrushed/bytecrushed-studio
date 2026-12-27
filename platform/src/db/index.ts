@@ -1,0 +1,223 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import * as schema from './schema';
+
+const INIT_SQL = `
+CREATE TABLE IF NOT EXISTS user (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  image TEXT,
+  role TEXT NOT NULL DEFAULT 'client',
+  two_factor_enabled INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS session (
+  id TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  token TEXT NOT NULL UNIQUE,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  ip_address TEXT,
+  user_agent TEXT,
+  user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_session_user ON session(user_id);
+
+CREATE TABLE IF NOT EXISTS account (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  access_token TEXT,
+  refresh_token TEXT,
+  id_token TEXT,
+  access_token_expires_at INTEGER,
+  refresh_token_expires_at INTEGER,
+  scope TEXT,
+  password TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_account_user ON account(user_id);
+
+CREATE TABLE IF NOT EXISTS verification (
+  id TEXT PRIMARY KEY,
+  identifier TEXT NOT NULL,
+  value TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER,
+  updated_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_verification_identifier ON verification(identifier);
+
+CREATE TABLE IF NOT EXISTS two_factor (
+  id TEXT PRIMARY KEY,
+  secret TEXT NOT NULL,
+  backup_codes TEXT NOT NULL,
+  verified INTEGER NOT NULL DEFAULT 0,
+  failed_verification_count INTEGER NOT NULL DEFAULT 0,
+  locked_until INTEGER,
+  user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_two_factor_user ON two_factor(user_id);
+
+CREATE TABLE IF NOT EXISTS sites (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  industry TEXT NOT NULL DEFAULT 'general',
+  status TEXT NOT NULL DEFAULT 'draft',
+  staging_passcode_hash TEXT,
+  approved_for_launch_at INTEGER,
+  approved_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  plan_tier TEXT NOT NULL DEFAULT 'essential',
+  stripe_customer_id TEXT,
+  stripe_subscription_id TEXT,
+  past_due_since INTEGER,
+  buyout_paid_at INTEGER,
+  buyout_grace_ends_at INTEGER,
+  is_template INTEGER NOT NULL DEFAULT 0,
+  port INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sites_status ON sites(status);
+
+CREATE TABLE IF NOT EXISTS site_memberships (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'owner',
+  permissions_json TEXT NOT NULL DEFAULT '["*"]',
+  created_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_site_memberships_unique ON site_memberships(site_id, user_id);
+CREATE INDEX IF NOT EXISTS idx_site_memberships_user ON site_memberships(user_id);
+
+CREATE TABLE IF NOT EXISTS site_domains (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  zone_id TEXT,
+  domain TEXT NOT NULL UNIQUE,
+  nameservers_json TEXT NOT NULL DEFAULT '[]',
+  ns_verified_at INTEGER,
+  resend_domain_id TEXT,
+  turnstile_site_key TEXT,
+  analytics_site_tag TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_site_domains_site ON site_domains(site_id);
+
+CREATE TABLE IF NOT EXISTS site_secrets (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  key_name TEXT NOT NULL,
+  ciphertext TEXT NOT NULL,
+  updated_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_site_secrets_unique ON site_secrets(site_id, key_name);
+
+CREATE TABLE IF NOT EXISTS claim_tokens (
+  id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  invited_email TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'owner',
+  plan_tier TEXT NOT NULL DEFAULT 'essential',
+  expires_at INTEGER NOT NULL,
+  claimed_at INTEGER,
+  claimed_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  created_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_claim_tokens_site ON claim_tokens(site_id);
+
+CREATE TABLE IF NOT EXISTS enquiries (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  business_name TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  package_interest TEXT NOT NULL DEFAULT 'custom',
+  budget TEXT NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subscriptions(user_id);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id TEXT PRIMARY KEY,
+  actor_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  site_id TEXT REFERENCES sites(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  metadata_json TEXT NOT NULL DEFAULT '{}',
+  ip_address TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at);
+`;
+
+export function resolvePlatformDbPath(): string {
+  if (process.env.PLATFORM_DB_PATH) {
+    return path.resolve(process.env.PLATFORM_DB_PATH);
+  }
+  const cwd = process.cwd();
+  const base = path.basename(cwd) === 'platform' ? path.resolve(cwd, '..') : cwd;
+  return path.join(base, 'data', 'bytecrushed.db');
+}
+
+const globalForDb = globalThis as unknown as {
+  __bcSqlite?: Database.Database;
+  __bcDb?: ReturnType<typeof drizzle<typeof schema>>;
+};
+
+export function getSqlite(): Database.Database {
+  if (!globalForDb.__bcSqlite) {
+    const dbPath = resolvePlatformDbPath();
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    const sqlite = new Database(dbPath);
+    sqlite.pragma('journal_mode = WAL');
+    sqlite.pragma('foreign_keys = ON');
+    sqlite.exec(INIT_SQL);
+    globalForDb.__bcSqlite = sqlite;
+  }
+  return globalForDb.__bcSqlite;
+}
+
+export function getDb() {
+  if (!globalForDb.__bcDb) {
+    globalForDb.__bcDb = drizzle(getSqlite(), { schema });
+  }
+  return globalForDb.__bcDb;
+}
+
+export const db = new Proxy({} as ReturnType<typeof drizzle<typeof schema>>, {
+  get(_target, prop) {
+    const instance = getDb();
+    const value = Reflect.get(instance, prop, instance);
+    return typeof value === 'function' ? value.bind(instance) : value;
+  }
+});
+
+export * from './schema';

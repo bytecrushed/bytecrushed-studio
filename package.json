@@ -1,22 +1,29 @@
 {
   "name": "bytecrushed-studio",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "ByteCrushed Studio \u2014 Private website development, assembly, management and deployment platform",
+  "description": "ByteCrushed Studio V2.0 — Unified website agency platform, client portal, and Next.js site generator",
   "type": "module",
-  "scripts": {
-    "start": "node app/server.js",
-    "dev:server": "node --watch app/server.js",
-    "dev:frontend": "npm --prefix app/frontend run dev",
-    "build:frontend": "npm --prefix app/frontend run build",
-    "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "build:owner-portal": "npm --prefix app/frontend run build:owner",
-    "blocks:sync": "node scripts/sync-blocks.mjs",
-    "blocks:css": "node scripts/build-blocks-css.mjs",
-    "blocks:build": "npm run blocks:sync && npm run blocks:css",
-    "build": "npm run build:frontend && npm run build:owner-portal"
+  "workspaces": [
+    "platform",
+    "packages/*",
+    "core/*"
+  ],
+  "engines": {
+    "node": ">=22.5.0"
   },
-  "dependencies": {
-    "express": "^4.21.2"
+  "scripts": {
+    "dev": "npm --workspace=platform run dev",
+    "build": "npm --workspace=platform run build",
+    "start": "npm --workspace=platform run start",
+    "db:push": "npm --workspace=platform run db:push",
+    "db:seed-admin": "npm --workspace=platform run db:seed-admin",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.18.20": true
   }
 }

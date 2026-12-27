@@ -1,0 +1,115 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { desc } from 'drizzle-orm';
+import { Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { enquiries, getDb, sites } from '@/db';
+import { checkSuperAdminAccess } from '@/lib/guards';
+import { AdminWorkspace } from '@/components/AdminWorkspace';
+import { SignOutButton } from '@/components/SignOutButton';
+
+export default async function AdminPage() {
+  const guard = await checkSuperAdminAccess();
+
+  if (guard.reason === 'unauthenticated') {
+    redirect('/sign-in?next=/admin');
+  }
+
+  if (guard.reason === 'two-factor-required') {
+    redirect('/admin/security-setup');
+  }
+
+  if (!guard.ok || !guard.user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-5">
+        <div className="bc-surface max-w-md rounded-xl p-8 text-center">
+          <ShieldAlert className="mx-auto h-8 w-8 text-[var(--danger)]" />
+          <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">
+            {guard.reason === 'zero-trust-denied'
+              ? 'Cloudflare Zero Trust Required'
+              : 'Admin Access Restricted'}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+            {guard.detail || 'You do not have permission to access ByteCrushed Studio Admin.'}
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link href="/portal" className="bc-btn-primary">
+              Client Portal
+            </Link>
+            <Link href="/" className="bc-btn-outline">
+              Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const db = getDb();
+  const siteRows = db.select().from(sites).orderBy(desc(sites.createdAt)).all();
+  const enquiryRows = db
+    .select()
+    .from(enquiries)
+    .orderBy(desc(enquiries.createdAt))
+    .all()
+    .map((e) => ({
+      ...e,
+      createdAt: e.createdAt.toISOString()
+    }));
+
+  const hasMasterKey = Boolean(process.env.PLATFORM_MASTER_KEY?.trim());
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+          <div className="flex items-center gap-3">
+            <Link href="/admin" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+              <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
+              <span>BYTECRUSHED</span>
+            </Link>
+            <span className="font-mono-label inline-flex items-center gap-1 rounded border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--accent)]">
+              <Lock className="h-3 w-3" />
+              Admin Studio
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link href="/portal" className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]">
+              Client Portal
+            </Link>
+            <SignOutButton />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-5 py-10 sm:px-8">
+        <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+          <div>
+            <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+              Phase 1 Control Core
+            </p>
+            <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">ByteCrushed Studio Admin</h1>
+            <p className="mt-1 text-sm text-[var(--ink-muted)]">
+              Signed in as {guard.user.email} (Super-Admin · 2FA verified)
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <span className="font-mono-label inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-[11px] text-[var(--success)]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              2FA Enforced
+            </span>
+            <span className="font-mono-label inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-[11px] text-[var(--ink-muted)]">
+              Zero Trust: {guard.zeroTrust.enforced ? 'Active' : 'Dev Mode'}
+            </span>
+            <span className="font-mono-label inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-[11px] text-[var(--ink-muted)]">
+              Vault Key: {hasMasterKey ? 'Configured' : 'Dev Fallback'}
+            </span>
+          </div>
+        </div>
+
+        <AdminWorkspace initialSites={siteRows} initialEnquiries={enquiryRows} />
+      </main>
+    </div>
+  );
+}
