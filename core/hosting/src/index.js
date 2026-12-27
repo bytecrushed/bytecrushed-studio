@@ -1,0 +1,301 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function findStudioRoot() {
+  if (process.env.BYTECRUSHED_STUDIO_ROOT) {
+    return path.resolve(process.env.BYTECRUSHED_STUDIO_ROOT);
+  }
+  const candidates = [
+    path.resolve(__dirname, '..', '..', '..'),
+    process.cwd(),
+    path.resolve(process.cwd(), '..')
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'node_modules', '.bin', 'next'))) {
+      return dir;
+    }
+  }
+  return path.resolve(__dirname, '..', '..', '..');
+}
+
+const STUDIO_ROOT = findStudioRoot();
+
+export const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes for draft/staging/demo sites
+
+export function isAlwaysOnStatus(status) {
+  return status === 'active' || status === 'buyout_grace';
+}
+
+function getRegistry() {
+  if (!globalThis.__bytecrushedHostingRegistry) {
+    globalThis.__bytecrushedHostingRegistry = new Map();
+  }
+  return globalThis.__bytecrushedHostingRegistry;
+}
+
+function isPortAvailable(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', () => resolve(false));
+    server.listen({ host: '127.0.0.1', port }, () => {
+      server.close(() => resolve(true));
+    });
+  });
+}
+
+export async function allocatePort(preferredPort = null) {
+  if (preferredPort && preferredPort > 1024 && preferredPort < 65535) {
+    if (await isPortAvailable(preferredPort)) return preferredPort;
+  }
+  const used = new Set(Array.from(getRegistry().values()).map((r) => r.port));
+  for (let p = 4100; p < 4900; p += 1) {
+    if (used.has(p)) continue;
+    if (await isPortAvailable(p)) return p;
+  }
+  // Ephemeral fallback
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      server.close(() => resolve(addr.port));
+    });
+    server.on('error', reject);
+  });
+}
+
+async function waitForHealth(port, timeoutMs = 20000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+      if (res.ok) return true;
+    } catch {
+      // retry until ready
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Hosted site on port ${port} did not become healthy within ${timeoutMs}ms`);
+}
+
+function terminateChild(child) {
+  return new Promise((resolve) => {
+    if (!child || child.exitCode !== null || child.killed) {
+      resolve();
+      return;
+    }
+    const forceTimer = setTimeout(() => {
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // ignore
+      }
+      resolve();
+    }, 3000);
+    forceTimer.unref?.();
+
+    child.once('exit', () => {
+      clearTimeout(forceTimer);
+      resolve();
+    });
+    try {
+      child.kill('SIGTERM');
+    } catch {
+      clearTimeout(forceTimer);
+      resolve();
+    }
+  });
+}
+
+function scheduleIdleCheck(entry) {
+  if (entry.idleTimer) {
+    clearInterval(entry.idleTimer);
+    entry.idleTimer = null;
+  }
+  if (entry.alwaysOn) return;
+
+  const checkInterval = Math.max(50, Math.min(entry.idleTimeoutMs / 2, 15000));
+  entry.idleTimer = setInterval(async () => {
+    if (entry.state !== 'running' || entry.alwaysOn) {
+      clearInterval(entry.idleTimer);
+      entry.idleTimer = null;
+      return;
+    }
+    if (Date.now() - entry.lastActivityAt >= entry.idleTimeoutMs) {
+      clearInterval(entry.idleTimer);
+      entry.idleTimer = null;
+      entry.state = 'sleeping';
+      const child = entry.child;
+      entry.child = null;
+      entry.pid = null;
+      await terminateChild(child);
+    }
+  }, checkInterval);
+  entry.idleTimer.unref?.();
+}
+
+function serializeEntry(entry) {
+  if (!entry) return null;
+  return {
+    slug: entry.slug,
+    projectDir: entry.projectDir,
+    status: entry.status,
+    alwaysOn: entry.alwaysOn,
+    state: entry.state,
+    port: entry.port,
+    pid: entry.pid,
+    url: entry.port ? `http://127.0.0.1:${entry.port}` : null,
+    startedAt: entry.startedAt,
+    lastActivityAt: entry.lastActivityAt,
+    idleTimeoutMs: entry.idleTimeoutMs
+  };
+}
+
+export async function startHostedSite(
+  slug,
+  {
+    projectDir,
+    status = 'draft',
+    port = null,
+    idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
+    rootNodeModulesDir = null,
+    readyTimeoutMs = 20000
+  } = {}
+) {
+  const registry = getRegistry();
+  const existing = registry.get(slug);
+  if (existing && existing.state === 'running' && existing.child && existing.child.exitCode === null) {
+    existing.status = status;
+    existing.alwaysOn = isAlwaysOnStatus(status);
+    existing.idleTimeoutMs = idleTimeoutMs;
+    existing.lastActivityAt = Date.now();
+    scheduleIdleCheck(existing);
+    return serializeEntry(existing);
+  }
+
+  const absDir = path.resolve(projectDir || existing?.projectDir || '');
+  if (!absDir || !fs.existsSync(absDir)) {
+    throw new Error(`Project directory not found for ${slug}: ${absDir}`);
+  }
+
+  const nodeModulesPath = path.join(absDir, 'node_modules');
+  if (!fs.existsSync(nodeModulesPath)) {
+    const srcNm = rootNodeModulesDir ? path.resolve(rootNodeModulesDir) : path.join(STUDIO_ROOT, 'node_modules');
+    if (fs.existsSync(srcNm)) {
+      fs.symlinkSync(srcNm, nodeModulesPath, 'dir');
+    }
+  }
+
+  const nextBin = path.join(absDir, 'node_modules', '.bin', 'next');
+  const assignedPort = await allocatePort(port || existing?.port || null);
+
+  const child = spawn(nextBin, ['start', '-H', '127.0.0.1', '-p', String(assignedPort)], {
+    cwd: absDir,
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(assignedPort),
+      NEXT_TELEMETRY_DISABLED: '1'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  let stderr = '';
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  const entry = {
+    slug,
+    projectDir: absDir,
+    status,
+    alwaysOn: isAlwaysOnStatus(status),
+    state: 'starting',
+    port: assignedPort,
+    pid: child.pid,
+    child,
+    startedAt: Date.now(),
+    lastActivityAt: Date.now(),
+    idleTimeoutMs,
+    idleTimer: null
+  };
+  registry.set(slug, entry);
+
+  child.once('exit', () => {
+    if (entry.state === 'running') {
+      entry.state = 'stopped';
+      entry.child = null;
+      entry.pid = null;
+    }
+  });
+
+  try {
+    await waitForHealth(assignedPort, readyTimeoutMs);
+    entry.state = 'running';
+    entry.lastActivityAt = Date.now();
+    scheduleIdleCheck(entry);
+    return serializeEntry(entry);
+  } catch (err) {
+    entry.state = 'errored';
+    await terminateChild(child);
+    throw new Error(`${err.message}\n${stderr}`);
+  }
+}
+
+export function touchHostedSite(slug) {
+  const entry = getRegistry().get(slug);
+  if (!entry) return null;
+  entry.lastActivityAt = Date.now();
+  return serializeEntry(entry);
+}
+
+export async function ensureHostedSiteRunning(slug, opts = {}) {
+  const entry = getRegistry().get(slug);
+  if (entry && entry.state === 'running' && entry.child && entry.child.exitCode === null) {
+    entry.lastActivityAt = Date.now();
+    return serializeEntry(entry);
+  }
+  return startHostedSite(slug, {
+    projectDir: opts.projectDir || entry?.projectDir,
+    status: opts.status || entry?.status || 'draft',
+    port: opts.port || entry?.port || null,
+    idleTimeoutMs: opts.idleTimeoutMs ?? entry?.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
+    rootNodeModulesDir: opts.rootNodeModulesDir || null
+  });
+}
+
+export async function stopHostedSite(slug) {
+  const registry = getRegistry();
+  const entry = registry.get(slug);
+  if (!entry) return { stopped: false };
+  if (entry.idleTimer) {
+    clearInterval(entry.idleTimer);
+    entry.idleTimer = null;
+  }
+  const child = entry.child;
+  entry.child = null;
+  entry.pid = null;
+  entry.state = 'stopped';
+  await terminateChild(child);
+  return { stopped: true, slug };
+}
+
+export function getHostedSiteStatus(slug) {
+  return serializeEntry(getRegistry().get(slug));
+}
+
+export function listHostedSites() {
+  return Array.from(getRegistry().values()).map(serializeEntry);
+}
+
+export async function stopAllHostedSites() {
+  const slugs = Array.from(getRegistry().keys());
+  for (const slug of slugs) {
+    await stopHostedSite(slug);
+  }
+}

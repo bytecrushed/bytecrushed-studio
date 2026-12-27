@@ -6,11 +6,18 @@
   "type": "module",
   "workspaces": [
     "platform",
-    "packages/*",
-    "core/*"
+    "packages/design-system",
+    "packages/blocks",
+    "packages/recipes",
+    "packages/site-db",
+    "core/generator",
+    "core/hosting"
   ],
   "engines": {
     "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.2"
   },
   "scripts": {
     "dev": "npm --workspace=platform run dev",

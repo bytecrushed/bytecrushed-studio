@@ -123,6 +123,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
       BETTER_AUTH_SECRET: authSecret,
       PLATFORM_MASTER_KEY: masterKey,
       PLATFORM_DB_PATH: dbPath,
+      BYTECRUSHED_PROJECTS_DIR: path.join(tmpDir, 'projects'),
       CF_ACCESS_REQUIRED: 'false'
     },
     stdio: ['ignore', 'pipe', 'pipe']

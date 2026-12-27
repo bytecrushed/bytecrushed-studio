@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ['better-sqlite3'],
+  transpilePackages: ['@bytecrushed/design-system', '@bytecrushed/blocks', '@bytecrushed/recipes'],
+  serverExternalPackages: [
+    'better-sqlite3',
+    '@bytecrushed/site-db',
+    '@bytecrushed/generator',
+    '@bytecrushed/hosting'
+  ],
   images: {
     unoptimized: true
   }

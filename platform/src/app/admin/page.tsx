@@ -86,7 +86,7 @@ export default async function AdminPage() {
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-              Phase 1 Control Core
+              Studio Control &amp; Multi-Page Builder
             </p>
             <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">ByteCrushed Studio Admin</h1>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">

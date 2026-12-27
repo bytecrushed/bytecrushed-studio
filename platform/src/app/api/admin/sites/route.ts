@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { generateClientSite } from '@bytecrushed/generator';
 import { getDb, sites } from '@/db';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { recordAuditLog } from '@/lib/audit';
@@ -14,8 +15,10 @@ const createSiteSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9][a-z0-9-]{1,48}$/, 'Slug must be lowercase letters, numbers, and hyphens')
     .optional(),
-  industry: z.string().trim().max(60).optional().default('general'),
-  planTier: z.enum(['starter', 'essential', 'commerce', 'growth']).optional().default('essential')
+  industry: z.string().trim().max(60).optional().default('trade'),
+  presetId: z.string().trim().max(60).optional(),
+  planTier: z.enum(['starter', 'essential', 'commerce', 'growth']).optional().default('essential'),
+  isTemplate: z.boolean().optional().default(false)
 });
 
 function toSlug(name: string): string {
@@ -67,16 +70,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Site slug "${slug}" already exists` }, { status: 409 });
   }
 
+  const recipeIndustry = parsed.data.industry === 'general' ? 'trade' : parsed.data.industry;
+
+  // Provision standalone Next.js site files & seeded unified SQLite data/site.db immediately
+  const generated = generateClientSite({
+    slug,
+    name: parsed.data.name,
+    industry: recipeIndustry,
+    presetId: parsed.data.presetId || null
+  });
+
   const now = new Date();
   const id = `site_${crypto.randomUUID()}`;
   const created = {
     id,
     slug,
     name: parsed.data.name,
-    industry: parsed.data.industry,
+    industry: recipeIndustry,
     status: 'draft',
     planTier: parsed.data.planTier,
-    isTemplate: false,
+    isTemplate: parsed.data.isTemplate,
     createdAt: now,
     updatedAt: now
   };
@@ -86,8 +99,8 @@ export async function POST(request: Request) {
     actorUserId: guard.user.id,
     siteId: id,
     action: 'admin.site.created',
-    metadata: { slug, name: created.name, planTier: created.planTier }
+    metadata: { slug, name: created.name, industry: recipeIndustry, planTier: created.planTier }
   });
 
-  return NextResponse.json({ ok: true, site: created }, { status: 201 });
+  return NextResponse.json({ ok: true, site: created, projectDir: generated.projectDir }, { status: 201 });
 }

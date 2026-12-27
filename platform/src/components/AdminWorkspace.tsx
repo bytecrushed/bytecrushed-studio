@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, KeyRound, Link2, Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { BookmarkPlus, Copy, KeyRound, Layers, Link2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface SiteItem {
@@ -11,6 +12,8 @@ interface SiteItem {
   industry: string;
   status: string;
   planTier: string;
+  isTemplate?: boolean;
+  port?: number | null;
 }
 
 interface EnquiryItem {
@@ -45,7 +48,8 @@ export function AdminWorkspace({
 
   // New site form
   const [siteName, setSiteName] = useState('');
-  const [siteIndustry, setSiteIndustry] = useState('general');
+  const [siteIndustry, setSiteIndustry] = useState('trade');
+  const [sitePreset, setSitePreset] = useState('');
   const [sitePlan, setSitePlan] = useState<'starter' | 'essential' | 'commerce' | 'growth'>('essential');
 
   // Claim link form
@@ -72,15 +76,48 @@ export function AdminWorkspace({
       const res = await fetch('/api/admin/sites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: siteName, industry: siteIndustry, planTier: sitePlan })
+        body: JSON.stringify({
+          name: siteName,
+          industry: siteIndustry,
+          presetId: sitePreset || undefined,
+          planTier: sitePlan
+        })
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Could not create site');
       setSites((prev) => [out.site, ...prev]);
       setSelectedSiteId(out.site.id);
       setSiteName('');
-      toast.success(`Created site "${out.site.name}"`);
+      toast.success(`Provisioned "${out.site.name}" from UK ${siteIndustry} recipe`);
       await refreshSecrets(out.site.id);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCloneSite(site: SiteItem, isTemplate: boolean) {
+    const targetName = window.prompt(
+      isTemplate ? 'Name for this Agency Template:' : 'Name for duplicated site:',
+      isTemplate ? `${site.name} Template` : `${site.name} Copy`
+    );
+    if (!targetName?.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/sites/${encodeURIComponent(site.slug)}/clone`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetName: targetName.trim(), isTemplate })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Clone failed');
+      setSites((prev) => [out.site, ...prev]);
+      toast.success(
+        isTemplate
+          ? `Saved sanitized Agency Template "${out.site.name}"`
+          : `Duplicated "${out.site.name}" (all private client data wiped)`
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed');
     } finally {
@@ -165,7 +202,7 @@ export function AdminWorkspace({
       {/* Left: Sites & Creation */}
       <section className="space-y-6 lg:col-span-7">
         <div className="bc-surface rounded-xl p-6">
-          <h2 className="text-sm font-semibold text-[var(--ink)]">Create Client Site</h2>
+          <h2 className="text-sm font-semibold text-[var(--ink)]">Spin Up Client Site from UK Recipe</h2>
           <form onSubmit={handleCreateSite} className="mt-4 grid gap-3 sm:grid-cols-3">
             <input
               type="text"
@@ -188,14 +225,27 @@ export function AdminWorkspace({
             <select
               value={siteIndustry}
               onChange={(e) => setSiteIndustry(e.target.value)}
-              className="bc-input sm:col-span-2"
+              className="bc-input"
             >
-              <option value="general">General Business</option>
-              <option value="trade">Local Trade</option>
-              <option value="shop">Boutique Shop</option>
-              <option value="salon">Salon / Booking</option>
-              <option value="cafe">Cafe / Restaurant</option>
-              <option value="agency">Studio / Agency</option>
+              <option value="trade">UK Trade &amp; Craft</option>
+              <option value="shop">UK Online Shop</option>
+              <option value="salon">UK Salon &amp; Booking</option>
+              <option value="cafe">UK Cafe &amp; Bakery</option>
+              <option value="agency">Creative Agency</option>
+            </select>
+            <select
+              value={sitePreset}
+              onChange={(e) => setSitePreset(e.target.value)}
+              className="bc-input"
+            >
+              <option value="">Recipe Default Style</option>
+              <option value="swiss-minimal">Swiss Minimal</option>
+              <option value="luxury-editorial">Luxury Editorial</option>
+              <option value="warm-organic">Warm Organic</option>
+              <option value="modern-saas">Modern SaaS</option>
+              <option value="bold-brutalist">Bold Brutalist</option>
+              <option value="dark-studio">Dark Studio</option>
+              <option value="boutique-retail">Boutique Retail</option>
             </select>
             <button type="submit" disabled={busy} className="bc-btn-primary">
               <Plus className="h-4 w-4" />
@@ -205,40 +255,70 @@ export function AdminWorkspace({
         </div>
 
         <div className="bc-surface rounded-xl p-6">
-          <h2 className="text-sm font-semibold text-[var(--ink)]">Managed Sites ({sites.length})</h2>
+          <h2 className="text-sm font-semibold text-[var(--ink)]">Managed Sites &amp; Templates ({sites.length})</h2>
           {sites.length === 0 ? (
             <p className="mt-3 text-xs text-[var(--ink-muted)]">No sites created yet.</p>
           ) : (
             <div className="mt-4 divide-y divide-[var(--border)]">
               {sites.map((site) => (
-                <button
+                <div
                   key={site.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedSiteId(site.id);
-                    refreshSecrets(site.id);
-                  }}
-                  className={`flex w-full items-center justify-between py-3.5 text-left transition-colors ${
-                    selectedSiteId === site.id ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3.5"
                 >
-                  <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSiteId(site.id);
+                      refreshSecrets(site.id);
+                    }}
+                    className={`min-w-0 flex-1 text-left transition-colors cursor-pointer ${
+                      selectedSiteId === site.id ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
                     <div className="flex items-center gap-2">
                       <span
                         className={`h-2 w-2 rounded-full ${
                           selectedSiteId === site.id ? 'bg-[var(--accent)]' : 'bg-white/20'
                         }`}
                       />
-                      <span className="text-sm font-semibold">{site.name}</span>
+                      <span className="truncate text-sm font-semibold">{site.name}</span>
+                      {site.isTemplate ? (
+                        <span className="font-mono-label rounded border border-[var(--accent)]/40 px-1.5 py-0.5 text-[9px] uppercase text-[var(--accent)]">
+                          Template
+                        </span>
+                      ) : null}
                     </div>
                     <p className="font-mono-label mt-0.5 pl-4 text-[11px] text-[var(--ink-subtle)]">
-                      /{site.slug} · {site.industry} · {site.planTier}
+                      /{site.slug} · {site.industry} · {site.planTier} · {site.status}
                     </p>
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    <Link
+                      href={`/admin/builder/${site.slug}`}
+                      className="bc-btn-accent !px-2.5 !py-1 !text-xs"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Builder
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleCloneSite(site, false)}
+                      className="bc-btn-outline !px-2 !py-1 !text-xs"
+                      title="Duplicate site (sanitizes private client data)"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCloneSite(site, true)}
+                      className="bc-btn-outline !px-2 !py-1 !text-xs"
+                      title="Save as Agency Template"
+                    >
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                  <span className="font-mono-label rounded border border-[var(--border-strong)] px-2 py-0.5 text-[10px] uppercase">
-                    {site.status}
-                  </span>
-                </button>
+                </div>
               ))}
             </div>
           )}

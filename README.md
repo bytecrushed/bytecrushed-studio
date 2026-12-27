@@ -28,6 +28,18 @@ Open `http://localhost:3000`:
 - `/` — Custom Dark Studio `bytecrushed.com` marketing & hybrid onboarding
 - `/portal` — Centralized Client Owner Portal (requires ByteCrushed account)
 - `/admin` — Locked-down Admin Studio (requires `super_admin` + mandatory TOTP 2FA + optional Cloudflare Zero Trust Access)
+- `/admin/builder/[slug]` — Multi-Page Section Builder with 0ms live React preview, 7 Deep Style Presets + Fine-Tune knobs, PII-sanitizing site cloning / Agency Templates, and 1-click Build & Launch
+
+## Workspace Packages
+
+- `platform/` — Unified Next.js 15 TypeScript platform (`bytecrushed.com`, `/portal`, `/admin`)
+- `packages/design-system/` — 7 Deep Style Presets + Fine-Tune design tokens
+- `packages/blocks/` — 100% ByteCrushed Native React blocks across all 22 modules + UK Legal & GDPR (68 curated layouts)
+- `packages/recipes/` — 5 UK Industry Starter Recipes (`trade`, `shop`, `salon`, `cafe`, `agency`)
+- `packages/site-db/` — Unified per-site Drizzle ORM SQLite schema (`data/site.db`) & PII-sanitizing cloner
+- `packages/site-template/` — Standalone plain-JS Next.js App Router scaffold (zero Owner Portal code)
+- `core/generator/` — Standalone client site generator, cloner, and background Next.js builder
+- `core/hosting/` — Smart VPS process manager (always-on paying live sites, 15-min auto-sleep + wake-on-visit for draft/staging sites)
 
 ## Running Tests
 
