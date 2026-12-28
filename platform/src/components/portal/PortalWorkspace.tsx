@@ -8,6 +8,7 @@ import {
   BookOpen,
   Calendar,
   Command as CommandIcon,
+  CreditCard,
   Download,
   FileEdit,
   Image as ImageIcon,
@@ -27,6 +28,7 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
+import { BillingBuyoutTab } from './BillingBuyoutTab';
 import { CommandPalette, type CommandItemSpec } from './CommandPalette';
 import { CommerceWorkspaceTab } from './CommerceWorkspaceTab';
 import { ContentEditorTab } from './ContentEditorTab';
@@ -50,6 +52,7 @@ type TabId =
   | 'inbox'
   | 'webhooks'
   | 'team'
+  | 'billing'
   | 'exports';
 
 export function PortalWorkspace({
@@ -85,6 +88,7 @@ export function PortalWorkspace({
       { id: 'inbox', label: 'Inbox & List', icon: Inbox, show: can('contact') || can('newsletter') },
       { id: 'webhooks', label: 'Webhooks & APIs', icon: Webhook, show: isOwner },
       { id: 'team', label: 'Team & Roles', icon: Users, show: isOwner || can('team') },
+      { id: 'billing', label: 'Billing & Buyout', icon: CreditCard, show: isOwner },
       { id: 'exports', label: 'Exports & Backups', icon: Download, show: can('exports') || isOwner }
     ];
     return items.filter((i) => i.show);
@@ -246,6 +250,8 @@ export function PortalWorkspace({
             <IntegrationsWebhooksTab slug={slug} isOwner={isOwner} />
           ) : activeTab === 'team' ? (
             <TeamPermissionsTab slug={slug} isOwner={isOwner} />
+          ) : activeTab === 'billing' ? (
+            <BillingBuyoutTab slug={slug} isOwner={isOwner} />
           ) : (
             <ExportsBackupsTab slug={slug} backups={data?.backups || []} />
           )}

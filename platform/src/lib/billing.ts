@@ -1,0 +1,143 @@
+import crypto from 'node:crypto';
+import path from 'node:path';
+import Stripe from 'stripe';
+import { eq } from 'drizzle-orm';
+import { stopHostedSite } from '@bytecrushed/hosting';
+import { getDb, resolvePlatformDbPath, sites } from '@/db';
+import { recordAuditLog } from '@/lib/audit';
+
+export const GRACE_PERIOD_MS = 14 * 24 * 60 * 60 * 1000; // 14-day grace period
+
+export const PLAN_CATALOG: Record<
+  string,
+  { name: string; monthlyGbp: number; buyoutGbp: number; summary: string }
+> = {
+  starter: {
+    name: 'Starter Managed Care',
+    monthlyGbp: 40,
+    buyoutGbp: 995,
+    summary: 'Managed UK hosting, SSL, backups & Owner Portal'
+  },
+  essential: {
+    name: 'Essential Managed Care',
+    monthlyGbp: 40,
+    buyoutGbp: 1495,
+    summary: 'Always-on hosting, Cloudflare edge, R2 backups & Owner Portal'
+  },
+  commerce: {
+    name: 'Commerce Managed Care',
+    monthlyGbp: 89,
+    buyoutGbp: 2495,
+    summary: 'Full E-Commerce 2.0 hosting, Shippo, Stripe Connect & priority UK support'
+  },
+  growth: {
+    name: 'Growth Managed Care',
+    monthlyGbp: 149,
+    buyoutGbp: 3495,
+    summary: 'High-traffic edge hosting, custom integrations & priority agency retainer'
+  }
+};
+
+export function getPlanInfo(planTier: string) {
+  return PLAN_CATALOG[planTier] || PLAN_CATALOG.essential;
+}
+
+export function resolveBuyoutZipPath(slug: string): string {
+  const dataDir = path.dirname(resolvePlatformDbPath());
+  return path.join(dataDir, 'buyouts', `${slug}-buyout.zip`);
+}
+
+function getBuyoutSigningSecret(): string {
+  return (
+    process.env.PLATFORM_MASTER_KEY?.trim() ||
+    process.env.BETTER_AUTH_SECRET?.trim() ||
+    'dev-buyout-signing-secret'
+  );
+}
+
+export function createBuyoutDownloadToken(slug: string, expiresAtMs: number): string {
+  const payload = Buffer.from(JSON.stringify({ slug, exp: expiresAtMs })).toString('base64url');
+  const sig = crypto.createHmac('sha256', getBuyoutSigningSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyBuyoutDownloadToken(token: string): { slug: string; exp: number } | null {
+  const [payload, sig] = String(token || '').split('.');
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac('sha256', getBuyoutSigningSecret()).update(payload).digest('base64url');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(sig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed.slug || Date.now() > Number(parsed.exp || 0)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function createStripeBillingPortalSession({
+  stripeCustomerId,
+  returnUrl
+}: {
+  stripeCustomerId?: string | null;
+  returnUrl: string;
+}): Promise<{ mode: 'live' | 'simulated'; url: string }> {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey || !stripeCustomerId || stripeCustomerId.startsWith('cus_sim_')) {
+    return { mode: 'simulated', url: `${returnUrl}?billing=portal_demo` };
+  }
+  const stripe = new Stripe(secretKey);
+  const session = await stripe.billingPortal.sessions.create({
+    customer: stripeCustomerId,
+    return_url: returnUrl
+  });
+  return { mode: 'live', url: session.url };
+}
+
+/**
+ * Evaluates automated 14-day billing & buyout grace lifecycles:
+ * 1. `past_due` for >= 14 days -> transitions to `suspended` (locks /portal edits & routes to polite holding page)
+ * 2. `buyout_grace` past `buyoutGraceEndsAt` -> transitions to `handed_off` & cleanly stops hosted site process
+ */
+export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
+  const db = getDb();
+  const allSites = db.select().from(sites).all();
+  const suspendedSlugs: string[] = [];
+  const handedOffSlugs: string[] = [];
+  const nowDate = new Date(nowMs);
+
+  for (const site of allSites) {
+    if (site.status === 'past_due' && site.pastDueSince) {
+      if (nowMs - site.pastDueSince.getTime() >= GRACE_PERIOD_MS) {
+        db.update(sites)
+          .set({ status: 'suspended', updatedAt: nowDate })
+          .where(eq(sites.id, site.id))
+          .run();
+        recordAuditLog({
+          siteId: site.id,
+          action: 'billing.grace_expired.suspended',
+          metadata: { slug: site.slug, pastDueSince: site.pastDueSince.toISOString() }
+        });
+        suspendedSlugs.push(site.slug);
+      }
+    } else if (site.status === 'buyout_grace' && site.buyoutGraceEndsAt) {
+      if (nowMs >= site.buyoutGraceEndsAt.getTime()) {
+        await stopHostedSite(site.slug).catch(() => {});
+        db.update(sites)
+          .set({ status: 'handed_off', port: null, updatedAt: nowDate })
+          .where(eq(sites.id, site.id))
+          .run();
+        recordAuditLog({
+          siteId: site.id,
+          action: 'buyout.grace_ended.handed_off',
+          metadata: { slug: site.slug }
+        });
+        handedOffSlugs.push(site.slug);
+      }
+    }
+  }
+
+  return { suspendedSlugs, handedOffSlugs };
+}

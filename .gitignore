@@ -17,4 +17,5 @@ projects/*
 /backups/
 /data/backups/
 /data/r2-mirror/
+/data/buyouts/
 .studio-runtime/

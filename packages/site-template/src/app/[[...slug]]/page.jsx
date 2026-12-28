@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { resolveTheme } from '../../lib/design-system/index.js';
 import { SitePageRenderer } from '../../components/blocks/index.jsx';
+import { buildSiteJsonLd } from '../../lib/seo-jsonld.js';
 import { loadSiteState } from '../../lib/site-loader.js';
 
 export const dynamic = 'force-dynamic';
@@ -51,17 +52,24 @@ export default async function DynamicSitePage({ params }) {
   }
 
   const resolvedTheme = resolveTheme(state.theme);
+  const jsonLd = buildSiteJsonLd(state, slug);
 
   return (
-    <SitePageRenderer
-      site={state.settings}
-      pages={state.pages}
-      sections={page.sections}
-      dbData={{ ...state.dbData, legalDocs: state.legalDocs }}
-      resolvedTheme={resolvedTheme}
-      headerLayout={state.settings.headerLayout}
-      footerLayout={state.settings.footerLayout}
-      previewMode={false}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <SitePageRenderer
+        site={state.settings}
+        pages={state.pages}
+        sections={page.sections}
+        dbData={{ ...state.dbData, legalDocs: state.legalDocs }}
+        resolvedTheme={resolvedTheme}
+        headerLayout={state.settings.headerLayout}
+        footerLayout={state.settings.footerLayout}
+        previewMode={false}
+      />
+    </>
   );
 }

@@ -43,6 +43,12 @@ declare module '@bytecrushed/generator' {
   export function cloneClientSite(opts: any): any;
   export function ensureHostedNodeModules(projectDir: string, rootNodeModulesDir?: string | null): string;
   export function buildClientSite(projectDir: string, opts?: any): Promise<any>;
+  export function exportBuyoutZip(opts: any): Promise<{
+    zipPath: string;
+    sizeBytes: number;
+    filesCount: number;
+    rewrittenMediaCount: number;
+  }>;
 }
 
 declare module '@bytecrushed/hosting' {

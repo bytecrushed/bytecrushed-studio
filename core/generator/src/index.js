@@ -214,3 +214,5 @@ export function buildClientSite(projectDir, { rootNodeModulesDir = null } = {}) 
     });
   });
 }
+
+export { buildZipBuffer, exportBuyoutZip } from './buyout.js';
