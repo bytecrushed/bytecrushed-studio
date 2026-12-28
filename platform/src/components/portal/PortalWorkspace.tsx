@@ -15,7 +15,8 @@ import {
   LayoutDashboard,
   ShoppingBag,
   Sparkles,
-  Users
+  Users,
+  Webhook
 } from 'lucide-react';
 import {
   Bar,
@@ -29,6 +30,7 @@ import {
 import { CommandPalette, type CommandItemSpec } from './CommandPalette';
 import { CommerceWorkspaceTab } from './CommerceWorkspaceTab';
 import { ContentEditorTab } from './ContentEditorTab';
+import { IntegrationsWebhooksTab } from './IntegrationsWebhooksTab';
 import { MediaPickerModal } from './MediaPickerModal';
 import {
   BlogModuleTab,
@@ -46,6 +48,7 @@ type TabId =
   | 'bookings'
   | 'events-jobs'
   | 'inbox'
+  | 'webhooks'
   | 'team'
   | 'exports';
 
@@ -80,6 +83,7 @@ export function PortalWorkspace({
       { id: 'bookings', label: 'Bookings', icon: Calendar, show: can('bookings') },
       { id: 'events-jobs', label: 'Events & Jobs', icon: Sparkles, show: can('events') || can('jobs') },
       { id: 'inbox', label: 'Inbox & List', icon: Inbox, show: can('contact') || can('newsletter') },
+      { id: 'webhooks', label: 'Webhooks & APIs', icon: Webhook, show: isOwner },
       { id: 'team', label: 'Team & Roles', icon: Users, show: isOwner || can('team') },
       { id: 'exports', label: 'Exports & Backups', icon: Download, show: can('exports') || isOwner }
     ];
@@ -238,6 +242,8 @@ export function PortalWorkspace({
             <EventsJobsTab slug={slug} canEvents={can('events')} canJobs={can('jobs')} />
           ) : activeTab === 'inbox' ? (
             <InboxNewsletterTab slug={slug} canContact={can('contact')} canNewsletter={can('newsletter')} />
+          ) : activeTab === 'webhooks' ? (
+            <IntegrationsWebhooksTab slug={slug} isOwner={isOwner} />
           ) : activeTab === 'team' ? (
             <TeamPermissionsTab slug={slug} isOwner={isOwner} />
           ) : (

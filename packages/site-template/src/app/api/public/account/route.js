@@ -11,6 +11,7 @@ import {
   readCustomerSessionCookie,
   verifyPassword
 } from '../../../../lib/customer-auth.js';
+import { dispatchOutboundWebhooks } from '../../../../lib/integrations.js';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -83,7 +84,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Name, valid email, and password (8+ chars) are required' }, { status: 400 });
     }
 
-    const out = withSiteDb(({ sqlite }) => {
+    const out = await withSiteDb(async ({ sqlite }) => {
       const existing = sqlite.prepare('SELECT id FROM customers WHERE LOWER(email) = ?').get(email);
       if (existing) return { error: 'An account with this email already exists', status: 409 };
 
@@ -97,6 +98,7 @@ export async function POST(request) {
 
       const linkedOrders = linkPastGuestOrders(sqlite, id, email);
       const sess = createCustomerSession(sqlite, id);
+      await dispatchOutboundWebhooks(sqlite, 'user.registered', { customerId: id, email, name, linkedOrders });
       return { id, email, name, linkedOrders, token: sess.token };
     });
 
@@ -167,7 +169,7 @@ export async function POST(request) {
 
   // Authenticated customer actions below
   const rawToken = await readCustomerSessionCookie();
-  const result = withSiteDb(({ sqlite }) => {
+  const result = await withSiteDb(async ({ sqlite }) => {
     const customer = getAuthenticatedCustomer(sqlite, rawToken);
     if (!customer) return { error: 'Sign in required', status: 401 };
 
@@ -205,6 +207,12 @@ export async function POST(request) {
       sqlite
         .prepare("UPDATE orders SET status = 'return_requested', return_reason = ?, updated_at = ? WHERE id = ?")
         .run(reason, now, order.id);
+      await dispatchOutboundWebhooks(sqlite, 'order.return_requested', {
+        orderId: order.id,
+        customerEmail: customer.email,
+        reason,
+        total: order.total
+      });
       return { ok: true, orderId: order.id, status: 200 };
     }
 

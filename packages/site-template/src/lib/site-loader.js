@@ -10,9 +10,15 @@ export function getSiteDbPath() {
 export function withSiteDb(fn) {
   const handle = openSiteDb(getSiteDbPath());
   try {
-    return fn(handle);
-  } finally {
+    const result = fn(handle);
+    if (result && typeof result.then === 'function') {
+      return result.finally(() => handle.close());
+    }
     handle.close();
+    return result;
+  } catch (err) {
+    handle.close();
+    throw err;
   }
 }
 

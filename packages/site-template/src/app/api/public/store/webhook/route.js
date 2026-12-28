@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { withSiteDb } from '../../../../../lib/site-loader.js';
 import { linkPastGuestOrders } from '../../../../../lib/customer-auth.js';
+import { dispatchOutboundWebhooks } from '../../../../../lib/integrations.js';
 
 function verifyStripeSignature(rawBody, sigHeader, secret) {
   if (!secret || !sigHeader) return false;
@@ -48,7 +49,7 @@ export async function POST(request) {
     const sessionId = session.id || null;
     const taxAmountGbp = session.total_details?.amount_tax ? Number(session.total_details.amount_tax) / 100 : null;
 
-    withSiteDb(({ sqlite }) => {
+    await withSiteDb(async ({ sqlite }) => {
       const order = orderId
         ? sqlite.prepare('SELECT * FROM orders WHERE id = ?').get(orderId)
         : sessionId
@@ -71,6 +72,13 @@ export async function POST(request) {
       if (customer) {
         linkPastGuestOrders(sqlite, customer.id, customer.email);
       }
+
+      await dispatchOutboundWebhooks(sqlite, 'order.paid', {
+        orderId: order.id,
+        customerEmail: order.customer_email,
+        total: order.total,
+        fulfilmentType: order.fulfilment_type
+      });
     });
   } else if (event.type === 'charge.refunded') {
     const obj = event.data?.object || {};
