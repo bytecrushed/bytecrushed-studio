@@ -27,14 +27,14 @@ import {
   YAxis
 } from 'recharts';
 import { CommandPalette, type CommandItemSpec } from './CommandPalette';
+import { CommerceWorkspaceTab } from './CommerceWorkspaceTab';
 import { ContentEditorTab } from './ContentEditorTab';
 import { MediaPickerModal } from './MediaPickerModal';
 import {
   BlogModuleTab,
   BookingsModuleTab,
   EventsJobsTab,
-  InboxNewsletterTab,
-  StoreModuleTab
+  InboxNewsletterTab
 } from './OperationsTabs';
 import { ExportsBackupsTab, PushAlertsCard, TeamPermissionsTab } from './TeamExportsTab';
 
@@ -229,7 +229,7 @@ export function PortalWorkspace({
           ) : activeTab === 'content' ? (
             <ContentEditorTab slug={slug} initialState={data.state} onSaved={() => refetch()} />
           ) : activeTab === 'store' ? (
-            <StoreModuleTab slug={slug} />
+            <CommerceWorkspaceTab slug={slug} isOwner={isOwner} />
           ) : activeTab === 'blog' ? (
             <BlogModuleTab slug={slug} />
           ) : activeTab === 'bookings' ? (
