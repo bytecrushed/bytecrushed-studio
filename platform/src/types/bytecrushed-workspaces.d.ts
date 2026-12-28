@@ -57,3 +57,20 @@ declare module '@bytecrushed/hosting' {
   export function listHostedSites(): Array<any>;
   export function stopAllHostedSites(): Promise<void>;
 }
+
+declare module '@bytecrushed/cloudflare' {
+  export function isCloudflareLiveConfigured(env?: any): boolean;
+  export function createCloudflareZone(domain: string, opts?: any): Promise<any>;
+  export function checkNameserverDelegation(zoneId: string, opts?: any): Promise<any>;
+  export function upsertDnsRecord(zoneId: string, record: any, opts?: any): Promise<any>;
+  export function provisionSiteEdgeSecurity(params: any, opts?: any): Promise<any>;
+  export function provisionTurnstileWidget(params: any, opts?: any): Promise<any>;
+  export function provisionWebAnalyticsBeacon(params: any, opts?: any): Promise<any>;
+  export function provisionResendDomainOnCloudflare(params: any, opts?: any): Promise<any>;
+  export function isR2LiveConfigured(env?: any): boolean;
+  export function createPresignedR2DownloadUrl(params: any): any;
+  export function verifySimulatedR2SignedUrl(params: any): boolean;
+  export function uploadObjectToR2(params: any): Promise<any>;
+  export function downloadObjectFromR2(params: any): Promise<Buffer>;
+  export function uploadOffsiteSiteBackup(params: any): Promise<any>;
+}

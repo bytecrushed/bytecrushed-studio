@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { BookmarkPlus, Copy, Database, KeyRound, Layers, Link2, Plus, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Copy, Database, Globe, KeyRound, Layers, Link2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface SiteItem {
@@ -300,6 +300,13 @@ export function AdminWorkspace({
                     >
                       <Layers className="h-3.5 w-3.5" />
                       Builder
+                    </Link>
+                    <Link
+                      href={`/admin/domains/${site.slug}`}
+                      className="bc-btn-outline !px-2 !py-1 !text-xs"
+                      title="Cloudflare Domain, R2 Backups & Client Staging"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
                     </Link>
                     <Link
                       href={`/admin/database/${site.slug}`}

@@ -4,6 +4,7 @@ const nextConfig = {
   serverExternalPackages: [
     'better-sqlite3',
     'web-push',
+    '@bytecrushed/cloudflare',
     '@bytecrushed/site-db',
     '@bytecrushed/generator',
     '@bytecrushed/hosting'

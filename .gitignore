@@ -16,4 +16,5 @@ projects/*
 !projects/.gitkeep
 /backups/
 /data/backups/
+/data/r2-mirror/
 .studio-runtime/

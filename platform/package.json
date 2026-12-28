@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@bytecrushed/blocks": "*",
+    "@bytecrushed/cloudflare": "*",
     "@bytecrushed/design-system": "*",
     "@bytecrushed/generator": "*",
     "@bytecrushed/hosting": "*",

@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { isR2LiveConfigured, uploadObjectToR2 } from '@bytecrushed/cloudflare';
+import { getDb, siteDomains } from '@/db';
 import { checkPortalSiteAccess, revalidateHostedClientSite, withPortalSiteDb } from '@/lib/site-access';
 
 const ALLOWED_MIME: Record<string, string> = {
@@ -95,12 +98,33 @@ export async function POST(
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const safeFilename = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
-    const publicUrl = `/uploads/${safeFilename}`;
+    let publicUrl = `/uploads/${safeFilename}`;
+
+    // If Cloudflare R2 is configured, upload directly to R2 CDN (cdn.<domain>)
+    if (isR2LiveConfigured()) {
+      const domainRow = getDb()
+        .select({ domain: siteDomains.domain })
+        .from(siteDomains)
+        .where(eq(siteDomains.siteId, access.site.id))
+        .get();
+      const uploaded = await uploadObjectToR2({
+        key: `sites/${access.site.slug}/${safeFilename}`,
+        body: buffer,
+        contentType: file.type,
+        isPrivate: false,
+        cdnDomain: domainRow?.domain || null
+      });
+      if (uploaded.publicUrl) {
+        publicUrl = uploaded.publicUrl;
+      }
+    }
 
     const created = withPortalSiteDb(access.site, ({ sqlite }, siteDir) => {
-      const uploadsDir = path.join(siteDir, 'public', 'uploads');
-      fs.mkdirSync(uploadsDir, { recursive: true });
-      fs.writeFileSync(path.join(uploadsDir, safeFilename), buffer);
+      if (publicUrl.startsWith('/uploads/')) {
+        const uploadsDir = path.join(siteDir, 'public', 'uploads');
+        fs.mkdirSync(uploadsDir, { recursive: true });
+        fs.writeFileSync(path.join(uploadsDir, safeFilename), buffer);
+      }
 
       sqlite
         .prepare(

@@ -10,6 +10,7 @@
     "packages/blocks",
     "packages/recipes",
     "packages/site-db",
+    "core/cloudflare",
     "core/generator",
     "core/hosting"
   ],
