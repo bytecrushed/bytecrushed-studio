@@ -50,11 +50,41 @@ sqlite.exec(`
 
 const existing = sqlite.prepare('SELECT id, email, role FROM user WHERE email = ?').get(email);
 if (existing) {
+  const now = Date.now();
   sqlite
     .prepare("UPDATE user SET role = 'super_admin', email_verified = 1, updated_at = ? WHERE id = ?")
-    .run(Date.now(), existing.id);
-  console.log(`Promoted existing account "${email}" to super_admin (id: ${existing.id}).`);
-  console.log('Sign in and complete mandatory TOTP 2FA setup at /admin/security-setup.');
+    .run(now, existing.id);
+
+  if (password) {
+    if (password.length < 8) {
+      console.error('ADMIN_PASSWORD must be at least 8 characters to reset password.');
+      sqlite.close();
+      process.exit(1);
+    }
+    const { hashPassword } = await import('better-auth/crypto');
+    const passwordHash = await hashPassword(password);
+    const cred = sqlite
+      .prepare("SELECT id FROM account WHERE user_id = ? AND provider_id = 'credential'")
+      .get(existing.id);
+
+    if (cred) {
+      sqlite
+        .prepare('UPDATE account SET password = ?, updated_at = ? WHERE id = ?')
+        .run(passwordHash, now, cred.id);
+    } else {
+      sqlite
+        .prepare(
+          `INSERT INTO account (id, account_id, provider_id, user_id, password, created_at, updated_at)
+           VALUES (?, ?, 'credential', ?, ?, ?, ?)`
+        )
+        .run(crypto.randomUUID(), existing.id, existing.id, passwordHash, now, now);
+    }
+    console.log(`Updated password and ensured super_admin role for "${email}" (id: ${existing.id}).`);
+  } else {
+    console.log(`Promoted existing account "${email}" to super_admin (id: ${existing.id}).`);
+  }
+
+  console.log('Sign in at /sign-in and complete mandatory TOTP 2FA setup at /admin/security-setup.');
   sqlite.close();
   process.exit(0);
 }
