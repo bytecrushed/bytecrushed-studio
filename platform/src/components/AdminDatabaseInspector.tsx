@@ -126,7 +126,7 @@ export function AdminDatabaseInspector({
         <aside className="space-y-4 lg:col-span-3">
           <div className="bc-surface rounded-xl p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-              <Database className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <Database className="h-3.5 w-3.5 text-[var(--accent-text)]" />
               SQLite Tables ({tables.length})
             </div>
             <div className="mt-3 max-h-[55vh] space-y-1 overflow-y-auto">
@@ -137,7 +137,7 @@ export function AdminDatabaseInspector({
                   onClick={() => loadTables(t.name)}
                   className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs cursor-pointer ${
                     activeTable === t.name
-                      ? 'bg-[var(--bg)] text-[var(--accent)] border border-[var(--border-strong)]'
+                      ? 'bg-[var(--bg)] text-[var(--accent-text)] border border-[var(--border-strong)]'
                       : 'text-[var(--ink-muted)] hover:bg-[var(--bg)]/60 hover:text-[var(--ink)]'
                   }`}
                 >
@@ -163,7 +163,7 @@ export function AdminDatabaseInspector({
                       <button
                         type="button"
                         onClick={() => setRestoreTarget({ id: b.id, filename: b.filename })}
-                        className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline cursor-pointer"
                       >
                         <RotateCcw className="h-3 w-3" />
                         Restore

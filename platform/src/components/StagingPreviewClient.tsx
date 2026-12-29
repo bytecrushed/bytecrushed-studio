@@ -33,7 +33,7 @@ export function StagingPasscodeGate({ slug, siteName }: { slug: string; siteName
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-5">
       <div className="bc-surface w-full max-w-md rounded-2xl p-8">
-        <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+        <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
           <Lock className="h-4 w-4" />
           <span className="font-mono-label">Private Client Staging</span>
         </div>

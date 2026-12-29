@@ -66,7 +66,7 @@ function SignInForm() {
           <label className="block space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-[var(--ink-muted)]">Password</span>
-              <Link href="/forgot-password" className="text-xs text-[var(--accent)] hover:underline">
+              <Link href="/forgot-password" className="text-xs text-[var(--accent-text)] hover:underline">
                 Forgot password?
               </Link>
             </div>
@@ -91,7 +91,7 @@ function SignInForm() {
           New to bytecrushed?{' '}
           <Link
             href={`/sign-up${nextPath !== '/portal' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
-            className="font-medium text-[var(--ink)] hover:text-[var(--accent)]"
+            className="font-medium text-[var(--ink)] hover:text-[var(--accent-text)]"
           >
             Create an account
           </Link>

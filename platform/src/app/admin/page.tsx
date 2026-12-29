@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BrandLockup } from '@/components/BrandMark';
 import { redirect } from 'next/navigation';
 import { desc } from 'drizzle-orm';
-import { Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Layers, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { enquiries, getDb, sites } from '@/db';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { AdminWorkspace } from '@/components/AdminWorkspace';
@@ -61,17 +61,24 @@ export default async function AdminPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-white/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3">
             <BrandLockup href="/admin" compact />
-            <span className="font-mono-label inline-flex items-center gap-1 rounded border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2 py-0.5 text-[10px] text-[var(--accent)]">
+            <span className="font-mono-label inline-flex items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)]">
               <Lock className="h-3 w-3" />
               Admin Studio
             </span>
           </div>
 
           <div className="flex items-center gap-3">
+            <Link
+              href="/admin/blocks"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)]"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Block Library
+            </Link>
             <Link href="/portal" className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]">
               Client Portal
             </Link>
@@ -83,7 +90,7 @@ export default async function AdminPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-5 py-10 sm:px-8">
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono-label text-[11px] text-[var(--accent)]">
+            <p className="font-mono-label text-[11px] text-[var(--accent-text)]">
               Studio Control &amp; Multi-Page Builder
             </p>
             <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">bytecrushed studios Admin</h1>

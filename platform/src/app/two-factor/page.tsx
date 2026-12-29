@@ -39,7 +39,7 @@ function TwoFactorForm() {
       <BrandLockup href="/" className="mb-8" />
 
       <div className="bc-surface w-full max-w-md rounded-xl p-7 sm:p-8">
-        <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+        <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
           <ShieldCheck className="h-4 w-4" />
           <span className="font-mono-label">Two-Factor Check</span>
         </div>

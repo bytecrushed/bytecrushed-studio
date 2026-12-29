@@ -86,7 +86,7 @@ export function PushAlertsCard({ slug }: { slug: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-            <Bell className="h-4 w-4 text-[var(--accent)]" />
+            <Bell className="h-4 w-4 text-[var(--accent-text)]" />
             Free Phone Push &amp; Email Alerts
           </div>
           <p className="mt-1 text-xs text-[var(--ink-muted)]">
@@ -158,7 +158,7 @@ export function TeamPermissionsTab({ slug, isOwner }: { slug: string; isOwner: b
       {isOwner ? (
         <div className="bc-surface rounded-xl p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-            <UserPlus className="h-4 w-4 text-[var(--accent)]" />
+            <UserPlus className="h-4 w-4 text-[var(--accent-text)]" />
             Invite Staff with Exact Module Permissions
           </div>
           <form onSubmit={handleInvite} className="mt-4 space-y-4">
@@ -196,7 +196,7 @@ export function TeamPermissionsTab({ slug, isOwner }: { slug: string; isOwner: b
 
           {latestInviteUrl ? (
             <div className="mt-4 flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-3 text-xs">
-              <code className="flex-1 truncate text-[var(--accent)]">{latestInviteUrl}</code>
+              <code className="flex-1 truncate text-[var(--accent-text)]">{latestInviteUrl}</code>
               <button
                 type="button"
                 onClick={() => {
@@ -222,7 +222,7 @@ export function TeamPermissionsTab({ slug, isOwner }: { slug: string; isOwner: b
               <div>
                 <div className="font-semibold text-[var(--ink)]">
                   {m.name}{' '}
-                  <span className="font-mono-label ml-1 text-[var(--accent)]">({m.role})</span>
+                  <span className="font-mono-label ml-1 text-[var(--accent-text)]">({m.role})</span>
                 </div>
                 <div className="text-[var(--ink-muted)]">{m.email}</div>
                 <div className="mt-1.5 flex flex-wrap gap-1">

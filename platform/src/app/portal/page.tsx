@@ -11,7 +11,7 @@ export default async function PortalHomePage() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono-label text-[11px] text-[var(--accent)]">
+          <p className="font-mono-label text-[11px] text-[var(--accent-text)]">
             Welcome Back
           </p>
           <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">{user.name}</h1>
@@ -60,7 +60,7 @@ export default async function PortalHomePage() {
                     <div>
                       <div className="flex items-center gap-2.5">
                         <h3 className="text-lg font-semibold text-[var(--ink)]">{site.name}</h3>
-                        <span className="font-mono-label rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
+                        <span className="font-mono-label rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)]">
                           {site.status}
                         </span>
                       </div>
@@ -94,7 +94,7 @@ export default async function PortalHomePage() {
           <TwoFactorSetupCard alreadyEnabled={user.twoFactorEnabled} />
           <div className="bc-surface rounded-xl p-6">
             <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
-              <Shield className="h-4 w-4 text-[var(--accent)]" />
+              <Shield className="h-4 w-4 text-[var(--accent-text)]" />
               <span className="font-mono-label">Account Summary</span>
             </div>
             <dl className="mt-4 space-y-2.5 text-xs">
@@ -108,7 +108,7 @@ export default async function PortalHomePage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-[var(--ink-subtle)]">Account Tier</dt>
-                <dd className="font-mono-label text-[var(--accent)]">{user.role}</dd>
+                <dd className="font-mono-label text-[var(--accent-text)]">{user.role}</dd>
               </div>
             </dl>
           </div>

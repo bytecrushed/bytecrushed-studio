@@ -606,7 +606,17 @@ export function SectionBuilder({
 
                   {/* Add Section Picker */}
                   <div className="mt-3 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5">
-                    <label className="block text-[11px] text-[var(--ink-muted)]">Add any block to this page</label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block text-[11px] text-[var(--ink-muted)]">Add any block to this page</label>
+                      <Link
+                        href="/admin/blocks"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+                      >
+                        Browse library ↗
+                      </Link>
+                    </div>
                     <div className="flex gap-1.5">
                       <select
                         value={addModuleId}
@@ -842,7 +852,7 @@ export function SectionBuilder({
         </aside>
 
         {/* Center: 0ms Instant Live React Preview */}
-        <main className="flex-1 overflow-y-auto bg-[#ececf4] p-4 sm:p-6">
+        <main className="flex-1 overflow-y-auto bg-[var(--stage-bg)] p-4 sm:p-6">
           <div
             className={`mx-auto min-h-full w-full overflow-hidden rounded-xl border border-[var(--border-strong)] shadow-2xl transition-all duration-200 ${previewWidthClass}`}
           >
@@ -865,7 +875,7 @@ export function SectionBuilder({
         {/* Right Inspector: Selected Section Layout & Content */}
         <aside className="hidden w-80 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] lg:flex">
           <div className="border-b border-[var(--border)] px-4 py-3">
-            <p className="font-mono-label text-[10px] text-[var(--accent)]">
+            <p className="font-mono-label text-[10px] text-[var(--accent-text)]">
               Section Inspector
             </p>
             <h2 className="mt-0.5 text-sm font-semibold">

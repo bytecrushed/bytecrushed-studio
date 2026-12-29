@@ -111,7 +111,7 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
       {/* Module API Integrations (Resend Audiences + Calendar Sync) */}
       <div className="bc-surface rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-          <Calendar className="h-4 w-4 text-[var(--accent)]" />
+          <Calendar className="h-4 w-4 text-[var(--accent-text)]" />
           Newsletter &amp; Calendar API Integrations
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
@@ -125,7 +125,7 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
               key={item.label}
               className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] ${
                 item.ok
-                  ? 'border-emerald-600/25 bg-emerald-50 text-emerald-700'
+                  ? 'border-emerald-600/25 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                   : 'border-[var(--border)] text-[var(--ink-subtle)]'
               }`}
             >
@@ -168,7 +168,7 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
       {/* Cross-Module Signed Outbound Webhooks */}
       <div className="bc-surface rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-          <Webhook className="h-4 w-4 text-[var(--accent)]" />
+          <Webhook className="h-4 w-4 text-[var(--accent-text)]" />
           Signed Outbound Webhooks (Zapier · Make · Slack · CRMs)
         </div>
         <p className="text-xs text-[var(--ink-muted)]">
@@ -208,9 +208,9 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
         ) : null}
 
         {latestSecret ? (
-          <div className="flex items-center gap-2 rounded-lg border border-[var(--accent)]/40 bg-[var(--bg)] p-3 text-xs">
+          <div className="flex items-center gap-2 rounded-lg border border-[var(--accent-border)] bg-[var(--bg)] p-3 text-xs">
             <span className="text-[var(--ink-muted)]">Signing Secret (save now):</span>
-            <code className="font-mono-label flex-1 truncate text-[var(--accent)]">{latestSecret}</code>
+            <code className="font-mono-label flex-1 truncate text-[var(--accent-text)]">{latestSecret}</code>
             <button
               type="button"
               onClick={() => {
@@ -274,13 +274,13 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
             {deliveries.slice(0, 20).map((d: any) => (
               <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                 <div>
-                  <span className="font-mono-label font-semibold text-[var(--accent)]">{d.event_name}</span>
+                  <span className="font-mono-label font-semibold text-[var(--accent-text)]">{d.event_name}</span>
                   <span className="ml-2 text-[var(--ink-subtle)]">{d.response_body || 'OK'}</span>
                 </div>
                 <span
                   className={`font-mono-label rounded border px-2 py-0.5 text-[10px] ${
                     d.status_code >= 200 && d.status_code < 300
-                      ? 'border-emerald-600/30 bg-emerald-50 text-emerald-700'
+                      ? 'border-emerald-600/30 bg-emerald-50 text-emerald-700 dark:text-emerald-300 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300'
                       : 'border-[var(--danger)]/40 text-[var(--danger)]'
                   }`}
                 >

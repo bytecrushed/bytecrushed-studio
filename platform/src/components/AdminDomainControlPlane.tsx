@@ -99,7 +99,7 @@ export function AdminDomainControlPlane({
         {/* Left: Cloudflare Nameserver Control Plane + Resend + Turnstile + Analytics */}
         <section className="space-y-6 lg:col-span-7">
           <div className="bc-surface rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+            <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
               <Globe className="h-4 w-4" />
               <span className="font-mono-label">
                 Cloudflare Nameserver Control Plane
@@ -143,12 +143,12 @@ export function AdminDomainControlPlane({
                     <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">Zone ID: {domain.zoneId}</p>
                   </div>
                   {domain.nsVerifiedAt ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-600/25 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 rounded border border-emerald-600/25 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Delegated &amp; Provisioned
                     </span>
                   ) : (
-                    <span className="font-mono-label rounded border border-[var(--accent)]/40 px-2.5 py-1 text-[10px] text-[var(--accent)]">
+                    <span className="font-mono-label rounded border border-[var(--accent-border)] px-2.5 py-1 text-[10px] text-[var(--accent-text)]">
                       Awaiting NS Delegation
                     </span>
                   )}
@@ -164,7 +164,7 @@ export function AdminDomainControlPlane({
                         key={ns}
                         className="flex items-center justify-between rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
                       >
-                        <code className="font-mono-label text-[var(--accent)]">{ns}</code>
+                        <code className="font-mono-label text-[var(--accent-text)]">{ns}</code>
                         <button
                           type="button"
                           onClick={() => {
@@ -222,7 +222,7 @@ export function AdminDomainControlPlane({
           <div className="bc-surface rounded-xl p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+                <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
                   <HardDriveUpload className="h-4 w-4" />
                   <span className="font-mono-label">
                     Cloudflare R2 30-Day Off-Site Backups
@@ -258,7 +258,7 @@ export function AdminDomainControlPlane({
                     <button
                       type="button"
                       onClick={() => setRestoreTarget({ id: b.id, filename: b.filename })}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Restore
@@ -273,7 +273,7 @@ export function AdminDomainControlPlane({
         {/* Right: Passcode-Protected Client Staging & Launch Approval */}
         <aside className="space-y-6 lg:col-span-5">
           <div className="bc-surface rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+            <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
               <Lock className="h-4 w-4" />
               <span className="font-mono-label">
                 Passcode-Protected Client Staging
@@ -316,7 +316,7 @@ export function AdminDomainControlPlane({
                   <Link
                     href={site.previewPath}
                     target="_blank"
-                    className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                    className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                   >
                     Open Preview
                     <ExternalLink className="h-3 w-3" />
@@ -328,7 +328,7 @@ export function AdminDomainControlPlane({
 
                 <div className="border-t border-[var(--border)] pt-3">
                   {site.approvedForLaunchAt ? (
-                    <div className="flex items-center gap-2 text-emerald-700 font-semibold">
+                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold">
                       <CheckCircle2 className="h-4 w-4" />
                       Client Approved for Launch on {new Date(site.approvedForLaunchAt).toLocaleString('en-GB')}
                     </div>

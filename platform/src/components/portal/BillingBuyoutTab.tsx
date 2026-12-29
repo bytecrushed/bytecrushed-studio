@@ -80,8 +80,8 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
   return (
     <div className="space-y-6">
       {billing.status === 'past_due' || billing.status === 'suspended' ? (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-50 p-4 text-xs text-amber-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-50 dark:border-amber-400/35 dark:bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
           <div>
             <strong className="block text-sm">
               {billing.status === 'suspended'
@@ -101,7 +101,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
       <div className="bc-surface rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+            <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
               <CreditCard className="h-4 w-4" />
               <span className="font-mono-label">Managed Hosting &amp; Billing</span>
             </div>
@@ -137,7 +137,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
 
       {/* Embedded Privacy-First Web Analytics & Automatic SEO */}
       <div className="bc-surface rounded-xl p-6 space-y-3">
-        <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+        <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
           <LineChart className="h-4 w-4" />
           <span className="font-mono-label">Web Analytics &amp; Technical SEO</span>
         </div>
@@ -159,7 +159,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </p>
           </div>
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
+            <div className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Automatic Technical SEO
             </div>
@@ -173,7 +173,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
       {/* One-Click Full-Code Zip Buyout */}
       {isOwner ? (
         <div className="bc-surface rounded-xl p-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+          <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
             <Archive className="h-4 w-4" />
             <span className="font-mono-label">One-Click Full-Code Zip Buyout</span>
           </div>
@@ -186,8 +186,8 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
           </p>
 
           {buyoutResult ? (
-            <div className="rounded-xl border border-emerald-600/25 bg-emerald-50 p-4 space-y-3 text-xs">
-              <div className="font-semibold text-emerald-700">
+            <div className="rounded-xl border border-emerald-600/25 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/10 p-4 space-y-3 text-xs">
+              <div className="font-semibold text-emerald-700 dark:text-emerald-300">
                 Buyout Complete — {buyoutResult.filesCount} files bundled ({(buyoutResult.sizeBytes / 1024).toFixed(1)} KB)
               </div>
               <p className="text-[var(--ink-muted)]">

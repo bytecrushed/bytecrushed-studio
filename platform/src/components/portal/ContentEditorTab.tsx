@@ -117,7 +117,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
             </button>
           ))}
           <span className="hidden items-center gap-1 text-[11px] text-[var(--ink-subtle)] sm:inline-flex">
-            <Lock className="h-3 w-3 text-[var(--accent)]" />
+            <Lock className="h-3 w-3 text-[var(--accent-text)]" />
             Layout &amp; Design Protected
           </span>
         </div>
@@ -168,7 +168,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
 
               {selectedSection ? (
                 <div className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="font-mono-label text-[10px] text-[var(--accent)]">
+                  <p className="font-mono-label text-[10px] text-[var(--accent-text)]">
                     Editing: {getModuleMeta(selectedSection.moduleId)?.name || selectedSection.moduleId}
                   </p>
                   {scalarFields.length === 0 ? (
@@ -191,7 +191,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
                               <button
                                 type="button"
                                 onClick={() => setMediaTarget({ sectionId: selectedSection.id, fieldKey: key })}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent)] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
                               >
                                 <ImagePlus className="h-3 w-3" />
                                 Choose Image
@@ -222,7 +222,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
             </>
           ) : activeSubTab === 'business' ? (
             <div className="space-y-3">
-              <p className="font-mono-label text-[10px] text-[var(--accent)]">
+              <p className="font-mono-label text-[10px] text-[var(--accent-text)]">
                 Business Details &amp; Contact Info
               </p>
               {[
@@ -247,7 +247,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="font-mono-label text-[10px] text-[var(--accent)]">
+              <p className="font-mono-label text-[10px] text-[var(--accent-text)]">
                 UK Legal &amp; GDPR Policies
               </p>
               {legalDocs.map((doc, idx) => (
@@ -279,7 +279,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
         </div>
 
         {/* Right: Instant Side-by-Side Live Preview */}
-        <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#ececf4] xl:col-span-7">
+        <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--stage-bg)] xl:col-span-7">
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs">
             <span className="font-mono-label text-[11px] text-[var(--ink-muted)]">
               Live Side-by-Side Preview · {activePage?.title}

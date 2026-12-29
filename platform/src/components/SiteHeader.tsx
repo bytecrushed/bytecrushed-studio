@@ -7,21 +7,21 @@ export async function SiteHeader() {
   const { user } = await getServerAuthContext();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <BrandLockup href="/" />
 
         <nav className="hidden items-center gap-7 text-sm font-medium text-[var(--ink-muted)] md:flex" aria-label="Main navigation">
-          <Link href="/#work" className="transition-colors hover:text-[var(--accent)]">
+          <Link href="/#work" className="transition-colors hover:text-[var(--accent-text)]">
             Selected Work
           </Link>
-          <Link href="/#process" className="transition-colors hover:text-[var(--accent)]">
+          <Link href="/#process" className="transition-colors hover:text-[var(--accent-text)]">
             How It Works
           </Link>
-          <Link href="/#pricing" className="transition-colors hover:text-[var(--accent)]">
+          <Link href="/#pricing" className="transition-colors hover:text-[var(--accent-text)]">
             Pricing
           </Link>
-          <Link href="/start" className="transition-colors hover:text-[var(--accent)]">
+          <Link href="/start" className="transition-colors hover:text-[var(--accent-text)]">
             Start a Project
           </Link>
         </nav>
@@ -32,7 +32,7 @@ export async function SiteHeader() {
               {user.role === 'super_admin' ? (
                 <Link
                   href="/admin"
-                  className="hidden items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent)] transition-colors hover:bg-[#e4dfff] sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-md border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)] sm:inline-flex"
                 >
                   <Lock className="h-3.5 w-3.5" />
                   Admin Studio
@@ -47,7 +47,7 @@ export async function SiteHeader() {
             <>
               <Link
                 href="/sign-in"
-                className="text-sm font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+                className="text-sm font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)]"
               >
                 Sign in
               </Link>

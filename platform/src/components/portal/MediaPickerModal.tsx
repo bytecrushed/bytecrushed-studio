@@ -86,7 +86,7 @@ export function MediaPickerModal({
       <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-            <ImagePlus className="h-4 w-4 text-[var(--accent)]" />
+            <ImagePlus className="h-4 w-4 text-[var(--accent-text)]" />
             Shared Media Picker
           </div>
           <button type="button" onClick={onClose} className="text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer">
@@ -97,7 +97,7 @@ export function MediaPickerModal({
         <div className="space-y-4 overflow-y-auto p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-4 text-center hover:border-[var(--accent)]">
-              <Upload className="h-5 w-5 text-[var(--accent)]" />
+              <Upload className="h-5 w-5 text-[var(--accent-text)]" />
               <span className="text-xs font-medium text-[var(--ink)]">
                 {uploading ? 'Uploading...' : 'Upload Image (JPG, PNG, WebP)'}
               </span>
@@ -107,7 +107,7 @@ export function MediaPickerModal({
 
             <form onSubmit={handleUrlAdd} className="flex flex-col justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
               <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink)]">
-                <Link2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <Link2 className="h-3.5 w-3.5 text-[var(--accent-text)]" />
                 Or Add Image URL
               </div>
               <input

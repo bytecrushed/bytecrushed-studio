@@ -78,7 +78,7 @@ export function CommandPalette({
                         item.onSelect();
                         onOpenChange(false);
                       }}
-                      className="mt-1 flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-xs font-medium text-[var(--ink)] aria-selected:bg-[var(--bg)] aria-selected:text-[var(--accent)]"
+                      className="mt-1 flex cursor-pointer items-center justify-between rounded-md px-3 py-2 text-xs font-medium text-[var(--ink)] aria-selected:bg-[var(--bg)] aria-selected:text-[var(--accent-text)]"
                     >
                       <span>{item.label}</span>
                     </Command.Item>

@@ -91,7 +91,7 @@ export function TwoFactorSetupCard({
 
   return (
     <div className="bc-surface rounded-xl p-6">
-      <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+      <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
         <ShieldCheck className="h-4 w-4" />
         <span className="font-mono-label">Account Security</span>
       </div>
@@ -124,7 +124,7 @@ export function TwoFactorSetupCard({
           <div className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-4">
             <p className="text-xs font-medium text-[var(--ink-muted)]">Manual Setup Key</p>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <code className="font-mono-label break-all text-xs text-[var(--accent)]">
+              <code className="font-mono-label break-all text-xs text-[var(--accent-text)]">
                 {secret || totpUri}
               </code>
               <button

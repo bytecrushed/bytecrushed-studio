@@ -130,7 +130,7 @@ export function PortalWorkspace({
               All Websites
             </Link>
             <span>/</span>
-            <span className="font-mono-label text-[var(--accent)]">/{site.slug}</span>
+            <span className="font-mono-label text-[var(--accent-text)]">/{site.slug}</span>
           </div>
           <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">{site.name}</h1>
           <p className="font-mono-label mt-1 text-[11px] text-[var(--ink-subtle)]">
@@ -176,7 +176,7 @@ export function PortalWorkspace({
                     : 'text-[var(--ink-muted)] hover:bg-[var(--surface)]/50 hover:text-[var(--ink)]'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-[var(--accent)]' : 'text-[var(--ink-subtle)]'}`} />
+                <Icon className={`h-4 w-4 ${active ? 'text-[var(--accent-text)]' : 'text-[var(--ink-subtle)]'}`} />
                 <span>{item.label}</span>
               </button>
             );
@@ -206,7 +206,7 @@ export function PortalWorkspace({
               <div className="bc-surface rounded-xl p-5">
                 <div className="mb-4 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
-                    <BarChart3 className="h-4 w-4 text-[var(--accent)]" />
+                    <BarChart3 className="h-4 w-4 text-[var(--accent-text)]" />
                     7-Day Activity (Orders, Bookings &amp; Enquiries)
                   </div>
                 </div>
@@ -224,7 +224,7 @@ export function PortalWorkspace({
                           fontSize: '12px'
                         }}
                       />
-                      <Bar dataKey="orders" name="Orders" fill="#3404d1" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="orders" name="Orders" fill="var(--accent-text)" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="bookings" name="Bookings" fill="#60a5fa" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="enquiries" name="Enquiries" fill="#34d399" radius={[4, 4, 0, 0]} />
                     </BarChart>
@@ -269,7 +269,7 @@ export function PortalWorkspace({
               type="button"
               onClick={() => setActiveTab(item.id)}
               className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium cursor-pointer ${
-                active ? 'text-[var(--accent)]' : 'text-[var(--ink-muted)]'
+                active ? 'text-[var(--accent-text)]' : 'text-[var(--ink-muted)]'
               }`}
             >
               <Icon className="h-4 w-4" />

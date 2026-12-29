@@ -60,7 +60,7 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <p className="bc-eyebrow">UK web &amp; commerce studio</p>
             <h1 className="font-display mt-5 text-5xl leading-[1.03] tracking-[-0.03em] text-[var(--ink)] sm:text-7xl">
-              Websites engineered like <span className="text-[var(--accent)]">software</span>,
+              Websites engineered like <span className="text-[var(--accent-text)]">software</span>,
               managed without the stress.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
@@ -91,7 +91,7 @@ export default function HomePage() {
               return (
                 <div key={item.label} className="bg-[var(--surface)] px-5 py-5">
                   <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[var(--accent-soft)] text-[var(--accent-text)]">
                       <Icon className="h-3.5 w-3.5" />
                     </span>
                     <span className="font-mono-label">{item.label}</span>
@@ -145,7 +145,7 @@ export default function HomePage() {
                       </p>
                     </div>
                     <div className="mt-8 border-t border-[var(--border)] pt-4">
-                      <span className="font-mono-label inline-flex rounded-md bg-[var(--accent-soft)] px-2.5 py-1 text-xs text-[var(--accent)]">
+                      <span className="font-mono-label inline-flex rounded-md bg-[var(--accent-soft)] px-2.5 py-1 text-xs text-[var(--accent-text)]">
                         {item.preset}
                       </span>
                     </div>
@@ -167,7 +167,7 @@ export default function HomePage() {
             <div className="mt-12 grid gap-6 md:grid-cols-3">
               {STEPS.map((step) => (
                 <div key={step.index} className="bc-surface rounded-xl p-7">
-                  <span className="font-mono-label inline-flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent-soft)] text-xs text-[var(--accent)]">
+                  <span className="font-mono-label inline-flex h-7 w-7 items-center justify-center rounded-md bg-[var(--accent-soft)] text-xs text-[var(--accent-text)]">
                     {step.index}
                   </span>
                   <h3 className="mt-4 text-lg font-semibold tracking-[-0.015em] text-[var(--ink)]">
@@ -203,7 +203,7 @@ export default function HomePage() {
                     <span className="font-display text-5xl tracking-[-0.03em] text-[var(--ink)]">£199</span>
                     <span className="text-xs text-[var(--ink-muted)]">one-off build</span>
                   </div>
-                  <p className="mt-2 text-xs font-medium text-[var(--accent)]">
+                  <p className="mt-2 text-xs font-medium text-[var(--accent-text)]">
                     + £49/mo Essential Hosting &amp; Portal
                   </p>
                   <p className="mt-4 text-sm leading-relaxed text-[var(--ink-muted)]">
@@ -219,7 +219,7 @@ export default function HomePage() {
                       'Mobile-first Client Portal + live preview'
                     ].map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -295,7 +295,7 @@ export default function HomePage() {
                       'Clear README & .env.example for any developer'
                     ].map((feat) => (
                       <li key={feat} className="flex items-start gap-2.5">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]" />
                         <span>{feat}</span>
                       </li>
                     ))}

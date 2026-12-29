@@ -283,7 +283,7 @@ export function AdminWorkspace({
                       />
                       <span className="truncate text-sm font-semibold">{site.name}</span>
                       {site.isTemplate ? (
-                        <span className="font-mono-label rounded border border-[var(--accent)]/40 px-1.5 py-0.5 text-[9px] text-[var(--accent)]">
+                        <span className="font-mono-label rounded border border-[var(--accent-border)] px-1.5 py-0.5 text-[9px] text-[var(--accent-text)]">
                           Template
                         </span>
                       ) : null}
@@ -356,7 +356,7 @@ export function AdminWorkspace({
                     <div>
                       <p className="text-sm font-semibold text-[var(--ink)]">
                         {enq.businessName || enq.name}{' '}
-                        <span className="font-mono-label text-[11px] font-normal text-[var(--accent)]">
+                        <span className="font-mono-label text-[11px] font-normal text-[var(--accent-text)]">
                           ({enq.packageInterest})
                         </span>
                       </p>
@@ -389,7 +389,7 @@ export function AdminWorkspace({
       {/* Right: Claim Links + AES-256 Vault for Selected Site */}
       <aside className="space-y-6 lg:col-span-5">
         <div className="bc-surface rounded-xl p-6">
-          <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+          <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
             <Link2 className="h-4 w-4" />
             <span className="font-mono-label">1-Click Claim Link</span>
           </div>
@@ -423,7 +423,7 @@ export function AdminWorkspace({
             <div className="mt-4 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-3">
               <p className="text-[11px] text-[var(--ink-muted)]">Single-use Claim Link:</p>
               <div className="mt-1.5 flex items-center gap-2">
-                <code className="font-mono-label flex-1 truncate text-xs text-[var(--accent)]">
+                <code className="font-mono-label flex-1 truncate text-xs text-[var(--accent-text)]">
                   {latestClaimUrl}
                 </code>
                 <button
@@ -442,7 +442,7 @@ export function AdminWorkspace({
         </div>
 
         <div className="bc-surface rounded-xl p-6">
-          <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
+          <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
             <KeyRound className="h-4 w-4" />
             <span className="font-mono-label">
               AES-256-GCM Secret Vault

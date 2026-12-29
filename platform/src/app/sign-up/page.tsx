@@ -101,7 +101,7 @@ function SignUpForm() {
           Already have an account?{' '}
           <Link
             href={`/sign-in${nextPath !== '/portal' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
-            className="font-medium text-[var(--ink)] hover:text-[var(--accent)]"
+            className="font-medium text-[var(--ink)] hover:text-[var(--accent-text)]"
           >
             Sign in
           </Link>

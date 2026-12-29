@@ -16,7 +16,10 @@ const mono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: '#3404d1'
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#3404d1' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0c12' }
+  ]
 };
 
 export const metadata: Metadata = {
@@ -49,14 +52,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Toaster
-          theme="light"
+          theme="system"
           position="bottom-right"
           toastOptions={{
             style: {
-              background: '#ffffff',
-              color: '#0d0d16',
-              border: '1px solid rgba(13, 13, 22, 0.12)',
-              boxShadow: '0 10px 28px -12px rgba(13, 13, 22, 0.18)'
+              background: 'var(--surface)',
+              color: 'var(--ink)',
+              border: '1px solid var(--border-strong)',
+              boxShadow: 'var(--surface-shadow)'
             }
           }}
         />

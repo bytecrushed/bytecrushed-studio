@@ -36,13 +36,13 @@ export default async function AdminSecuritySetupPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
       <div className="mb-6 flex w-full max-w-md items-center justify-between">
-        <span className="font-mono-label text-xs text-[var(--accent)]">
+        <span className="font-mono-label text-xs text-[var(--accent-text)]">
           Mandatory Super-Admin 2FA
         </span>
         <SignOutButton />
       </div>
       <div className="w-full max-w-md space-y-4">
-        <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-4 text-xs leading-relaxed text-[var(--ink)]">
+        <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--ink)]">
           bytecrushed studios Admin protects client databases, Cloudflare zones, and encrypted API
           secrets. You must enrol an authenticator app before entering <code>/admin</code>.
         </div>

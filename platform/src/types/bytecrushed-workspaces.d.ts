@@ -15,6 +15,8 @@ declare module '@bytecrushed/blocks' {
   export function getDefaultSectionData(moduleId: string): Record<string, any>;
   export function getDefaultLayoutId(moduleId: string): string;
   export function renderBlock(section: any, context?: any): any;
+  export function SiteHeaderBlock(props: any): any;
+  export function SiteFooterBlock(props: any): any;
   export function SitePageRenderer(props: any): any;
 }
 

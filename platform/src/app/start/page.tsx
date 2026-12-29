@@ -41,7 +41,7 @@ export default async function StartPage({
           </div>
         ) : params.checkout === 'cancelled' ? (
           <div className="bc-surface mb-8 flex items-start gap-4 rounded-xl p-6">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
             <div>
               <h1 className="text-base font-semibold text-[var(--ink)]">Checkout cancelled</h1>
               <p className="mt-1 text-sm text-[var(--ink-muted)]">
