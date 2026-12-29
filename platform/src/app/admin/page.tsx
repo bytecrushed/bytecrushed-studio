@@ -29,7 +29,7 @@ export default async function AdminPage() {
               : 'Admin Access Restricted'}
           </h1>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            {guard.detail || 'You do not have permission to access ByteCrushed Studio Admin.'}
+            {guard.detail || 'You do not have permission to access bytecrushed studios Admin.'}
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link href="/portal" className="bc-btn-primary">
@@ -65,7 +65,7 @@ export default async function AdminPage() {
           <div className="flex items-center gap-3">
             <Link href="/admin" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
               <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-              <span>BYTECRUSHED</span>
+              <span>bytecrushed studios</span>
             </Link>
             <span className="font-mono-label inline-flex items-center gap-1 rounded border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--accent)]">
               <Lock className="h-3 w-3" />
@@ -88,7 +88,7 @@ export default async function AdminPage() {
             <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
               Studio Control &amp; Multi-Page Builder
             </p>
-            <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">ByteCrushed Studio Admin</h1>
+            <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">bytecrushed studios Admin</h1>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">
               Signed in as {guard.user.email} (Super-Admin · 2FA verified)
             </p>

@@ -7,7 +7,7 @@ import { OnboardingSection } from '@/components/OnboardingSection';
 
 export const metadata: Metadata = {
   title: 'Start a Project',
-  description: 'Book a fixed-price Starter Website or send a custom e-commerce brief to ByteCrushed.'
+  description: 'Book a fixed-price Starter Website or send a custom e-commerce brief to bytecrushed.'
 };
 
 export default async function StartPage({
@@ -29,12 +29,12 @@ export default async function StartPage({
               <h1 className="font-display text-3xl text-[var(--ink)]">Payment confirmed — welcome aboard.</h1>
               <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
                 Your Starter Website build is booked{params.ref ? ` (ref ${params.ref})` : ''}.
-                Create your ByteCrushed account now so your staging preview and client portal link
+                Create your bytecrushed account now so your staging preview and client portal link
                 directly to your account.
               </p>
               <div className="mt-4">
                 <Link href="/sign-up" className="bc-btn-primary">
-                  Create ByteCrushed Account
+                  Create bytecrushed Account
                 </Link>
               </div>
             </div>

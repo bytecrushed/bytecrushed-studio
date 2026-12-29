@@ -31,7 +31,7 @@ function resolveMasterKey(explicitKey?: string): Buffer {
   if (!warnedDevFallback) {
     warnedDevFallback = true;
     console.warn(
-      '[ByteCrushed Vault] PLATFORM_MASTER_KEY not set — using ephemeral local development key.'
+      '[bytecrushed Vault] PLATFORM_MASTER_KEY not set — using ephemeral local development key.'
     );
   }
 

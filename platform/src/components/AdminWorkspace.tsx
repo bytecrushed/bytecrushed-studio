@@ -217,10 +217,10 @@ export function AdminWorkspace({
               onChange={(e) => setSitePlan(e.target.value as 'starter' | 'essential' | 'commerce' | 'growth')}
               className="bc-input"
             >
-              <option value="starter">Starter</option>
-              <option value="essential">Essential (£40/mo)</option>
-              <option value="commerce">Commerce (£89/mo)</option>
-              <option value="growth">Growth</option>
+              <option value="starter">Starter (£49/mo)</option>
+              <option value="essential">Essential (£49/mo)</option>
+              <option value="commerce">Commerce (£99/mo)</option>
+              <option value="growth">Growth (£159/mo)</option>
             </select>
             <select
               value={siteIndustry}
@@ -394,7 +394,7 @@ export function AdminWorkspace({
             <span className="font-mono-label uppercase tracking-[0.12em]">1-Click Claim Link</span>
           </div>
           <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
-            Invite a client to claim the selected site and connect it to their ByteCrushed account.
+            Invite a client to claim the selected site and connect it to their bytecrushed account.
           </p>
 
           <form onSubmit={handleIssueClaim} className="mt-4 space-y-3">

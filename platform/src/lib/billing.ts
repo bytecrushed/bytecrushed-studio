@@ -14,26 +14,26 @@ export const PLAN_CATALOG: Record<
 > = {
   starter: {
     name: 'Starter Managed Care',
-    monthlyGbp: 40,
-    buyoutGbp: 995,
+    monthlyGbp: 49,
+    buyoutGbp: 595,
     summary: 'Managed UK hosting, SSL, backups & Owner Portal'
   },
   essential: {
     name: 'Essential Managed Care',
-    monthlyGbp: 40,
-    buyoutGbp: 1495,
+    monthlyGbp: 49,
+    buyoutGbp: 695,
     summary: 'Always-on hosting, Cloudflare edge, R2 backups & Owner Portal'
   },
   commerce: {
     name: 'Commerce Managed Care',
-    monthlyGbp: 89,
-    buyoutGbp: 2495,
+    monthlyGbp: 99,
+    buyoutGbp: 1295,
     summary: 'Full E-Commerce 2.0 hosting, Shippo, Stripe Connect & priority UK support'
   },
   growth: {
     name: 'Growth Managed Care',
-    monthlyGbp: 149,
-    buyoutGbp: 3495,
+    monthlyGbp: 159,
+    buyoutGbp: 1995,
     summary: 'High-traffic edge hosting, custom integrations & priority agency retainer'
   }
 };

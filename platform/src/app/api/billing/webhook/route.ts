@@ -63,8 +63,8 @@ export async function POST(request: Request) {
       await sendPlatformEmail({
         to: owners.map((o) => o.email),
         subject: `Action needed: Payment failed for ${site.name} (14-day grace period active)`,
-        text: `We could not collect your hosting payment for ${site.name}. Your site remains online for a 14-day grace period — please update your card in ByteCrushed Portal.`,
-        html: `<p>We could not collect your hosting payment for <strong>${site.name}</strong>. Your site stays online for a 14-day grace period while you update your payment card in your ByteCrushed Portal.</p>`
+        text: `We could not collect your hosting payment for ${site.name}. Your site remains online for a 14-day grace period — please update your card in bytecrushed Portal.`,
+        html: `<p>We could not collect your hosting payment for <strong>${site.name}</strong>. Your site stays online for a 14-day grace period while you update your payment card in your bytecrushed Portal.</p>`
       });
     }
     recordAuditLog({ siteId: site.id, action: 'billing.invoice.payment_failed' });

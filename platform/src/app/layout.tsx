@@ -25,8 +25,8 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'ByteCrushed — Bespoke Websites & Managed Commerce for UK Businesses',
-    template: '%s — ByteCrushed'
+    default: 'bytecrushed studios — Bespoke Websites & Managed Commerce for UK Businesses',
+    template: '%s — bytecrushed studios'
   },
   description:
     'Handcrafted Next.js websites, online stores, and managed Cloudflare edge hosting built for ambitious UK businesses — with a calm client portal and clean full-code buyouts.',
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'ByteCrushed Portal'
+    title: 'bytecrushed Portal'
   }
 };
 

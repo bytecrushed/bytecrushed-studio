@@ -16,7 +16,7 @@ export default async function PortalHomePage() {
           </p>
           <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">{user.name}</h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Manage your hosted ByteCrushed websites, team permissions, and account security.
+            Manage your hosted bytecrushed websites, team permissions, and account security.
           </p>
         </div>
         <Link href="/start" className="bc-btn-outline shrink-0">
@@ -32,7 +32,7 @@ export default async function PortalHomePage() {
               Your Websites ({assignedSites.length})
             </h2>
             <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-              BYTECRUSHED HOSTED PORTAL
+              bytecrushed studios · hosted portal
             </span>
           </div>
 
@@ -43,7 +43,7 @@ export default async function PortalHomePage() {
                 No websites linked to this account yet
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-muted)]">
-                Once ByteCrushed finishes your staging site, open your 1-click Claim link to
+                Once bytecrushed finishes your staging site, open your 1-click Claim link to
                 connect it here — or book a Starter build directly.
               </p>
               <div className="mt-6 flex justify-center gap-3">

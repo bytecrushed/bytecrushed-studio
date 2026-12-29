@@ -1,7 +1,7 @@
 {
-  "name": "ByteCrushed Client Portal",
-  "short_name": "ByteCrushed",
-  "description": "Manage your ByteCrushed website, orders, bookings, blog posts, and enquiries from your phone.",
+  "name": "bytecrushed Client Portal",
+  "short_name": "bytecrushed",
+  "description": "Manage your bytecrushed website, orders, bookings, blog posts, and enquiries from your phone.",
   "start_url": "/portal",
   "scope": "/",
   "display": "standalone",

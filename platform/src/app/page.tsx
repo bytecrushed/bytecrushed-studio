@@ -19,7 +19,7 @@ const SHOWCASE_ITEMS = [
     preset: 'Luxury Editorial · Multi-Page Portfolio',
     image: '/showcase/mercer-and-hart.jpg',
     summary:
-      'Asymmetric editorial monographs, R2-delivered high-resolution photography, and instant client content updates through the ByteCrushed Portal.'
+      'Asymmetric editorial monographs, R2-delivered high-resolution photography, and instant client content updates through the bytecrushed Portal.'
   },
   {
     name: 'Northgate Timber',
@@ -40,12 +40,12 @@ const STEPS = [
   {
     index: '02',
     title: 'Two Nameservers, Zero DNS Headaches',
-    body: 'Point your domain to Cloudflare once. ByteCrushed automatically configures HTTPS, edge security, branded sending email, media CDN, and analytics.'
+    body: 'Point your domain to Cloudflare once. bytecrushed automatically configures HTTPS, edge security, branded sending email, media CDN, and analytics.'
   },
   {
     index: '03',
     title: 'Calm Mobile Portal — Or Full Code Buyout',
-    body: 'Run orders, bookings, and content from your phone via the ByteCrushed Portal. Want to self-host later? Buy out a clean standalone zip in one click.'
+    body: 'Run orders, bookings, and content from your phone via the bytecrushed Portal. Want to self-host later? Buy out a clean standalone zip in one click.'
   }
 ];
 
@@ -200,10 +200,10 @@ export default function HomePage() {
                     Fixed Starter Build
                   </p>
                   <div className="mt-4 flex items-baseline gap-2">
-                    <span className="font-display text-5xl text-[var(--ink)]">£995</span>
+                    <span className="font-display text-5xl text-[var(--ink)]">£199</span>
                     <span className="text-xs text-[var(--ink-muted)]">one-off build</span>
                   </div>
-                  <p className="mt-2 text-xs text-[var(--accent)]">+ £40/mo Essential Hosting &amp; Portal</p>
+                  <p className="mt-2 text-xs text-[var(--accent)]">+ £49/mo Essential Hosting &amp; Portal</p>
                   <p className="mt-4 text-sm leading-relaxed text-[var(--ink-muted)]">
                     Everything a UK service business or studio needs to look sharp, rank cleanly,
                     and capture leads.
@@ -237,10 +237,10 @@ export default function HomePage() {
                     E-Commerce &amp; Accounts
                   </p>
                   <div className="mt-4 flex items-baseline gap-2">
-                    <span className="font-display text-5xl text-[var(--ink)]">£2,450</span>
+                    <span className="font-display text-5xl text-[var(--ink)]">£499</span>
                     <span className="text-xs text-[var(--ink-muted)]">starting scope</span>
                   </div>
-                  <p className="mt-2 text-xs text-[var(--accent)]">+ £89/mo Commerce &amp; Accounts Care</p>
+                  <p className="mt-2 text-xs text-[var(--accent)]">+ £99/mo Commerce &amp; Accounts Care</p>
                   <p className="mt-4 text-sm leading-relaxed text-[var(--ink-muted)]">
                     Zero Shopify platform fees. Direct Stripe payouts, UK VAT modes, Royal Mail &amp;
                     DPD labels, and customer accounts.

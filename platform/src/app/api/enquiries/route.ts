@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     const adminEmail = process.env.ADMIN_EMAIL?.trim() || 'hello@bytecrushed.com';
     await sendPlatformEmail({
       to: adminEmail,
-      subject: `New ByteCrushed enquiry — ${data.businessName || data.name} (${data.packageInterest})`,
+      subject: `New bytecrushed enquiry — ${data.businessName || data.name} (${data.packageInterest})`,
       text: `Name: ${data.name}\nEmail: ${data.email}\nBusiness: ${data.businessName}\nPackage: ${data.packageInterest}\nBudget: ${data.budget}\n\n${data.message}`,
       html: `<p><strong>Name:</strong> ${data.name}</p><p><strong>Email:</strong> ${data.email}</p><p><strong>Business:</strong> ${data.businessName || '—'}</p><p><strong>Package:</strong> ${data.packageInterest}</p><p><strong>Budget:</strong> ${data.budget || '—'}</p><hr /><p>${data.message.replace(/\n/g, '<br />')}</p>`
     }).catch(() => {});

@@ -81,7 +81,7 @@ export function TwoFactorSetupCard({
           <h3 className="text-sm font-semibold text-[var(--ink)]">Two-Factor Authentication Active</h3>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
-          Your ByteCrushed account is protected with TOTP authenticator verification.
+          Your bytecrushed account is protected with TOTP authenticator verification.
         </p>
       </div>
     );

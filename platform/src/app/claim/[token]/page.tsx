@@ -27,14 +27,14 @@ export default async function ClaimPage({
     : row.claim.claimedAt
       ? 'This claim link has already been used.'
       : row.claim.expiresAt.getTime() < Date.now()
-        ? 'This claim link has expired. Ask ByteCrushed for a fresh link.'
+        ? 'This claim link has expired. Ask bytecrushed for a fresh link.'
         : null;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
       <Link href="/" className="mb-8 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
         <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-        <span>BYTECRUSHED</span>
+        <span>bytecrushed studios</span>
       </Link>
 
       {invalidReason || !row ? (

@@ -30,7 +30,7 @@ export default async function SuspendedSitePage({
         <div className="mt-7 border-t border-[var(--border)] pt-5">
           <p className="text-xs text-[var(--ink-subtle)]">Are you the website owner?</p>
           <Link href="/portal" className="bc-btn-outline mt-3 inline-flex !text-xs">
-            Sign in to ByteCrushed Portal to Restore
+            Sign in to bytecrushed Portal to Restore
           </Link>
         </div>
       </div>

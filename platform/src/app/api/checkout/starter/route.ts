@@ -13,10 +13,10 @@ const starterCheckoutSchema = z.object({
 });
 
 const PACKAGE_PRICING = {
-  starterBuildPence: 99500, // £995 fixed starter website
+  starterBuildPence: 19900, // £199 fixed starter website
   care: {
-    essential: { label: 'Essential Hosting & Care', monthlyPence: 4000 }, // £40/mo
-    commerce: { label: 'Commerce & Accounts Care', monthlyPence: 8900 } // £89/mo
+    essential: { label: 'Essential Hosting & Care', monthlyPence: 4900 }, // £49/mo
+    commerce: { label: 'Commerce & Accounts Care', monthlyPence: 9900 } // £99/mo
   }
 };
 
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         businessName,
         phone: '',
         packageInterest: 'starter',
-        budget: `£995 + £${care.monthlyPence / 100}/mo (${care.label})`,
+        budget: `£199 + £${care.monthlyPence / 100}/mo (${care.label})`,
         message: notes || 'Self-serve Starter Website checkout initiated.',
         status: 'new',
         createdAt: new Date()
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
                 currency: 'gbp',
                 unit_amount: PACKAGE_PRICING.starterBuildPence,
                 product_data: {
-                  name: `ByteCrushed Starter Website — ${businessName}`,
+                  name: `bytecrushed Starter Website — ${businessName}`,
                   description: `Fixed-price UK brochure website + ${care.label} onboarding`
                 }
               }
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
         mode: 'reservation',
         enquiryId,
         message:
-          'Your Starter Package slot has been reserved. Create your ByteCrushed account or sign in to track onboarding while we send your invoice link.'
+          'Your Starter Package slot has been reserved. Create your bytecrushed account or sign in to track onboarding while we send your invoice link.'
       },
       { status: 201 }
     );

@@ -33,7 +33,7 @@ function resolveBaseUrl(): string {
 }
 
 export const auth = betterAuth({
-  appName: 'ByteCrushed Studio',
+  appName: 'bytecrushed studios',
   baseURL: resolveBaseUrl(),
   secret: resolveAuthSecret(),
   database: drizzleAdapter(getDb(), {
@@ -57,13 +57,13 @@ export const auth = betterAuth({
     async sendResetPassword({ user, url }) {
       await sendPlatformEmail({
         to: user.email,
-        subject: 'Reset your ByteCrushed password',
-        text: `Hi ${user.name},\n\nReset your ByteCrushed password using the link below:\n${url}\n\nIf you did not request this, you can safely ignore this email.`,
+        subject: 'Reset your bytecrushed password',
+        text: `Hi ${user.name},\n\nReset your bytecrushed password using the link below:\n${url}\n\nIf you did not request this, you can safely ignore this email.`,
         html: `
           <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#0b0c0e;color:#f4f2ee;border-radius:12px;">
-            <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#d9a05b;margin:0 0 12px;">ByteCrushed Account Security</p>
+            <p style="font-size:12px;letter-spacing:0.12em;color:#d9a05b;margin:0 0 12px;">bytecrushed Account Security</p>
             <h1 style="font-size:22px;margin:0 0 12px;">Reset your password</h1>
-            <p style="color:#a1a1aa;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, click below to set a new password for your ByteCrushed account.</p>
+            <p style="color:#a1a1aa;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, click below to set a new password for your bytecrushed account.</p>
             <a href="${url}" style="display:inline-block;padding:12px 22px;background:#f4f2ee;color:#0b0c0e;text-decoration:none;border-radius:8px;font-weight:600;">Reset Password</a>
             <p style="color:#71717a;font-size:12px;margin:24px 0 0;">If you didn't request a password reset, ignore this email.</p>
           </div>
@@ -77,13 +77,13 @@ export const auth = betterAuth({
     async sendVerificationEmail({ user, url }) {
       await sendPlatformEmail({
         to: user.email,
-        subject: 'Verify your ByteCrushed email address',
-        text: `Hi ${user.name},\n\nConfirm your email address for ByteCrushed:\n${url}`,
+        subject: 'Verify your bytecrushed email address',
+        text: `Hi ${user.name},\n\nConfirm your email address for bytecrushed:\n${url}`,
         html: `
           <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#0b0c0e;color:#f4f2ee;border-radius:12px;">
-            <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#d9a05b;margin:0 0 12px;">ByteCrushed</p>
+            <p style="font-size:12px;letter-spacing:0.12em;color:#d9a05b;margin:0 0 12px;">bytecrushed</p>
             <h1 style="font-size:22px;margin:0 0 12px;">Verify your email</h1>
-            <p style="color:#a1a1aa;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, confirm your email address to activate your ByteCrushed account and portal access.</p>
+            <p style="color:#a1a1aa;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, confirm your email address to activate your bytecrushed account and portal access.</p>
             <a href="${url}" style="display:inline-block;padding:12px 22px;background:#f4f2ee;color:#0b0c0e;text-decoration:none;border-radius:8px;font-weight:600;">Verify Email</a>
           </div>
         `
@@ -92,13 +92,13 @@ export const auth = betterAuth({
   },
   plugins: [
     twoFactor({
-      issuer: 'ByteCrushed Studio',
+      issuer: 'bytecrushed studios',
       otpOptions: {
         async sendOTP({ user, otp }) {
           await sendPlatformEmail({
             to: user.email,
-            subject: `Your ByteCrushed verification code: ${otp}`,
-            text: `Your ByteCrushed 2FA code is ${otp}. It expires shortly.`,
+            subject: `Your bytecrushed verification code: ${otp}`,
+            text: `Your bytecrushed 2FA code is ${otp}. It expires shortly.`,
             html: `
               <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#0b0c0e;color:#f4f2ee;border-radius:12px;">
                 <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#d9a05b;margin:0 0 12px;">Two-Factor Authentication</p>

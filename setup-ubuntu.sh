@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== ByteCrushed Studio V2.0 — Ubuntu Setup ==="
+echo "=== bytecrushed studios V2.0 — Ubuntu Setup ==="
 
 if ! command -v apt-get >/dev/null 2>&1; then
   echo "Error: apt-get not found. This script is intended for Ubuntu/Debian."
@@ -34,7 +34,7 @@ cd "$SCRIPT_DIR"
 echo "[2/4] Installing V2 workspace dependencies..."
 npm install
 
-echo "[3/4] Building ByteCrushed V2 platform..."
+echo "[3/4] Building bytecrushed V2 platform..."
 npm run build
 
 echo "[4/4] Running verification tests..."

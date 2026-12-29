@@ -22,12 +22,12 @@ export async function sendPlatformEmail({
   html: string;
   text: string;
 }) {
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'ByteCrushed <noreply@bytecrushed.com>';
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'bytecrushed <noreply@bytecrushed.com>';
   const client = getResend();
 
   if (!client) {
     console.log(
-      `\n[ByteCrushed Email Fallback]\nTo: ${Array.isArray(to) ? to.join(', ') : to}\nSubject: ${subject}\n${text}\n`
+      `\n[bytecrushed Email Fallback]\nTo: ${Array.isArray(to) ? to.join(', ') : to}\nSubject: ${subject}\n${text}\n`
     );
     return { sent: false, provider: 'console-fallback' as const };
   }

@@ -37,7 +37,7 @@ export async function GET(
     return NextResponse.json({ error: 'This site claim link has already been used' }, { status: 410 });
   }
   if (row.claim.expiresAt.getTime() < Date.now()) {
-    return NextResponse.json({ error: 'This claim link has expired. Ask ByteCrushed for a fresh link.' }, { status: 410 });
+    return NextResponse.json({ error: 'This claim link has expired. Ask bytecrushed for a fresh link.' }, { status: 410 });
   }
 
   return NextResponse.json({
@@ -67,7 +67,7 @@ export async function POST(
 
   if (!user) {
     return NextResponse.json(
-      { error: 'Please sign in or create a ByteCrushed account to claim this site.' },
+      { error: 'Please sign in or create a bytecrushed account to claim this site.' },
       { status: 401 }
     );
   }

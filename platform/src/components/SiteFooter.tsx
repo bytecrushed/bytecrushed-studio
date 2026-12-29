@@ -8,7 +8,7 @@ export function SiteFooter() {
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5 text-sm font-semibold tracking-tight">
               <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-              <span>BYTECRUSHED</span>
+              <span>bytecrushed studios</span>
             </div>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--ink-muted)]">
               Independent UK web studio crafting fast Next.js websites, Stripe-powered e-commerce,
@@ -40,7 +40,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--ink-subtle)] sm:flex-row">
-          <p>© {new Date().getFullYear()} ByteCrushed. Built in the United Kingdom.</p>
+          <p>© {new Date().getFullYear()} bytecrushed studios. Built in the United Kingdom.</p>
           <p className="font-mono-label">NEXT.JS · CLOUDFLARE EDGE · STRIPE · SHIPPO</p>
         </div>
       </div>

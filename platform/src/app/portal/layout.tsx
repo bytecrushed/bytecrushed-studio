@@ -15,7 +15,7 @@ export default async function PortalLayout({ children }: { children: React.React
             <div className="flex items-center gap-3">
               <Link href="/portal" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
                 <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-                <span>BYTECRUSHED</span>
+                <span>bytecrushed studios</span>
               </Link>
               <span className="font-mono-label rounded border border-[var(--border-strong)] px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                 Client Portal

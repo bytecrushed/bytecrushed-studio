@@ -76,9 +76,9 @@ export async function dispatchOutboundWebhooks(sqlite, eventName, data, { maxAtt
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-ByteCrushed-Event': eventName,
-            'X-ByteCrushed-Signature': signed.header,
-            'X-ByteCrushed-Attempt': String(attempt)
+            'x-bytecrushed-event': eventName,
+            'x-bytecrushed-signature': signed.header,
+            'x-bytecrushed-attempt': String(attempt)
           },
           body: rawJson,
           signal: AbortSignal.timeout(5000)
@@ -154,7 +154,7 @@ export async function verifyTurnstileToken(token, { env = process.env, fetchImpl
  */
 export function buildBookingIcs({
   bookingId,
-  businessName = 'ByteCrushed Client',
+  businessName = 'bytecrushed Client',
   serviceName = 'Appointment',
   date,
   time = '10:00',
@@ -180,7 +180,7 @@ export function buildBookingIcs({
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ByteCrushed Studio//Booking Calendar//EN',
+    'PRODID:-//bytecrushed studios//Booking Calendar//EN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${bookingId}@bytecrushed.local`,

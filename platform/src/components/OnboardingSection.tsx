@@ -23,7 +23,7 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
   const [customBusiness, setCustomBusiness] = useState('');
   const [customPhone, setCustomPhone] = useState('');
   const [packageInterest, setPackageInterest] = useState<'commerce' | 'custom' | 'essential'>('commerce');
-  const [budget, setBudget] = useState('£2,000 – £4,000');
+  const [budget, setBudget] = useState('£500 – £1,000');
   const [message, setMessage] = useState('');
 
   async function submitStarter(e: React.FormEvent) {
@@ -54,7 +54,7 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
         title: 'Starter Package Reserved',
         body:
           out.message ||
-          'We have logged your project and will email your staging timeline shortly. Create your ByteCrushed account now so your portal is ready on day one.',
+          'We have logged your project and will email your staging timeline shortly. Create your bytecrushed account now so your portal is ready on day one.',
         ref: out.enquiryId
       });
     } catch (err) {
@@ -114,7 +114,7 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
             ) : null}
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/sign-up" className="bc-btn-primary">
-                Create ByteCrushed Account
+                Create bytecrushed Account
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <button
@@ -153,7 +153,7 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
             }`}
           >
             <CreditCard className="h-3.5 w-3.5" />
-            Starter (£995)
+            Starter (£199)
           </button>
           <button
             type="button"
@@ -216,8 +216,8 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
                 onChange={(e) => setCarePlan(e.target.value as 'essential' | 'commerce')}
                 className="bc-input"
               >
-                <option value="essential">Essential Hosting &amp; Care — £40/mo</option>
-                <option value="commerce">Commerce &amp; Accounts Care — £89/mo</option>
+                <option value="essential">Essential Hosting &amp; Care — £49/mo</option>
+                <option value="commerce">Commerce &amp; Accounts Care — £99/mo</option>
               </select>
             </label>
           </div>
@@ -237,10 +237,10 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
 
           <div className="flex flex-col items-start justify-between gap-4 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center">
             <div className="text-xs text-[var(--ink-muted)]">
-              Fixed £995 build · Staging preview for approval before launch · Cancel or buy out your code anytime
+              Fixed £199 build · Staging preview for approval before launch · Cancel or buy out your code anytime
             </div>
             <button type="submit" disabled={busy} className="bc-btn-accent shrink-0">
-              {busy ? 'Preparing...' : 'Continue with Starter (£995)'}
+              {busy ? 'Preparing...' : 'Continue with Starter (£199)'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -298,9 +298,9 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
             <label className="space-y-1.5 text-sm">
               <span className="text-xs font-medium text-[var(--ink-muted)]">Indicative Budget</span>
               <select value={budget} onChange={(e) => setBudget(e.target.value)} className="bc-input">
-                <option value="£1,000 – £2,000">£1,000 – £2,000</option>
-                <option value="£2,000 – £4,000">£2,000 – £4,000</option>
-                <option value="£4,000+">£4,000+</option>
+                <option value="£500 – £1,000">£500 – £1,000</option>
+                <option value="£1,000 – £2,500">£1,000 – £2,500</option>
+                <option value="£2,500+">£2,500+</option>
               </select>
             </label>
           </div>

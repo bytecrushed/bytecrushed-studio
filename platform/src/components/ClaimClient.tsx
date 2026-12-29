@@ -89,7 +89,7 @@ export function ClaimClient({ token, signedInEmail, claim }: ClaimProps) {
       ) : (
         <div className="mt-6 space-y-3">
           <p className="text-xs text-[var(--ink-muted)]">
-            Create your ByteCrushed account or sign in to connect this site to your portal.
+            Create your bytecrushed account or sign in to connect this site to your portal.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Link

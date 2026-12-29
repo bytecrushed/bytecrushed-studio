@@ -82,7 +82,7 @@ export const twoFactor = sqliteTable(
   (table) => [index('idx_two_factor_user').on(table.userId)]
 );
 
-// --- ByteCrushed Platform Domain Tables ---
+// --- bytecrushed Platform Domain Tables ---
 
 export const sites = sqliteTable(
   'sites',

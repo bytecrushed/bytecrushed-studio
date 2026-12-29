@@ -106,7 +106,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
               <span className="font-mono-label uppercase tracking-[0.14em]">Managed Hosting &amp; Billing</span>
             </div>
             <h3 className="mt-1 text-lg font-semibold text-[var(--ink)]">
-              {billing.planName || 'Essential Managed Care'} — £{billing.monthlyGbp || 40}/month
+              {billing.planName || 'Essential Managed Care'} — £{billing.monthlyGbp || 49}/month
             </h3>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Status: <span className="font-mono-label uppercase text-[var(--ink)]">{billing.status || 'active'}</span>{' '}
@@ -178,7 +178,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             <span className="font-mono-label uppercase tracking-[0.14em]">One-Click Full-Code Zip Buyout</span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-            Want to self-host independently? Complete a one-time buyout (£{billing.buyoutGbp || 1495}) to download a
+            Want to self-host independently? Complete a one-time buyout (£{billing.buyoutGbp || 695}) to download a
             100% standalone plain-JavaScript Next.js archive containing your full website, SQLite{' '}
             <code>data/site.db</code>, all R2 images localised into <code>public/uploads/</code>, and a handover{' '}
             <code>README.md</code> &amp; <code>.env.example</code>. Portal editing closes immediately while your live
@@ -207,7 +207,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
               className="bc-btn-outline !text-xs"
             >
               <Archive className="h-3.5 w-3.5" />
-              Complete One-Click Code Buyout (£{billing.buyoutGbp || 1495})
+              Complete One-Click Code Buyout (£{billing.buyoutGbp || 695})
             </button>
           )}
         </div>
@@ -217,7 +217,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
         open={buyoutConfirmOpen}
         onOpenChange={setBuyoutConfirmOpen}
         title="Complete One-Click Full-Code Buyout?"
-        description="This generates your standalone Next.js zip with all images localised, closes ByteCrushed Portal editing access immediately, and starts your 14-day live hosting migration grace period."
+        description="This generates your standalone Next.js zip with all images localised, closes bytecrushed Portal editing access immediately, and starts your 14-day live hosting migration grace period."
         confirmLabel="Confirm Buyout & Generate ZIP"
         destructive={false}
         onConfirm={handleConfirmBuyout}

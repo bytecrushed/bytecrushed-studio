@@ -172,7 +172,7 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
           Signed Outbound Webhooks (Zapier · Make · Slack · CRMs)
         </div>
         <p className="text-xs text-[var(--ink-muted)]">
-          Every webhook is signed with HMAC-SHA256 (`X-ByteCrushed-Signature`), retried up to 3 times on 5xx errors, and
+          Every webhook is signed with HMAC-SHA256 (`x-bytecrushed-signature`), retried up to 3 times on 5xx errors, and
           logged below.
         </p>
 

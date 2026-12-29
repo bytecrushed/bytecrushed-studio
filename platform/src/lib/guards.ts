@@ -88,7 +88,7 @@ export async function checkSuperAdminAccess(options?: {
     return {
       ok: false,
       reason: 'forbidden',
-      detail: 'Super-Admin privileges are required to access ByteCrushed Studio Admin.',
+      detail: 'Super-Admin privileges are required to access bytecrushed studios Admin.',
       user,
       zeroTrust
     };

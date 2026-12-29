@@ -8,7 +8,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'ByteCrushed Portal',
+    title: 'bytecrushed Portal',
     body: 'You have a new site update.',
     url: '/portal'
   };

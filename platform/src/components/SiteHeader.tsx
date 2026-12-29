@@ -10,7 +10,7 @@ export async function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-[var(--ink)]">
           <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-          <span>BYTECRUSHED</span>
+          <span>bytecrushed studios</span>
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm text-[var(--ink-muted)] md:flex" aria-label="Main navigation">

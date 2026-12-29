@@ -39,7 +39,7 @@ export function StagingPasscodeGate({ slug, siteName }: { slug: string; siteName
         </div>
         <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">{siteName}</h1>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">
-          Enter the private preview passcode shared by ByteCrushed to review your website before launch.
+          Enter the private preview passcode shared by bytecrushed to review your website before launch.
         </p>
 
         <form onSubmit={handleUnlock} className="mt-6 space-y-4">
@@ -97,7 +97,7 @@ export function StagingReviewShell({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Approval failed');
       setApprovedAt(out.approvedForLaunchAt);
-      toast.success('Approved for launch! ByteCrushed has been notified.');
+      toast.success('Approved for launch! bytecrushed has been notified.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not approve');
     } finally {
@@ -107,7 +107,7 @@ export function StagingReviewShell({
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Floating ByteCrushed Client Staging Bar */}
+      {/* Floating bytecrushed Client Staging Bar */}
       <div className="sticky top-0 z-50 border-b border-[var(--border-strong)] bg-[#090a0c]/95 px-4 py-2.5 text-[#f4f2ee] backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-xs">

@@ -43,7 +43,7 @@ export default async function AdminSecuritySetupPage() {
       </div>
       <div className="w-full max-w-md space-y-4">
         <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 p-4 text-xs leading-relaxed text-[var(--ink)]">
-          ByteCrushed Studio Admin protects client databases, Cloudflare zones, and encrypted API
+          bytecrushed studios Admin protects client databases, Cloudflare zones, and encrypted API
           secrets. You must enrol an authenticator app before entering <code>/admin</code>.
         </div>
         <TwoFactorSetupCard alreadyEnabled={false} redirectAfterEnable="/admin" />

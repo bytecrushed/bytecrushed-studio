@@ -1,4 +1,4 @@
-# ByteCrushed Studio V2.0
+# bytecrushed studios V2.0
 
 Unified Next.js agency platform (`bytecrushed.com`, `/portal` Client Owner Portal, and locked-down `/admin` Studio) powered by **Better Auth**, **Drizzle ORM**, **SQLite**, **AES-256-GCM encrypted secrets**, and **Cloudflare Zero Trust Access**.
 
@@ -37,7 +37,7 @@ Open `http://localhost:3000`:
 
 - `platform/` — Unified Next.js 15 TypeScript platform (`bytecrushed.com`, `/portal`, `/preview`, `/suspended`, `/admin`)
 - `packages/design-system/` — 7 Deep Style Presets + Fine-Tune design tokens
-- `packages/blocks/` — 100% ByteCrushed Native React blocks across all 22 modules + UK Legal & GDPR (68 curated layouts)
+- `packages/blocks/` — 100% bytecrushed Native React blocks across all 22 modules + UK Legal & GDPR (68 curated layouts)
 - `packages/recipes/` — 5 UK Industry Starter Recipes (`trade`, `shop`, `salon`, `cafe`, `agency`)
 - `packages/site-db/` — Unified per-site Drizzle ORM SQLite schema (`data/site.db`) & PII-sanitizing cloner
 - `packages/site-template/` — Standalone plain-JS Next.js App Router scaffold (zero Owner Portal code, Customer `/account`, automatic `/sitemap.xml`, `/robots.txt`, Schema.org JSON-LD, Turnstile & signed webhooks)

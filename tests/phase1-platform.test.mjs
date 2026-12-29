@@ -140,8 +140,8 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     const homeRes = await fetch(`${baseUrl}/`);
     assert.equal(homeRes.status, 200);
     const homeHtml = await homeRes.text();
-    assert.ok(homeHtml.includes('BYTECRUSHED'));
-    assert.ok(homeHtml.includes('£995'));
+    assert.ok(homeHtml.includes('bytecrushed'));
+    assert.ok(homeHtml.includes('£199'));
     assert.ok(homeHtml.includes('Alder &amp; Bean') || homeHtml.includes('Alder & Bean'));
     assert.ok(homeHtml.includes('/showcase/northgate-timber.jpg'));
 
@@ -201,7 +201,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: baseUrl },
       body: JSON.stringify({
-        name: 'ByteCrushed Boss',
+        name: 'bytecrushed Boss',
         email: 'admin@bytecrushed.com',
         password: 'AdminPassword123!'
       })
@@ -230,7 +230,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
 
     const adminPageOk = await fetch(`${baseUrl}/admin`, { headers: { Cookie: adminCookie } });
     assert.equal(adminPageOk.status, 200);
-    assert.ok((await adminPageOk.text()).includes('ByteCrushed Studio Admin'));
+    assert.ok((await adminPageOk.text()).includes('bytecrushed studios Admin'));
 
     // 5. Super-Admin creates a client site, stores AES-256 encrypted secret, and issues a 1-click Claim Link
     const createSiteRes = await fetch(`${baseUrl}/api/admin/sites`, {

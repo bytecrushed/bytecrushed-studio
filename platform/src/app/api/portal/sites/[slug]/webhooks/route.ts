@@ -136,7 +136,7 @@ export async function POST(
       id: `evt_test_${crypto.randomBytes(6).toString('hex')}`,
       event: 'webhook.test',
       timestamp: new Date().toISOString(),
-      data: { site: access.site.slug, message: 'Signed ByteCrushed test webhook ping' }
+      data: { site: access.site.slug, message: 'Signed bytecrushed test webhook ping' }
     });
     const ts = Math.floor(Date.now() / 1000);
     const sig = crypto.createHmac('sha256', hook.signing_secret).update(`${ts}.${payload}`).digest('hex');
@@ -148,8 +148,8 @@ export async function POST(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-ByteCrushed-Event': 'webhook.test',
-          'X-ByteCrushed-Signature': `t=${ts},v1=${sig}`
+          'x-bytecrushed-event': 'webhook.test',
+          'x-bytecrushed-signature': `t=${ts},v1=${sig}`
         },
         body: payload,
         signal: AbortSignal.timeout(5000)

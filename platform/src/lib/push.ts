@@ -130,7 +130,7 @@ export async function notifySiteTeam({
       to: emails,
       subject: `[${siteName}] ${title}`,
       text: `${title}\n\n${body}\n\nOpen Portal: ${process.env.NEXT_PUBLIC_APP_URL || ''}${url || `/portal/${siteSlug}`}`,
-      html: `<div style="font-family:system-ui,sans-serif;padding:16px"><h2>${title}</h2><p>${body}</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || ''}${url || `/portal/${siteSlug}`}">Open in ByteCrushed Portal</a></p></div>`
+      html: `<div style="font-family:system-ui,sans-serif;padding:16px"><h2>${title}</h2><p>${body}</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || ''}${url || `/portal/${siteSlug}`}">Open in bytecrushed Portal</a></p></div>`
     });
   }
 

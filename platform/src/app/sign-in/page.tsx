@@ -42,11 +42,11 @@ function SignInForm() {
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
       <Link href="/" className="mb-8 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
         <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-        <span>BYTECRUSHED</span>
+        <span>bytecrushed studios</span>
       </Link>
 
       <div className="bc-surface w-full max-w-md rounded-xl p-7 sm:p-8">
-        <h1 className="font-display text-3xl text-[var(--ink)]">Sign in to ByteCrushed</h1>
+        <h1 className="font-display text-3xl text-[var(--ink)]">Sign in to bytecrushed</h1>
         <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
           Access your client portal, live previews, and billing.
         </p>
@@ -90,7 +90,7 @@ function SignInForm() {
         </form>
 
         <p className="mt-6 border-t border-[var(--border)] pt-5 text-center text-xs text-[var(--ink-muted)]">
-          New to ByteCrushed?{' '}
+          New to bytecrushed?{' '}
           <Link
             href={`/sign-up${nextPath !== '/portal' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
             className="font-medium text-[var(--ink)] hover:text-[var(--accent)]"

@@ -68,7 +68,7 @@ export function PushAlertsCard({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: 'Test Order & Enquiry Alert',
-          body: 'Your ByteCrushed Portal push and email alerts are working smoothly.'
+          body: 'Your bytecrushed Portal push and email alerts are working smoothly.'
         })
       });
       const out = await res.json();
@@ -318,7 +318,7 @@ export function ExportsBackupsTab({
           Database Backup Status
         </div>
         <p className="mt-1 text-xs text-[var(--ink-muted)]">
-          ByteCrushed stores full SQLite snapshots of your website and can restore any snapshot in one click.
+          bytecrushed stores full SQLite snapshots of your website and can restore any snapshot in one click.
         </p>
         {backups.length === 0 ? (
           <p className="mt-4 text-xs text-[var(--ink-subtle)]">

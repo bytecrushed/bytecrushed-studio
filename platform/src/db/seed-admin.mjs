@@ -4,7 +4,7 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 
 const email = (process.env.ADMIN_EMAIL || 'admin@bytecrushed.com').trim().toLowerCase();
-const name = (process.env.ADMIN_NAME || 'ByteCrushed Admin').trim();
+const name = (process.env.ADMIN_NAME || 'bytecrushed Admin').trim();
 const password = (process.env.ADMIN_PASSWORD || '').trim();
 
 const cwd = process.cwd();

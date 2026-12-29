@@ -2,7 +2,7 @@
   "name": "bytecrushed-studio",
   "version": "2.0.0",
   "private": true,
-  "description": "ByteCrushed Studio V2.0 — Unified website agency platform, client portal, and Next.js site generator",
+  "description": "bytecrushed studios V2.0 — Unified website agency platform, client portal, and Next.js site generator",
   "type": "module",
   "workspaces": [
     "platform",

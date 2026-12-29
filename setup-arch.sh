@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== ByteCrushed Studio V2.0 — Arch Linux Setup ==="
+echo "=== bytecrushed studios V2.0 — Arch Linux Setup ==="
 
 if ! command -v pacman >/dev/null 2>&1; then
   echo "Error: pacman not found. This script is intended for Arch Linux."
@@ -17,7 +17,7 @@ cd "$SCRIPT_DIR"
 echo "[2/4] Installing V2 workspace dependencies..."
 npm install
 
-echo "[3/4] Building ByteCrushed V2 platform..."
+echo "[3/4] Building bytecrushed V2 platform..."
 npm run build
 
 echo "[4/4] Running verification tests..."
@@ -25,4 +25,4 @@ npm test
 
 echo ""
 echo "=== Setup complete! ==="
-echo "Start ByteCrushed Studio V2 with: npm start"
+echo "Start bytecrushed studios V2 with: npm start"
