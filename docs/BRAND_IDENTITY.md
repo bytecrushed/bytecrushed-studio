@@ -5,14 +5,22 @@
 - **One-liner:** UK web and e-commerce studio offering affordable custom websites and online shops on a simple monthly care plan — with an easy mobile editor, zero sales commissions, and full code buyout anytime.
 - **Tone of voice:** Plain-English, calm, honest, and practical. No agency jargon, no false urgency, no hidden fees.
 
-## 2. Brand Mark & Lockup
-- **Icon (`BrandIcon`):** A 32×32 rounded `#3404d1` cobalt squircle containing a geometric compressed lowercase `b` ("crushed byte") in pure white (`#ffffff`) with an offset accent bit in `#a894ff`.
-- **Wordmark (`BrandLockup`):** Icon paired with `bytecrushed studios` set in **Google Sans** (`font-weight: 500` on `bytecrushed` in `#0d0d16`, `font-weight: 400` on `studios` in `#4f4f66`, letter-spacing `-0.025em`).
-- **Inverted variant:** White `#ffffff` squircle with `#3404d1` mark and white wordmark for placement on `#3404d1` cobalt or `#0d0d16` dark surfaces.
-- **Assets:**
-  - Component: `platform/src/components/BrandMark.tsx`
-  - Favicon: `platform/src/app/icon.svg`
-  - PWA icons: `platform/public/icon-192.svg`, `platform/public/icon-512.svg`
+## 2. Official Brand Mark & Logo Kit
+Only the official **bytecrushed studios** logo kit SVGs may be used across the website, portal, admin studio, favicons, and PWA icons:
+
+- **React Component (`platform/src/components/BrandMark.tsx`):** `BrandIcon` (`avatar` rounded `#3404d1` square or transparent `mark` using `currentColor`) and `BrandLockup` (mark paired with lowercase `bytecrushed studios` in Google Sans).
+- **Official SVG Assets (`platform/public/brand/`):**
+  - `bytecrushed-icon-cobalt.svg` — Main brand (`#3404d1`), transparent background
+  - `bytecrushed-icon-dark.svg` — Light mode ink (`#0d0d16`), transparent background
+  - `bytecrushed-icon-white.svg` — Dark mode ink (`#f3f3f8`), transparent background
+  - `bytecrushed-icon-accent-darkmode.svg` — Dark mode accent (`#a894ff`), transparent background
+  - `bytecrushed-icon-currentcolor.svg` — `currentColor` inline web/React mark
+  - `bytecrushed-avatar-cobalt-rounded.svg` — `#f3f3f8` mark on `#3404d1` rounded square
+  - `bytecrushed-avatar-cobalt-circle.svg` — `#f3f3f8` mark on `#3404d1` circle (social avatars)
+  - `bytecrushed-avatar-darkmode-rounded.svg` — `#a894ff` mark on `#0b0c12` rounded square
+  - `bytecrushed-avatar-lightmode-rounded.svg` — `#3404d1` mark on `#f7f7fb` rounded square
+  - `favicon.svg` — 64×64 scalable SVG favicon (`#f3f3f8` on `#3404d1`)
+- **App Icons:** `platform/src/app/icon.svg`, `platform/public/favicon.svg`, `platform/public/icon-192.svg`, `platform/public/icon-512.svg` (all sourced directly from the official kit).
 
 ## 3. Colour System (Automatic Light & Dark Mode)
 Built around **Electric Cobalt (`#3404d1`)** with automatic `prefers-color-scheme` support (`color-scheme: light dark`):
