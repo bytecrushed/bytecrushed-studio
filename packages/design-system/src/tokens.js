@@ -85,7 +85,21 @@ export function resolveTheme(rawConfig = {}) {
     '--bc-font-mono': fonts.mono,
     '--bc-display-tracking': preset.displayTracking,
     '--bc-section-y': preset.sectionPaddingY,
-    '--bc-motion-duration': MOTION_MAP[motionKey]
+    '--bc-motion-duration': MOTION_MAP[motionKey],
+    // Unified shadcn-compatible token aliases (100% synced with active preset & fine-tune knobs)
+    '--background': palette.background,
+    '--foreground': palette.foreground,
+    '--card': palette.surface,
+    '--card-foreground': palette.foreground,
+    '--muted': palette.surfaceMuted,
+    '--muted-foreground': palette.mutedForeground,
+    '--primary': palette.primary,
+    '--primary-foreground': palette.primaryForeground,
+    '--accent': palette.accent,
+    '--accent-foreground': palette.accentForeground,
+    '--border': palette.border,
+    '--ring': palette.accent,
+    '--radius': radii.md
   };
 
   return {

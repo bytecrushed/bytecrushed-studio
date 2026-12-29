@@ -1,7 +1,72 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ActionButton, Card, DisplayTitle, Eyebrow, InputField, MediaFrame, Section, SectionTitle } from './ui.jsx';
+import React, { useMemo, useState } from 'react';
+import {
+  ActionButton,
+  Badge,
+  Card,
+  DisplayTitle,
+  Eyebrow,
+  InputField,
+  MediaFrame,
+  Section,
+  SectionTitle
+} from './ui.jsx';
+
+function CheckIcon({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.1" className={className}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 10.5l3.5 3.5 7.5-8" />
+    </svg>
+  );
+}
+
+function DashIcon({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className={className}>
+      <path strokeLinecap="round" d="M5.5 10h9" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className={className}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 10h12m-4.5-4.5L16 10l-4.5 4.5" />
+    </svg>
+  );
+}
+
+function StarRow({ rating = 5, size = 'h-3.5 w-3.5' }) {
+  const count = Math.max(1, Math.min(5, Math.round(Number(rating) || 5)));
+  return (
+    <div className="inline-flex items-center gap-0.5" aria-label={`${count} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <svg
+          key={star}
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill={star <= count ? 'currentColor' : 'none'}
+          stroke="currentColor"
+          strokeWidth="1.4"
+          style={{ color: star <= count ? 'var(--bc-accent)' : 'var(--bc-border)' }}
+          className={size}
+        >
+          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118l-3.367-2.447a1 1 0 00-1.176 0l-3.367 2.447c-.784.57-1.838-.197-1.539-1.118l1.286-3.957a1 1 0 00-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69l1.286-3.957z" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+function getInitials(name = '') {
+  return String(name)
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('') || 'UK';
+}
 
 export function AnnouncementBlock({ layout = 'announcement-bar', data = {} }) {
   const { eyebrow, text, linkLabel, linkHref } = data;
@@ -64,14 +129,18 @@ export function HeroBlock({ layout = 'hero-split', data = {} }) {
     secondaryCtaLabel,
     secondaryCtaHref,
     imageUrl,
-    imageAlt
+    imageAlt,
+    highlights = []
   } = data;
 
+  const trustHighlights = Array.isArray(highlights) && highlights.length > 0 ? highlights : [];
+
   const actions = (
-    <div className="mt-7 flex flex-wrap items-center gap-3">
+    <div className="mt-8 flex flex-wrap items-center gap-3">
       {primaryCtaLabel ? (
         <ActionButton href={primaryCtaHref || '/contact'} variant="primary">
-          {primaryCtaLabel}
+          <span>{primaryCtaLabel}</span>
+          <ArrowRightIcon className="h-3.5 w-3.5" />
         </ActionButton>
       ) : null}
       {secondaryCtaLabel ? (
@@ -86,17 +155,25 @@ export function HeroBlock({ layout = 'hero-split', data = {} }) {
     return (
       <Section>
         <div className="mx-auto max-w-3xl text-center">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <DisplayTitle className="mt-4">{heading}</DisplayTitle>
+          {eyebrow ? (
+            <div className="mb-5 flex justify-center">
+              <Badge variant="outline">{eyebrow}</Badge>
+            </div>
+          ) : null}
+          <DisplayTitle>{heading}</DisplayTitle>
           {subheading ? (
-            <p style={{ color: 'var(--bc-fg-muted)' }} className="mx-auto mt-5 max-w-2xl text-base leading-relaxed sm:text-lg">
+            <p
+              style={{ color: 'var(--bc-fg-muted)' }}
+              className="mx-auto mt-6 max-w-2xl text-base leading-relaxed sm:text-lg"
+            >
               {subheading}
             </p>
           ) : null}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             {primaryCtaLabel ? (
               <ActionButton href={primaryCtaHref || '/contact'} variant="primary">
-                {primaryCtaLabel}
+                <span>{primaryCtaLabel}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
               </ActionButton>
             ) : null}
             {secondaryCtaLabel ? (
@@ -105,7 +182,32 @@ export function HeroBlock({ layout = 'hero-split', data = {} }) {
               </ActionButton>
             ) : null}
           </div>
+          {trustHighlights.length > 0 ? (
+            <div
+              style={{ borderColor: 'var(--bc-border)', color: 'var(--bc-fg-muted)' }}
+              className="mt-10 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 border-t pt-6 text-xs"
+            >
+              {trustHighlights.map((item, idx) => (
+                <span key={idx} className="inline-flex items-center gap-1.5">
+                  <span style={{ color: 'var(--bc-accent)' }}>
+                    <CheckIcon className="h-3.5 w-3.5" />
+                  </span>
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
+        {imageUrl ? (
+          <div className="mt-12">
+            <MediaFrame
+              url={imageUrl}
+              alt={imageAlt || heading}
+              aspect="21 / 9"
+              label={imageAlt || 'Studio showcase'}
+            />
+          </div>
+        ) : null}
       </Section>
     );
   }
@@ -113,16 +215,46 @@ export function HeroBlock({ layout = 'hero-split', data = {} }) {
   if (layout === 'hero-editorial') {
     return (
       <Section>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <DisplayTitle className="mt-4 max-w-4xl">{heading}</DisplayTitle>
-        <div className="mt-8 grid gap-6 border-t border-[var(--bc-border)] pt-7 md:grid-cols-12 md:items-end">
-          <p style={{ color: 'var(--bc-fg-muted)' }} className="text-base leading-relaxed md:col-span-7 sm:text-lg">
-            {subheading}
-          </p>
+        <div
+          style={{ borderColor: 'var(--bc-border)' }}
+          className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
+        >
+          <Eyebrow>{eyebrow || 'Featured Studio'}</Eyebrow>
+          <span
+            style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-fg-muted)' }}
+            className="text-[11px] uppercase tracking-[0.14em]"
+          >
+            {imageAlt || 'United Kingdom'}
+          </span>
+        </div>
+
+        <DisplayTitle className="mt-7 max-w-5xl sm:text-7xl">{heading}</DisplayTitle>
+
+        <div
+          style={{ borderColor: 'var(--bc-border)' }}
+          className="mt-10 grid gap-8 border-t pt-8 md:grid-cols-12 md:items-end"
+        >
+          <div className="md:col-span-7">
+            {subheading ? (
+              <p style={{ color: 'var(--bc-fg-muted)' }} className="max-w-xl text-base leading-relaxed sm:text-lg">
+                {subheading}
+              </p>
+            ) : null}
+            {trustHighlights.length > 0 ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {trustHighlights.map((item, idx) => (
+                  <Badge key={idx} variant="muted">
+                    {item}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+          </div>
           <div className="flex flex-wrap gap-3 md:col-span-5 md:justify-end">
             {primaryCtaLabel ? (
               <ActionButton href={primaryCtaHref || '/contact'} variant="primary">
-                {primaryCtaLabel}
+                <span>{primaryCtaLabel}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
               </ActionButton>
             ) : null}
             {secondaryCtaLabel ? (
@@ -132,25 +264,90 @@ export function HeroBlock({ layout = 'hero-split', data = {} }) {
             ) : null}
           </div>
         </div>
+
+        {imageUrl ? (
+          <div className="mt-10">
+            <MediaFrame url={imageUrl} alt={imageAlt || heading} aspect="21 / 9" label={imageAlt || 'Editorial frame'} />
+          </div>
+        ) : null}
       </Section>
     );
   }
 
   if (layout === 'hero-fullbleed') {
     return (
-      <Section>
-        <div className="max-w-3xl">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <DisplayTitle className="mt-4">{heading}</DisplayTitle>
-          {subheading ? (
-            <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-4 text-base leading-relaxed sm:text-lg">
-              {subheading}
-            </p>
+      <Section className="!py-10 sm:!py-14">
+        <div
+          style={{
+            borderRadius: 'var(--bc-radius-lg, 12px)',
+            border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+            backgroundColor: 'var(--bc-primary)',
+            color: imageUrl ? '#ffffff' : 'var(--bc-primary-fg)',
+            boxShadow: 'var(--bc-shadow-md, none)'
+          }}
+          className="relative overflow-hidden"
+        >
+          {imageUrl ? (
+            <>
+              <img
+                src={imageUrl}
+                alt={imageAlt || heading || 'Featured showcase'}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15"
+              />
+            </>
           ) : null}
-          {actions}
-        </div>
-        <div className="mt-10">
-          <MediaFrame url={imageUrl} alt={imageAlt} aspect="21 / 9" label={imageAlt || 'Architectural feature frame'} />
+
+          <div className="relative z-10 flex min-h-[26rem] flex-col justify-end p-7 sm:min-h-[32rem] sm:p-12 lg:p-16">
+            <div className="max-w-3xl">
+              {eyebrow ? (
+                <p
+                  style={{ fontFamily: 'var(--bc-font-mono)' }}
+                  className="text-[11px] font-medium uppercase tracking-[0.16em] opacity-85"
+                >
+                  {eyebrow}
+                </p>
+              ) : null}
+              <h1
+                style={{
+                  fontFamily: 'var(--bc-font-display)',
+                  letterSpacing: 'var(--bc-display-tracking, -0.025em)'
+                }}
+                className="mt-3 text-4xl font-semibold leading-[1.04] sm:text-6xl"
+              >
+                {heading}
+              </h1>
+              {subheading ? (
+                <p className="mt-5 max-w-xl text-base leading-relaxed opacity-85 sm:text-lg">
+                  {subheading}
+                </p>
+              ) : null}
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                {primaryCtaLabel ? (
+                  <ActionButton href={primaryCtaHref || '/contact'} variant="accent">
+                    <span>{primaryCtaLabel}</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5" />
+                  </ActionButton>
+                ) : null}
+                {secondaryCtaLabel ? (
+                  <a
+                    href={secondaryCtaHref || '/about'}
+                    style={{
+                      borderRadius: 'var(--bc-radius-sm, 6px)',
+                      color: imageUrl ? '#ffffff' : 'var(--bc-primary-fg)',
+                      border: imageUrl ? '1px solid rgba(255,255,255,0.45)' : '1px solid currentColor'
+                    }}
+                    className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-80"
+                  >
+                    {secondaryCtaLabel}
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          </div>
         </div>
       </Section>
     );
@@ -158,19 +355,63 @@ export function HeroBlock({ layout = 'hero-split', data = {} }) {
 
   return (
     <Section>
-      <div className="grid items-center gap-10 lg:grid-cols-12">
+      <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-6">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <DisplayTitle className="mt-4">{heading}</DisplayTitle>
+          {eyebrow ? (
+            <div className="mb-4">
+              <Badge variant="outline">{eyebrow}</Badge>
+            </div>
+          ) : null}
+          <DisplayTitle>{heading}</DisplayTitle>
           {subheading ? (
-            <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-5 text-base leading-relaxed sm:text-lg">
+            <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-5 max-w-xl text-base leading-relaxed sm:text-lg">
               {subheading}
             </p>
           ) : null}
           {actions}
+          {trustHighlights.length > 0 ? (
+            <div
+              style={{ borderColor: 'var(--bc-border)', color: 'var(--bc-fg-muted)' }}
+              className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t pt-5 text-xs"
+            >
+              {trustHighlights.map((item, idx) => (
+                <span key={idx} className="inline-flex items-center gap-1.5">
+                  <span style={{ color: 'var(--bc-accent)' }}>
+                    <CheckIcon className="h-3.5 w-3.5" />
+                  </span>
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
         <div className="lg:col-span-6">
-          <MediaFrame url={imageUrl} alt={imageAlt} aspect="4 / 3" label={imageAlt || 'Featured photograph'} />
+          <div className="relative">
+            <MediaFrame
+              url={imageUrl}
+              alt={imageAlt || heading}
+              aspect="4 / 3"
+              label={imageAlt || 'Featured photograph'}
+            />
+            {imageAlt ? (
+              <div
+                style={{
+                  backgroundColor: 'var(--bc-surface)',
+                  border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                  borderRadius: 'var(--bc-radius-sm, 6px)',
+                  fontFamily: 'var(--bc-font-mono)',
+                  color: 'var(--bc-fg-muted)'
+                }}
+                className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 text-[11px]"
+              >
+                <span
+                  style={{ backgroundColor: 'var(--bc-accent)' }}
+                  className="h-1.5 w-1.5 rounded-full"
+                />
+                <span>{imageAlt}</span>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </Section>
@@ -261,65 +502,241 @@ export function FeaturesBlock({ layout = 'features-grid', data = {} }) {
   if (layout === 'features-list') {
     return (
       <Section>
-        {header}
-        <div className="mt-10 divide-y divide-[var(--bc-border)] border-y border-[var(--bc-border)]">
-          {items.map((item, idx) => (
-            <div key={idx} className="grid gap-3 py-6 md:grid-cols-12 md:items-baseline">
-              <span style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-accent)' }} className="text-xs md:col-span-2">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="text-xl font-semibold md:col-span-4">
-                {item.title}
-              </h3>
-              <p style={{ color: 'var(--bc-fg-muted)' }} className="text-sm leading-relaxed md:col-span-6">
-                {item.description}
-              </p>
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <div className="lg:sticky lg:top-24">
+              <Eyebrow>{eyebrow}</Eyebrow>
+              <SectionTitle className="mt-3">{heading}</SectionTitle>
+              {description ? (
+                <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-4 text-sm leading-relaxed">
+                  {description}
+                </p>
+              ) : null}
             </div>
-          ))}
+          </div>
+
+          <div
+            style={{ borderColor: 'var(--bc-border)' }}
+            className="divide-y divide-[var(--bc-border)] border-y lg:col-span-8"
+          >
+            {items.map((item, idx) => (
+              <div
+                key={idx}
+                className="group grid gap-3 py-6 transition-colors sm:grid-cols-12 sm:items-baseline"
+              >
+                <div className="flex items-center gap-3 sm:col-span-2">
+                  <span
+                    style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-accent)' }}
+                    className="text-xs font-semibold"
+                  >
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                </div>
+                <div className="sm:col-span-4">
+                  <h3
+                    style={{ fontFamily: 'var(--bc-font-display)' }}
+                    className="text-lg font-semibold leading-snug sm:text-xl"
+                  >
+                    {item.title}
+                  </h3>
+                  {item.meta ? (
+                    <span
+                      style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-fg-muted)' }}
+                      className="mt-1 block text-[11px]"
+                    >
+                      {item.meta}
+                    </span>
+                  ) : null}
+                </div>
+                <p
+                  style={{ color: 'var(--bc-fg-muted)' }}
+                  className="text-sm leading-relaxed sm:col-span-6"
+                >
+                  {item.description}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </Section>
     );
   }
 
   if (layout === 'features-bento') {
+    const lead = items[0];
+    const sideItems = items.slice(1, 3);
+    const extraItems = items.slice(3);
+
     return (
       <Section>
         {header}
-        <div className="mt-10 grid gap-5 md:grid-cols-12">
-          {items.map((item, idx) => (
-            <Card key={idx} elevated={idx === 0} className={idx === 0 ? 'md:col-span-7' : 'md:col-span-5'}>
-              <span style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-accent)' }} className="text-xs">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="mt-3 text-xl font-semibold">
-                {item.title}
-              </h3>
-              <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
-                {item.description}
-              </p>
-            </Card>
-          ))}
+        <div className="mt-10 grid gap-5 lg:grid-cols-12">
+          {lead ? (
+            <div
+              style={{
+                backgroundColor: 'var(--bc-primary)',
+                color: 'var(--bc-primary-fg)',
+                border: 'var(--bc-border-w, 1px) solid var(--bc-primary)',
+                borderRadius: 'var(--bc-radius-lg, 12px)',
+                boxShadow: 'var(--bc-shadow-md, none)'
+              }}
+              className="flex flex-col justify-between p-7 sm:p-9 lg:col-span-7"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    style={{ fontFamily: 'var(--bc-font-mono)' }}
+                    className="text-xs font-medium uppercase tracking-[0.14em] opacity-75"
+                  >
+                    01 · Core Highlight
+                  </span>
+                  {lead.meta ? (
+                    <span
+                      style={{
+                        border: '1px solid currentColor',
+                        borderRadius: 'var(--bc-radius-pill, 9999px)',
+                        fontFamily: 'var(--bc-font-mono)'
+                      }}
+                      className="px-2.5 py-0.5 text-[11px] opacity-85"
+                    >
+                      {lead.meta}
+                    </span>
+                  ) : null}
+                </div>
+                <h3
+                  style={{ fontFamily: 'var(--bc-font-display)', letterSpacing: 'var(--bc-display-tracking, -0.02em)' }}
+                  className="mt-6 text-2xl font-semibold leading-tight sm:text-3xl"
+                >
+                  {lead.title}
+                </h3>
+                <p className="mt-3 max-w-lg text-sm leading-relaxed opacity-85 sm:text-base">
+                  {lead.description}
+                </p>
+              </div>
+              <div
+                style={{ borderColor: 'rgba(255,255,255,0.18)', fontFamily: 'var(--bc-font-mono)' }}
+                className="mt-8 flex items-center justify-between border-t pt-4 text-xs opacity-80"
+              >
+                <span>Standard across every commission</span>
+                <ArrowRightIcon className="h-4 w-4" />
+              </div>
+            </div>
+          ) : null}
+
+          {sideItems.length > 0 ? (
+            <div className="grid gap-5 lg:col-span-5">
+              {sideItems.map((item, idx) => (
+                <Card key={idx} className="flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        style={{
+                          fontFamily: 'var(--bc-font-mono)',
+                          color: 'var(--bc-accent)',
+                          backgroundColor: 'var(--bc-surface-muted)',
+                          border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                          borderRadius: 'var(--bc-radius-sm, 6px)'
+                        }}
+                        className="inline-flex h-7 w-7 items-center justify-center text-[11px] font-semibold"
+                      >
+                        {String(idx + 2).padStart(2, '0')}
+                      </span>
+                      {item.meta ? <Badge variant="outline">{item.meta}</Badge> : null}
+                    </div>
+                    <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="mt-4 text-xl font-semibold">
+                      {item.title}
+                    </h3>
+                    <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : null}
         </div>
+
+        {extraItems.length > 0 ? (
+          <div
+            className={`mt-5 grid gap-5 ${
+              extraItems.length === 1
+                ? 'grid-cols-1'
+                : extraItems.length === 2
+                  ? 'sm:grid-cols-2'
+                  : 'sm:grid-cols-2 lg:grid-cols-3'
+            }`}
+          >
+            {extraItems.map((item, idx) => (
+              <Card key={idx}>
+                <span style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-accent)' }} className="text-xs font-semibold">
+                  {String(idx + 4).padStart(2, '0')}
+                </span>
+                <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="mt-3 text-lg font-semibold">
+                  {item.title}
+                </h3>
+                <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
+                  {item.description}
+                </p>
+              </Card>
+            ))}
+          </div>
+        ) : null}
       </Section>
     );
   }
 
   return (
     <Section>
-      {header}
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        {header}
+        <span
+          style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-fg-muted)' }}
+          className="text-xs"
+        >
+          {items.length} core capabilities
+        </span>
+      </div>
+
+      <div
+        style={{
+          backgroundColor: 'var(--bc-border)',
+          border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+          borderRadius: 'var(--bc-radius-lg, 12px)'
+        }}
+        className={`mt-10 grid gap-px overflow-hidden ${
+          items.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
         {items.map((item, idx) => (
-          <Card key={idx}>
-            <span style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-accent)' }} className="text-xs">
-              {String(idx + 1).padStart(2, '0')}
-            </span>
-            <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="mt-3 text-lg font-semibold">
-              {item.title}
-            </h3>
-            <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
-              {item.description}
-            </p>
-          </Card>
+          <div
+            key={idx}
+            style={{ backgroundColor: 'var(--bc-surface)', color: 'var(--bc-fg)' }}
+            className="flex flex-col justify-between p-6 sm:p-7"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <span
+                  style={{
+                    fontFamily: 'var(--bc-font-mono)',
+                    color: 'var(--bc-accent)',
+                    backgroundColor: 'var(--bc-surface-muted)',
+                    border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                    borderRadius: 'var(--bc-radius-sm, 6px)'
+                  }}
+                  className="inline-flex h-8 w-8 items-center justify-center text-xs font-semibold"
+                >
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                {item.meta ? <Badge variant="outline">{item.meta}</Badge> : null}
+              </div>
+              <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="mt-5 text-lg font-semibold">
+                {item.title}
+              </h3>
+              <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
+                {item.description}
+              </p>
+            </div>
+          </div>
         ))}
       </div>
     </Section>
@@ -546,23 +963,124 @@ export function ProcessBlock({ layout = 'process-steps', data = {} }) {
 
 export function TestimonialsBlock({ layout = 'testimonials-grid', data = {} }) {
   const { eyebrow, heading, quotes = [] } = data;
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  if (layout === 'testimonials-featured' && quotes[0]) {
-    const lead = quotes[0];
+  const avgRating = useMemo(() => {
+    if (!quotes.length) return '5.0';
+    const sum = quotes.reduce((acc, q) => acc + (Number(q.rating) || 5), 0);
+    return (sum / quotes.length).toFixed(1);
+  }, [quotes]);
+
+  if (layout === 'testimonials-featured' && quotes.length > 0) {
+    const safeIdx = activeIndex % quotes.length;
+    const lead = quotes[safeIdx] || quotes[0];
+
     return (
       <Section muted>
-        <div className="mx-auto max-w-3xl text-center">
-          <Eyebrow>{eyebrow}</Eyebrow>
+        <div className="mx-auto max-w-4xl">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <div className="flex items-center gap-2">
+              <StarRow rating={lead.rating || 5} />
+              <span
+                style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-fg-muted)' }}
+                className="text-xs"
+              >
+                {String(safeIdx + 1).padStart(2, '0')} / {String(quotes.length).padStart(2, '0')}
+              </span>
+            </div>
+          </div>
+
           <blockquote
-            style={{ fontFamily: 'var(--bc-font-display)' }}
-            className="mt-6 text-2xl font-medium leading-snug sm:text-4xl"
+            style={{
+              fontFamily: 'var(--bc-font-display)',
+              letterSpacing: 'var(--bc-display-tracking, -0.02em)'
+            }}
+            className="mt-7 text-2xl font-medium leading-[1.22] sm:text-4xl"
           >
             &ldquo;{lead.quote}&rdquo;
           </blockquote>
-          <p className="mt-6 text-sm font-semibold">{lead.author}</p>
-          <p style={{ color: 'var(--bc-fg-muted)' }} className="text-xs">
-            {lead.role}
-          </p>
+
+          <div
+            style={{ borderColor: 'var(--bc-border)' }}
+            className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t pt-6"
+          >
+            <div className="flex items-center gap-3.5">
+              <span
+                style={{
+                  backgroundColor: 'var(--bc-primary)',
+                  color: 'var(--bc-primary-fg)',
+                  fontFamily: 'var(--bc-font-mono)'
+                }}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full text-xs font-semibold"
+              >
+                {getInitials(lead.author)}
+              </span>
+              <div>
+                <div className="text-sm font-semibold">{lead.author}</div>
+                <div style={{ color: 'var(--bc-fg-muted)' }} className="text-xs">
+                  {lead.role}
+                </div>
+              </div>
+            </div>
+
+            {quotes.length > 1 ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev - 1 + quotes.length) % quotes.length)}
+                  aria-label="Previous testimonial"
+                  style={{
+                    backgroundColor: 'var(--bc-surface)',
+                    border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                    borderRadius: 'var(--bc-radius-sm, 6px)',
+                    color: 'var(--bc-fg)'
+                  }}
+                  className="cursor-pointer px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                >
+                  ← Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % quotes.length)}
+                  aria-label="Next testimonial"
+                  style={{
+                    backgroundColor: 'var(--bc-surface)',
+                    border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                    borderRadius: 'var(--bc-radius-sm, 6px)',
+                    color: 'var(--bc-fg)'
+                  }}
+                  className="cursor-pointer px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                >
+                  Next →
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {quotes.length > 1 ? (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {quotes.map((q, idx) => {
+                const isCurrent = idx === safeIdx;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    style={{
+                      backgroundColor: isCurrent ? 'var(--bc-primary)' : 'var(--bc-surface)',
+                      color: isCurrent ? 'var(--bc-primary-fg)' : 'var(--bc-fg-muted)',
+                      border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                      borderRadius: 'var(--bc-radius-pill, 9999px)'
+                    }}
+                    className="cursor-pointer px-3 py-1 text-xs font-medium transition-opacity hover:opacity-85"
+                  >
+                    {q.author}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </Section>
     );
@@ -571,18 +1089,58 @@ export function TestimonialsBlock({ layout = 'testimonials-grid', data = {} }) {
   if (layout === 'testimonials-strip') {
     return (
       <Section>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <SectionTitle className="mt-2">{heading}</SectionTitle>
-        <div className="mt-8 divide-y divide-[var(--bc-border)] border-y border-[var(--bc-border)]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <SectionTitle className="mt-2">{heading}</SectionTitle>
+          </div>
+          {quotes.length > 0 ? (
+            <div
+              style={{
+                backgroundColor: 'var(--bc-surface-muted)',
+                border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                borderRadius: 'var(--bc-radius-pill, 9999px)'
+              }}
+              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 text-xs"
+            >
+              <StarRow rating={5} size="h-3 w-3" />
+              <span style={{ fontFamily: 'var(--bc-font-mono)' }} className="font-semibold">
+                {avgRating} / 5
+              </span>
+              <span style={{ color: 'var(--bc-fg-muted)' }}>· {quotes.length} reviews</span>
+            </div>
+          ) : null}
+        </div>
+
+        <div
+          style={{ borderColor: 'var(--bc-border)' }}
+          className="mt-9 divide-y divide-[var(--bc-border)] border-y"
+        >
           {quotes.map((q, idx) => (
-            <div key={idx} className="grid gap-4 py-5 md:grid-cols-12 md:items-center">
-              <div style={{ color: 'var(--bc-accent)' }} className="text-xs font-semibold md:col-span-2">
-                {'★'.repeat(q.rating || 5)}
+            <div key={idx} className="grid gap-4 py-6 md:grid-cols-12 md:items-center">
+              <div className="flex items-center gap-3 md:col-span-3">
+                <span
+                  style={{
+                    backgroundColor: 'var(--bc-surface-muted)',
+                    border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                    fontFamily: 'var(--bc-font-mono)'
+                  }}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                >
+                  {getInitials(q.author)}
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">{q.author}</div>
+                  <div style={{ color: 'var(--bc-fg-muted)' }} className="truncate text-xs">
+                    {q.role}
+                  </div>
+                </div>
               </div>
+
               <p className="text-sm leading-relaxed md:col-span-7">&ldquo;{q.quote}&rdquo;</p>
-              <div className="text-xs md:col-span-3 md:text-right">
-                <div className="font-semibold">{q.author}</div>
-                <div style={{ color: 'var(--bc-fg-muted)' }}>{q.role}</div>
+
+              <div className="flex items-center md:col-span-2 md:justify-end">
+                <StarRow rating={q.rating || 5} />
               </div>
             </div>
           ))}
@@ -593,18 +1151,62 @@ export function TestimonialsBlock({ layout = 'testimonials-grid', data = {} }) {
 
   return (
     <Section muted>
-      <Eyebrow>{eyebrow}</Eyebrow>
-      <SectionTitle className="mt-3">{heading}</SectionTitle>
-      <div className="mt-10 grid gap-5 md:grid-cols-2">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <SectionTitle className="mt-3">{heading}</SectionTitle>
+        </div>
+        {quotes.length > 0 ? (
+          <div className="flex items-center gap-2.5 text-xs">
+            <StarRow rating={5} />
+            <span style={{ fontFamily: 'var(--bc-font-mono)' }} className="font-semibold">
+              {avgRating} average
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      <div
+        className={`mt-10 grid gap-5 ${
+          quotes.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
         {quotes.map((q, idx) => (
-          <Card key={idx}>
-            <div style={{ color: 'var(--bc-accent)' }} className="text-xs tracking-wider">
-              {'★'.repeat(q.rating || 5)}
+          <Card key={idx} className="flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <StarRow rating={q.rating || 5} />
+                <span
+                  style={{ fontFamily: 'var(--bc-font-display)', color: 'var(--bc-accent)' }}
+                  className="text-2xl leading-none opacity-40"
+                  aria-hidden="true"
+                >
+                  &ldquo;
+                </span>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed sm:text-base">&ldquo;{q.quote}&rdquo;</p>
             </div>
-            <p className="mt-4 text-base leading-relaxed">&ldquo;{q.quote}&rdquo;</p>
-            <div className="mt-5 border-t border-[var(--bc-border)] pt-4 text-xs">
-              <div className="font-semibold">{q.author}</div>
-              <div style={{ color: 'var(--bc-fg-muted)' }}>{q.role}</div>
+
+            <div
+              style={{ borderColor: 'var(--bc-border)' }}
+              className="mt-6 flex items-center gap-3 border-t pt-4"
+            >
+              <span
+                style={{
+                  backgroundColor: 'var(--bc-surface-muted)',
+                  border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+                  fontFamily: 'var(--bc-font-mono)'
+                }}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+              >
+                {getInitials(q.author)}
+              </span>
+              <div className="min-w-0 text-xs">
+                <div className="truncate font-semibold">{q.author}</div>
+                <div style={{ color: 'var(--bc-fg-muted)' }} className="truncate">
+                  {q.role}
+                </div>
+              </div>
             </div>
           </Card>
         ))}
@@ -697,37 +1299,107 @@ export function TeamBlock({ layout = 'team-grid', data = {} }) {
 
 export function PricingBlock({ layout = 'pricing-cards', data = {} }) {
   const { eyebrow, heading, description, tiers = [] } = data;
+  const hasAnnualOption = useMemo(() => tiers.some((t) => Boolean(t.annualPrice)), [tiers]);
+  const [annual, setAnnual] = useState(false);
+
+  const billingToggle = hasAnnualOption ? (
+    <div
+      style={{
+        backgroundColor: 'var(--bc-surface-muted)',
+        border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+        borderRadius: 'var(--bc-radius-pill, 9999px)'
+      }}
+      className="inline-flex items-center p-1 text-xs font-medium"
+      role="group"
+      aria-label="Billing interval"
+    >
+      <button
+        type="button"
+        onClick={() => setAnnual(false)}
+        style={{
+          backgroundColor: !annual ? 'var(--bc-primary)' : 'transparent',
+          color: !annual ? 'var(--bc-primary-fg)' : 'var(--bc-fg-muted)',
+          borderRadius: 'var(--bc-radius-pill, 9999px)'
+        }}
+        className="cursor-pointer px-3.5 py-1.5 transition-opacity hover:opacity-85"
+      >
+        Monthly
+      </button>
+      <button
+        type="button"
+        onClick={() => setAnnual(true)}
+        style={{
+          backgroundColor: annual ? 'var(--bc-primary)' : 'transparent',
+          color: annual ? 'var(--bc-primary-fg)' : 'var(--bc-fg-muted)',
+          borderRadius: 'var(--bc-radius-pill, 9999px)'
+        }}
+        className="cursor-pointer px-3.5 py-1.5 transition-opacity hover:opacity-85"
+      >
+        Annual
+      </button>
+    </div>
+  ) : null;
+
+  const getPrice = (tier) => (annual && tier.annualPrice ? tier.annualPrice : tier.price);
+  const getPeriod = (tier) => (annual && tier.annualPeriod ? tier.annualPeriod : tier.period);
 
   if (layout === 'pricing-minimal') {
     return (
       <Section>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <SectionTitle className="mt-2">{heading}</SectionTitle>
-        <div className="mt-8 divide-y divide-[var(--bc-border)] border-y border-[var(--bc-border)]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <SectionTitle className="mt-2">{heading}</SectionTitle>
+            {description ? (
+              <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {billingToggle}
+        </div>
+
+        <div
+          style={{ borderColor: 'var(--bc-border)' }}
+          className="mt-10 divide-y divide-[var(--bc-border)] border-y"
+        >
           {tiers.map((t, idx) => (
-            <div key={idx} className="grid items-center gap-4 py-6 md:grid-cols-12">
+            <div key={idx} className="grid items-center gap-6 py-7 md:grid-cols-12">
               <div className="md:col-span-4">
-                <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="text-xl font-semibold">
-                  {t.name}
-                </h3>
-                <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-1 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="text-xl font-semibold">
+                    {t.name}
+                  </h3>
+                  {t.featured ? <Badge variant="accent">Recommended</Badge> : null}
+                </div>
+                <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-1.5 text-sm leading-relaxed">
                   {t.description}
                 </p>
               </div>
+
               <div className="md:col-span-5">
-                <ul style={{ color: 'var(--bc-fg-muted)' }} className="space-y-1 text-sm">
+                <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
                   {(t.features || []).map((f, i) => (
-                    <li key={i}>• {f}</li>
+                    <li key={i} className="flex items-start gap-2">
+                      <span style={{ color: 'var(--bc-accent)' }} className="mt-0.5 shrink-0">
+                        <CheckIcon className="h-3.5 w-3.5" />
+                      </span>
+                      <span style={{ color: 'var(--bc-fg-muted)' }}>{f}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
-              <div className="flex items-center justify-between gap-4 md:col-span-3 md:justify-end">
-                <div className="text-right">
-                  <div style={{ fontFamily: 'var(--bc-font-display)' }} className="text-2xl font-semibold">
-                    {t.price}
+
+              <div className="flex items-center justify-between gap-5 md:col-span-3 md:justify-end">
+                <div className="md:text-right">
+                  <div
+                    style={{ fontFamily: 'var(--bc-font-display)' }}
+                    className="text-2xl font-semibold tabular-nums"
+                  >
+                    {getPrice(t)}
                   </div>
-                  <div style={{ color: 'var(--bc-fg-muted)' }} className="text-xs">
-                    {t.period}
+                  <div style={{ color: 'var(--bc-fg-muted)', fontFamily: 'var(--bc-font-mono)' }} className="text-[11px]">
+                    {getPeriod(t)}
                   </div>
                 </div>
                 <ActionButton href={t.ctaHref || '/contact'} variant={t.featured ? 'primary' : 'outline'}>
@@ -742,40 +1414,122 @@ export function PricingBlock({ layout = 'pricing-cards', data = {} }) {
   }
 
   if (layout === 'pricing-comparison') {
+    const allFeatures = Array.from(
+      new Set(tiers.flatMap((t) => (Array.isArray(t.features) ? t.features : [])))
+    );
+
     return (
       <Section muted>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <SectionTitle className="mt-2">{heading}</SectionTitle>
-        {description ? (
-          <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm">
-            {description}
-          </p>
-        ) : null}
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <SectionTitle className="mt-2">{heading}</SectionTitle>
+            {description ? (
+              <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm leading-relaxed">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {billingToggle}
+        </div>
+
+        <div
+          style={{
+            backgroundColor: 'var(--bc-surface)',
+            border: 'var(--bc-border-w, 1px) solid var(--bc-border)',
+            borderRadius: 'var(--bc-radius-lg, 12px)',
+            boxShadow: 'var(--bc-shadow-sm, none)'
+          }}
+          className="mt-10 overflow-x-auto"
+        >
+          <table className="w-full min-w-[600px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[var(--bc-border)]">
-                <th className="py-3 pr-4 font-semibold">Package</th>
-                <th className="py-3 pr-4 font-semibold">Price</th>
-                <th className="py-3 pr-4 font-semibold">Included</th>
-                <th className="py-3 text-right font-semibold">Action</th>
+              <tr style={{ borderBottom: 'var(--bc-border-w, 1px) solid var(--bc-border)' }}>
+                <th className="w-2/5 p-5 align-bottom">
+                  <span
+                    style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-fg-muted)' }}
+                    className="text-[11px] font-medium uppercase tracking-[0.14em]"
+                  >
+                    Compare Deliverables
+                  </span>
+                </th>
+                {tiers.map((t, idx) => (
+                  <th
+                    key={idx}
+                    style={{
+                      backgroundColor: t.featured ? 'var(--bc-surface-muted)' : 'transparent',
+                      borderLeft: 'var(--bc-border-w, 1px) solid var(--bc-border)'
+                    }}
+                    className="p-5 align-top font-normal"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span style={{ fontFamily: 'var(--bc-font-display)' }} className="text-base font-semibold">
+                        {t.name}
+                      </span>
+                      {t.featured ? <Badge variant="accent">Popular</Badge> : null}
+                    </div>
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span
+                        style={{ fontFamily: 'var(--bc-font-display)' }}
+                        className="text-2xl font-semibold tabular-nums"
+                      >
+                        {getPrice(t)}
+                      </span>
+                      <span style={{ color: 'var(--bc-fg-muted)' }} className="text-xs">
+                        {getPeriod(t)}
+                      </span>
+                    </div>
+                    <div className="mt-4">
+                      <ActionButton
+                        href={t.ctaHref || '/contact'}
+                        variant={t.featured ? 'primary' : 'outline'}
+                        className="w-full !px-3 !py-1.5 !text-xs"
+                      >
+                        {t.ctaLabel || 'Select'}
+                      </ActionButton>
+                    </div>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--bc-border)]">
-              {tiers.map((t, idx) => (
-                <tr key={idx}>
-                  <td className="py-4 pr-4 font-semibold">{t.name}</td>
-                  <td className="py-4 pr-4">
-                    {t.price} <span style={{ color: 'var(--bc-fg-muted)' }} className="text-xs">{t.period}</span>
-                  </td>
-                  <td style={{ color: 'var(--bc-fg-muted)' }} className="py-4 pr-4">
-                    {(t.features || []).join(' · ')}
-                  </td>
-                  <td className="py-4 text-right">
-                    <ActionButton href={t.ctaHref || '/contact'} variant={t.featured ? 'primary' : 'outline'} className="!px-3.5 !py-1.5 !text-xs">
-                      {t.ctaLabel || 'Select'}
-                    </ActionButton>
-                  </td>
+              {allFeatures.map((feature, fIdx) => (
+                <tr key={fIdx}>
+                  <td className="px-5 py-3.5 text-sm font-medium">{feature}</td>
+                  {tiers.map((t, tIdx) => {
+                    const included = (t.features || []).includes(feature);
+                    return (
+                      <td
+                        key={tIdx}
+                        style={{
+                          backgroundColor: t.featured ? 'var(--bc-surface-muted)' : 'transparent',
+                          borderLeft: 'var(--bc-border-w, 1px) solid var(--bc-border)'
+                        }}
+                        className="px-5 py-3.5 text-center"
+                      >
+                        {included ? (
+                          <span
+                            style={{
+                              backgroundColor: 'var(--bc-accent)',
+                              color: 'var(--bc-accent-fg)'
+                            }}
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full"
+                            aria-label="Included"
+                          >
+                            <CheckIcon className="h-3 w-3" />
+                          </span>
+                        ) : (
+                          <span
+                            style={{ color: 'var(--bc-fg-muted)' }}
+                            className="inline-flex opacity-40"
+                            aria-label="Not included"
+                          >
+                            <DashIcon className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -787,57 +1541,103 @@ export function PricingBlock({ layout = 'pricing-cards', data = {} }) {
 
   return (
     <Section>
-      <div className="max-w-2xl">
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <SectionTitle className="mt-3">{heading}</SectionTitle>
-        {description ? (
-          <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-3 text-base">
-            {description}
-          </p>
-        ) : null}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <SectionTitle className="mt-3">{heading}</SectionTitle>
+          {description ? (
+            <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-3 text-base leading-relaxed">
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {billingToggle}
       </div>
-      <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+
+      <div
+        className={`mt-10 grid gap-6 ${
+          tiers.length === 2 ? 'mx-auto max-w-4xl md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
         {tiers.map((t, idx) => (
           <Card
             key={idx}
             elevated={Boolean(t.featured)}
-            style={t.featured ? { borderColor: 'var(--bc-accent)' } : {}}
-            className="flex flex-col justify-between"
+            style={
+              t.featured
+                ? {
+                    borderColor: 'var(--bc-accent)',
+                    borderWidth: '2px'
+                  }
+                : {}
+            }
+            className="relative flex flex-col justify-between overflow-hidden"
           >
+            {t.featured ? (
+              <div
+                aria-hidden="true"
+                style={{ backgroundColor: 'var(--bc-accent)' }}
+                className="absolute inset-x-0 top-0 h-1"
+              />
+            ) : null}
+
             <div>
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <h3 style={{ fontFamily: 'var(--bc-font-display)' }} className="text-xl font-semibold">
                   {t.name}
                 </h3>
-                {t.featured ? (
-                  <span style={{ fontFamily: 'var(--bc-font-mono)', color: 'var(--bc-accent)' }} className="text-[11px] uppercase tracking-wider">
-                    Recommended
-                  </span>
-                ) : null}
+                {t.featured ? <Badge variant="accent">Recommended</Badge> : null}
               </div>
-              <div className="mt-4 flex items-baseline gap-1.5">
-                <span style={{ fontFamily: 'var(--bc-font-display)' }} className="text-4xl font-semibold">
-                  {t.price}
-                </span>
-                <span style={{ color: 'var(--bc-fg-muted)' }} className="text-xs">
-                  {t.period}
-                </span>
-              </div>
-              <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 text-sm">
+
+              <p style={{ color: 'var(--bc-fg-muted)' }} className="mt-2 min-h-[2.5rem] text-sm leading-relaxed">
                 {t.description}
               </p>
-              <ul className="mt-6 space-y-2 border-t border-[var(--bc-border)] pt-5 text-sm">
+
+              <div className="mt-5 flex items-baseline gap-2">
+                <span
+                  style={{ fontFamily: 'var(--bc-font-display)' }}
+                  className="text-4xl font-semibold tracking-tight tabular-nums"
+                >
+                  {getPrice(t)}
+                </span>
+                <span
+                  style={{ color: 'var(--bc-fg-muted)', fontFamily: 'var(--bc-font-mono)' }}
+                  className="text-xs"
+                >
+                  {getPeriod(t)}
+                </span>
+              </div>
+
+              <ul
+                style={{ borderColor: 'var(--bc-border)' }}
+                className="mt-6 space-y-2.5 border-t pt-5 text-sm"
+              >
                 {(t.features || []).map((f, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span style={{ color: 'var(--bc-accent)' }}>✓</span>
+                  <li key={i} className="flex items-start gap-2.5">
+                    <span
+                      style={{
+                        backgroundColor: 'var(--bc-surface-muted)',
+                        color: 'var(--bc-accent)',
+                        border: 'var(--bc-border-w, 1px) solid var(--bc-border)'
+                      }}
+                      className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full"
+                    >
+                      <CheckIcon className="h-2.5 w-2.5" />
+                    </span>
                     <span>{f}</span>
                   </li>
                 ))}
               </ul>
             </div>
+
             <div className="mt-8">
-              <ActionButton href={t.ctaHref || '/contact'} variant={t.featured ? 'primary' : 'outline'} className="w-full">
-                {t.ctaLabel || 'Choose Package'}
+              <ActionButton
+                href={t.ctaHref || '/contact'}
+                variant={t.featured ? 'primary' : 'outline'}
+                className="w-full"
+              >
+                <span>{t.ctaLabel || 'Choose Package'}</span>
+                <ArrowRightIcon className="h-3.5 w-3.5" />
               </ActionButton>
             </div>
           </Card>

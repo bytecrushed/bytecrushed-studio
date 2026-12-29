@@ -71,21 +71,33 @@ const DEMO_PAGES = [
 
 function enrichSampleData(moduleId: string, rawData: Record<string, any> = {}) {
   const data = structuredClone(rawData || {});
+  const imgs = [
+    '/showcase/alder-and-bean.jpg',
+    '/showcase/mercer-and-hart.jpg',
+    '/showcase/northgate-timber.jpg'
+  ];
   if (moduleId === 'hero' && !data.imageUrl) {
-    data.imageUrl = '/showcase/alder-and-bean.jpg';
+    data.imageUrl = imgs[0];
   }
   if (moduleId === 'about' && !data.imageUrl) {
-    data.imageUrl = '/showcase/mercer-and-hart.jpg';
+    data.imageUrl = imgs[1];
   }
   if (moduleId === 'gallery' && Array.isArray(data.items)) {
-    const imgs = [
-      '/showcase/alder-and-bean.jpg',
-      '/showcase/mercer-and-hart.jpg',
-      '/showcase/northgate-timber.jpg'
-    ];
     data.items = data.items.map((item: any, idx: number) => ({
       ...item,
       imageUrl: item.imageUrl || imgs[idx % imgs.length]
+    }));
+  }
+  if (moduleId === 'store' && Array.isArray(data.products)) {
+    data.products = data.products.map((product: any, idx: number) => ({
+      ...product,
+      imageUrl: product.imageUrl || imgs[idx % imgs.length]
+    }));
+  }
+  if (moduleId === 'blog' && Array.isArray(data.posts)) {
+    data.posts = data.posts.map((post: any, idx: number) => ({
+      ...post,
+      coverImage: post.coverImage || imgs[idx % imgs.length]
     }));
   }
   return data;

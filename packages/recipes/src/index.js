@@ -104,7 +104,8 @@ export const INDUSTRY_RECIPES = {
               primaryCtaHref: '/contact',
               secondaryCtaLabel: 'Our Services',
               secondaryCtaHref: '/services',
-              imageAlt: 'Bespoke Yorkshire oak joinery workshop'
+              imageAlt: 'Bespoke Yorkshire oak joinery workshop',
+              highlights: ['10-year joinery guarantee', 'Fixed written quotes', 'FSC-certified UK timber']
             }
           },
           {
@@ -129,9 +130,9 @@ export const INDUSTRY_RECIPES = {
               heading: 'Every commission handled end to end.',
               description: 'One dedicated team from site survey to final polish.',
               items: [
-                { title: 'Bespoke Kitchens & Pantries', description: 'Solid hardwood frames, hand-painted finishes, and soft-close cabinetry built to the millimetre.' },
-                { title: 'Fitted Wardrobes & Alcoves', description: 'Floor-to-ceiling storage tailored cleanly around period coving, chimneys, and uneven walls.' },
-                { title: 'Staircases & Timber Windows', description: 'Conservation-grade sash windows and architectural staircases crafted from sustainable oak.' }
+                { title: 'Bespoke Kitchens & Pantries', meta: 'Full Turnkey', description: 'Solid hardwood frames, hand-painted finishes, and soft-close cabinetry built to the millimetre.' },
+                { title: 'Fitted Wardrobes & Alcoves', meta: 'Made to Measure', description: 'Floor-to-ceiling storage tailored cleanly around period coving, chimneys, and uneven walls.' },
+                { title: 'Staircases & Timber Windows', meta: 'Conservation Grade', description: 'Conservation-grade sash windows and architectural staircases crafted from sustainable oak.' }
               ]
             }
           },
@@ -170,7 +171,8 @@ export const INDUSTRY_RECIPES = {
               heading: 'Recommended across Yorkshire',
               quotes: [
                 { quote: 'Immaculate craftsmanship on our pantry and alcove units. Left the house spotless every evening.', author: 'Claire & Tom Hughes', role: 'Harrogate', rating: 5 },
-                { quote: 'Honest fixed quote, arrived exactly on schedule, and the oak staircase looks like it has always belonged here.', author: 'Martin Dawson', role: 'Ilkley', rating: 5 }
+                { quote: 'Honest fixed quote, arrived exactly on schedule, and the oak staircase looks like it has always belonged here.', author: 'Martin Dawson', role: 'Ilkley', rating: 5 },
+                { quote: 'Our listed-building sash windows now glide silently and cut out every draught without losing any period character.', author: 'Fiona Whittaker', role: 'York', rating: 5 }
               ]
             }
           },
@@ -202,9 +204,9 @@ export const INDUSTRY_RECIPES = {
               heading: 'Workshop-made to measure.',
               description: 'All timber sourced responsibly from certified UK suppliers.',
               items: [
-                { title: 'Kitchen Cabinetry', description: 'Full shaker or contemporary kitchens with stone worktop coordination.' },
-                { title: 'Architectural Joinery', description: 'Internal oak doors, panelling, library shelving, and boot rooms.' },
-                { title: 'Heritage Restoration', description: 'Listed-building sash window repair and draught-proofing.' }
+                { title: 'Kitchen Cabinetry', meta: 'Hand-Painted', description: 'Full shaker or contemporary kitchens with stone worktop coordination.' },
+                { title: 'Architectural Joinery', meta: 'Solid Oak', description: 'Internal oak doors, panelling, library shelving, and boot rooms.' },
+                { title: 'Heritage Restoration', meta: 'Listed Homes', description: 'Listed-building sash window repair and draught-proofing.' }
               ]
             }
           },
@@ -217,7 +219,8 @@ export const INDUSTRY_RECIPES = {
               items: [
                 { title: 'Ripon Farmhouse Kitchen', caption: 'Hand-painted tulipwood & oak island', category: 'Kitchens' },
                 { title: 'Harrogate Dressing Room', caption: 'Full-height smoked oak wardrobes', category: 'Storage' },
-                { title: 'Yorkshire Stone Boot Room', caption: 'Bench seating & slatted coat storage', category: 'Joinery' }
+                { title: 'Yorkshire Stone Boot Room', caption: 'Bench seating & slatted coat storage', category: 'Joinery' },
+                { title: 'Ilkley Victorian Staircase', caption: 'Quarter-sawn oak treads and turned spindles', category: 'Heritage' }
               ]
             }
           },
@@ -315,7 +318,8 @@ export const INDUSTRY_RECIPES = {
       galleryItems: [
         { title: 'Ripon Farmhouse Kitchen', caption: 'Hand-painted tulipwood & solid oak island', category: 'Kitchens' },
         { title: 'Harrogate Dressing Room', caption: 'Floor-to-ceiling smoked oak wardrobes', category: 'Storage' },
-        { title: 'Yorkshire Boot Room', caption: 'Bench seating & panelled coat hooks', category: 'Joinery' }
+        { title: 'Yorkshire Boot Room', caption: 'Bench seating & panelled coat hooks', category: 'Joinery' },
+        { title: 'Ilkley Victorian Staircase', caption: 'Quarter-sawn oak treads and turned spindles', category: 'Heritage' }
       ]
     }
   },
@@ -364,12 +368,13 @@ export const INDUSTRY_RECIPES = {
               primaryCtaHref: '/shop',
               secondaryCtaLabel: 'Our Story',
               secondaryCtaHref: '/about',
-              imageAlt: 'Specialty coffee bags and ceramic pour-over'
+              imageAlt: 'Specialty coffee bags and ceramic pour-over',
+              highlights: ['Roasted every Tuesday', 'Free UK post over £35', 'Compostable bags']
             }
           },
           {
             moduleId: 'store',
-            layoutId: 'store-filtered',
+            layoutId: 'store-featured',
             data: {
               eyebrow: 'Fresh Release',
               heading: 'Shop this week’s roast',
@@ -383,9 +388,9 @@ export const INDUSTRY_RECIPES = {
               eyebrow: 'Why Alder & Bean',
               heading: 'Thoughtfully sourced, zero compromise.',
               items: [
-                { title: 'Roasted Weekly', description: 'Every bag carries its roast date so your coffee arrives at peak flavour.' },
-                { title: 'UK Tracked Post', description: 'Royal Mail Tracked 24/48 or free Click & Collect from our Bristol roastery.' },
-                { title: 'Plastic-Free Packaging', description: '100% home-compostable pouches and recyclable kraft mailers.' }
+                { title: 'Roasted Weekly', meta: '48h Freshness', description: 'Every bag carries its roast date so your coffee arrives at peak flavour.' },
+                { title: 'UK Tracked Post', meta: 'Royal Mail Tracked', description: 'Royal Mail Tracked 24/48 or free Click & Collect from our Bristol roastery.' },
+                { title: 'Plastic-Free Packaging', meta: 'Zero Plastic', description: '100% home-compostable pouches and recyclable kraft mailers.' }
               ]
             }
           },
@@ -497,13 +502,37 @@ export const INDUSTRY_RECIPES = {
     seedRecords: {
       products: [
         { slug: 'clifton-house-blend', name: 'Clifton House Blend', category: 'Coffee', price: 11.5, stock: 34, description: 'Milk chocolate, roasted hazelnut, and sweet tangerine. 250g whole bean.' },
-        { slug: 'ethiopia-guji-washed', name: 'Ethiopia Guji Washed', category: 'Coffee', price: 13.5, stock: 18, description: 'Jasmine blossom, white peach, and crisp bergamot finish. 250g.' },
+        { slug: 'ethiopia-guji-washed', name: 'Ethiopia Guji Washed', category: 'Coffee', price: 13.5, stock: 18, description: 'Jasmine blossom, white peach, and crisp bergamot finish. 250g filter roast.' },
         { slug: 'decaf-colombia-sugarcane', name: 'Colombia Sugarcane Decaf', category: 'Coffee', price: 12.0, stock: 22, description: 'Caramel, baked apple, and cocoa — naturally decaffeinated. 250g.' },
-        { slug: 'stoneware-flat-white-cup', name: 'Stoneware Flat White Cup', category: 'Ceramics', price: 24.0, stock: 10, description: 'Hand-thrown in Cornwall with a speckled warm bone glaze. 180ml.' }
+        { slug: 'stoneware-flat-white-cup', name: 'Stoneware Flat White Cup', category: 'Ceramics', price: 24.0, stock: 3, description: 'Hand-thrown in Cornwall with a speckled warm bone glaze. 180ml.' },
+        { slug: 'ceramic-pour-over-dripper', name: 'Ribbed Ceramic V60 Dripper', category: 'Ceramics', price: 32.0, stock: 9, description: 'High-heat retention stoneware dripper crafted for crisp 1–2 cup brews.' },
+        { slug: 'roasters-tasting-flight', name: 'Roaster’s Tasting Box (3×200g)', category: 'Gifts', price: 38.0, stock: 15, description: 'Three seasonal single origins with printed tasting cards in plastic-free gift packaging.' }
       ],
       blogPosts: [
-        { slug: 'v60-morning-recipe', title: 'Our everyday V60 pour-over recipe', excerpt: 'A repeatable 15g to 250ml ratio that brings out sweetness without bitterness.', publishedAt: '2026-11-18', category: 'Brew Guides' },
-        { slug: 'winter-harvest-arrival', title: 'First look at our winter Ethiopian harvest', excerpt: 'Why washed high-altitude Guji lots shine in the colder months.', publishedAt: '2026-11-02', category: 'Origins' }
+        {
+          slug: 'v60-morning-recipe',
+          title: 'Our everyday V60 pour-over recipe',
+          excerpt: 'A repeatable 15g to 250ml ratio that brings out sweetness without bitterness.',
+          body: 'Start with 15g of freshly ground filter coffee (medium-fine, similar to table salt) and 250ml of filtered UK soft water at 93°C.\n\nRinse the paper filter thoroughly to warm your server, add the grounds, and pour 45ml evenly to bloom for 40 seconds. Gently swirl once so every grain is saturated.\n\nFinish with two slow concentric pours up to 150ml and 250ml, aiming for a total drawdown between 2:45 and 3:05. The result is a clean, sweet cup with sparkling fruit clarity.',
+          publishedAt: '2026-11-18',
+          category: 'Brew Guides'
+        },
+        {
+          slug: 'winter-harvest-arrival',
+          title: 'First look at our winter Ethiopian harvest',
+          excerpt: 'Why washed high-altitude Guji lots shine in the colder months.',
+          body: 'This season’s washed Guji lot was grown above 2,050 metres by smallholder farmers delivering ripe cherry to the Hambela washing station.\n\nWe roasted sample profiles across four curves on our Bristol drum roaster before locking in a light-medium development that preserves delicate jasmine aromatics while rounding out a syrupy white peach sweetness.',
+          publishedAt: '2026-11-02',
+          category: 'Origins'
+        },
+        {
+          slug: 'caring-for-stoneware',
+          title: 'Inside our Cornish ceramics collaboration',
+          excerpt: 'How heat retention and rim thickness change the taste of a morning flat white.',
+          body: 'Working alongside an independent potter in St Ives, we spent three months testing clay bodies and lip profiles to create our 180ml flat white cup.\n\nA slightly thicker stoneware base holds temperature through the final sip, while a gently tapered rim directs crema and aromatics cleanly across the palate.',
+          publishedAt: '2026-10-19',
+          category: 'Craft'
+        }
       ]
     }
   },
@@ -541,7 +570,8 @@ export const INDUSTRY_RECIPES = {
               primaryCtaLabel: 'Book an Appointment',
               primaryCtaHref: '/book',
               secondaryCtaLabel: 'View Services',
-              secondaryCtaHref: '/team'
+              secondaryCtaHref: '/team',
+              highlights: ['Appointment only', 'Low-tox botanical colour', 'Georgian townhouse']
             }
           },
           {
@@ -560,9 +590,11 @@ export const INDUSTRY_RECIPES = {
             data: {
               eyebrow: 'Treatment Menu',
               heading: 'Signature studio services',
+              description: 'All appointments include consultation, botanical cleanse, and tailored styling.',
               tiers: [
-                { name: 'Cut & Finish', price: '£68', period: '60 mins', description: 'Consultation, scalp massage, tailored cut, and blow-dry.', features: ['Senior stylist', 'Botanical cleanse'], ctaLabel: 'Book Cut', ctaHref: '/book', featured: false },
-                { name: 'Lived-In Colour & Cut', price: '£165', period: '150 mins', description: 'Bespoke balayage or dimensional gloss with precision cut.', features: ['Bond builder included', 'Custom gloss toner'], ctaLabel: 'Book Colour', ctaHref: '/book', featured: true }
+                { name: 'Cut & Finish', price: '£68', period: '60 mins', description: 'Consultation, scalp massage, tailored cut, and blow-dry.', features: ['Senior stylist', 'Botanical cleanse', 'Tailored home-care advice'], ctaLabel: 'Book Cut', ctaHref: '/book', featured: false },
+                { name: 'Lived-In Colour & Cut', price: '£165', period: '150 mins', description: 'Bespoke balayage or dimensional gloss with precision cut.', features: ['Senior stylist', 'Botanical cleanse', 'Bond builder included', 'Custom gloss toner'], ctaLabel: 'Book Colour', ctaHref: '/book', featured: true },
+                { name: 'Gloss & Botanical Ritual', price: '£92', period: '75 mins', description: 'Sheer tone refresh with restorative scalp & moisture therapy.', features: ['Senior stylist', 'Botanical cleanse', 'Custom gloss toner', 'Steam scalp treatment'], ctaLabel: 'Book Ritual', ctaHref: '/book', featured: false }
               ]
             }
           },
@@ -570,9 +602,11 @@ export const INDUSTRY_RECIPES = {
             moduleId: 'testimonials',
             layoutId: 'testimonials-featured',
             data: {
-              eyebrow: 'Guest Note',
+              eyebrow: 'Guest Notes',
               quotes: [
-                { quote: 'The calmest salon experience I have ever had — my colour still looks seamless three months later.', author: 'Eleanor Vance', role: 'Bath', rating: 5 }
+                { quote: 'The calmest salon experience I have ever had — my colour still looks seamless three months later.', author: 'Eleanor Vance', role: 'Bath', rating: 5 },
+                { quote: 'Freya took the time to understand my curl pattern and gave me the easiest cut to style at home.', author: 'Sophie Alverez', role: 'Clifton, Bristol', rating: 5 },
+                { quote: 'Feels more like a sunlit design studio than a busy salon. Worth travelling across Somerset for.', author: 'Hannah Bellamy', role: 'Frome', rating: 5 }
               ]
             }
           }
@@ -673,7 +707,8 @@ export const INDUSTRY_RECIPES = {
       galleryItems: [
         { title: 'Georgian Townhouse Light', caption: 'Our sunlit main salon floor', category: 'Studio' },
         { title: 'Soft Copper Gloss', caption: 'Dimensional autumn colour', category: 'Colour' },
-        { title: 'Textured French Bob', caption: 'Effortless air-dry finish', category: 'Cutting' }
+        { title: 'Textured French Bob', caption: 'Effortless air-dry finish', category: 'Cutting' },
+        { title: 'Botanical Apothecary Bar', caption: 'Refillable sulphate-free scalp care', category: 'Studio' }
       ]
     }
   },
@@ -722,9 +757,9 @@ export const INDUSTRY_RECIPES = {
               eyebrow: 'On The Counter',
               heading: 'Simple ingredients, patient baking.',
               items: [
-                { title: 'Country Sourdough', description: 'Wild levain fermented for 36 hours using organic Norfolk stoneground flour.' },
-                { title: 'Morning Viennoiserie', description: 'Cardamom buns, brown-butter croissants, and seasonal fruit danishes.' },
-                { title: 'Neighbourhood Coffee', description: 'Dialled-in UK specialty espresso and oat flat whites alongside loose-leaf teas.' }
+                { title: 'Country Sourdough', meta: '36h Cold Ferment', description: 'Wild levain fermented for 36 hours using organic Norfolk stoneground flour.' },
+                { title: 'Morning Viennoiserie', meta: 'Cultured Butter', description: 'Cardamom buns, brown-butter croissants, and seasonal fruit danishes.' },
+                { title: 'Neighbourhood Coffee', meta: 'UK Roasted', description: 'Dialled-in UK specialty espresso and oat flat whites alongside loose-leaf teas.' }
               ]
             }
           },
@@ -733,7 +768,8 @@ export const INDUSTRY_RECIPES = {
             layoutId: 'events-featured',
             data: {
               eyebrow: 'Bakery Workshops',
-              heading: 'Learn sourdough in our bakehouse'
+              heading: 'Learn sourdough in our bakehouse',
+              description: 'Hands-on evening classes and weekend tastings on St Benedicts Street.'
             }
           },
           {
@@ -778,7 +814,8 @@ export const INDUSTRY_RECIPES = {
             layoutId: 'events-cards',
             data: {
               eyebrow: 'Gatherings',
-              heading: 'Upcoming bakehouse classes'
+              heading: 'Upcoming bakehouse classes',
+              description: 'Small groups of 12–16 with aprons, flour, and refreshments provided.'
             }
           }
         ]
@@ -814,13 +851,15 @@ export const INDUSTRY_RECIPES = {
     ],
     seedRecords: {
       products: [
-        { slug: 'country-white-sourdough', name: 'Country White Sourdough', category: 'Loaves', price: 4.8, stock: 20, description: 'Blistered crust, open crumb, 850g classic loaf.' },
-        { slug: 'seeded-heritage-rye', name: 'Seeded Heritage Rye', category: 'Loaves', price: 5.2, stock: 14, description: 'Toasted flax, sunflower, and pumpkin seeds.' },
-        { slug: 'weekend-pastry-box', name: 'Weekend Pastry Box (4)', category: 'Pastries', price: 15.5, stock: 12, description: 'Two croissants, one cardamom bun, one seasonal fruit danish.' }
+        { slug: 'country-white-sourdough', name: 'Country White Sourdough', category: 'Loaves', price: 4.8, stock: 20, description: 'Blistered crust, open crumb, 850g classic loaf baked fresh daily.' },
+        { slug: 'seeded-heritage-rye', name: 'Seeded Heritage Rye', category: 'Loaves', price: 5.2, stock: 14, description: 'Toasted flax, sunflower, and pumpkin seeds in stoneground Norfolk rye.' },
+        { slug: 'weekend-pastry-box', name: 'Weekend Pastry Box (4)', category: 'Pastries', price: 15.5, stock: 4, description: 'Two brown-butter croissants, one cardamom bun, one seasonal fruit danish.' },
+        { slug: 'toasted-oat-granola', name: 'Maple & Pecan Bakehouse Granola', category: 'Pantry', price: 7.5, stock: 18, description: 'Slow-toasted British jumbo oats, sea salt, and organic maple syrup. 450g.' }
       ],
       events: [
         { title: 'Evening Sourdough Fundamentals', date: '2027-02-20', time: '18:30', location: 'Norwich Bakehouse', capacity: 12, price: 65, description: 'Learn levain care, folding, shaping, and take home your own banneton & dough.' },
-        { title: 'Sunday Morning Cupping & Pastry', date: '2027-03-07', time: '09:30', location: 'Norwich Bakehouse', capacity: 16, price: 0, description: 'Free neighbourhood coffee tasting alongside fresh cardamom knots.' }
+        { title: 'Sunday Morning Cupping & Pastry', date: '2027-03-07', time: '09:30', location: 'Norwich Bakehouse', capacity: 16, price: 0, description: 'Free neighbourhood coffee tasting alongside fresh cardamom knots.' },
+        { title: 'Seasonal Viennoiserie Masterclass', date: '2027-03-21', time: '14:00', location: 'Norwich Bakehouse', capacity: 10, price: 78, description: 'Hands-on laminated dough workshop covering croissants, knots, and fruit danishes.' }
       ]
     }
   },
@@ -858,7 +897,8 @@ export const INDUSTRY_RECIPES = {
               primaryCtaLabel: 'Start a Brief',
               primaryCtaHref: '/contact',
               secondaryCtaLabel: 'Selected Work',
-              secondaryCtaHref: '/work'
+              secondaryCtaHref: '/work',
+              highlights: ['Senior-led squads', 'Fixed-scope sprints', 'London & UK remote']
             }
           },
           {
@@ -882,9 +922,9 @@ export const INDUSTRY_RECIPES = {
               eyebrow: 'Capabilities',
               heading: 'Three disciplines under one roof.',
               items: [
-                { title: 'Brand & Design Systems', description: 'Typography, identity guidelines, and tokenised component libraries built to scale.' },
-                { title: 'Web Platforms & Commerce', description: 'Bespoke Next.js storefronts and marketing sites engineered for speed and clarity.' },
-                { title: 'Ongoing Product Retainers', description: 'Embedded design and engineering sprints that keep your roadmap shipping.' }
+                { title: 'Brand & Design Systems', meta: 'Identity & Tokens', description: 'Typography, identity guidelines, and tokenised component libraries built to scale.' },
+                { title: 'Web Platforms & Commerce', meta: 'Next.js & Commerce', description: 'Bespoke Next.js storefronts and marketing sites engineered for speed and clarity.' },
+                { title: 'Ongoing Product Retainers', meta: 'Embedded Sprints', description: 'Embedded design and engineering sprints that keep your roadmap shipping.' }
               ]
             }
           },
@@ -894,9 +934,11 @@ export const INDUSTRY_RECIPES = {
             data: {
               eyebrow: 'Engagement Models',
               heading: 'Clear sprints, transparent fees.',
+              description: 'Fixed UK project pricing with direct access to senior designers and engineers.',
               tiers: [
                 { name: 'Brand Sprint', price: '£4,500', period: '3 weeks', description: 'Visual identity, typography, and launch deck.', features: ['Identity system', 'Design tokens', 'Brand guidelines'], ctaLabel: 'Book Sprint', ctaHref: '/contact', featured: false },
-                { name: 'Flagship Website', price: '£9,800', period: '6 weeks', description: 'Full brand refresh plus custom Next.js build.', features: ['UX & editorial copy', 'Bespoke component system', 'Analytics & SEO handover'], ctaLabel: 'Start Project', ctaHref: '/contact', featured: true }
+                { name: 'Flagship Website', price: '£9,800', period: '6 weeks', description: 'Full brand refresh plus custom Next.js build.', features: ['Identity system', 'Design tokens', 'UX & editorial copy', 'Bespoke component system', 'Analytics & SEO handover'], ctaLabel: 'Start Project', ctaHref: '/contact', featured: true },
+                { name: 'Product Retainer', price: '£5,200', period: 'per month', description: 'Embedded senior design and frontend shipping every week.', features: ['Design tokens', 'Bespoke component system', 'Weekly sprint demos', 'Dedicated Slack & Linear'], ctaLabel: 'Enquire Retainer', ctaHref: '/contact', featured: false }
               ]
             }
           },
@@ -936,7 +978,8 @@ export const INDUSTRY_RECIPES = {
               heading: 'Long-term partnerships',
               quotes: [
                 { quote: 'Vellum redesigned our flagship store and doubled mobile conversion within six weeks.', author: 'Oliver Grant', role: 'Co-Founder, Finch & Loom', rating: 5 },
-                { quote: 'Direct access to senior designers and engineers made every week feel effortless.', author: 'Amina Farooq', role: 'VP Marketing, Relay Energy', rating: 5 }
+                { quote: 'Direct access to senior designers and engineers made every week feel effortless.', author: 'Amina Farooq', role: 'VP Marketing, Relay Energy', rating: 5 },
+                { quote: 'Their design system cut our new feature release time in half across web and product.', author: 'James Alcock', role: 'Head of Product, Kestrel Audio', rating: 5 }
               ]
             }
           }
@@ -993,7 +1036,8 @@ export const INDUSTRY_RECIPES = {
       galleryItems: [
         { title: 'Finch & Loom Commerce', caption: 'Headless UK homeware storefront & brand system', category: 'E-Commerce' },
         { title: 'Relay Energy Platform', caption: 'B2B climate analytics dashboard & identity', category: 'Product' },
-        { title: 'Kestrel Audio', caption: 'Editorial product launch site for British hi-fi maker', category: 'Web' }
+        { title: 'Kestrel Audio', caption: 'Editorial product launch site for British hi-fi maker', category: 'Web' },
+        { title: 'Alder & Bean Rebrand', caption: 'Packaging, typography, and retail identity system', category: 'Identity' }
       ],
       jobs: [
         { title: 'Senior Brand & UI Designer', location: 'London / UK Hybrid', type: 'Full-time', salary: '£62,000 – £72,000', description: 'Own visual direction, typography, and component systems across flagship client launches.' },

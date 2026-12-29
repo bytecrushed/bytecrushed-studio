@@ -37,10 +37,10 @@ export const MODULE_CATALOG = [
     name: 'Hero Banner',
     category: 'marketing',
     layouts: [
-      { id: 'hero-split', name: 'Split Showcase', description: 'Editorial copy on the left, framed photography on the right.' },
-      { id: 'hero-editorial', name: 'Editorial Masthead', description: 'Large display typography with asymmetric supporting brief.' },
-      { id: 'hero-centered', name: 'Centered Stage', description: 'Focused headline, subheading, and dual actions.' },
-      { id: 'hero-fullbleed', name: 'Framed Feature', description: 'Headline above wide architectural visual frame.' }
+      { id: 'hero-split', name: 'Split Showcase', description: 'Editorial copy and trust cues left, framed photography right.' },
+      { id: 'hero-editorial', name: 'Editorial Masthead', description: 'Magazine masthead with display headline, structured footer rule, and wide frame.' },
+      { id: 'hero-centered', name: 'Centered Stage', description: 'Focused pill eyebrow, monumental headline, dual CTAs, and trust strip.' },
+      { id: 'hero-fullbleed', name: 'Framed Feature', description: 'Full-bleed architectural showcase with dark scrim overlay and bold typography.' }
     ],
     defaultData: {
       eyebrow: 'Established in the UK',
@@ -51,7 +51,8 @@ export const MODULE_CATALOG = [
       secondaryCtaLabel: 'Our Story',
       secondaryCtaHref: '/about',
       imageUrl: '',
-      imageAlt: 'Hero showcase'
+      imageAlt: 'Hero showcase',
+      highlights: ['UK-based studio', 'Transparent fixed scope', 'Direct specialist support']
     }
   },
   {
@@ -80,18 +81,18 @@ export const MODULE_CATALOG = [
     name: 'Features & Services',
     category: 'marketing',
     layouts: [
-      { id: 'features-grid', name: 'Card Grid', description: 'Three-column service and feature cards.' },
-      { id: 'features-bento', name: 'Editorial Bento', description: 'Asymmetric lead highlight beside supporting tiles.' },
-      { id: 'features-list', name: 'Structured Rows', description: 'Numbered horizontal capability rows.' }
+      { id: 'features-grid', name: 'Architectural Grid', description: 'Seamless hairline-divided capability grid with numbered badges.' },
+      { id: 'features-bento', name: 'Editorial Bento', description: 'Inverted flagship highlight beside stacked supporting capability cards.' },
+      { id: 'features-list', name: 'Structured Rows', description: 'Sticky intro column beside hairline-divided horizontal capability rows.' }
     ],
     defaultData: {
       eyebrow: 'What We Do',
       heading: 'Practical craftsmanship, clear scope.',
       description: 'Every service is scoped upfront with transparent UK pricing.',
       items: [
-        { title: 'Bespoke Design', description: 'Tailored to your brand, customers, and space — never generic.' },
-        { title: 'Reliable Delivery', description: 'Agreed milestones with proactive updates at every stage.' },
-        { title: 'Ongoing Care', description: 'Long-term support and maintenance long after handover.' }
+        { title: 'Bespoke Design', meta: 'Tailored Scope', description: 'Tailored to your brand, customers, and space — never generic.' },
+        { title: 'Reliable Delivery', meta: 'Fixed Milestones', description: 'Agreed milestones with proactive updates at every stage.' },
+        { title: 'Ongoing Care', meta: 'UK Support', description: 'Long-term support and maintenance long after handover.' }
       ]
     }
   },
@@ -162,9 +163,9 @@ export const MODULE_CATALOG = [
     name: 'Testimonials',
     category: 'marketing',
     layouts: [
-      { id: 'testimonials-grid', name: 'Quote Grid', description: 'Balanced multi-card customer quotes.' },
-      { id: 'testimonials-featured', name: 'Featured Pullquote', description: 'Single large editorial testimonial.' },
-      { id: 'testimonials-strip', name: 'Rating Strip', description: 'Compact verified star-rating rows.' }
+      { id: 'testimonials-grid', name: 'Quote Grid', description: 'Three-column client quote cards with aggregate rating and initials avatars.' },
+      { id: 'testimonials-featured', name: 'Featured Pullquote', description: 'Interactive editorial pullquote spotlight with Prev/Next and client switcher.' },
+      { id: 'testimonials-strip', name: 'Rating Strip', description: 'Hairline-divided verified review ledger with aggregate score header.' }
     ],
     defaultData: {
       eyebrow: 'Client Words',
@@ -180,6 +181,12 @@ export const MODULE_CATALOG = [
           quote: 'Clear communication, honest pricing, and remarkable attention to the small finishing details.',
           author: 'David Patel',
           role: 'Director, Northgate Studio',
+          rating: 5
+        },
+        {
+          quote: 'They listened carefully to our brief and delivered something our customers compliment every week.',
+          author: 'Claire Holloway',
+          role: 'Founder, Alder & Bean Bristol',
           rating: 5
         }
       ]
@@ -209,9 +216,9 @@ export const MODULE_CATALOG = [
     name: 'Pricing & Packages',
     category: 'marketing',
     layouts: [
-      { id: 'pricing-cards', name: 'Tier Cards', description: 'Side-by-side packages with featured highlight.' },
-      { id: 'pricing-comparison', name: 'Feature Matrix', description: 'Structured comparison table.' },
-      { id: 'pricing-minimal', name: 'Editorial Rows', description: 'Clean horizontal package list.' }
+      { id: 'pricing-cards', name: 'Tier Cards', description: 'Side-by-side package cards with accented featured highlight and optional billing toggle.' },
+      { id: 'pricing-comparison', name: 'Feature Matrix', description: 'Structured deliverable comparison matrix with check/dash columns.' },
+      { id: 'pricing-minimal', name: 'Editorial Rows', description: 'Clean hairline-divided package rows with inline deliverables.' }
     ],
     defaultData: {
       eyebrow: 'Pricing',
@@ -222,7 +229,7 @@ export const MODULE_CATALOG = [
           name: 'Essential',
           price: '£495',
           period: 'fixed',
-          description: 'Ideal for getting started quickly.',
+          description: 'Ideal for getting started quickly with core deliverables.',
           features: ['Initial consultation', 'Core deliverables', 'Email support'],
           ctaLabel: 'Choose Essential',
           ctaHref: '/contact',
@@ -232,11 +239,21 @@ export const MODULE_CATALOG = [
           name: 'Signature',
           price: '£1,250',
           period: 'fixed',
-          description: 'Our most popular complete package.',
-          features: ['Everything in Essential', 'Priority turnaround', '30-day aftercare included'],
+          description: 'Our most popular complete package for growing UK businesses.',
+          features: ['Initial consultation', 'Core deliverables', 'Email support', 'Priority turnaround', '30-day aftercare included'],
           ctaLabel: 'Choose Signature',
           ctaHref: '/contact',
           featured: true
+        },
+        {
+          name: 'Bespoke',
+          price: '£2,450',
+          period: 'fixed',
+          description: 'Tailored end-to-end commissioning with dedicated ongoing support.',
+          features: ['Initial consultation', 'Core deliverables', 'Email support', 'Priority turnaround', '30-day aftercare included', 'Dedicated project lead'],
+          ctaLabel: 'Request Bespoke',
+          ctaHref: '/contact',
+          featured: false
         }
       ]
     }
@@ -317,17 +334,18 @@ export const MODULE_CATALOG = [
     name: 'Blog & Journal',
     category: 'content',
     layouts: [
-      { id: 'blog-grid', name: 'Article Grid', description: 'Three-column editorial article cards.' },
-      { id: 'blog-editorial', name: 'Featured + List', description: 'Lead story beside supporting posts.' },
-      { id: 'blog-list', name: 'Minimal Index', description: 'Clean hairline-divided article rows.' }
+      { id: 'blog-grid', name: 'Editorial Grid', description: 'Unboxed 3-column journal grid with category filter and reader modal.' },
+      { id: 'blog-editorial', name: 'Magazine Spread', description: 'Asymmetric lead story beside hairline-divided supporting rail.' },
+      { id: 'blog-list', name: 'Minimal Index', description: 'Clean hairline-divided archive rows with dates and categories.' }
     ],
     defaultData: {
       eyebrow: 'Journal',
       heading: 'Notes, guides & news',
-      description: 'Insights and updates from our team.',
+      description: 'Insights, seasonal releases, and behind-the-scenes updates from our team.',
       posts: [
-        { slug: 'behind-the-craft', title: 'How we choose materials that age gracefully', excerpt: 'A closer look at sourcing sustainably from UK partners.', publishedAt: '2026-11-12', category: 'Craft' },
-        { slug: 'preparing-your-brief', title: 'Five questions to answer before starting a project', excerpt: 'A practical checklist to save time and keep budgets clear.', publishedAt: '2026-10-28', category: 'Guides' }
+        { slug: 'behind-the-craft', title: 'How we choose materials that age gracefully', excerpt: 'A closer look at sourcing sustainably from independent UK makers and workshops.', publishedAt: '2026-11-12', category: 'Craft', readTime: '4 min read' },
+        { slug: 'preparing-your-brief', title: 'Five questions to answer before starting a project', excerpt: 'A practical checklist to save time, clarify scope, and keep budgets predictable.', publishedAt: '2026-10-28', category: 'Guides', readTime: '5 min read' },
+        { slug: 'seasonal-roast-notes', title: 'Autumn harvest notes from our small-batch roastery', excerpt: 'Why washed Ethiopian lots shine in filter brews and how we dial in each roast.', publishedAt: '2026-10-09', category: 'Journal', readTime: '3 min read' }
       ]
     }
   },
@@ -336,17 +354,18 @@ export const MODULE_CATALOG = [
     name: 'Image Gallery',
     category: 'content',
     layouts: [
-      { id: 'gallery-grid', name: 'Uniform Grid', description: 'Balanced 3-column framed photography grid.' },
-      { id: 'gallery-masonry', name: 'Editorial Asymmetric', description: 'Alternating wide and portrait frames.' },
-      { id: 'gallery-editorial', name: 'Captioned Showcase', description: 'Large curated frames with titles and notes.' }
+      { id: 'gallery-grid', name: 'Contact Sheet Grid', description: 'Edge-to-edge 3-column photography grid with category filter and lightbox.' },
+      { id: 'gallery-masonry', name: 'Editorial Collage', description: 'Asymmetric 12-column collage pairing wide lead frames with companion studies.' },
+      { id: 'gallery-editorial', name: 'Curated Monograph', description: 'Alternating wide frames beside numbered editorial captions and lightbox view.' }
     ],
     defaultData: {
       eyebrow: 'Gallery',
       heading: 'Selected work & spaces',
       items: [
-        { title: 'Project Study 01', caption: 'Completed in Yorkshire', category: 'Featured', imageUrl: '' },
-        { title: 'Project Study 02', caption: 'Natural oak detailing', category: 'Interior', imageUrl: '' },
-        { title: 'Project Study 03', caption: 'Hand-finished surfaces', category: 'Craft', imageUrl: '' }
+        { title: 'Project Study 01', caption: 'Completed in Yorkshire — bespoke timber joinery & natural light', category: 'Featured', imageUrl: '' },
+        { title: 'Project Study 02', caption: 'Natural oak detailing with hand-rubbed oil finish', category: 'Interior', imageUrl: '' },
+        { title: 'Project Study 03', caption: 'Small-batch stoneware glazed in warm bone ivory', category: 'Craft', imageUrl: '' },
+        { title: 'Project Study 04', caption: 'Workshop bench and seasonal material library', category: 'Studio', imageUrl: '' }
       ]
     }
   },
@@ -355,17 +374,18 @@ export const MODULE_CATALOG = [
     name: 'Appointments & Booking',
     category: 'operations',
     layouts: [
-      { id: 'booking-split', name: 'Services & Booking Form', description: 'Service list beside date/time request form.' },
-      { id: 'booking-card', name: 'Centered Booking Card', description: 'Single-column streamlined scheduler.' },
-      { id: 'booking-services', name: 'Service Selector', description: 'Selectable service cards with live booking form.' }
+      { id: 'booking-split', name: 'Services & Booking Split', description: 'Interactive service rail beside elevated scheduler with quick time slots.' },
+      { id: 'booking-card', name: 'Centered Booking Card', description: 'Segmented service pills above streamlined single-column scheduler.' },
+      { id: 'booking-services', name: 'Service Cards + Sheet', description: 'Selectable service showcase cards opening a slide-over booking sheet.' }
     ],
     defaultData: {
       eyebrow: 'Appointments',
       heading: 'Book a session with our team.',
       description: 'Pick a service and preferred time — we confirm every booking by email.',
       services: [
-        { id: 'srv-consult', name: 'Initial Consultation', durationMins: 45, price: 0, description: 'Discuss your requirements and options.' },
-        { id: 'srv-standard', name: 'Standard Appointment', durationMins: 60, price: 65, description: 'Full one-to-one tailored session.' }
+        { id: 'srv-consult', name: 'Initial Consultation', durationMins: 45, price: 0, description: 'Discuss your requirements, scope, and practical options.' },
+        { id: 'srv-standard', name: 'Standard Appointment', durationMins: 60, price: 65, description: 'Full one-to-one tailored session with our lead specialist.' },
+        { id: 'srv-workshop', name: 'Deep-Dive Workshop', durationMins: 120, price: 145, description: 'Extended planning session with written roadmap and follow-up.' }
       ]
     }
   },
@@ -374,15 +394,18 @@ export const MODULE_CATALOG = [
     name: 'Events & RSVP',
     category: 'operations',
     layouts: [
-      { id: 'events-list', name: 'Event Schedule', description: 'Chronological rows with inline RSVP.' },
-      { id: 'events-cards', name: 'Event Cards', description: 'Multi-column event showcase cards.' },
-      { id: 'events-featured', name: 'Featured Gathering', description: 'Spotlight hero event with seat counter.' }
+      { id: 'events-list', name: 'Event Schedule', description: 'Chronological calendar rows with date stamps, seat meters, and RSVP modal.' },
+      { id: 'events-cards', name: 'Event Cards', description: 'Three-column event showcase cards with date badges and live availability.' },
+      { id: 'events-featured', name: 'Featured Gathering', description: 'High-contrast spotlight banner with seat counter above upcoming dates rail.' }
     ],
     defaultData: {
       eyebrow: 'Upcoming Events',
       heading: 'Workshops & open mornings',
+      description: 'Small-group sessions hosted at our UK studio — reserve your place online.',
       events: [
-        { id: 'evt-1', title: 'Open Studio & Tasting Morning', date: '2027-02-14', time: '10:00', location: 'Yorkshire Studio', capacity: 24, seatsLeft: 9, price: 0, description: 'Meet the makers, explore samples, and enjoy coffee.' }
+        { id: 'evt-1', title: 'Open Studio & Tasting Morning', date: '2027-02-14', time: '10:00', location: 'Yorkshire Studio', capacity: 24, seatsLeft: 5, price: 0, description: 'Meet the makers, explore material samples, and enjoy small-batch coffee.' },
+        { id: 'evt-2', title: 'Seasonal Craft & Dial-In Workshop', date: '2027-03-06', time: '14:00', location: 'Bristol Roastery', capacity: 16, seatsLeft: 9, price: 35, description: 'Hands-on afternoon session covering technique, tools, and sourcing.' },
+        { id: 'evt-3', title: 'Evening Q&A and Preview Night', date: '2027-03-27', time: '18:30', location: 'Leeds Showroom', capacity: 30, seatsLeft: 18, price: 12, description: 'First look at our spring collection with light refreshments included.' }
       ]
     }
   },
@@ -408,19 +431,20 @@ export const MODULE_CATALOG = [
     name: 'E-Commerce Store',
     category: 'commerce',
     layouts: [
-      { id: 'store-grid', name: 'Catalogue Grid', description: 'Clean product cards with quick-add basket.' },
-      { id: 'store-featured', name: 'Featured + Grid', description: 'Flagship product spotlight above catalogue.' },
-      { id: 'store-filtered', name: 'Category Filtered', description: 'Category filter bar above product grid.' },
-      { id: 'store-list', name: 'Editorial List', description: 'Detailed horizontal product rows.' }
+      { id: 'store-grid', name: 'Editorial Lookbook Grid', description: 'Unboxed image-first product grid with search, sort, Quick View, and slide-over bag.' },
+      { id: 'store-featured', name: 'Storefront Spotlight + Grid', description: 'Full-width flagship product feature above supporting collection grid.' },
+      { id: 'store-filtered', name: 'Filtered Collection Sidebar', description: 'Collapsible sidebar filters (category, price, stock) & sorting beside product grid.' },
+      { id: 'store-list', name: 'Catalogue Index Rows', description: 'Hairline-divided horizontal catalogue rows with specs, Quick View, and Add to Bag.' }
     ],
     defaultData: {
       eyebrow: 'Online Shop',
       heading: 'Shop the collection',
       description: 'Dispatched across the UK with tracked delivery or local Click & Collect.',
       products: [
-        { id: 'prod-1', slug: 'house-blend', name: 'Signature House Blend', category: 'Coffee', price: 12.5, stock: 24, description: 'Milk chocolate, toasted hazelnut, and orange zest. 250g whole bean.', imageUrl: '' },
-        { id: 'prod-2', slug: 'single-origin', name: 'Ethiopia Single Origin', category: 'Coffee', price: 14.0, stock: 16, description: 'Floral bergamot, white peach, and crisp citrus finish. 250g.', imageUrl: '' },
-        { id: 'prod-3', slug: 'ceramic-cup', name: 'Hand-Thrown Ceramic Cup', category: 'Goods', price: 28.0, stock: 8, description: 'Stoneware cup glazed in warm bone ivory by a UK potter.', imageUrl: '' }
+        { id: 'prod-1', slug: 'house-blend', name: 'Signature House Blend', category: 'Coffee', price: 12.5, stock: 24, badge: 'Bestseller', description: 'Milk chocolate, toasted hazelnut, and orange zest. 250g whole bean roasted weekly.', imageUrl: '' },
+        { id: 'prod-2', slug: 'single-origin', name: 'Ethiopia Single Origin', category: 'Coffee', price: 15.0, stock: 16, badge: 'New Harvest', description: 'Floral bergamot, white peach, and crisp citrus finish. Washed 250g filter roast.', imageUrl: '' },
+        { id: 'prod-3', slug: 'ceramic-cup', name: 'Hand-Thrown Ceramic Cup', category: 'Goods', price: 28.0, stock: 4, badge: 'Low Stock', description: 'Stoneware cup glazed in warm bone ivory by an independent UK potter.', imageUrl: '' },
+        { id: 'prod-4', slug: 'tasting-flight', name: 'Roaster’s Tasting Box', category: 'Gifts', price: 38.0, stock: 12, description: 'Three 200g seasonal origins with brew guide cards in plastic-free UK packaging.', imageUrl: '' }
       ]
     }
   },
