@@ -135,10 +135,8 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
     <div className="bc-surface rounded-xl p-6 sm:p-9">
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-mono-label text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-            Two Ways to Start
-          </p>
-          <h3 className="font-display mt-1 text-3xl text-[var(--ink)]">
+          <p className="bc-eyebrow">Two ways to start</p>
+          <h3 className="font-display mt-2 text-3xl tracking-[-0.02em] text-[var(--ink)]">
             Book a fixed Starter build or request a bespoke quote
           </h3>
         </div>
@@ -148,7 +146,7 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
             onClick={() => setTab('starter')}
             className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
               tab === 'starter'
-                ? 'bg-[var(--ink)] text-[var(--bg)]'
+                ? 'bg-[var(--accent)] text-white shadow-xs'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
@@ -160,7 +158,7 @@ export function OnboardingSection({ defaultTab = 'starter' }: { defaultTab?: 'st
             onClick={() => setTab('custom')}
             className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors ${
               tab === 'custom'
-                ? 'bg-[var(--ink)] text-[var(--bg)]'
+                ? 'bg-[var(--accent)] text-white shadow-xs'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >

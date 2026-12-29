@@ -168,7 +168,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
 
               {selectedSection ? (
                 <div className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                  <p className="font-mono-label text-[10px] text-[var(--accent)]">
                     Editing: {getModuleMeta(selectedSection.moduleId)?.name || selectedSection.moduleId}
                   </p>
                   {scalarFields.length === 0 ? (
@@ -184,7 +184,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
                       return (
                         <div key={key} className="space-y-1">
                           <div className="flex items-center justify-between">
-                            <label className="font-mono-label text-[10px] uppercase text-[var(--ink-subtle)]">
+                            <label className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                               {key}
                             </label>
                             {isImageField ? (
@@ -222,7 +222,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
             </>
           ) : activeSubTab === 'business' ? (
             <div className="space-y-3">
-              <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+              <p className="font-mono-label text-[10px] text-[var(--accent)]">
                 Business Details &amp; Contact Info
               </p>
               {[
@@ -247,7 +247,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+              <p className="font-mono-label text-[10px] text-[var(--accent)]">
                 UK Legal &amp; GDPR Policies
               </p>
               {legalDocs.map((doc, idx) => (
@@ -279,7 +279,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
         </div>
 
         {/* Right: Instant Side-by-Side Live Preview */}
-        <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#060709] xl:col-span-7">
+        <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#ececf4] xl:col-span-7">
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs">
             <span className="font-mono-label text-[11px] text-[var(--ink-muted)]">
               Live Side-by-Side Preview · {activePage?.title}

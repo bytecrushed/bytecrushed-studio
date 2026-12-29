@@ -1,5 +1,5 @@
-import type { Metadata } from 'next';
-import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
 import './globals.css';
 
@@ -9,19 +9,15 @@ const sans = Plus_Jakarta_Sans({
   display: 'swap'
 });
 
-const serif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
-  display: 'swap'
-});
-
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap'
 });
+
+export const viewport: Viewport = {
+  themeColor: '#3404d1'
+};
 
 export const metadata: Metadata = {
   title: {
@@ -33,24 +29,34 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
-    title: 'bytecrushed Portal'
+    statusBarStyle: 'default',
+    title: 'bytecrushed studios'
   }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"
+        />
+      </head>
       <body>
         {children}
         <Toaster
-          theme="dark"
+          theme="light"
           position="bottom-right"
           toastOptions={{
             style: {
-              background: '#171a20',
-              color: '#f4f2ee',
-              border: '1px solid rgba(244, 242, 238, 0.14)'
+              background: '#ffffff',
+              color: '#0d0d16',
+              border: '1px solid rgba(13, 13, 22, 0.12)',
+              boxShadow: '0 10px 28px -12px rgba(13, 13, 22, 0.18)'
             }
           }}
         />

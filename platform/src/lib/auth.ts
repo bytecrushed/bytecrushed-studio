@@ -61,9 +61,9 @@ export const auth = betterAuth({
         text: `Hi ${user.name},\n\nReset your bytecrushed password using the link below:\n${url}\n\nIf you did not request this, you can safely ignore this email.`,
         html: `
           <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#0b0c0e;color:#f4f2ee;border-radius:12px;">
-            <p style="font-size:12px;letter-spacing:0.12em;color:#d9a05b;margin:0 0 12px;">bytecrushed Account Security</p>
+            <p style="font-size:12px;letter-spacing:0.12em;color:#3404d1;margin:0 0 12px;">bytecrushed Account Security</p>
             <h1 style="font-size:22px;margin:0 0 12px;">Reset your password</h1>
-            <p style="color:#a1a1aa;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, click below to set a new password for your bytecrushed account.</p>
+            <p style="color:#4f4f66;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, click below to set a new password for your bytecrushed account.</p>
             <a href="${url}" style="display:inline-block;padding:12px 22px;background:#f4f2ee;color:#0b0c0e;text-decoration:none;border-radius:8px;font-weight:600;">Reset Password</a>
             <p style="color:#71717a;font-size:12px;margin:24px 0 0;">If you didn't request a password reset, ignore this email.</p>
           </div>
@@ -81,9 +81,9 @@ export const auth = betterAuth({
         text: `Hi ${user.name},\n\nConfirm your email address for bytecrushed:\n${url}`,
         html: `
           <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#0b0c0e;color:#f4f2ee;border-radius:12px;">
-            <p style="font-size:12px;letter-spacing:0.12em;color:#d9a05b;margin:0 0 12px;">bytecrushed</p>
+            <p style="font-size:12px;letter-spacing:0.12em;color:#3404d1;margin:0 0 12px;">bytecrushed</p>
             <h1 style="font-size:22px;margin:0 0 12px;">Verify your email</h1>
-            <p style="color:#a1a1aa;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, confirm your email address to activate your bytecrushed account and portal access.</p>
+            <p style="color:#4f4f66;line-height:1.6;margin:0 0 24px;">Hi ${user.name}, confirm your email address to activate your bytecrushed account and portal access.</p>
             <a href="${url}" style="display:inline-block;padding:12px 22px;background:#f4f2ee;color:#0b0c0e;text-decoration:none;border-radius:8px;font-weight:600;">Verify Email</a>
           </div>
         `
@@ -101,7 +101,7 @@ export const auth = betterAuth({
             text: `Your bytecrushed 2FA code is ${otp}. It expires shortly.`,
             html: `
               <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#0b0c0e;color:#f4f2ee;border-radius:12px;">
-                <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#d9a05b;margin:0 0 12px;">Two-Factor Authentication</p>
+                <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#3404d1;margin:0 0 12px;">Two-Factor Authentication</p>
                 <h1 style="font-size:22px;margin:0 0 12px;">Your verification code</h1>
                 <p style="font-size:32px;font-weight:700;letter-spacing:0.2em;margin:16px 0 24px;">${otp}</p>
                 <p style="color:#71717a;font-size:12px;margin:0;">If you didn't try to sign in, change your password immediately.</p>

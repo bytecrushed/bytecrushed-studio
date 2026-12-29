@@ -473,7 +473,7 @@ export function SectionBuilder({
               <>
                 {/* Pages List */}
                 <div>
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                     Pages ({pages.length})
                   </p>
                   <div className="mt-2 space-y-1">
@@ -545,7 +545,7 @@ export function SectionBuilder({
 
                 {/* Sections on Active Page */}
                 <div className="border-t border-[var(--border)] pt-5">
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                     Sections on {activePage?.title} ({activePage?.sections.length || 0})
                   </p>
                   <div className="mt-2 space-y-1.5">
@@ -634,7 +634,7 @@ export function SectionBuilder({
               /* Style Presets & Fine-Tune Knobs */
               <div className="space-y-5">
                 <div>
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                     7 Deep Style Presets
                   </p>
                   <div className="mt-2 grid gap-2">
@@ -671,7 +671,7 @@ export function SectionBuilder({
                                 <span
                                   key={i}
                                   style={{ backgroundColor: hex }}
-                                  className="h-3 w-3 rounded-full border border-white/20"
+                                  className="h-3 w-3 rounded-full border border-[var(--border-strong)]"
                                 />
                               ))}
                             </div>
@@ -687,7 +687,7 @@ export function SectionBuilder({
 
                 {/* Fine-Tune Knobs */}
                 <div className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                     Fine-Tune Knobs (0ms Live)
                   </p>
 
@@ -777,7 +777,7 @@ export function SectionBuilder({
 
                 {/* Shell & Business Identity */}
                 <div className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                     Header, Footer &amp; Business Info
                   </p>
                   <label className="block space-y-1 text-xs">
@@ -842,7 +842,7 @@ export function SectionBuilder({
         </aside>
 
         {/* Center: 0ms Instant Live React Preview */}
-        <main className="flex-1 overflow-y-auto bg-[#060709] p-4 sm:p-6">
+        <main className="flex-1 overflow-y-auto bg-[#ececf4] p-4 sm:p-6">
           <div
             className={`mx-auto min-h-full w-full overflow-hidden rounded-xl border border-[var(--border-strong)] shadow-2xl transition-all duration-200 ${previewWidthClass}`}
           >
@@ -865,7 +865,7 @@ export function SectionBuilder({
         {/* Right Inspector: Selected Section Layout & Content */}
         <aside className="hidden w-80 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] lg:flex">
           <div className="border-b border-[var(--border)] px-4 py-3">
-            <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+            <p className="font-mono-label text-[10px] text-[var(--accent)]">
               Section Inspector
             </p>
             <h2 className="mt-0.5 text-sm font-semibold">
@@ -909,7 +909,7 @@ export function SectionBuilder({
                     const isLong = String(val).length > 75 || key === 'body' || key === 'description' || key === 'subheading' || key === 'intro';
                     return (
                       <label key={key} className="block space-y-1 text-xs">
-                        <span className="font-mono-label text-[10px] uppercase text-[var(--ink-subtle)]">
+                        <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                           {key}
                         </span>
                         {isLong ? (
@@ -934,12 +934,12 @@ export function SectionBuilder({
 
                 {structuredEntries.length > 0 ? (
                   <div className="space-y-3 border-t border-[var(--border)] pt-3">
-                    <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                    <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                       Structured Lists (JSON)
                     </p>
                     {structuredEntries.map(([key, val]) => (
                       <label key={key} className="block space-y-1 text-xs">
-                        <span className="font-mono-label text-[10px] uppercase text-[var(--ink-subtle)]">
+                        <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                           {key}
                         </span>
                         <textarea

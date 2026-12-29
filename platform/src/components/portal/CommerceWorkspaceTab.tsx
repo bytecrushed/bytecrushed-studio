@@ -155,11 +155,11 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
       header: 'Status',
       cell: ({ row }) => (
         <span
-          className={`font-mono-label rounded border px-2 py-0.5 text-[10px] uppercase ${
+          className={`font-mono-label rounded border px-2 py-0.5 text-[10px] ${
             row.original.status === 'return_requested'
-              ? 'border-amber-400/50 text-amber-300'
+              ? 'border-amber-400/50 text-amber-700'
               : row.original.status === 'paid' || row.original.status === 'shipped'
-                ? 'border-emerald-400/40 text-emerald-300'
+                ? 'border-emerald-400/40 text-emerald-700'
                 : 'border-[var(--border-strong)] text-[var(--ink-muted)]'
           }`}
         >
@@ -224,7 +224,7 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {integrations.stripeConnected ? (
-            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-600/25 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Stripe Connected
             </span>
@@ -284,7 +284,7 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
                   <Tooltip
                     contentStyle={{ background: '#121418', border: '1px solid rgba(244,242,238,0.14)', borderRadius: '8px', fontSize: '12px' }}
                   />
-                  <Bar dataKey="revenue" name="Revenue (£)" fill="#d9a05b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="revenue" name="Revenue (£)" fill="#3404d1" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -463,7 +463,7 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div>
-                <p className="font-mono-label text-[10px] uppercase text-[var(--accent)]">Order Drawer</p>
+                <p className="font-mono-label text-[10px] text-[var(--accent)]">Order Drawer</p>
                 <h3 className="text-base font-semibold">{selectedOrder.id}</h3>
               </div>
               <button type="button" onClick={() => setSelectedOrder(null)} className="text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer">
@@ -476,7 +476,7 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
               <div><strong>Fulfilment:</strong> {selectedOrder.fulfilment_type}</div>
               <div><strong>Tax Mode:</strong> {selectedOrder.tax_mode} (VAT: £{Number(selectedOrder.tax_total || 0).toFixed(2)})</div>
               <div><strong>Total:</strong> £{Number(selectedOrder.total || 0).toFixed(2)}</div>
-              <div><strong>Status:</strong> <span className="font-mono-label uppercase text-[var(--accent)]">{selectedOrder.status}</span></div>
+              <div><strong>Status:</strong> <span className="font-mono-label text-[var(--accent)]">{selectedOrder.status}</span></div>
             </div>
 
             <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5 space-y-2 text-xs">
@@ -499,7 +499,7 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
                 Dispatch &amp; Shippo Label Printing
               </div>
               {selectedOrder.shipment?.tracking_number ? (
-                <div className="rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-emerald-300">
+                <div className="rounded border border-emerald-600/25 bg-emerald-50 p-2.5 text-emerald-700">
                   Dispatched via {selectedOrder.shipment.carrier} · Tracking: <code>{selectedOrder.shipment.tracking_number}</code>
                 </div>
               ) : null}
@@ -538,8 +538,8 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
 
             {/* Return Request -> 1-Click Approve & Stripe Refund */}
             {(selectedOrder.status === 'return_requested' || selectedOrder.status === 'paid' || selectedOrder.status === 'shipped') ? (
-              <div className="rounded-lg border border-amber-400/40 bg-amber-500/5 p-4 space-y-3 text-xs">
-                <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-4 space-y-3 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-amber-700">
                   <RotateCcw className="h-3.5 w-3.5" />
                   {selectedOrder.status === 'return_requested' ? 'Customer Requested Return' : 'Issue Refund'}
                 </div>
@@ -556,7 +556,7 @@ export function CommerceWorkspaceTab({ slug, isOwner }: { slug: string; isOwner:
                     );
                     if (res) setSelectedOrder(null);
                   }}
-                  className="w-full rounded-md bg-amber-400 px-3 py-2 text-xs font-semibold text-[#090a0c] hover:opacity-90 cursor-pointer"
+                  className="w-full rounded-md bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer"
                 >
                   Approve Return &amp; Refund £{Number(selectedOrder.total || 0).toFixed(2)} via Stripe
                 </button>

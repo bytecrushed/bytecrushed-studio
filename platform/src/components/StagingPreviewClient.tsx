@@ -35,7 +35,7 @@ export function StagingPasscodeGate({ slug, siteName }: { slug: string; siteName
       <div className="bc-surface w-full max-w-md rounded-2xl p-8">
         <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
           <Lock className="h-4 w-4" />
-          <span className="font-mono-label uppercase tracking-[0.14em]">Private Client Staging</span>
+          <span className="font-mono-label">Private Client Staging</span>
         </div>
         <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">{siteName}</h1>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">
@@ -111,9 +111,9 @@ export function StagingReviewShell({
       <div className="sticky top-0 z-50 border-b border-[var(--border-strong)] bg-[#090a0c]/95 px-4 py-2.5 text-[#f4f2ee] backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-xs">
-            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#d9a05b]" />
+            <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[#3404d1]" />
             <strong>{siteName}</strong>
-            <span className="font-mono-label rounded border border-white/15 px-2 py-0.5 text-[10px] uppercase text-[#d9a05b]">
+            <span className="font-mono-label rounded border border-white/15 px-2 py-0.5 text-[10px] text-[#c4b5fd]">
               Private Staging Preview
             </span>
           </div>

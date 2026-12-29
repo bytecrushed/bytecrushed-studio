@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import { BrandLockup } from '@/components/BrandMark';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
@@ -35,15 +36,12 @@ function TwoFactorForm() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
-      <Link href="/" className="mb-8 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-        <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-        <span>bytecrushed studios</span>
-      </Link>
+      <BrandLockup href="/" className="mb-8" />
 
       <div className="bc-surface w-full max-w-md rounded-xl p-7 sm:p-8">
         <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
           <ShieldCheck className="h-4 w-4" />
-          <span className="font-mono-label uppercase tracking-[0.12em]">Two-Factor Check</span>
+          <span className="font-mono-label">Two-Factor Check</span>
         </div>
         <h1 className="font-display mt-2 text-3xl text-[var(--ink)]">Enter your 6-digit code</h1>
         <p className="mt-1.5 text-sm text-[var(--ink-muted)]">

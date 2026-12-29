@@ -80,8 +80,8 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
   return (
     <div className="space-y-6">
       {billing.status === 'past_due' || billing.status === 'suspended' ? (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-50 p-4 text-xs text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div>
             <strong className="block text-sm">
               {billing.status === 'suspended'
@@ -103,13 +103,13 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
           <div>
             <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
               <CreditCard className="h-4 w-4" />
-              <span className="font-mono-label uppercase tracking-[0.14em]">Managed Hosting &amp; Billing</span>
+              <span className="font-mono-label">Managed Hosting &amp; Billing</span>
             </div>
             <h3 className="mt-1 text-lg font-semibold text-[var(--ink)]">
               {billing.planName || 'Essential Managed Care'} — £{billing.monthlyGbp || 49}/month
             </h3>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              Status: <span className="font-mono-label uppercase text-[var(--ink)]">{billing.status || 'active'}</span>{' '}
+              Status: <span className="font-mono-label text-[var(--ink)]">{billing.status || 'active'}</span>{' '}
               · Includes always-on hosting, Cloudflare SSL, 30-day R2 backups, and Owner Portal updates.
             </p>
           </div>
@@ -139,7 +139,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
       <div className="bc-surface rounded-xl p-6 space-y-3">
         <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
           <LineChart className="h-4 w-4" />
-          <span className="font-mono-label uppercase tracking-[0.14em]">Web Analytics &amp; Technical SEO</span>
+          <span className="font-mono-label">Web Analytics &amp; Technical SEO</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-3 text-xs">
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5">
@@ -159,7 +159,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </p>
           </div>
           <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5">
-            <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
+            <div className="flex items-center gap-1.5 font-semibold text-emerald-700">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Automatic Technical SEO
             </div>
@@ -175,7 +175,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
         <div className="bc-surface rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
             <Archive className="h-4 w-4" />
-            <span className="font-mono-label uppercase tracking-[0.14em]">One-Click Full-Code Zip Buyout</span>
+            <span className="font-mono-label">One-Click Full-Code Zip Buyout</span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
             Want to self-host independently? Complete a one-time buyout (£{billing.buyoutGbp || 695}) to download a
@@ -186,8 +186,8 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
           </p>
 
           {buyoutResult ? (
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-3 text-xs">
-              <div className="font-semibold text-emerald-300">
+            <div className="rounded-xl border border-emerald-600/25 bg-emerald-50 p-4 space-y-3 text-xs">
+              <div className="font-semibold text-emerald-700">
                 Buyout Complete — {buyoutResult.filesCount} files bundled ({(buyoutResult.sizeBytes / 1024).toFixed(1)} KB)
               </div>
               <p className="text-[var(--ink-muted)]">

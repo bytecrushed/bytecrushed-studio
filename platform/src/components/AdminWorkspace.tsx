@@ -278,12 +278,12 @@ export function AdminWorkspace({
                     <div className="flex items-center gap-2">
                       <span
                         className={`h-2 w-2 rounded-full ${
-                          selectedSiteId === site.id ? 'bg-[var(--accent)]' : 'bg-white/20'
+                          selectedSiteId === site.id ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'
                         }`}
                       />
                       <span className="truncate text-sm font-semibold">{site.name}</span>
                       {site.isTemplate ? (
-                        <span className="font-mono-label rounded border border-[var(--accent)]/40 px-1.5 py-0.5 text-[9px] uppercase text-[var(--accent)]">
+                        <span className="font-mono-label rounded border border-[var(--accent)]/40 px-1.5 py-0.5 text-[9px] text-[var(--accent)]">
                           Template
                         </span>
                       ) : null}
@@ -391,7 +391,7 @@ export function AdminWorkspace({
         <div className="bc-surface rounded-xl p-6">
           <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
             <Link2 className="h-4 w-4" />
-            <span className="font-mono-label uppercase tracking-[0.12em]">1-Click Claim Link</span>
+            <span className="font-mono-label">1-Click Claim Link</span>
           </div>
           <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
             Invite a client to claim the selected site and connect it to their bytecrushed account.
@@ -444,7 +444,7 @@ export function AdminWorkspace({
         <div className="bc-surface rounded-xl p-6">
           <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
             <KeyRound className="h-4 w-4" />
-            <span className="font-mono-label uppercase tracking-[0.12em]">
+            <span className="font-mono-label">
               AES-256-GCM Secret Vault
             </span>
           </div>

@@ -125,7 +125,7 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
               key={item.label}
               className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] ${
                 item.ok
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  ? 'border-emerald-600/25 bg-emerald-50 text-emerald-700'
                   : 'border-[var(--border)] text-[var(--ink-subtle)]'
               }`}
             >
@@ -280,7 +280,7 @@ export function IntegrationsWebhooksTab({ slug, isOwner }: { slug: string; isOwn
                 <span
                   className={`font-mono-label rounded border px-2 py-0.5 text-[10px] ${
                     d.status_code >= 200 && d.status_code < 300
-                      ? 'border-emerald-500/40 text-emerald-300'
+                      ? 'border-emerald-600/30 bg-emerald-50 text-emerald-700'
                       : 'border-[var(--danger)]/40 text-[var(--danger)]'
                   }`}
                 >

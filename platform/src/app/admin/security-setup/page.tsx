@@ -36,7 +36,7 @@ export default async function AdminSecuritySetupPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
       <div className="mb-6 flex w-full max-w-md items-center justify-between">
-        <span className="font-mono-label text-xs uppercase tracking-[0.14em] text-[var(--accent)]">
+        <span className="font-mono-label text-xs text-[var(--accent)]">
           Mandatory Super-Admin 2FA
         </span>
         <SignOutButton />

@@ -1,12 +1,12 @@
 {
-  "name": "bytecrushed Client Portal",
+  "name": "bytecrushed studios — Client Portal",
   "short_name": "bytecrushed",
-  "description": "Manage your bytecrushed website, orders, bookings, blog posts, and enquiries from your phone.",
+  "description": "Manage your bytecrushed studios website, orders, bookings, blog posts, and enquiries from your phone.",
   "start_url": "/portal",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#090a0c",
-  "theme_color": "#090a0c",
+  "background_color": "#f7f7fb",
+  "theme_color": "#3404d1",
   "icons": [
     {
       "src": "/icon-192.svg",

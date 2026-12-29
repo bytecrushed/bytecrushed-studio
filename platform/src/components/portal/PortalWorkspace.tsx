@@ -133,7 +133,7 @@ export function PortalWorkspace({
             <span className="font-mono-label text-[var(--accent)]">/{site.slug}</span>
           </div>
           <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">{site.name}</h1>
-          <p className="font-mono-label mt-1 text-[11px] uppercase tracking-[0.1em] text-[var(--ink-subtle)]">
+          <p className="font-mono-label mt-1 text-[11px] text-[var(--ink-subtle)]">
             {site.planTier} plan · {site.status} · role: {role}
           </p>
         </div>
@@ -194,7 +194,7 @@ export function PortalWorkspace({
                   { label: 'Subscribers', value: String(counts.subscribers || 0), sub: `${counts.blogPosts || 0} blog posts` }
                 ].map((kpi) => (
                   <div key={kpi.label} className="bc-surface rounded-xl p-5">
-                    <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+                    <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                       {kpi.label}
                     </p>
                     <p className="font-display mt-2 text-3xl text-[var(--ink)]">{kpi.value}</p>
@@ -224,7 +224,7 @@ export function PortalWorkspace({
                           fontSize: '12px'
                         }}
                       />
-                      <Bar dataKey="orders" name="Orders" fill="#d9a05b" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="orders" name="Orders" fill="#3404d1" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="bookings" name="Bookings" fill="#60a5fa" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="enquiries" name="Enquiries" fill="#34d399" radius={[4, 4, 0, 0]} />
                     </BarChart>

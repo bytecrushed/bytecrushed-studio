@@ -93,7 +93,7 @@ export function TwoFactorSetupCard({
     <div className="bc-surface rounded-xl p-6">
       <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
         <ShieldCheck className="h-4 w-4" />
-        <span className="font-mono-label uppercase tracking-[0.12em]">Account Security</span>
+        <span className="font-mono-label">Account Security</span>
       </div>
       <h3 className="mt-2 text-base font-semibold text-[var(--ink)]">
         Enable Authenticator 2FA (TOTP)

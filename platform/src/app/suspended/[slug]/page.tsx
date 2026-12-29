@@ -19,7 +19,7 @@ export default async function SuspendedSitePage({
     <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-5">
       <div className="bc-surface max-w-md rounded-2xl p-8 text-center">
         <Clock className="mx-auto h-8 w-8 text-[var(--accent)]" />
-        <p className="font-mono-label mt-4 text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+        <p className="font-mono-label mt-4 text-[11px] text-[var(--accent)]">
           Temporarily Unavailable
         </p>
         <h1 className="font-display mt-2 text-3xl text-[var(--ink)]">{displayName}</h1>

@@ -66,7 +66,7 @@ export function CommandPalette({
               <Command.Group
                 key={group}
                 heading={group}
-                className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-subtle)]"
+                className="font-mono-label px-2 py-1.5 text-[11px] font-medium text-[var(--ink-subtle)]"
               >
                 {items
                   .filter((i) => i.group === group)

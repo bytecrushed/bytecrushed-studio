@@ -101,7 +101,7 @@ export function AdminDomainControlPlane({
           <div className="bc-surface rounded-xl p-6 space-y-4">
             <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
               <Globe className="h-4 w-4" />
-              <span className="font-mono-label uppercase tracking-[0.14em]">
+              <span className="font-mono-label">
                 Cloudflare Nameserver Control Plane
               </span>
             </div>
@@ -143,19 +143,19 @@ export function AdminDomainControlPlane({
                     <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">Zone ID: {domain.zoneId}</p>
                   </div>
                   {domain.nsVerifiedAt ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded border border-emerald-600/25 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Delegated &amp; Provisioned
                     </span>
                   ) : (
-                    <span className="font-mono-label rounded border border-[var(--accent)]/40 px-2.5 py-1 text-[10px] uppercase text-[var(--accent)]">
+                    <span className="font-mono-label rounded border border-[var(--accent)]/40 px-2.5 py-1 text-[10px] text-[var(--accent)]">
                       Awaiting NS Delegation
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <p className="font-mono-label text-[10px] uppercase tracking-[0.12em] text-[var(--ink-subtle)]">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
                     Give These 2 Nameservers To Your Client
                   </p>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -224,7 +224,7 @@ export function AdminDomainControlPlane({
               <div>
                 <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
                   <HardDriveUpload className="h-4 w-4" />
-                  <span className="font-mono-label uppercase tracking-[0.14em]">
+                  <span className="font-mono-label">
                     Cloudflare R2 30-Day Off-Site Backups
                   </span>
                 </div>
@@ -275,7 +275,7 @@ export function AdminDomainControlPlane({
           <div className="bc-surface rounded-xl p-6 space-y-4">
             <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
               <Lock className="h-4 w-4" />
-              <span className="font-mono-label uppercase tracking-[0.14em]">
+              <span className="font-mono-label">
                 Passcode-Protected Client Staging
               </span>
             </div>
@@ -328,7 +328,7 @@ export function AdminDomainControlPlane({
 
                 <div className="border-t border-[var(--border)] pt-3">
                   {site.approvedForLaunchAt ? (
-                    <div className="flex items-center gap-2 text-emerald-300 font-semibold">
+                    <div className="flex items-center gap-2 text-emerald-700 font-semibold">
                       <CheckCircle2 className="h-4 w-4" />
                       Client Approved for Launch on {new Date(site.approvedForLaunchAt).toLocaleString('en-GB')}
                     </div>

@@ -124,7 +124,7 @@ export function MediaPickerModal({
           </div>
 
           <div>
-            <p className="font-mono-label text-[10px] uppercase tracking-[0.14em] text-[var(--ink-subtle)]">
+            <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
               Site Media Library ({assets.length})
             </p>
             {assets.length === 0 ? (

@@ -222,7 +222,7 @@ export function TeamPermissionsTab({ slug, isOwner }: { slug: string; isOwner: b
               <div>
                 <div className="font-semibold text-[var(--ink)]">
                   {m.name}{' '}
-                  <span className="font-mono-label ml-1 uppercase text-[var(--accent)]">({m.role})</span>
+                  <span className="font-mono-label ml-1 text-[var(--accent)]">({m.role})</span>
                 </div>
                 <div className="text-[var(--ink-muted)]">{m.email}</div>
                 <div className="mt-1.5 flex flex-wrap gap-1">

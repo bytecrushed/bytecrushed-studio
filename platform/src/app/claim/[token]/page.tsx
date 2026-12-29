@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { BrandLockup } from '@/components/BrandMark';
 import Link from 'next/link';
 import { eq } from 'drizzle-orm';
 import { claimTokens, getDb, sites } from '@/db';
@@ -32,10 +33,7 @@ export default async function ClaimPage({
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
-      <Link href="/" className="mb-8 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-        <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-        <span>bytecrushed studios</span>
-      </Link>
+      <BrandLockup href="/" className="mb-8" />
 
       {invalidReason || !row ? (
         <div className="bc-surface w-full max-w-md rounded-xl p-8 text-center">

@@ -51,10 +51,8 @@ export default async function StartPage({
           </div>
         ) : (
           <div className="mb-10">
-            <p className="font-mono-label text-xs uppercase tracking-[0.16em] text-[var(--accent)]">
-              Start a Project
-            </p>
-            <h1 className="font-display mt-3 text-4xl tracking-[-0.015em] text-[var(--ink)] sm:text-5xl">
+            <p className="bc-eyebrow">Start a project</p>
+            <h1 className="font-display mt-3 text-4xl tracking-[-0.025em] text-[var(--ink)] sm:text-5xl">
               Let&apos;s build something lasting.
             </h1>
           </div>

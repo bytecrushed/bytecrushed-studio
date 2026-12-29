@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BrandLockup } from '@/components/BrandMark';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { requestPasswordReset } from '@/lib/auth-client';
@@ -33,10 +34,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-14">
-      <Link href="/" className="mb-8 flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-        <span className="inline-block h-2.5 w-2.5 rounded-[2px] bg-[var(--accent)]" aria-hidden="true" />
-        <span>bytecrushed studios</span>
-      </Link>
+      <BrandLockup href="/" className="mb-8" />
 
       <div className="bc-surface w-full max-w-md rounded-xl p-7 sm:p-8">
         <h1 className="font-display text-3xl text-[var(--ink)]">Reset your password</h1>

@@ -47,7 +47,7 @@ export function ClaimClient({ token, signedInEmail, claim }: ClaimProps) {
     <div className="bc-surface w-full max-w-lg rounded-xl p-7 sm:p-9">
       <div className="flex items-center gap-2 text-xs text-[var(--accent)]">
         <Globe className="h-4 w-4" />
-        <span className="font-mono-label uppercase tracking-[0.14em]">Site Claim &amp; Activate</span>
+        <span className="font-mono-label">Site Claim &amp; Activate</span>
       </div>
 
       <h1 className="font-display mt-3 text-4xl text-[var(--ink)]">{claim.site.name}</h1>
@@ -67,7 +67,7 @@ export function ClaimClient({ token, signedInEmail, claim }: ClaimProps) {
         </div>
         <div className="flex justify-between">
           <span>Current Status</span>
-          <span className="font-mono-label uppercase text-[var(--accent)]">{claim.site.status}</span>
+          <span className="font-mono-label text-[var(--accent)]">{claim.site.status}</span>
         </div>
       </div>
 
