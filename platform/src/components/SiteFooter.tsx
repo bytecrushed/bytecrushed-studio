@@ -6,7 +6,7 @@ export function SiteFooter() {
     <footer className="w-full bg-[var(--footer-bg)]">
       <div className="w-full px-6 py-16 sm:px-10 lg:px-16">
         <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-4">
+          <div className="md:col-span-5">
             <BrandLockup href={null} />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
               Independent UK web design, online shop, and managed hosting studio helping small
@@ -15,32 +15,27 @@ export function SiteFooter() {
             </p>
           </div>
 
-          <div className="md:col-span-3">
-            <p className="text-xs font-semibold text-[var(--ink)]">Studio</p>
+          <div className="md:col-span-2">
+            <p className="text-xs font-semibold text-[var(--ink)]">Explore</p>
             <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
               <li>
-                <Link href="/hosting" className="transition-colors hover:text-[var(--accent-text)]">
-                  Managed Hosting &amp; Care
+                <Link href="/" className="transition-colors hover:text-[var(--accent-text)]">
+                  Home
                 </Link>
               </li>
               <li>
-                <Link href="/workspace" className="transition-colors hover:text-[var(--accent-text)]">
-                  bytecrushed workspace
+                <Link href="/services" className="transition-colors hover:text-[var(--accent-text)]">
+                  Services
                 </Link>
               </li>
               <li>
                 <Link href="/work" className="transition-colors hover:text-[var(--accent-text)]">
-                  Client Work
+                  Work
                 </Link>
               </li>
               <li>
                 <Link href="/pricing" className="transition-colors hover:text-[var(--accent-text)]">
                   Pricing
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="transition-colors hover:text-[var(--accent-text)]">
-                  About bytecrushed studios
                 </Link>
               </li>
             </ul>

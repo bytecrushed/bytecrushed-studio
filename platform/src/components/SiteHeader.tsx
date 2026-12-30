@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight, Lock } from 'lucide-react';
+import { ArrowUpRight, Lock, LogIn, Sparkles } from 'lucide-react';
 import { getServerAuthContext } from '@/lib/guards';
 import { BrandLockup } from '@/components/BrandMark';
 import { HeaderNav } from '@/components/HeaderNav';
@@ -36,11 +36,13 @@ export async function SiteHeader() {
               <>
                 <Link
                   href="/sign-in"
-                  className="text-sm font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)]"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)]"
                 >
-                  Sign in
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Sign in</span>
                 </Link>
                 <Link href="/start" className="bc-btn-primary !px-4 !py-2 !text-xs">
+                  <Sparkles className="h-3.5 w-3.5" />
                   Build Your Quote
                 </Link>
               </>

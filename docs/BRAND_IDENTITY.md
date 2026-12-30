@@ -44,7 +44,7 @@ Built around **Electric Cobalt (`#3404d1`)** with automatic `prefers-color-schem
 - **Headings, Display & Labels (`--font-heading`):** **Google Sans** (variable font, 400–700). Tight negative tracking (`-0.025em` to `-0.03em`) on large display headings; medium weight (`500`).
 - **Body Copy (`--font-sans`):** **Plus Jakarta Sans** — crisp legibility across desktop and mobile.
 - **Code / Slugs / Keys (`--font-mono`):** **JetBrains Mono** — reserved strictly for technical code, keyboard shortcuts, and API keys.
-- **Eyebrows (`.bc-eyebrow`):** Always natural sentence/title case (never all-caps), set in Google Sans `#3404d1` with a 14px cobalt accent bar.
+- **Eyebrows (`.bc-eyebrow`):** Always natural sentence/title case (never all-caps), set in Google Sans `#3404d1` with no leading dash.
 
 ## 5. Locked-In Modular Pricing
 - **Essential Website:** £149 one-off build + £49/mo hosting, care & bytecrushed workspace (£198 due today = build + Month 1 care, then £49/mo).
