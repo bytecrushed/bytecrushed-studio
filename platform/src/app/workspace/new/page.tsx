@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { requireUser } from '@/lib/guards';
 import { ProjectOrderWizard } from '@/components/ProjectOrderWizard';
+import { getPublicWebsiteConfig } from '@/lib/platform-settings';
 
 export default async function PortalNewSitePage() {
   const user = await requireUser('/sign-in?next=/workspace/new');
-  const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
+  const siteConfig = getPublicWebsiteConfig();
 
   return (
     <div className="space-y-8">
@@ -30,7 +31,8 @@ export default async function PortalNewSitePage() {
       <ProjectOrderWizard
         mode="portal"
         initialUser={user}
-        stripeConfigured={stripeConfigured}
+        stripeConfigured={siteConfig.stripeConfigured}
+        pricingConfig={siteConfig.pricing}
       />
     </div>
   );

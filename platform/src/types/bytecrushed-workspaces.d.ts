@@ -55,6 +55,8 @@ declare module '@bytecrushed/generator' {
 
 declare module '@bytecrushed/hosting' {
   export const DEFAULT_IDLE_TIMEOUT_MS: number;
+  export function getHostingDefaults(): any;
+  export function setHostingDefaults(patch?: any): any;
   export function isAlwaysOnStatus(status: string): boolean;
   export function allocatePort(preferredPort?: number | null): Promise<number>;
   export function startHostedSite(slug: string, opts?: any): Promise<any>;
@@ -68,6 +70,14 @@ declare module '@bytecrushed/hosting' {
 
 declare module '@bytecrushed/cloudflare' {
   export function isCloudflareLiveConfigured(env?: any): boolean;
+  export function verifyCloudflareToken(opts?: any): Promise<any>;
+  export function listCloudflareZones(opts?: any): Promise<any>;
+  export function listDnsRecords(zoneId: string, opts?: any): Promise<any>;
+  export function createDnsRecord(zoneId: string, record: any, opts?: any): Promise<any>;
+  export function updateDnsRecord(zoneId: string, recordId: string, record: any, opts?: any): Promise<any>;
+  export function deleteDnsRecord(zoneId: string, recordId: string, opts?: any): Promise<any>;
+  export function getTunnelConfiguration(opts?: any): Promise<any>;
+  export function putTunnelConfiguration(ingress: any[], opts?: any): Promise<any>;
   export function createCloudflareZone(domain: string, opts?: any): Promise<any>;
   export function checkNameserverDelegation(zoneId: string, opts?: any): Promise<any>;
   export function upsertDnsRecord(zoneId: string, record: any, opts?: any): Promise<any>;
@@ -76,6 +86,7 @@ declare module '@bytecrushed/cloudflare' {
   export function provisionWebAnalyticsBeacon(params: any, opts?: any): Promise<any>;
   export function provisionResendDomainOnCloudflare(params: any, opts?: any): Promise<any>;
   export function isR2LiveConfigured(env?: any): boolean;
+  export function testR2Connection(opts?: any): Promise<any>;
   export function createPresignedR2DownloadUrl(params: any): any;
   export function verifySimulatedR2SignedUrl(params: any): boolean;
   export function uploadObjectToR2(params: any): Promise<any>;
