@@ -5,6 +5,11 @@ import { ImagePlus, Lock, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveTheme } from '@bytecrushed/design-system';
 import { SitePageRenderer, getModuleMeta } from '@bytecrushed/blocks';
+import {
+  ScaledViewportIframe,
+  ViewportSwitcher,
+  type ViewportDevice
+} from '@/components/ScaledViewportIframe';
 import { MediaPickerModal } from './MediaPickerModal';
 
 interface ContentEditorProps {
@@ -22,6 +27,7 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     initialState.pages?.[0]?.sections?.[0]?.id || null
   );
+  const [viewport, setViewport] = useState<ViewportDevice>('desktop');
   const [saving, setSaving] = useState(false);
   const [mediaTarget, setMediaTarget] = useState<{ sectionId: string; fieldKey: string } | null>(null);
 
@@ -278,31 +284,44 @@ export function ContentEditorTab({ slug, initialState, onSaved }: ContentEditorP
           )}
         </div>
 
-        {/* Right: Instant Side-by-Side Live Preview */}
-        <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--stage-bg)] xl:col-span-7">
-          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs">
+        {/* Right: Instant Side-by-Side Virtual Monitor Preview */}
+        <div className="flex flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--stage-bg)] xl:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs">
             <span className="font-mono-label text-[11px] text-[var(--ink-muted)]">
-              Live Side-by-Side Preview · {activePage?.title}
+              Live Preview · {activePage?.title}
             </span>
-            <span className="text-[11px] text-[var(--ink-subtle)]">Click any section to edit copy</span>
+            <div className="flex items-center gap-2.5">
+              <ViewportSwitcher value={viewport} onChange={setViewport} compact />
+              <span className="hidden text-[11px] text-[var(--ink-subtle)] sm:inline">
+                Click any section to edit
+              </span>
+            </div>
           </div>
-          <div className="max-h-[70vh] overflow-y-auto">
-            <SitePageRenderer
-              site={settings}
-              pages={pages}
-              sections={activePage?.sections || []}
-              dbData={{ ...(initialState.dbData || {}), legalDocs }}
-              resolvedTheme={resolvedTheme}
-              headerLayout={settings.headerLayout}
-              footerLayout={settings.footerLayout}
-              previewMode
-              selectedSectionId={selectedSection?.id || null}
-              onSelectSection={(id: string) => {
-                setSelectedSectionId(id);
-                setActiveSubTab('pages');
-              }}
-              onNavigate={(targetSlug: string) => handleSelectPage(targetSlug)}
-            />
+          <div className="flex-1 p-4">
+            <ScaledViewportIframe
+              viewport={viewport}
+              mode="monitor"
+              maxStageHeight={620}
+              googleFontsUrl={resolvedTheme?.fonts?.googleFontsUrl || null}
+              title={`Live Preview — ${activePage?.title || 'Page'}`}
+            >
+              <SitePageRenderer
+                site={settings}
+                pages={pages}
+                sections={activePage?.sections || []}
+                dbData={{ ...(initialState.dbData || {}), legalDocs }}
+                resolvedTheme={resolvedTheme}
+                headerLayout={settings.headerLayout}
+                footerLayout={settings.footerLayout}
+                previewMode
+                selectedSectionId={selectedSection?.id || null}
+                onSelectSection={(id: string) => {
+                  setSelectedSectionId(id);
+                  setActiveSubTab('pages');
+                }}
+                onNavigate={(targetSlug: string) => handleSelectPage(targetSlug)}
+              />
+            </ScaledViewportIframe>
           </div>
         </div>
       </div>

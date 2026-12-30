@@ -25,6 +25,11 @@ import {
 } from '@bytecrushed/blocks';
 import { STYLE_PRESET_LIST, resolveTheme } from '@bytecrushed/design-system';
 import { BrandLockup } from '@/components/BrandMark';
+import {
+  ScaledViewportIframe,
+  ViewportSwitcher,
+  type ViewportDevice
+} from '@/components/ScaledViewportIframe';
 
 type LayoutEntry = {
   kind: 'header' | 'footer' | 'section';
@@ -269,13 +274,6 @@ export function AdminBlockLibrary({
       toast.error('Could not copy to clipboard');
     }
   }
-
-  const stageWidthClass =
-    viewport === 'mobile'
-      ? 'max-w-[390px] mx-auto'
-      : viewport === 'tablet'
-        ? 'max-w-[768px] mx-auto'
-        : 'w-full';
 
   return (
     <div className={embedded ? 'flex flex-col' : 'min-h-screen flex flex-col'}>
@@ -602,13 +600,18 @@ export function AdminBlockLibrary({
                       </div>
                     </div>
 
-                    {/* Live Rendered Block Stage */}
-                    <div className="overflow-x-auto bg-[var(--stage-bg)] p-3 sm:p-4">
-                      <div
-                        className={`${stageWidthClass} overflow-hidden rounded-lg border border-[var(--border)] shadow-sm transition-all`}
+                    {/* Live Scaled Virtual-Monitor Block Stage */}
+                    <div className="bg-[var(--stage-bg)] p-3 sm:p-5">
+                      <ScaledViewportIframe
+                        viewport={viewport}
+                        mode="auto-height"
+                        googleFontsUrl={googleFontsUrl}
+                        title={`${entry.moduleName} — ${entry.layoutName}`}
+                        minAutoHeight={entry.kind === 'header' ? 88 : 160}
+                        maxAutoHeight={1400}
                       >
                         <BlockPreviewCanvas entry={entry} resolvedTheme={resolvedTheme} />
-                      </div>
+                      </ScaledViewportIframe>
                     </div>
                   </section>
                 );
@@ -621,12 +624,12 @@ export function AdminBlockLibrary({
       {/* Fullscreen Focus Inspector Modal */}
       {expanded ? (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-black/70 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label={`${expanded.moduleName} — ${expanded.layoutName}`}
         >
-          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-mono-label rounded bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent-text)]">
                 {expanded.moduleName}
@@ -636,7 +639,9 @@ export function AdminBlockLibrary({
                 {expanded.moduleId}:{expanded.layoutId}
               </code>
             </div>
-            <div className="flex items-center gap-2">
+
+            <div className="flex flex-wrap items-center gap-2">
+              <ViewportSwitcher value={viewport} onChange={setViewport} />
               <button
                 type="button"
                 onClick={() => handleCopyId(expanded)}
@@ -656,10 +661,16 @@ export function AdminBlockLibrary({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto bg-[var(--stage-bg)] p-4 sm:p-8">
-            <div className="mx-auto max-w-[1440px] overflow-hidden rounded-xl border border-[var(--border-strong)] shadow-xl">
+          <div className="flex-1 overflow-hidden bg-[var(--stage-bg)] p-4 sm:p-6">
+            <ScaledViewportIframe
+              viewport={viewport}
+              mode="monitor"
+              fitHeight
+              googleFontsUrl={googleFontsUrl}
+              title={`${expanded.moduleName} — ${expanded.layoutName}`}
+            >
               <BlockPreviewCanvas entry={expanded} resolvedTheme={resolvedTheme} />
-            </div>
+            </ScaledViewportIframe>
           </div>
         </div>
       ) : null}

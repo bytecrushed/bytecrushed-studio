@@ -35,6 +35,11 @@ import {
   getDefaultSectionData,
   getModuleMeta
 } from '@bytecrushed/blocks';
+import {
+  ScaledViewportIframe,
+  ViewportSwitcher,
+  type ViewportDevice
+} from '@/components/ScaledViewportIframe';
 
 interface SectionItem {
   id: string;
@@ -346,9 +351,6 @@ export function SectionBuilder({
     }
   }
 
-  const previewWidthClass =
-    viewport === 'mobile' ? 'max-w-[390px]' : viewport === 'tablet' ? 'max-w-[768px]' : 'max-w-full';
-
   const scalarEntries = selectedSection
     ? Object.entries(selectedSection.data || {}).filter(([, val]) => typeof val === 'string' || typeof val === 'number')
     : [];
@@ -382,25 +384,9 @@ export function SectionBuilder({
           </div>
         </div>
 
-        {/* Viewport Switcher */}
-        <div className="hidden items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-1 md:flex">
-          {[
-            { id: 'desktop', icon: Monitor, label: 'Desktop' },
-            { id: 'tablet', icon: Tablet, label: 'Tablet' },
-            { id: 'mobile', icon: Smartphone, label: 'Mobile' }
-          ].map(({ id, icon: Icon, label }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setViewport(id as any)}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                viewport === id ? 'bg-[var(--surface-2)] text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
+        {/* Virtual Monitor Viewport Switcher */}
+        <div className="hidden md:flex">
+          <ViewportSwitcher value={viewport} onChange={setViewport} />
         </div>
 
         {/* Actions */}
@@ -865,10 +851,14 @@ export function SectionBuilder({
           </div>
         </aside>
 
-        {/* Center: 0ms Instant Live React Preview */}
-        <main className="flex-1 overflow-y-auto bg-[var(--stage-bg)] p-4 sm:p-6">
-          <div
-            className={`mx-auto min-h-full w-full overflow-hidden rounded-xl border border-[var(--border-strong)] shadow-2xl transition-all duration-200 ${previewWidthClass}`}
+        {/* Center: 0ms Instant Live React Virtual Monitor Preview */}
+        <main className="flex flex-1 flex-col overflow-hidden bg-[var(--stage-bg)] p-4 sm:p-5">
+          <ScaledViewportIframe
+            viewport={viewport}
+            mode="monitor"
+            fitHeight
+            googleFontsUrl={resolvedTheme?.fonts?.googleFontsUrl || null}
+            title={`${settings.businessName || site.name} — ${activePage?.title || 'Preview'}`}
           >
             <SitePageRenderer
               site={settings}
@@ -883,7 +873,7 @@ export function SectionBuilder({
               onSelectSection={(id: string) => setSelectedSectionId(id)}
               onNavigate={(slug: string) => handleSelectPage(slug)}
             />
-          </div>
+          </ScaledViewportIframe>
         </main>
 
         {/* Right Inspector: Selected Section Layout & Content */}

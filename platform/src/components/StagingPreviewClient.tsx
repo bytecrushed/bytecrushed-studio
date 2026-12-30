@@ -1,11 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Lock, Rocket } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveTheme } from '@bytecrushed/design-system';
 import { SitePageRenderer } from '@bytecrushed/blocks';
 import { BrandIcon } from '@/components/BrandMark';
+import {
+  ScaledViewportIframe,
+  ViewportSwitcher,
+  type ViewportDevice
+} from '@/components/ScaledViewportIframe';
 
 export function StagingPasscodeGate({ slug, siteName }: { slug: string; siteName: string }) {
   const [passcode, setPasscode] = useState('');
@@ -40,7 +45,8 @@ export function StagingPasscodeGate({ slug, siteName }: { slug: string; siteName
         </div>
         <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">{siteName}</h1>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">
-          Enter the private preview passcode shared by bytecrushed to review your website before launch.
+          Enter the private preview passcode shared by bytecrushed to review your website before
+          launch.
         </p>
 
         <form onSubmit={handleUnlock} className="mt-6 space-y-4">
@@ -75,6 +81,13 @@ export function StagingReviewShell({
   const [activeSlug, setActiveSlug] = useState<string>(state.pages?.[0]?.slug || '/');
   const [approvedAt, setApprovedAt] = useState<string | null>(initialApprovedAt);
   const [approving, setApproving] = useState(false);
+  const [viewport, setViewport] = useState<ViewportDevice>('desktop');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 640) {
+      setViewport('mobile');
+    }
+  }, []);
 
   const resolvedTheme = useMemo(() => resolveTheme(state.theme), [state.theme]);
   const activePage = useMemo(() => {
@@ -107,17 +120,19 @@ export function StagingReviewShell({
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--stage-bg)]">
       {/* Floating bytecrushed Client Staging Bar */}
-      <div className="sticky top-0 z-50 border-b border-[var(--border-strong)] bg-[#090a0c]/95 px-4 py-2.5 text-[#f4f2ee] backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 border-b border-[var(--border-strong)] bg-[#090a0c]/95 px-4 py-2.5 text-[#f4f2ee] backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-xs">
             <BrandIcon size={20} inverted />
             <strong>{siteName}</strong>
-            <span className="font-mono-label rounded border border-white/15 px-2 py-0.5 text-[10px] text-white/80">
+            <span className="font-mono-label hidden rounded border border-white/15 px-2 py-0.5 text-[10px] text-white/80 sm:inline-block">
               Private Staging Preview
             </span>
           </div>
+
+          <ViewportSwitcher value={viewport} onChange={setViewport} dark />
 
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -135,7 +150,7 @@ export function StagingReviewShell({
             {approvedAt ? (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Approved for Launch ({new Date(approvedAt).toLocaleDateString('en-GB')})
+                Approved ({new Date(approvedAt).toLocaleDateString('en-GB')})
               </span>
             ) : (
               <button
@@ -152,19 +167,27 @@ export function StagingReviewShell({
         </div>
       </div>
 
-      {/* Live Interactive Site Preview */}
-      <div className="flex-1">
-        <SitePageRenderer
-          site={state.settings}
-          pages={state.pages}
-          sections={activePage?.sections || []}
-          dbData={{ ...(state.dbData || {}), legalDocs: state.legalDocs }}
-          resolvedTheme={resolvedTheme}
-          headerLayout={state.settings?.headerLayout}
-          footerLayout={state.settings?.footerLayout}
-          previewMode={false}
-          onNavigate={(targetSlug: string) => setActiveSlug(targetSlug)}
-        />
+      {/* Scaled Virtual-Monitor Interactive Site Preview */}
+      <div className="flex-1 overflow-hidden p-4 sm:p-6">
+        <ScaledViewportIframe
+          viewport={viewport}
+          mode="monitor"
+          fitHeight
+          googleFontsUrl={resolvedTheme?.fonts?.googleFontsUrl || null}
+          title={`${siteName} — ${activePage?.title || 'Staging Preview'}`}
+        >
+          <SitePageRenderer
+            site={state.settings}
+            pages={state.pages}
+            sections={activePage?.sections || []}
+            dbData={{ ...(state.dbData || {}), legalDocs: state.legalDocs }}
+            resolvedTheme={resolvedTheme}
+            headerLayout={state.settings?.headerLayout}
+            footerLayout={state.settings?.footerLayout}
+            previewMode={false}
+            onNavigate={(targetSlug: string) => setActiveSlug(targetSlug)}
+          />
+        </ScaledViewportIframe>
       </div>
     </div>
   );
