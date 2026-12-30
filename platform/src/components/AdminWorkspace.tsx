@@ -20,6 +20,7 @@ import {
   Layers,
   Link2,
   Loader2,
+  Palette,
   Play,
   Plus,
   RefreshCw,
@@ -38,6 +39,7 @@ import {
 import { toast } from 'sonner';
 import { BC_EASE, BC_SPRING } from '@/components/motion/MotionPrimitives';
 import { SectionBuilder, type BuilderBridgeControls } from '@/components/SectionBuilder';
+import { SiteStyleTab } from '@/components/SiteStyleTab';
 import { ViewportSwitcher, type ViewportDevice } from '@/components/ScaledViewportIframe';
 import { AdminDomainControlPlane } from '@/components/AdminDomainControlPlane';
 import { AdminDatabaseInspector } from '@/components/AdminDatabaseInspector';
@@ -115,7 +117,7 @@ interface SecretKeyRow {
   updatedAt: string;
 }
 
-type AdminTab = 'fleet' | 'builder' | 'domains' | 'database' | 'settings' | 'orders' | 'blocks';
+type AdminTab = 'fleet' | 'settings' | 'builder' | 'style' | 'domains' | 'database' | 'orders' | 'blocks';
 
 function formatUptime(startedAt: number | null | undefined): string {
   if (!startedAt) return '—';
@@ -335,7 +337,7 @@ export function AdminWorkspace({
     try {
       if (
         (action === 'build' || action === 'build-and-launch') &&
-        activeTab === 'builder' &&
+        (activeTab === 'builder' || activeTab === 'style') &&
         selectedSite?.id === site.id &&
         builderControls?.dirty
       ) {
@@ -666,12 +668,14 @@ export function AdminWorkspace({
     { id: 'blocks', label: 'Blocks', icon: Layers }
   ];
   const SITE_TABS: Array<{ id: AdminTab; label: string; icon: any }> = [
+    { id: 'settings', label: 'Settings', icon: Settings },
     { id: 'builder', label: 'Builder', icon: Wand2 },
+    { id: 'style', label: 'Style', icon: Palette },
     { id: 'domains', label: 'Domains', icon: Globe },
-    { id: 'database', label: 'Database', icon: Database },
-    { id: 'settings', label: 'Settings', icon: Settings }
+    { id: 'database', label: 'Database', icon: Database }
   ];
   const isSiteScope = SITE_TABS.some((t) => t.id === activeTab);
+  const isVisualEditorTab = activeTab === 'builder' || activeTab === 'style';
 
   const selectedRunning = selectedSite?.runtime?.state === 'running';
   const selectedBusyAction = selectedSite ? runtimeBusy[selectedSite.slug] : undefined;
@@ -789,7 +793,7 @@ export function AdminWorkspace({
             </div>
 
             <div className="flex items-center gap-1.5">
-              {activeTab === 'builder' && builderControls ? (
+              {isVisualEditorTab && builderControls ? (
                 <button
                   type="button"
                   disabled={builderControls.saving || Boolean(selectedBusyAction)}
@@ -900,7 +904,7 @@ export function AdminWorkspace({
               })}
             </nav>
 
-            {activeTab === 'builder' ? (
+            {isVisualEditorTab ? (
               <div className="mb-1.5 hidden sm:block">
                 <ViewportSwitcher value={builderViewport} onChange={setBuilderViewport} compact />
               </div>
@@ -1071,7 +1075,7 @@ export function AdminWorkspace({
                     return (
                       <div
                         key={site.id}
-                        onClick={() => jumpToSiteTab(site.id, 'builder')}
+                        onClick={() => jumpToSiteTab(site.id, 'settings')}
                         className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors ${
                           isSelected
                             ? 'bg-[var(--accent-soft)]/50'
@@ -1142,7 +1146,7 @@ export function AdminWorkspace({
             </div>
           ) : null}
 
-          {/* TAB 2: INLINE BUILDER */}
+          {/* TAB: INLINE BUILDER */}
           {activeTab === 'builder' ? (
             selectedSite ? (
               <InlineBuilderTab
@@ -1152,6 +1156,30 @@ export function AdminWorkspace({
                 onRegisterControls={setBuilderControls}
                 onOpenBlocks={() => setActiveTab('blocks')}
                 onRuntimeChange={updateSiteRuntimeLocal}
+              />
+            ) : (
+              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
+                Select a site first.
+              </div>
+            )
+          ) : null}
+
+          {/* TAB: INLINE STYLE */}
+          {activeTab === 'style' ? (
+            selectedSite ? (
+              <SiteStyleTab
+                key={selectedSite.slug}
+                siteSlug={selectedSite.slug}
+                siteName={selectedSite.name}
+                viewport={builderViewport}
+                onViewportChange={setBuilderViewport}
+                onRegisterControls={setBuilderControls}
+                onSiteNameChange={(nextName) => {
+                  setSites((prev) =>
+                    prev.map((s) => (s.id === selectedSite.id ? { ...s, name: nextName } : s))
+                  );
+                  setEditName(nextName);
+                }}
               />
             ) : (
               <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">

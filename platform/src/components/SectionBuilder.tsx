@@ -11,8 +11,6 @@ import {
   Eye,
   EyeOff,
   FilePlus2,
-  Layers,
-  Palette,
   Plus,
   Rocket,
   Save,
@@ -20,11 +18,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  FONT_PAIRINGS,
-  STYLE_PRESET_LIST,
-  resolveTheme
-} from '@bytecrushed/design-system';
+import { resolveTheme } from '@bytecrushed/design-system';
 import {
   MODULE_CATALOG,
   SitePageRenderer,
@@ -72,8 +66,6 @@ interface BuilderState {
   dbData: Record<string, any>;
 }
 
-const HEADER_LAYOUTS = getModuleMeta('base')?.layouts || [];
-const FOOTER_LAYOUTS = getModuleMeta('base')?.footerLayouts || [];
 const BLOCK_MODULES = MODULE_CATALOG.filter((m: any) => m.id !== 'base');
 
 function makeLocalId(prefix: string) {
@@ -109,14 +101,13 @@ export function SectionBuilder({
   onOpenBlocks?: () => void;
   onRuntimeChange?: (runtime: any) => void;
 }) {
-  const [settings, setSettings] = useState<Record<string, any>>(initialState.settings);
-  const [theme, setTheme] = useState<Record<string, any>>(initialState.theme);
+  const settings = initialState.settings;
+  const theme = initialState.theme;
   const [pages, setPages] = useState<PageItem[]>(initialState.pages);
   const [activePageSlug, setActivePageSlug] = useState<string>(initialState.pages[0]?.slug || '/');
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(
     initialState.pages[0]?.sections?.[0]?.id || null
   );
-  const [leftTab, setLeftTab] = useState<'pages' | 'style'>('pages');
   const [internalViewport, setInternalViewport] = useState<ViewportDevice>('desktop');
   const viewport = controlledViewport ?? internalViewport;
   const setViewport = onViewportChange ?? setInternalViewport;
@@ -141,16 +132,6 @@ export function SectionBuilder({
   );
 
   const selectedModuleMeta = selectedSection ? getModuleMeta(selectedSection.moduleId) : null;
-
-  function updateTheme(next: Record<string, any>) {
-    setDirty(true);
-    setTheme(next);
-  }
-
-  function updateSettings(next: Record<string, any>) {
-    setDirty(true);
-    setSettings(next);
-  }
 
   function updateActivePage(updater: (page: PageItem) => PageItem) {
     if (!activePage) return;
@@ -298,8 +279,6 @@ export function SectionBuilder({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          settings,
-          theme,
           pages: pages.map((p, pIdx) => ({
             ...p,
             navOrder: pIdx,
@@ -511,7 +490,7 @@ export function SectionBuilder({
             : 'flex flex-1 overflow-hidden'
         }
       >
-        {/* Left Sidebar: Pages & Blocks OR Style & Brand */}
+        {/* Left Sidebar: Pages & Blocks */}
         <aside
           className={
             embedded
@@ -519,38 +498,7 @@ export function SectionBuilder({
               : 'flex w-80 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]'
           }
         >
-          <div className={embedded ? 'p-2.5 pb-0' : 'border-b border-[var(--border)] p-1.5'}>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg)] p-1">
-              <button
-                type="button"
-                onClick={() => setLeftTab('pages')}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  leftTab === 'pages'
-                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                Pages
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('style')}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
-                  leftTab === 'style'
-                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                <Palette className="h-3.5 w-3.5" />
-                Style
-              </button>
-            </div>
-          </div>
-
           <div className="flex-1 space-y-5 overflow-y-auto p-3.5">
-            {leftTab === 'pages' ? (
-              <>
                 {/* Pages List */}
                 <div>
                   <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
@@ -728,208 +676,6 @@ export function SectionBuilder({
                     </div>
                   </div>
                 </div>
-              </>
-            ) : (
-              /* Style Presets & Fine-Tune Knobs */
-              <div className="space-y-4">
-                <div>
-                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                    Presets
-                  </p>
-                  <div className="mt-2 grid gap-1.5">
-                    {STYLE_PRESET_LIST.map((preset: any) => {
-                      const active = theme.presetId === preset.id;
-                      const swatch = preset.palettes[preset.defaultMode];
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() =>
-                            updateTheme({
-                              ...theme,
-                              presetId: preset.id,
-                              mode: preset.defaultMode,
-                              fontPairing: null,
-                              radiusScale: null,
-                              borderWeight: null,
-                              shadowDepth: null,
-                              motionLevel: null,
-                              paletteOverrides: {}
-                            })
-                          }
-                          className={`cursor-pointer rounded-lg border px-2.5 py-2 text-left transition-colors ${
-                            active
-                              ? 'border-[var(--accent)] bg-[var(--bg)]'
-                              : 'border-[var(--border)] bg-[var(--bg)]/40 hover:border-[var(--border-strong)]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[var(--ink)]">{preset.name}</span>
-                            <div className="flex items-center gap-1">
-                              {[swatch.background, swatch.primary, swatch.accent].map((hex, i) => (
-                                <span
-                                  key={i}
-                                  style={{ backgroundColor: hex }}
-                                  className="h-3 w-3 rounded-full border border-[var(--border-strong)]"
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Theme Controls */}
-                <div className="space-y-2.5 border-t border-[var(--border)] pt-3.5">
-                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">Theme</p>
-
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Mode</span>
-                    <select
-                      value={theme.mode || resolvedTheme.mode}
-                      onChange={(e) => updateTheme({ ...theme, mode: e.target.value })}
-                      className="bc-input !py-1.5 !text-xs"
-                    >
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
-                    </select>
-                  </label>
-
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Fonts</span>
-                    <select
-                      value={theme.fontPairing || ''}
-                      onChange={(e) => updateTheme({ ...theme, fontPairing: e.target.value || null })}
-                      className="bc-input !py-1.5 !text-xs"
-                    >
-                      <option value="">Default ({resolvedTheme.fonts.name})</option>
-                      {Object.values(FONT_PAIRINGS).map((fp: any) => (
-                        <option key={fp.id} value={fp.id}>
-                          {fp.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="block space-y-1 text-xs">
-                      <span className="text-[var(--ink-muted)]">Corners</span>
-                      <select
-                        value={theme.radiusScale || ''}
-                        onChange={(e) => updateTheme({ ...theme, radiusScale: e.target.value || null })}
-                        className="bc-input !py-1.5 !text-xs"
-                      >
-                        <option value="">Default</option>
-                        <option value="none">Sharp</option>
-                        <option value="subtle">Subtle</option>
-                        <option value="rounded">Rounded</option>
-                        <option value="pill">Pill</option>
-                      </select>
-                    </label>
-                    <label className="block space-y-1 text-xs">
-                      <span className="text-[var(--ink-muted)]">Shadows</span>
-                      <select
-                        value={theme.shadowDepth || ''}
-                        onChange={(e) => updateTheme({ ...theme, shadowDepth: e.target.value || null })}
-                        className="bc-input !py-1.5 !text-xs"
-                      >
-                        <option value="">Default</option>
-                        <option value="none">Flat</option>
-                        <option value="soft">Soft</option>
-                        <option value="elevated">Elevated</option>
-                        <option value="hard">Hard</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Accent</span>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={theme.paletteOverrides?.accent || resolvedTheme.palette.accent}
-                        onChange={(e) =>
-                          updateTheme({
-                            ...theme,
-                            paletteOverrides: { ...(theme.paletteOverrides || {}), accent: e.target.value }
-                          })
-                        }
-                        className="h-8 w-10 cursor-pointer rounded border border-[var(--border)] bg-transparent"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => updateTheme({ ...theme, paletteOverrides: {} })}
-                        className="bc-btn-outline !px-2 !py-1 !text-[11px]"
-                      >
-                        Reset
-                      </button>
-                    </div>
-                  </label>
-                </div>
-
-                {/* Shell & Business Identity */}
-                <div className="space-y-2.5 border-t border-[var(--border)] pt-3.5">
-                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">Brand</p>
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Header</span>
-                    <select
-                      value={settings.headerLayout || 'header-classic'}
-                      onChange={(e) => updateSettings({ ...settings, headerLayout: e.target.value })}
-                      className="bc-input !py-1.5 !text-xs"
-                    >
-                      {HEADER_LAYOUTS.map((l: any) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Footer</span>
-                    <select
-                      value={settings.footerLayout || 'footer-columns'}
-                      onChange={(e) => updateSettings({ ...settings, footerLayout: e.target.value })}
-                      className="bc-input !py-1.5 !text-xs"
-                    >
-                      {FOOTER_LAYOUTS.map((l: any) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Name</span>
-                    <input
-                      type="text"
-                      value={settings.businessName || ''}
-                      onChange={(e) => updateSettings({ ...settings, businessName: e.target.value })}
-                      className="bc-input !py-1.5 !text-xs"
-                    />
-                  </label>
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Email</span>
-                    <input
-                      type="email"
-                      value={settings.contactEmail || ''}
-                      onChange={(e) => updateSettings({ ...settings, contactEmail: e.target.value })}
-                      className="bc-input !py-1.5 !text-xs"
-                    />
-                  </label>
-                  <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Phone</span>
-                    <input
-                      type="text"
-                      value={settings.contactPhone || ''}
-                      onChange={(e) => updateSettings({ ...settings, contactPhone: e.target.value })}
-                      className="bc-input !py-1.5 !text-xs"
-                    />
-                  </label>
-                </div>
-              </div>
-            )}
           </div>
         </aside>
 
