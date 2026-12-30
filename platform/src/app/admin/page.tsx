@@ -120,21 +120,24 @@ export default async function AdminPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col">
-      <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-xl">
-        <div className="flex h-16 w-full items-center justify-between px-6 sm:px-10 lg:px-12">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-xl">
+        <div className="flex h-14 w-full items-center justify-between px-5 sm:px-8">
+          <div className="flex items-center gap-2.5">
             <BrandLockup href="/admin" compact />
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
               <Lock className="h-3 w-3" />
-              Admin Studio
+              Admin
             </span>
+            <h1 className="sr-only">bytecrushed studios Admin</h1>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-[var(--success)] sm:inline-flex">
+            <span
+              title={`2FA Active · ${guard.zeroTrust.enforced ? 'Zero Trust' : 'Dev'} · ${hasMasterKey ? 'Vault Key' : 'Dev Key'} · ${guard.user.email}`}
+              className="hidden items-center gap-1.5 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--success)] sm:inline-flex"
+            >
               <ShieldCheck className="h-3.5 w-3.5" />
-              2FA · {guard.zeroTrust.enforced ? 'Zero Trust' : 'Dev'} ·{' '}
-              {hasMasterKey ? 'Vault Key' : 'Dev Key'}
+              2FA
             </span>
             <Link
               href="/workspace"
@@ -147,19 +150,7 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      <main className="w-full flex-1 space-y-6 px-6 py-6 sm:px-10 lg:px-12">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <p className="bc-eyebrow">Multi-site hosting &amp; studio control</p>
-            <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">
-              bytecrushed studios Admin
-            </h1>
-          </div>
-          <p className="text-xs text-[var(--ink-muted)]">
-            Signed in as {guard.user.email} (Super-Admin)
-          </p>
-        </div>
-
+      <main className="w-full flex-1 px-5 py-5 sm:px-8">
         <AdminWorkspace
           initialSites={siteRows}
           initialEnquiries={enquiryRows}

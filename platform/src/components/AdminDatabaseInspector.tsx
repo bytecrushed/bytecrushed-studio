@@ -105,56 +105,46 @@ export function AdminDatabaseInspector({
   return (
     <div className={embedded ? 'text-[var(--ink)]' : 'min-h-screen bg-[var(--bg)] text-[var(--ink)]'}>
       {!embedded ? (
-        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Admin
               </Link>
-              <div>
-                <h1 className="text-sm font-semibold">SQLite Table Inspector &amp; Backups · {site.name}</h1>
-                <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-                  projects/{site.slug}/data/site.db
-                </p>
-              </div>
+              <span className="text-sm font-semibold">{site.name}</span>
+              <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">site.db</span>
             </div>
 
-            <button type="button" onClick={handleCreateBackup} disabled={busy} className="bc-btn-accent !px-3.5 !py-1.5 !text-xs">
+            <button type="button" onClick={handleCreateBackup} disabled={busy} className="bc-btn-accent !px-3 !py-1.5 !text-xs">
               <HardDriveDownload className="h-3.5 w-3.5" />
-              Create Snapshot Now
+              Snapshot
             </button>
           </div>
         </header>
-      ) : (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-xs">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              SQLite Database &amp; Snapshots · {site.name}
-            </h2>
-            <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-              projects/{site.slug}/data/site.db
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleCreateBackup}
-            disabled={busy}
-            className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
-          >
-            <HardDriveDownload className="h-3.5 w-3.5" />
-            Create Snapshot Now
-          </button>
-        </div>
-      )}
+      ) : null}
 
-      <main className={embedded ? 'grid gap-6 lg:grid-cols-12' : 'mx-auto grid max-w-7xl gap-6 px-5 py-8 lg:grid-cols-12'}>
+      <main className={embedded ? 'grid gap-4 lg:grid-cols-12' : 'mx-auto grid max-w-7xl gap-5 px-5 py-6 lg:grid-cols-12'}>
         {/* Tables List */}
         <aside className="space-y-4 lg:col-span-3">
-          <div className="bc-surface rounded-xl p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-              <Database className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-              SQLite Tables ({tables.length})
+          <div className="bc-surface rounded-2xl p-4">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ink)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Database className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                Tables ({tables.length})
+              </span>
+              {embedded ? (
+                <button
+                  type="button"
+                  onClick={handleCreateBackup}
+                  disabled={busy}
+                  title="Create Snapshot"
+                  className="bc-btn-primary !px-2 !py-1 !text-[11px]"
+                >
+                  <HardDriveDownload className="h-3 w-3" />
+                  Snapshot
+                </button>
+              ) : null}
             </div>
             <div className="mt-3 max-h-[55vh] space-y-1 overflow-y-auto">
               {tables.map((t) => (
@@ -162,9 +152,9 @@ export function AdminDatabaseInspector({
                   key={t.name}
                   type="button"
                   onClick={() => loadTables(t.name)}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs cursor-pointer ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs ${
                     activeTable === t.name
-                      ? 'bg-[var(--bg)] text-[var(--accent-text)] border border-[var(--border-strong)]'
+                      ? 'bg-[var(--bg)] font-semibold text-[var(--accent-text)]'
                       : 'text-[var(--ink-muted)] hover:bg-[var(--bg)]/60 hover:text-[var(--ink)]'
                   }`}
                 >
@@ -176,21 +166,21 @@ export function AdminDatabaseInspector({
           </div>
 
           {/* Backups */}
-          <div className="bc-surface rounded-xl p-4">
+          <div className="bc-surface rounded-2xl p-4">
             <p className="text-xs font-semibold text-[var(--ink)]">Snapshots ({backupsList.length})</p>
-            <div className="mt-3 space-y-2">
+            <div className="mt-2.5 space-y-2">
               {backupsList.length === 0 ? (
-                <p className="text-xs text-[var(--ink-subtle)]">No snapshots yet.</p>
+                <p className="text-[11px] text-[var(--ink-subtle)]">None yet.</p>
               ) : (
                 backupsList.map((b) => (
-                  <div key={b.id} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[11px]">
+                  <div key={b.id} className="rounded-xl bg-[var(--bg)] p-2.5 text-[11px]">
                     <div className="font-mono-label truncate text-[var(--ink)]">{b.filename}</div>
                     <div className="mt-1 flex items-center justify-between text-[var(--ink-muted)]">
-                      <span>{(b.sizeBytes / 1024).toFixed(1)} KB · {b.source}</span>
+                      <span>{(b.sizeBytes / 1024).toFixed(1)} KB</span>
                       <button
                         type="button"
                         onClick={() => setRestoreTarget({ id: b.id, filename: b.filename })}
-                        className="inline-flex items-center gap-1 text-[var(--accent-text)] hover:underline cursor-pointer"
+                        className="inline-flex cursor-pointer items-center gap-1 text-[var(--accent-text)] hover:underline"
                       >
                         <RotateCcw className="h-3 w-3" />
                         Restore
@@ -204,10 +194,10 @@ export function AdminDatabaseInspector({
         </aside>
 
         {/* Table Data Grid */}
-        <section className="bc-surface overflow-hidden rounded-xl p-5 lg:col-span-9">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-mono-label text-sm font-semibold text-[var(--ink)]">
-              {activeTable || 'Select a table'} ({rows.length} rows shown)
+        <section className="bc-surface overflow-hidden rounded-2xl p-4 lg:col-span-9">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-mono-label text-xs font-semibold text-[var(--ink)]">
+              {activeTable || 'Select table'} · {rows.length} rows
             </h2>
           </div>
 

@@ -6,14 +6,8 @@ import {
   ArrowLeft,
   Check,
   Copy,
-  Layers,
-  Lock,
   Maximize2,
-  Monitor,
-  Palette,
   Search,
-  Smartphone,
-  Tablet,
   X
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,8 +21,7 @@ import { STYLE_PRESET_LIST, resolveTheme } from '@bytecrushed/design-system';
 import { BrandLockup } from '@/components/BrandMark';
 import {
   ScaledViewportIframe,
-  ViewportSwitcher,
-  type ViewportDevice
+  ViewportSwitcher
 } from '@/components/ScaledViewportIframe';
 
 type LayoutEntry = {
@@ -279,167 +272,83 @@ export function AdminBlockLibrary({
     <div className={embedded ? 'flex flex-col' : 'min-h-screen flex flex-col'}>
       {googleFontsUrl ? <link rel="stylesheet" href={googleFontsUrl} /> : null}
 
-      {/* Top Studio Header */}
+      {/* Top Studio Header (standalone only) */}
       {!embedded ? (
         <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
-            <div className="flex items-center gap-3">
+          <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
+            <div className="flex items-center gap-2.5">
               <Link
                 href="/admin"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)]"
+                className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Admin
               </Link>
               <BrandLockup href="/admin" compact />
-              <span className="font-mono-label hidden items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)] sm:inline-flex">
-                <Layers className="h-3 w-3" />
-                Block Library
-              </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {/* Viewport Switcher */}
-              <div className="hidden items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-0.5 sm:inline-flex">
-                {(
-                  [
-                    { id: 'desktop', icon: Monitor, label: 'Desktop' },
-                    { id: 'tablet', icon: Tablet, label: 'Tablet' },
-                    { id: 'mobile', icon: Smartphone, label: 'Mobile' }
-                  ] as const
-                ).map((vp) => {
-                  const Icon = vp.icon;
-                  return (
-                    <button
-                      key={vp.id}
-                      type="button"
-                      onClick={() => setViewport(vp.id)}
-                      title={vp.label}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                        viewport === vp.id
-                          ? 'bg-[var(--accent)] text-white'
-                          : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span className="hidden md:inline">{vp.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
+            <div className="flex items-center gap-2">
+              <ViewportSwitcher value={viewport} onChange={setViewport} />
               {sites.length > 0 ? (
                 <Link
                   href={`/admin/builder/${encodeURIComponent(sites[0].slug)}`}
                   className="bc-btn-primary !px-3 !py-1.5 !text-xs"
                 >
-                  Open Builder
+                  Builder
                 </Link>
               ) : null}
             </div>
           </div>
         </header>
-      ) : (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-xs">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              Block &amp; Section Library ({allLayouts.length} layouts)
-            </h2>
-            <p className="text-xs text-[var(--ink-muted)]">
-              Preview every header, footer, and module variant across all style presets.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <div className="inline-flex items-center rounded-lg bg-[var(--surface-elevated)] p-0.5">
-              {(
-                [
-                  { id: 'desktop', icon: Monitor, label: 'Desktop' },
-                  { id: 'tablet', icon: Tablet, label: 'Tablet' },
-                  { id: 'mobile', icon: Smartphone, label: 'Mobile' }
-                ] as const
-              ).map((vp) => {
-                const Icon = vp.icon;
-                return (
-                  <button
-                    key={vp.id}
-                    type="button"
-                    onClick={() => setViewport(vp.id)}
-                    title={vp.label}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      viewport === vp.id
-                        ? 'bg-[var(--accent)] text-white'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span className="hidden md:inline">{vp.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {sites.length > 0 && onOpenBuilder ? (
-              <button
-                type="button"
-                onClick={() => onOpenBuilder(sites[0].slug)}
-                className="bc-btn-primary !px-3 !py-1.5 !text-xs"
-              >
-                Open Builder
-              </button>
-            ) : null}
-          </div>
-        </div>
-      )}
+      ) : null}
 
-      {/* Preset & Search Toolbar */}
-      <div className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-3 px-5 py-3.5 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+      {/* Unified Preset, Search & Viewport Toolbar */}
+      <div className={embedded ? 'bc-surface mb-4 rounded-2xl px-4 py-3' : 'border-b border-[var(--border)] bg-[var(--surface)]'}>
+        <div className={embedded ? 'flex flex-wrap items-center justify-between gap-2.5' : 'mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2.5 px-5 py-3 sm:px-8'}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STYLE_PRESET_LIST.map((preset: any) => {
+              const active = preset.id === presetId;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setPresetId(preset.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <span
+                    className="inline-block h-2 w-2 rounded-full border border-black/15"
+                    style={{ backgroundColor: preset.palette?.accent || '#3404d1' }}
+                  />
+                  {preset.name}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono-label inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-              <Palette className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-              Style Preset:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {STYLE_PRESET_LIST.map((preset: any) => {
-                const active = preset.id === presetId;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => setPresetId(preset.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                        : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--accent-border)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <span
-                      className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
-                      style={{ backgroundColor: preset.palette?.accent || '#3404d1' }}
-                    />
-                    {preset.name}
-                  </button>
-                );
-              })}
+            <div className="relative w-44 sm:w-56">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-subtle)]" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={`Search ${allLayouts.length}...`}
+                className="bc-input !py-1 !pl-8 !text-xs"
+              />
             </div>
-          </div>
-
-          <div className="relative w-full lg:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-subtle)]" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Search ${allLayouts.length} layouts...`}
-              className="bc-input !py-1.5 !pl-8 !text-xs"
-            />
+            {embedded ? <ViewportSwitcher value={viewport} onChange={setViewport} /> : null}
           </div>
         </div>
       </div>
 
       {/* Main Split Workspace */}
-      <div className="mx-auto grid w-full max-w-[1600px] flex-1 lg:grid-cols-[260px_1fr]">
+      <div className={embedded ? 'bc-surface grid w-full flex-1 overflow-hidden rounded-2xl lg:grid-cols-[230px_1fr]' : 'mx-auto grid w-full max-w-[1600px] flex-1 lg:grid-cols-[240px_1fr]'}>
         {/* Left Module Sidebar */}
-        <aside className="border-b border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside className="border-b border-[var(--border)] bg-[var(--surface)] p-3.5 lg:sticky lg:top-16 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="flex flex-wrap gap-1">
             {CATEGORIES.map((cat) => (
               <button
@@ -449,7 +358,7 @@ export function AdminBlockLibrary({
                   setCategory(cat.id);
                   setSelectedModule('all');
                 }}
-                className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                   category === cat.id
                     ? 'bg-[var(--accent)] text-white'
                     : 'bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -460,17 +369,17 @@ export function AdminBlockLibrary({
             ))}
           </div>
 
-          <div className="mt-4 space-y-1">
+          <div className="mt-3 space-y-0.5">
             <button
               type="button"
               onClick={() => setSelectedModule('all')}
-              className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
+              className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                 selectedModule === 'all' && !search
                   ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                   : 'text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]'
               }`}
             >
-              <span>All in view</span>
+              <span>All</span>
               <span className="font-mono-label text-[10px] opacity-75">
                 {moduleSidebarList.reduce((acc, m) => acc + m.count, 0)}
               </span>
@@ -486,16 +395,14 @@ export function AdminBlockLibrary({
                     setSearch('');
                     setSelectedModule(mod.id);
                   }}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                     active
                       ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                       : 'text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <span className="truncate">{mod.name}</span>
-                  <span className="font-mono-label rounded bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--ink-subtle)]">
-                    {mod.count}
-                  </span>
+                  <span className="font-mono-label text-[10px] opacity-70">{mod.count}</span>
                 </button>
               );
             })}
@@ -503,34 +410,23 @@ export function AdminBlockLibrary({
         </aside>
 
         {/* Right Live Block Gallery */}
-        <main className="bg-[var(--stage-bg)] p-5 sm:p-8">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="bc-eyebrow">Section &amp; block library</p>
-              <h1 className="font-display mt-2 text-3xl tracking-[-0.02em] text-[var(--ink)]">
-                {search
-                  ? `Search results for "${search}"`
-                  : selectedModule === 'all'
-                    ? `${CATEGORIES.find((c) => c.id === category)?.label || 'All'} blocks`
-                    : moduleSidebarList.find((m) => m.id === selectedModule)?.name || 'Blocks'}
-              </h1>
-              <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                Showing {filteredLayouts.length} of {allLayouts.length} live-rendered layouts · Preset:{' '}
-                <strong className="text-[var(--ink)]">{resolvedTheme.preset.name}</strong>
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[11px] text-[var(--ink-muted)]">
-              <Lock className="h-3 w-3 text-[var(--accent-text)]" />
-              Admin preview · Sample UK brand data
-            </div>
+        <main className="bg-[var(--stage-bg)] p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              {search
+                ? `"${search}"`
+                : selectedModule === 'all'
+                  ? `${CATEGORIES.find((c) => c.id === category)?.label || 'All'}`
+                  : moduleSidebarList.find((m) => m.id === selectedModule)?.name || 'Blocks'}
+              <span className="ml-2 font-mono-label text-xs font-normal text-[var(--ink-subtle)]">
+                {filteredLayouts.length}
+              </span>
+            </h2>
           </div>
 
           {filteredLayouts.length === 0 ? (
-            <div className="bc-surface rounded-xl p-12 text-center">
-              <p className="text-sm font-medium text-[var(--ink)]">No matching layouts found.</p>
-              <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                Try clearing your search or switching category.
-              </p>
+            <div className="bc-surface rounded-xl p-10 text-center">
+              <p className="text-xs text-[var(--ink-muted)]">No matching layouts.</p>
               <button
                 type="button"
                 onClick={() => {
@@ -538,13 +434,13 @@ export function AdminBlockLibrary({
                   setCategory('all');
                   setSelectedModule('all');
                 }}
-                className="bc-btn-outline mt-4 !py-1.5 !text-xs"
+                className="bc-btn-outline mt-3 !py-1 !text-xs"
               >
-                Reset filters
+                Reset
               </button>
             </div>
           ) : (
-            <div className="space-y-8">
+            <div className="space-y-5">
               {filteredLayouts.map((entry) => {
                 const key = `${entry.moduleId}:${entry.layoutId}`;
                 return (
@@ -553,49 +449,39 @@ export function AdminBlockLibrary({
                     className="bc-surface overflow-hidden rounded-xl"
                   >
                     {/* Card Metadata Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-label rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] text-[var(--accent-text)]">
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 py-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="font-mono-label rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)]">
                           {entry.moduleName}
                         </span>
-                        <h2 className="text-sm font-semibold text-[var(--ink)]">
+                        <span className="truncate text-xs font-semibold text-[var(--ink)]">
                           {entry.layoutName}
-                        </h2>
-                        <code className="font-mono-label rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--ink-subtle)]">
+                        </span>
+                        <code className="font-mono-label hidden rounded bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--ink-subtle)] sm:inline">
                           {entry.layoutId}
                         </code>
-                        {entry.description ? (
-                          <span className="hidden text-xs text-[var(--ink-muted)] md:inline">
-                            — {entry.description}
-                          </span>
-                        ) : null}
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => handleCopyId(entry)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] cursor-pointer"
+                          title="Copy ID"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
                         >
                           {copiedKey === key ? (
-                            <>
-                              <Check className="h-3 w-3 text-[var(--success)]" />
-                              Copied
-                            </>
+                            <Check className="h-3 w-3 text-[var(--success)]" />
                           ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              Copy ID
-                            </>
+                            <Copy className="h-3 w-3" />
                           )}
                         </button>
                         <button
                           type="button"
                           onClick={() => setExpanded(entry)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] cursor-pointer"
+                          title="Inspect fullscreen"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-[var(--bg)] px-2 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
                         >
                           <Maximize2 className="h-3 w-3" />
-                          Inspect
                         </button>
                       </div>
                     </div>

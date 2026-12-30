@@ -78,63 +78,44 @@ export function AdminDomainControlPlane({
   return (
     <div className={embedded ? 'text-[var(--ink)]' : 'min-h-screen bg-[var(--bg)] text-[var(--ink)]'}>
       {!embedded ? (
-        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Admin
               </Link>
-              <div>
-                <h1 className="text-sm font-semibold">Cloudflare Control Plane, R2 &amp; Staging · {siteName}</h1>
-                <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-                  /{slug} · Cloudflare: {data?.modes?.cloudflareLive ? 'Live API' : 'Simulated Dev'} · R2:{' '}
-                  {data?.modes?.r2Live ? 'Live Bucket' : 'Local Mirror'}
-                </p>
-              </div>
+              <span className="text-sm font-semibold">{siteName}</span>
+              <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">/{slug}</span>
             </div>
 
             <Link href={`/admin/builder/${slug}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
-              Open Builder
+              Builder
             </Link>
           </div>
         </header>
-      ) : (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-xs">
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              Domains, Cloudflare SSL &amp; Offsite Backups · {siteName}
-            </h2>
-            <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-              /{slug} · Cloudflare: {data?.modes?.cloudflareLive ? 'Live API' : 'Simulated Dev'} · R2:{' '}
-              {data?.modes?.r2Live ? 'Live Bucket' : 'Local Mirror'}
-            </p>
-          </div>
-        </div>
-      )}
+      ) : null}
 
-      <main className={embedded ? 'grid gap-6 lg:grid-cols-12' : 'mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-12'}>
-        {/* Left: Cloudflare Nameserver Control Plane + Resend + Turnstile + Analytics */}
-        <section className="space-y-6 lg:col-span-7">
-          <div className="bc-surface rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
-              <Globe className="h-4 w-4" />
-              <span className="font-mono-label">
-                Cloudflare Nameserver Control Plane
+      <main className={embedded ? 'grid gap-4 lg:grid-cols-12' : 'mx-auto grid max-w-6xl gap-5 px-5 py-6 lg:grid-cols-12'}>
+        {/* Left: Cloudflare Domain + R2 Backups */}
+        <section className="space-y-4 lg:col-span-7">
+          <div className="bc-surface space-y-3.5 rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                <Globe className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                <span>Domain &amp; Edge</span>
+              </div>
+              <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
+                CF {data?.modes?.cloudflareLive ? 'Live' : 'Dev'} · R2 {data?.modes?.r2Live ? 'Live' : 'Local'}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-              Create a Zone, send the client 2 nameservers, and click Verify &amp; Provision to automate HTTPS Strict,
-              Tunnel ingress, WAF, branded Resend DKIM/SPF/DMARC, Turnstile, and Web Analytics. Cloudflare Email
-              Routing is strictly skipped so existing Google Workspace / Microsoft 365 MX records stay safe.
-            </p>
 
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 await runAction(
                   { action: 'create-zone', domain: domainInput },
-                  `Cloudflare Zone created for ${domainInput}`
+                  `Zone created for ${domainInput}`
                 );
               }}
               className="flex flex-wrap gap-2"
@@ -145,57 +126,55 @@ export function AdminDomainControlPlane({
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 placeholder="clientbusiness.co.uk"
-                className="bc-input flex-1"
+                className="bc-input flex-1 !py-1.5 !text-xs"
               />
-              <button type="submit" disabled={busy} className="bc-btn-primary !text-xs">
+              <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
                 <Cloud className="h-3.5 w-3.5" />
-                {domain ? 'Update Zone' : 'Create Cloudflare Zone'}
+                {domain ? 'Update' : 'Add Zone'}
               </button>
             </form>
 
             {domain ? (
-              <div className="space-y-4 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-4">
+              <div className="space-y-3 rounded-xl bg-[var(--bg)] p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold">{domain.domain}</p>
-                    <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">Zone ID: {domain.zoneId}</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">{domain.domain}</span>
+                    <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
+                      {domain.zoneId}
+                    </span>
                   </div>
                   {domain.nsVerifiedAt ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-600/25 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Delegated &amp; Provisioned
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--success)]">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Active
                     </span>
                   ) : (
-                    <span className="font-mono-label rounded border border-[var(--accent-border)] px-2.5 py-1 text-[10px] text-[var(--accent-text)]">
-                      Awaiting NS Delegation
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--accent-text)]">
+                      Pending NS
                     </span>
                   )}
                 </div>
 
-                <div>
-                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                    Give These 2 Nameservers To Your Client
-                  </p>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    {(domain.nameservers || []).map((ns: string) => (
-                      <div
-                        key={ns}
-                        className="flex items-center justify-between rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs"
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(domain.nameservers || []).map((ns: string) => (
+                    <div
+                      key={ns}
+                      className="flex items-center justify-between rounded-lg bg-[var(--surface)] px-3 py-1.5 text-xs"
+                    >
+                      <code className="font-mono-label text-[var(--accent-text)]">{ns}</code>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(ns);
+                          toast.success(`Copied ${ns}`);
+                        }}
+                        title="Copy"
+                        className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                       >
-                        <code className="font-mono-label text-[var(--accent-text)]">{ns}</code>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(ns);
-                            toast.success(`Copied ${ns}`);
-                          }}
-                          className="text-[var(--ink-subtle)] hover:text-[var(--ink)] cursor-pointer"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
 
                 <button
@@ -204,81 +183,73 @@ export function AdminDomainControlPlane({
                   onClick={() =>
                     runAction(
                       { action: 'verify-and-provision' },
-                      'Verified NS & provisioned HTTPS, Tunnel, Resend DKIM/SPF/DMARC, Turnstile & Web Analytics!'
+                      'Verified NS & provisioned edge stack'
                     )
                   }
-                  className="bc-btn-accent w-full !text-xs"
+                  className="bc-btn-accent w-full !py-1.5 !text-xs"
                 >
-                  <ShieldCheck className="h-4 w-4" />
-                  Verify Nameservers &amp; Auto-Provision Live Edge Stack
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Verify &amp; Provision
                 </button>
 
                 {domain.nsVerifiedAt ? (
-                  <div className="grid gap-2 border-t border-[var(--border)] pt-3 text-xs sm:grid-cols-2">
-                    <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2.5">
-                      <div className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
-                        <MailCheck className="h-3.5 w-3.5 text-emerald-400" />
-                        Resend Branded Email
-                      </div>
-                      <p className="font-mono-label mt-1 truncate text-[10px] text-[var(--ink-muted)]">
-                        ID: {domain.resendDomainId || 'Verified'} · Client MX Untouched
-                      </p>
-                    </div>
-                    <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2.5">
-                      <div className="font-medium text-[var(--ink)]">Turnstile &amp; Analytics</div>
-                      <p className="font-mono-label mt-1 truncate text-[10px] text-[var(--ink-muted)]">
-                        TS: {domain.turnstileSiteKey?.slice(0, 16)}… · RUM: {domain.analyticsSiteTag?.slice(0, 12)}…
-                      </p>
-                    </div>
+                  <div className="flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-2.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink)]">
+                      <MailCheck className="h-3 w-3 text-[var(--success)]" />
+                      Resend
+                    </span>
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink)]">
+                      Turnstile
+                    </span>
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink)]">
+                      Analytics
+                    </span>
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-muted)]">
+                      MX safe
+                    </span>
                   </div>
                 ) : null}
               </div>
             ) : null}
           </div>
 
-          {/* Cloudflare R2 30-Day Off-Site Backups */}
-          <div className="bc-surface rounded-xl p-6 space-y-4">
+          {/* R2 Backups */}
+          <div className="bc-surface space-y-3 rounded-2xl p-5">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
-                  <HardDriveUpload className="h-4 w-4" />
-                  <span className="font-mono-label">
-                    Cloudflare R2 30-Day Off-Site Backups
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                  Encrypted off-site SQLite snapshots stored privately in R2 with 30-day retention and 1-click restore.
-                </p>
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                <HardDriveUpload className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                <span>R2 Backups ({offsiteBackups.length})</span>
               </div>
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => runAction({ action: 'backup-r2' }, 'Uploaded 30-day off-site R2 SQLite backup!')}
+                onClick={() => runAction({ action: 'backup-r2' }, 'Uploaded R2 backup')}
                 className="bc-btn-primary shrink-0 !px-3 !py-1.5 !text-xs"
               >
-                Run R2 Backup
+                Backup
               </button>
             </div>
 
             {offsiteBackups.length === 0 ? (
-              <p className="text-xs text-[var(--ink-subtle)]">No off-site R2 snapshots uploaded yet.</p>
+              <p className="text-[11px] text-[var(--ink-subtle)]">No backups yet.</p>
             ) : (
-              <div className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+              <div className="divide-y divide-[var(--border)] rounded-xl bg-[var(--bg)]">
                 {offsiteBackups.map((b: any) => (
-                  <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
-                    <div>
-                      <div className="font-mono-label text-[var(--ink)]">{b.filename}</div>
-                      <div className="text-[11px] text-[var(--ink-subtle)]">
-                        {(b.sizeBytes / 1024).toFixed(1)} KB · {b.source} ·{' '}
-                        {new Date(b.createdAt).toLocaleString('en-GB')}
+                  <div key={b.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-mono-label truncate text-[11px] text-[var(--ink)]">
+                        {b.filename}
+                      </div>
+                      <div className="text-[10px] text-[var(--ink-subtle)]">
+                        {(b.sizeBytes / 1024).toFixed(1)} KB · {new Date(b.createdAt).toLocaleDateString('en-GB')}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setRestoreTarget({ id: b.id, filename: b.filename })}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-3 w-3" />
                       Restore
                     </button>
                   </div>
@@ -288,30 +259,24 @@ export function AdminDomainControlPlane({
           </div>
         </section>
 
-        {/* Right: Passcode-Protected Client Staging & Launch Approval */}
-        <aside className="space-y-6 lg:col-span-5">
-          <div className="bc-surface rounded-xl p-6 space-y-4">
-            <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
-              <Lock className="h-4 w-4" />
-              <span className="font-mono-label">
-                Passcode-Protected Client Staging
-              </span>
+        {/* Right: Staging Passcode */}
+        <aside className="lg:col-span-5">
+          <div className="bc-surface space-y-3.5 rounded-2xl p-5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+              <Lock className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+              <span>Staging Passcode</span>
             </div>
-            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-              Share a private staging preview URL (`preview.bytecrushed.com/{slug}`) protected by a passcode. Clients
-              can click through every page and press <strong>Approve for Launch</strong> in one click.
-            </p>
 
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 await runAction(
                   { action: 'set-staging-passcode', passcode: passcodeInput },
-                  'Staging passcode saved! Preview link is ready to share.'
+                  'Staging passcode saved'
                 );
                 setPasscodeInput('');
               }}
-              className="space-y-3"
+              className="flex gap-2"
             >
               <input
                 type="text"
@@ -319,39 +284,39 @@ export function AdminDomainControlPlane({
                 minLength={4}
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="Set or rotate staging passcode (e.g. alder2027)"
-                className="bc-input"
+                placeholder="Passcode..."
+                className="bc-input flex-1 !py-1.5 !text-xs"
               />
-              <button type="submit" disabled={busy} className="bc-btn-primary w-full !text-xs">
-                Save Staging Passcode
+              <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                Save
               </button>
             </form>
 
             {site?.hasStagingPasscode ? (
-              <div className="space-y-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-4 text-xs">
+              <div className="space-y-2.5 rounded-xl bg-[var(--bg)] p-3.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--ink-muted)]">Staging URL</span>
+                  <code className="font-mono-label truncate text-[11px] text-[var(--ink)]">
+                    {site.previewUrl}
+                  </code>
                   <Link
                     href={site.previewPath}
                     target="_blank"
-                    className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
+                    title="Open preview"
+                    className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                   >
-                    Open Preview
+                    Open
                     <ExternalLink className="h-3 w-3" />
                   </Link>
                 </div>
-                <code className="font-mono-label block truncate rounded bg-[var(--surface)] px-2.5 py-1.5 text-[11px] text-[var(--ink)]">
-                  {site.previewUrl}
-                </code>
 
-                <div className="border-t border-[var(--border)] pt-3">
+                <div className="border-t border-[var(--border)] pt-2">
                   {site.approvedForLaunchAt ? (
-                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Client Approved for Launch on {new Date(site.approvedForLaunchAt).toLocaleString('en-GB')}
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--success)]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Approved · {new Date(site.approvedForLaunchAt).toLocaleDateString('en-GB')}
+                    </span>
                   ) : (
-                    <p className="text-[var(--ink-subtle)]">Awaiting client click on &ldquo;Approve for Launch&rdquo;.</p>
+                    <span className="text-[11px] text-[var(--ink-subtle)]">Awaiting approval</span>
                   )}
                 </div>
               </div>

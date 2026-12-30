@@ -626,116 +626,58 @@ export function AdminWorkspace({
   }, [sites, fleetFilter, fleetSearch]);
 
   const TABS: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
-    { id: 'fleet', label: 'Hosting & Fleet', icon: Server, badge: runningSites.length || undefined },
+    { id: 'fleet', label: 'Sites', icon: Server, badge: runningSites.length || undefined },
     { id: 'builder', label: 'Builder', icon: Wand2 },
-    { id: 'domains', label: 'Domains & SSL', icon: Globe },
+    { id: 'domains', label: 'Domains', icon: Globe },
     { id: 'database', label: 'Database', icon: Database },
-    { id: 'settings', label: 'Site Settings', icon: Settings },
+    { id: 'settings', label: 'Settings', icon: Settings },
     {
       id: 'orders',
-      label: 'Orders & Leads',
+      label: 'Orders',
       icon: Inbox,
       badge: openOrdersCount + enquiries.filter((e) => e.status === 'new').length || undefined
     },
-    { id: 'blocks', label: 'Block Library', icon: Layers }
+    { id: 'blocks', label: 'Blocks', icon: Layers }
   ];
 
   const selectedRunning = selectedSite?.runtime?.state === 'running';
   const selectedBusyAction = selectedSite ? runtimeBusy[selectedSite.slug] : undefined;
 
   return (
-    <div className="space-y-6">
-      {/* Live Hosting Fleet KPI Bar */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="bc-surface rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-muted)]">Running Now</span>
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                runningSites.length > 0 ? 'animate-pulse bg-[var(--success)]' : 'bg-[var(--ink-subtle)]/40'
-              }`}
-            />
-          </div>
-          <p className="font-display mt-2 text-3xl text-[var(--ink)] tabular-nums">
-            {runningSites.length}{' '}
-            <span className="text-base font-normal text-[var(--ink-subtle)]">/ {sites.length}</span>
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--ink-muted)]">Active hosted site processes</p>
-        </div>
-
-        <div className="bc-surface rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-muted)]">Active Ports</span>
-            <Activity className="h-4 w-4 text-[var(--accent-text)]" />
-          </div>
-          <p className="font-mono-label mt-2 truncate text-lg text-[var(--ink)]">
-            {runningSites.length > 0
-              ? runningSites.map((s) => `:${s.runtime?.port}`).join(', ')
-              : 'Idle'}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-            Localhost 127.0.0.1 allocated ports
-          </p>
-        </div>
-
-        <div className="bc-surface rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-muted)]">Production Builds</span>
-            <Hammer className="h-4 w-4 text-[var(--accent-text)]" />
-          </div>
-          <p className="font-display mt-2 text-3xl text-[var(--ink)] tabular-nums">
-            {builtSitesCount}{' '}
-            <span className="text-base font-normal text-[var(--ink-subtle)]">/ {sites.length}</span>
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--ink-muted)]">Ready for instant wake</p>
-        </div>
-
-        <div className="bc-surface rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--ink-muted)]">Orders &amp; Leads</span>
-            <Sparkles className="h-4 w-4 text-[var(--accent-text)]" />
-          </div>
-          <p className="font-display mt-2 text-3xl text-[var(--ink)] tabular-nums">
-            {orders.length}{' '}
-            <span className="text-base font-normal text-[var(--ink-subtle)]">
-              · {enquiries.length} leads
-            </span>
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
-            {openOrdersCount > 0 ? `${openOrdersCount} draft orders awaiting delivery` : 'All orders up to date'}
-          </p>
-        </div>
-      </div>
-
-      {/* Persistent Active Site Context + Tab Navigation Bar */}
-      <div className="bc-surface space-y-4 rounded-2xl p-4 sm:p-5">
-        {/* Active Site Switcher + Quick Runtime Controls */}
+    <div className="space-y-4">
+      {/* Compact Control Strip: Active Site + Live Stats + Tabs */}
+      <div className="bc-surface space-y-3 rounded-2xl p-3.5 sm:px-5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-semibold text-[var(--ink-muted)]">Active Site:</span>
+          {/* Active Site Selector & Live Status */}
+          <div className="flex flex-wrap items-center gap-2">
             {sites.length > 0 ? (
               <select
                 aria-label="Select active site"
                 value={selectedSite?.id || ''}
                 onChange={(e) => setSelectedSiteId(e.target.value)}
-                className="rounded-xl bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)]"
+                className="rounded-xl bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)]"
               >
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.runtime?.state === 'running' ? '● ' : '○ '}
-                    {s.name} (/{s.slug})
-                    {s.runtime?.port ? ` · :${s.runtime.port}` : ''}
+                    {s.name}
+                    {s.runtime?.port ? ` (:${s.runtime.port})` : ''}
                   </option>
                 ))}
               </select>
             ) : (
-              <span className="text-xs text-[var(--ink-subtle)]">No sites yet</span>
+              <span className="text-xs text-[var(--ink-subtle)]">No sites</span>
             )}
 
             {selectedSite ? (
-              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <div className="flex items-center gap-1.5 text-[11px]">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
+                  title={
+                    selectedSite.runtime?.pid
+                      ? `PID ${selectedSite.runtime.pid} · up ${formatUptime(selectedSite.runtime.startedAt)}`
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${
                     selectedRunning
                       ? 'bg-[var(--accent-soft)] text-[var(--success)]'
                       : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
@@ -747,53 +689,72 @@ export function AdminWorkspace({
                     }`}
                   />
                   {selectedRunning
-                    ? `Running :${selectedSite.runtime?.port}`
+                    ? `:${selectedSite.runtime?.port}`
                     : selectedSite.runtime?.state === 'sleeping'
                       ? 'Sleeping'
                       : 'Stopped'}
                 </span>
-                <span className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-1 font-medium text-[var(--ink-muted)]">
-                  {selectedSite.status} · {selectedSite.planTier}
+                <span className="hidden rounded-full bg-[var(--surface-elevated)] px-2 py-0.5 text-[var(--ink-muted)] sm:inline">
+                  {selectedSite.status}
                 </span>
-                {selectedSite.runtime?.pid ? (
-                  <span className="hidden font-mono-label text-[var(--ink-subtle)] sm:inline">
-                    PID {selectedSite.runtime.pid} · up {formatUptime(selectedSite.runtime.startedAt)}
-                  </span>
-                ) : null}
               </div>
             ) : null}
+
+            {/* Compact Fleet Telemetry Strip */}
+            <div className="ml-1 hidden items-center gap-3 border-l border-[var(--border)] pl-3 text-[11px] text-[var(--ink-muted)] lg:flex">
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    runningSites.length > 0 ? 'bg-[var(--success)]' : 'bg-[var(--ink-subtle)]/50'
+                  }`}
+                />
+                <strong className="text-[var(--ink)]">{runningSites.length}/{sites.length}</strong> live
+              </span>
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Hammer className="h-3 w-3 text-[var(--ink-subtle)]" />
+                <strong className="text-[var(--ink)]">{builtSitesCount}/{sites.length}</strong> built
+              </span>
+              {runningSites.length > 0 ? (
+                <span className="inline-flex items-center gap-1 font-mono-label text-[var(--accent-text)]">
+                  <Activity className="h-3 w-3" />
+                  {runningSites.map((s) => `:${s.runtime?.port}`).join(' ')}
+                </span>
+              ) : null}
+            </div>
           </div>
 
+          {/* Selected Site Quick Runtime Actions */}
           {selectedSite ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {selectedRunning ? (
                 <>
                   <a
                     href={selectedSite.runtime?.url || `/preview/${selectedSite.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                    title={`Open :${selectedSite.runtime?.port}`}
+                    className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    Open :{selectedSite.runtime?.port}
+                    <span className="hidden sm:inline">Live</span>
                   </a>
                   <button
                     type="button"
                     disabled={Boolean(selectedBusyAction)}
                     onClick={() => handleRuntimeAction(selectedSite, 'restart')}
-                    className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                    title="Restart"
+                    className="bc-btn-outline !p-1.5 !text-xs"
                   >
                     <RotateCw className={`h-3.5 w-3.5 ${selectedBusyAction === 'restart' ? 'animate-spin' : ''}`} />
-                    Restart
                   </button>
                   <button
                     type="button"
                     disabled={Boolean(selectedBusyAction)}
                     onClick={() => handleRuntimeAction(selectedSite, 'stop')}
-                    className="bc-btn-outline !px-3 !py-1.5 !text-xs text-[var(--danger)]"
+                    title="Stop"
+                    className="bc-btn-outline !p-1.5 !text-xs text-[var(--danger)]"
                   >
-                    <Square className="h-3 w-3" />
-                    Stop
+                    <Square className="h-3.5 w-3.5" />
                   </button>
                 </>
               ) : (
@@ -801,14 +762,15 @@ export function AdminWorkspace({
                   type="button"
                   disabled={Boolean(selectedBusyAction)}
                   onClick={() => handleRuntimeAction(selectedSite, 'start')}
-                  className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                  title="Start"
+                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
                 >
                   {selectedBusyAction === 'start' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Play className="h-3.5 w-3.5" />
                   )}
-                  Start
+                  <span className="hidden sm:inline">Start</span>
                 </button>
               )}
 
@@ -816,21 +778,21 @@ export function AdminWorkspace({
                 type="button"
                 disabled={Boolean(selectedBusyAction)}
                 onClick={() => handleRuntimeAction(selectedSite, 'build-and-launch')}
-                className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
+                className="bc-btn-primary !px-3 !py-1.5 !text-xs"
               >
                 {selectedBusyAction === 'build-and-launch' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
                   <Rocket className="h-3.5 w-3.5" />
                 )}
-                {selectedBusyAction === 'build-and-launch' ? 'Building...' : 'Build & Launch'}
+                <span>{selectedBusyAction === 'build-and-launch' ? 'Building' : 'Build'}</span>
               </button>
             </div>
           ) : null}
         </div>
 
-        {/* Tab Strip with Sliding Active Pill */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-3.5">
+        {/* Tab Strip */}
+        <div className="flex flex-wrap items-center gap-1 border-t border-[var(--border)] pt-3">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -839,7 +801,7 @@ export function AdminWorkspace({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? 'text-white'
                     : 'text-[var(--ink-muted)] hover:bg-[var(--surface-elevated)] hover:text-[var(--ink)]'
@@ -875,30 +837,30 @@ export function AdminWorkspace({
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={`${activeTab}-${activeTab === 'fleet' || activeTab === 'orders' || activeTab === 'blocks' ? 'global' : selectedSite?.slug || 'none'}`}
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2, ease: BC_EASE }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.18, ease: BC_EASE }}
         >
-          {/* TAB 1: HOSTING & MULTI-SITE FLEET */}
+          {/* TAB 1: SITES & HOSTING FLEET */}
           {activeTab === 'fleet' ? (
-            <div className="space-y-5">
-              {/* Fleet Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+            <div className="space-y-3.5">
+              {/* Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
-                      { id: 'all', label: `All (${sites.length})` },
-                      { id: 'running', label: `Running (${runningSites.length})` },
-                      { id: 'stopped', label: `Stopped (${sites.length - runningSites.length})` },
-                      { id: 'needs_build', label: `Needs Build (${sites.length - builtSitesCount})` }
+                      { id: 'all', label: `All · ${sites.length}` },
+                      { id: 'running', label: `Live · ${runningSites.length}` },
+                      { id: 'stopped', label: `Stopped · ${sites.length - runningSites.length}` },
+                      { id: 'needs_build', label: `Unbuilt · ${sites.length - builtSitesCount}` }
                     ] as const
                   ).map((f) => (
                     <button
                       key={f.id}
                       type="button"
                       onClick={() => setFleetFilter(f.id)}
-                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold tabular-nums transition-colors ${
                         fleetFilter === f.id
                           ? 'bg-[var(--accent)] text-white'
                           : 'bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -909,38 +871,38 @@ export function AdminWorkspace({
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2">
                   <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-subtle)]" />
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-subtle)]" />
                     <input
                       type="text"
                       value={fleetSearch}
                       onChange={(e) => setFleetSearch(e.target.value)}
-                      placeholder="Filter sites, ports..."
-                      className="rounded-xl bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)]"
+                      placeholder="Filter..."
+                      className="w-40 rounded-xl bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)] sm:w-52"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => refreshFleet(false)}
                     disabled={refreshingFleet}
-                    className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                    title="Refresh"
+                    className="bc-btn-outline !p-1.5 !text-xs"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${refreshingFleet ? 'animate-spin' : ''}`} />
-                    Refresh
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowCreateForm((v) => !v)}
-                    className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
+                    className="bc-btn-primary !px-3 !py-1.5 !text-xs"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    New Site
+                    New
                   </button>
                 </div>
               </div>
 
-              {/* Collapsible Create New Site Card */}
+              {/* Create Site Drawer */}
               <AnimatePresence initial={false}>
                 {showCreateForm ? (
                   <motion.div
@@ -948,70 +910,68 @@ export function AdminWorkspace({
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.24, ease: BC_EASE }}
+                    transition={{ duration: 0.2, ease: BC_EASE }}
                     className="overflow-hidden"
                   >
                     <form
                       onSubmit={handleCreateSite}
-                      className="bc-surface grid gap-3 rounded-2xl p-6 sm:grid-cols-12 sm:items-end"
+                      className="bc-surface grid gap-2.5 rounded-2xl p-4 sm:grid-cols-12 sm:items-end"
                     >
                       <label className="space-y-1 sm:col-span-4">
-                        <span className="text-xs font-semibold text-[var(--ink)]">
-                          Business / Site Name *
-                        </span>
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Name</span>
                         <input
                           required
                           value={siteName}
                           onChange={(e) => setSiteName(e.target.value)}
-                          placeholder="e.g. Oak & Hearth Bakery"
-                          className="bc-input !py-2 !text-xs"
+                          placeholder="Oak & Hearth Bakery"
+                          className="bc-input !py-1.5 !text-xs"
                         />
                       </label>
                       <label className="space-y-1 sm:col-span-2">
-                        <span className="text-xs font-semibold text-[var(--ink)]">Industry</span>
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Industry</span>
                         <select
                           value={siteIndustry}
                           onChange={(e) => setSiteIndustry(e.target.value)}
-                          className="bc-input !py-2 !text-xs"
+                          className="bc-input !py-1.5 !text-xs"
                         >
-                          <option value="trade">Trade / Services</option>
-                          <option value="shop">Online Shop</option>
-                          <option value="salon">Salon / Bookings</option>
-                          <option value="cafe">Café / Events</option>
-                          <option value="agency">Studio / Agency</option>
+                          <option value="trade">Trade</option>
+                          <option value="shop">Shop</option>
+                          <option value="salon">Salon</option>
+                          <option value="cafe">Café</option>
+                          <option value="agency">Studio</option>
                         </select>
                       </label>
                       <label className="space-y-1 sm:col-span-2">
-                        <span className="text-xs font-semibold text-[var(--ink)]">Style Preset</span>
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Preset</span>
                         <select
                           value={sitePreset}
                           onChange={(e) => setSitePreset(e.target.value)}
-                          className="bc-input !py-2 !text-xs"
+                          className="bc-input !py-1.5 !text-xs"
                         >
-                          <option value="">Industry Default</option>
-                          <option value="editorial-light">Editorial Light</option>
+                          <option value="">Default</option>
+                          <option value="editorial-light">Editorial</option>
                           <option value="warm-craft">Warm Craft</option>
-                          <option value="swiss-minimal">Swiss Minimal</option>
-                          <option value="modern-saas">Modern Studio</option>
-                          <option value="dark-studio">Dark Studio</option>
-                          <option value="bold-brutalist">Bold Statement</option>
+                          <option value="swiss-minimal">Swiss</option>
+                          <option value="modern-saas">Modern</option>
+                          <option value="dark-studio">Dark</option>
+                          <option value="bold-brutalist">Bold</option>
                         </select>
                       </label>
                       <label className="space-y-1 sm:col-span-2">
-                        <span className="text-xs font-semibold text-[var(--ink)]">Plan</span>
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Plan</span>
                         <select
                           value={sitePlan}
                           onChange={(e) => setSitePlan(e.target.value as any)}
-                          className="bc-input !py-2 !text-xs"
+                          className="bc-input !py-1.5 !text-xs"
                         >
-                          <option value="essential">Essential (£49/mo)</option>
+                          <option value="essential">Essential</option>
                           <option value="professional">Professional</option>
-                          <option value="commerce">Shop (£74/mo)</option>
-                          <option value="growth">Growth (£129/mo)</option>
+                          <option value="commerce">Shop</option>
+                          <option value="growth">Growth</option>
                         </select>
                       </label>
-                      <div className="flex gap-2 sm:col-span-2">
-                        <button type="submit" disabled={busy} className="bc-btn-primary w-full !py-2 !text-xs">
+                      <div className="sm:col-span-2">
+                        <button type="submit" disabled={busy} className="bc-btn-primary w-full !py-1.5 !text-xs">
                           Create
                         </button>
                       </div>
@@ -1020,13 +980,13 @@ export function AdminWorkspace({
                 ) : null}
               </AnimatePresence>
 
-              {/* Multi-Site Hosting Cards */}
+              {/* Dense Hosting List */}
               {filteredFleet.length === 0 ? (
-                <div className="bc-surface rounded-2xl p-10 text-center text-sm text-[var(--ink-muted)]">
-                  No hosted sites match this filter. Click <strong>New Site</strong> to spin one up.
+                <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
+                  No sites found.
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <div className="bc-surface divide-y divide-[var(--border)] overflow-hidden rounded-2xl">
                   {filteredFleet.map((site) => {
                     const isRunning = site.runtime?.state === 'running';
                     const isSelected = selectedSite?.id === site.id;
@@ -1037,45 +997,30 @@ export function AdminWorkspace({
                       <div
                         key={site.id}
                         onClick={() => setSelectedSiteId(site.id)}
-                        className={`bc-surface cursor-pointer rounded-2xl p-5 transition-all ${
-                          isSelected ? 'ring-2 ring-[var(--accent-text)]' : ''
+                        className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors ${
+                          isSelected
+                            ? 'bg-[var(--accent-soft)]/50'
+                            : 'hover:bg-[var(--surface-elevated)]/60'
                         }`}
                       >
-                        <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
-                          {/* Left: Site identity + Live Runtime Telemetry */}
-                          <div className="min-w-0 space-y-2">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  isRunning
-                                    ? 'bg-[var(--accent-soft)] text-[var(--success)]'
-                                    : site.runtime?.state === 'errored'
-                                      ? 'bg-[var(--accent-soft)] text-[var(--danger)]'
-                                      : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
-                                }`}
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    isRunning
-                                      ? 'animate-pulse bg-[var(--success)]'
-                                      : site.runtime?.state === 'errored'
-                                        ? 'bg-[var(--danger)]'
-                                        : 'bg-[var(--ink-subtle)]'
-                                  }`}
-                                />
-                                {isRunning
-                                  ? 'Running'
-                                  : site.runtime?.state === 'sleeping'
-                                    ? 'Sleeping'
-                                    : site.runtime?.state === 'errored'
-                                      ? 'Error'
-                                      : 'Stopped'}
-                              </span>
-
-                              <h3 className="truncate text-base font-semibold text-[var(--ink)]">
+                        {/* Left: Status dot + Name + compact badges */}
+                        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                          <span
+                            title={isRunning ? `Running (${formatUptime(site.runtime?.startedAt)})` : site.runtime?.state || 'stopped'}
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              isRunning
+                                ? 'animate-pulse bg-[var(--success)]'
+                                : site.runtime?.state === 'errored'
+                                  ? 'bg-[var(--danger)]'
+                                  : 'bg-[var(--ink-subtle)]/40'
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-sm font-semibold text-[var(--ink)]">
                                 {site.name}
-                              </h3>
-                              <span className="font-mono-label text-xs text-[var(--ink-subtle)]">
+                              </span>
+                              <span className="font-mono-label hidden text-[11px] text-[var(--ink-subtle)] sm:inline">
                                 /{site.slug}
                               </span>
                               {site.isTemplate ? (
@@ -1084,136 +1029,125 @@ export function AdminWorkspace({
                                 </span>
                               ) : null}
                             </div>
-
-                            {/* Telemetry Pills */}
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--ink-muted)]">
-                              <span className="font-mono-label">
-                                Port:{' '}
-                                <strong className="text-[var(--ink)]">
-                                  {livePort ? `:${livePort}` : 'Unassigned'}
-                                </strong>
-                              </span>
-                              <span>
-                                Build:{' '}
-                                <strong
-                                  className={
-                                    site.hasBuild ? 'text-[var(--success)]' : 'text-[var(--warning)]'
-                                  }
-                                >
-                                  {site.hasBuild ? 'Built' : 'Needs Build'}
-                                </strong>
-                              </span>
-                              <span>
-                                Policy:{' '}
-                                <strong className="text-[var(--ink)]">
-                                  {site.status === 'active' || site.status === 'buyout_grace'
-                                    ? 'Always-On'
-                                    : 'Auto-Sleep (15m)'}
-                                </strong>
-                              </span>
-                              <span>
-                                Status: <strong className="text-[var(--ink)]">{site.status}</strong> ·{' '}
-                                {site.planTier}
-                              </span>
-                              {isRunning && site.runtime?.pid ? (
-                                <span className="font-mono-label text-[var(--ink-subtle)]">
-                                  PID {site.runtime.pid} · up {formatUptime(site.runtime.startedAt)}
-                                </span>
-                              ) : null}
-                            </div>
                           </div>
 
-                          {/* Right: Inline Hosting + Tab Controls (Zero Page Jumps) */}
-                          <div
-                            className="flex flex-wrap items-center gap-2"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {isRunning ? (
-                              <>
-                                <a
-                                  href={site.runtime?.url || `/preview/${site.slug}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                                >
-                                  <ExternalLink className="h-3.5 w-3.5" />
-                                  Live
-                                </a>
-                                <button
-                                  type="button"
-                                  disabled={Boolean(busyAct)}
-                                  onClick={() => handleRuntimeAction(site, 'stop')}
-                                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs text-[var(--danger)]"
-                                >
-                                  <Square className="h-3 w-3" />
-                                  Stop
-                                </button>
-                              </>
-                            ) : (
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <span className="font-mono-label rounded-md bg-[var(--bg)] px-2 py-0.5 text-[var(--ink-muted)]">
+                              {livePort ? `:${livePort}` : '—'}
+                            </span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 font-medium ${
+                                site.hasBuild
+                                  ? 'bg-[var(--bg)] text-[var(--success)]'
+                                  : 'bg-[var(--bg)] text-[var(--warning)]'
+                              }`}
+                            >
+                              {site.hasBuild ? 'Built' : 'Unbuilt'}
+                            </span>
+                            <span className="hidden rounded-md bg-[var(--bg)] px-2 py-0.5 text-[var(--ink-muted)] md:inline">
+                              {site.status}
+                            </span>
+                            <span className="hidden rounded-md bg-[var(--bg)] px-2 py-0.5 text-[var(--ink-subtle)] lg:inline">
+                              {site.planTier}
+                            </span>
+                            {isRunning && site.runtime?.startedAt ? (
+                              <span className="hidden font-mono-label text-[10px] text-[var(--ink-subtle)] xl:inline">
+                                {formatUptime(site.runtime.startedAt)}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Right: Compact Icon Controls */}
+                        <div
+                          className="flex items-center gap-1.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {isRunning ? (
+                            <>
+                              <a
+                                href={site.runtime?.url || `/preview/${site.slug}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open live"
+                                className="bc-btn-outline !p-1.5"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
                               <button
                                 type="button"
                                 disabled={Boolean(busyAct)}
-                                onClick={() => handleRuntimeAction(site, 'start')}
-                                className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
+                                onClick={() => handleRuntimeAction(site, 'stop')}
+                                title="Stop"
+                                className="bc-btn-outline !p-1.5 text-[var(--danger)]"
                               >
-                                {busyAct === 'start' ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <Play className="h-3.5 w-3.5" />
-                                )}
-                                Start
+                                <Square className="h-3.5 w-3.5" />
                               </button>
-                            )}
-
+                            </>
+                          ) : (
                             <button
                               type="button"
                               disabled={Boolean(busyAct)}
-                              onClick={() => handleRuntimeAction(site, 'build-and-launch')}
-                              className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                              onClick={() => handleRuntimeAction(site, 'start')}
+                              title="Start"
+                              className="bc-btn-outline !p-1.5"
                             >
-                              {busyAct === 'build-and-launch' ? (
+                              {busyAct === 'start' ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
-                                <Rocket className="h-3.5 w-3.5" />
+                                <Play className="h-3.5 w-3.5" />
                               )}
-                              {busyAct === 'build-and-launch' ? 'Building...' : 'Build & Launch'}
                             </button>
+                          )}
 
-                            <div className="mx-1 hidden h-5 w-px bg-[var(--border)] sm:block" />
+                          <button
+                            type="button"
+                            disabled={Boolean(busyAct)}
+                            onClick={() => handleRuntimeAction(site, 'build-and-launch')}
+                            title="Build & Launch"
+                            className="bc-btn-primary !p-1.5"
+                          >
+                            {busyAct === 'build-and-launch' ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Rocket className="h-3.5 w-3.5" />
+                            )}
+                          </button>
 
-                            <button
-                              type="button"
-                              onClick={() => jumpToSiteTab(site.id, 'builder')}
-                              className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                            >
-                              <Wand2 className="h-3.5 w-3.5" />
-                              Builder
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => jumpToSiteTab(site.id, 'domains')}
-                              className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                            >
-                              <Globe className="h-3.5 w-3.5" />
-                              Domain
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => jumpToSiteTab(site.id, 'database')}
-                              className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                            >
-                              <Database className="h-3.5 w-3.5" />
-                              DB
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => jumpToSiteTab(site.id, 'settings')}
-                              className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                            >
-                              <Settings className="h-3.5 w-3.5" />
-                              Settings
-                            </button>
-                          </div>
+                          <div className="mx-1 h-4 w-px bg-[var(--border)]" />
+
+                          <button
+                            type="button"
+                            onClick={() => jumpToSiteTab(site.id, 'builder')}
+                            title="Builder"
+                            className="bc-btn-outline !p-1.5"
+                          >
+                            <Wand2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpToSiteTab(site.id, 'domains')}
+                            title="Domains"
+                            className="bc-btn-outline !p-1.5"
+                          >
+                            <Globe className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpToSiteTab(site.id, 'database')}
+                            title="Database"
+                            className="bc-btn-outline !p-1.5"
+                          >
+                            <Database className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => jumpToSiteTab(site.id, 'settings')}
+                            title="Settings"
+                            className="bc-btn-outline !p-1.5"
+                          >
+                            <Settings className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
                     );
@@ -1223,18 +1157,18 @@ export function AdminWorkspace({
             </div>
           ) : null}
 
-          {/* TAB 2: INLINE VISUAL SITE BUILDER */}
+          {/* TAB 2: INLINE BUILDER */}
           {activeTab === 'builder' ? (
             selectedSite ? (
               <InlineBuilderTab site={selectedSite} onRuntimeChange={updateSiteRuntimeLocal} />
             ) : (
-              <div className="bc-surface rounded-2xl p-10 text-center text-sm text-[var(--ink-muted)]">
-                Create or select a site on the Hosting &amp; Fleet tab to open the inline Builder.
+              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
+                Select a site first.
               </div>
             )
           ) : null}
 
-          {/* TAB 3: INLINE DOMAINS & SSL */}
+          {/* TAB 3: INLINE DOMAINS */}
           {activeTab === 'domains' ? (
             selectedSite ? (
               <AdminDomainControlPlane
@@ -1244,13 +1178,13 @@ export function AdminWorkspace({
                 embedded
               />
             ) : (
-              <div className="bc-surface rounded-2xl p-10 text-center text-sm text-[var(--ink-muted)]">
-                Select a site to manage its domain, Cloudflare SSL, and offsite R2 backups.
+              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
+                Select a site first.
               </div>
             )
           ) : null}
 
-          {/* TAB 4: INLINE DATABASE & SNAPSHOTS */}
+          {/* TAB 4: INLINE DATABASE */}
           {activeTab === 'database' ? (
             selectedSite ? (
               <AdminDatabaseInspector
@@ -1259,23 +1193,23 @@ export function AdminWorkspace({
                 embedded
               />
             ) : (
-              <div className="bc-surface rounded-2xl p-10 text-center text-sm text-[var(--ink-muted)]">
-                Select a site to inspect its SQLite database tables and snapshots.
+              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
+                Select a site first.
               </div>
             )
           ) : null}
 
-          {/* TAB 5: INLINE SITE SETTINGS, ACCESS & SECRETS */}
+          {/* TAB 5: INLINE SETTINGS */}
           {activeTab === 'settings' ? (
             selectedSite ? (
-              <div className="grid gap-6 lg:grid-cols-12">
-                {/* Left: General Site Settings & Hosting Lifecycle */}
-                <div className="space-y-6 lg:col-span-6">
-                  <form onSubmit={handleSaveSiteSettings} className="bc-surface space-y-4 rounded-2xl p-6">
+              <div className="grid gap-4 lg:grid-cols-12">
+                {/* Left: Site Config & Claim */}
+                <div className="space-y-4 lg:col-span-6">
+                  <form onSubmit={handleSaveSiteSettings} className="bc-surface space-y-3.5 rounded-2xl p-5">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
-                        <Settings className="h-4 w-4" />
-                        <span>Site &amp; Hosting Configuration · {selectedSite.name}</span>
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                        <Settings className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                        <span>General</span>
                       </div>
                       <Link
                         href={`/preview/${selectedSite.slug}`}
@@ -1286,161 +1220,155 @@ export function AdminWorkspace({
                       </Link>
                     </div>
 
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-[var(--ink)]">Display Name</span>
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-[var(--ink-muted)]">Name</span>
                       <input
                         required
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="bc-input"
+                        className="bc-input !py-1.5 !text-xs"
                       />
                     </label>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="space-y-1.5">
-                        <span className="text-xs font-semibold text-[var(--ink)]">
-                          Hosting Lifecycle Status
-                        </span>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="space-y-1">
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Status</span>
                         <select
                           value={editStatus}
                           onChange={(e) => setEditStatus(e.target.value)}
-                          className="bc-input"
+                          className="bc-input !py-1.5 !text-xs"
                         >
-                          <option value="draft">draft (hidden internal · auto-sleep)</option>
-                          <option value="staging">staging (client preview · auto-sleep)</option>
-                          <option value="active">active (live · always-on)</option>
-                          <option value="past_due">past_due (14-day grace)</option>
-                          <option value="buyout_grace">buyout_grace (14-day handover)</option>
-                          <option value="suspended">suspended (stopped)</option>
+                          <option value="draft">Draft</option>
+                          <option value="staging">Staging</option>
+                          <option value="active">Active (Always-On)</option>
+                          <option value="past_due">Past due</option>
+                          <option value="buyout_grace">Buyout grace</option>
+                          <option value="suspended">Suspended</option>
                         </select>
                       </label>
 
-                      <label className="space-y-1.5">
-                        <span className="text-xs font-semibold text-[var(--ink)]">Plan Tier</span>
+                      <label className="space-y-1">
+                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Plan</span>
                         <select
                           value={editPlanTier}
                           onChange={(e) => setEditPlanTier(e.target.value)}
-                          className="bc-input"
+                          className="bc-input !py-1.5 !text-xs"
                         >
                           <option value="starter">Starter</option>
-                          <option value="essential">Essential (£49/mo)</option>
+                          <option value="essential">Essential</option>
                           <option value="professional">Professional</option>
-                          <option value="commerce">Shop (£74/mo)</option>
-                          <option value="growth">Growth (£129/mo)</option>
+                          <option value="commerce">Shop</option>
+                          <option value="growth">Growth</option>
                         </select>
                       </label>
                     </div>
 
-                    <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--ink-muted)]">
+                    <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-muted)]">
                       <input
                         type="checkbox"
                         checked={editIsTemplate}
                         onChange={(e) => setEditIsTemplate(e.target.checked)}
-                        className="h-4 w-4 rounded accent-[var(--accent)]"
+                        className="h-3.5 w-3.5 rounded accent-[var(--accent)]"
                       />
-                      <span>Mark as reusable Agency Template</span>
+                      <span>Template</span>
                     </label>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <button type="submit" disabled={busy} className="bc-btn-primary !text-xs">
-                        Save Site Settings
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                        Save
                       </button>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex gap-1.5">
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleCloneSite(selectedSite, false)}
-                          className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                          className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
                         >
                           <Copy className="h-3.5 w-3.5" />
-                          Duplicate
+                          Clone
                         </button>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleCloneSite(selectedSite, true)}
-                          className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                          className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
                         >
                           <BookmarkPlus className="h-3.5 w-3.5" />
-                          Save Template
+                          Template
                         </button>
                       </div>
                     </div>
                   </form>
 
-                  {/* 1-Click Client Claim Link */}
-                  <div className="bc-surface space-y-4 rounded-2xl p-6">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
-                      <Link2 className="h-4 w-4" />
-                      <span>1-Click Client Claim &amp; Access</span>
+                  {/* Client Claim Link */}
+                  <div className="bc-surface space-y-3 rounded-2xl p-5">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                      <Link2 className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                      <span>Client Claim Link</span>
                     </div>
-                    <form onSubmit={handleIssueClaim} className="space-y-3">
+                    <form onSubmit={handleIssueClaim} className="flex flex-wrap gap-2">
                       <input
                         type="email"
                         required
                         value={claimEmail}
                         onChange={(e) => setClaimEmail(e.target.value)}
                         placeholder="client@business.co.uk"
-                        className="bc-input"
+                        className="bc-input flex-1 !py-1.5 !text-xs"
                       />
                       <select
                         value={claimRole}
                         onChange={(e) => setClaimRole(e.target.value as 'owner' | 'staff')}
-                        className="bc-input"
+                        className="bc-input w-28 !py-1.5 !text-xs"
                       >
-                        <option value="owner">Owner (Full Workspace + Billing)</option>
-                        <option value="staff">Staff (Assigned Modules)</option>
+                        <option value="owner">Owner</option>
+                        <option value="staff">Staff</option>
                       </select>
-                      <button type="submit" disabled={busy} className="bc-btn-primary w-full !text-xs">
-                        Generate Claim &amp; Activate Link
+                      <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                        Generate
                       </button>
                     </form>
 
                     {latestClaimUrl ? (
-                      <div className="rounded-xl bg-[var(--bg)] p-3.5">
-                        <p className="text-[11px] font-semibold text-[var(--success)]">
-                          Claim URL ready
-                        </p>
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <input
-                            readOnly
-                            value={latestClaimUrl}
-                            className="bc-input !py-1.5 font-mono-label !text-[11px]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(latestClaimUrl);
-                              toast.success('Copied claim URL');
-                            }}
-                            className="bc-btn-outline shrink-0 !px-2.5 !py-1.5 !text-xs"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                      <div className="flex items-center gap-2 rounded-xl bg-[var(--bg)] p-2.5">
+                        <input
+                          readOnly
+                          value={latestClaimUrl}
+                          className="bc-input !py-1 font-mono-label !text-[11px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(latestClaimUrl);
+                            toast.success('Copied claim URL');
+                          }}
+                          title="Copy"
+                          className="bc-btn-outline shrink-0 !p-1.5"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     ) : null}
                   </div>
                 </div>
 
-                {/* Right: Encrypted Secrets Vault + Platform Billing Sweep */}
-                <div className="space-y-6 lg:col-span-6">
-                  <div className="bc-surface space-y-4 rounded-2xl p-6">
+                {/* Right: Secrets + Lifecycle Sweep */}
+                <div className="space-y-4 lg:col-span-6">
+                  <div className="bc-surface space-y-3 rounded-2xl p-5">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
-                        <KeyRound className="h-4 w-4" />
-                        <span>Encrypted Secrets Vault · {selectedSite.name}</span>
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                        <KeyRound className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                        <span>Secrets</span>
                       </div>
                       <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                        AES-256-GCM
+                        AES-256
                       </span>
                     </div>
 
-                    <form onSubmit={handleSaveSecret} className="space-y-3">
+                    <form onSubmit={handleSaveSecret} className="space-y-2.5">
                       <select
                         value={secretName}
                         onChange={(e) => setSecretName(e.target.value)}
-                        className="bc-input"
+                        className="bc-input !py-1.5 !text-xs"
                       >
                         <option value="STRIPE_CONNECT_ACCOUNT_ID">STRIPE_CONNECT_ACCOUNT_ID</option>
                         <option value="RESEND_API_KEY">RESEND_API_KEY</option>
@@ -1448,103 +1376,90 @@ export function AdminWorkspace({
                         <option value="TURNSTILE_SECRET_KEY">TURNSTILE_SECRET_KEY</option>
                         <option value="CLOUDFLARE_ANALYTICS_TOKEN">CLOUDFLARE_ANALYTICS_TOKEN</option>
                       </select>
-                      <input
-                        type="password"
-                        required
-                        value={secretVal}
-                        onChange={(e) => setSecretVal(e.target.value)}
-                        placeholder="Paste secret value (encrypted at rest)..."
-                        className="bc-input"
-                      />
-                      <button type="submit" disabled={busy} className="bc-btn-primary w-full !text-xs">
-                        Encrypt &amp; Store Secret
-                      </button>
+                      <div className="flex gap-2">
+                        <input
+                          type="password"
+                          required
+                          value={secretVal}
+                          onChange={(e) => setSecretVal(e.target.value)}
+                          placeholder="Secret value..."
+                          className="bc-input flex-1 !py-1.5 !text-xs"
+                        />
+                        <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                          Store
+                        </button>
+                      </div>
                     </form>
 
-                    <div className="space-y-2 border-t border-[var(--border)] pt-4">
-                      <p className="text-xs font-semibold text-[var(--ink-muted)]">
-                        Stored keys ({secretKeys.length})
-                      </p>
-                      {secretKeys.length === 0 ? (
-                        <p className="text-xs text-[var(--ink-subtle)]">
-                          No encrypted secrets stored for this site yet.
-                        </p>
-                      ) : (
-                        secretKeys.map((row) => (
+                    {secretKeys.length > 0 ? (
+                      <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
+                        {secretKeys.map((row) => (
                           <div
                             key={row.id}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)] px-3.5 py-2.5 text-xs"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)] px-3 py-2 text-xs"
                           >
                             <span className="font-mono-label text-[var(--ink)]">{row.keyName}</span>
                             <button
                               type="button"
                               onClick={() => handleDeleteSecret(row.keyName)}
-                              className="inline-flex cursor-pointer items-center gap-1 text-[var(--danger)] hover:underline"
+                              title="Remove"
+                              className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--danger)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                              Remove
                             </button>
                           </div>
-                        ))
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-[var(--ink-subtle)]">No keys stored.</p>
+                    )}
                   </div>
 
-                  {/* Platform Hosting Lifecycle Sweep */}
-                  <div className="bc-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6">
-                    <div>
-                      <h3 className="text-sm font-semibold text-[var(--ink)]">
-                        Billing &amp; Grace Period Enforcement
-                      </h3>
-                      <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                        Auto-suspends sites whose 14-day past-due or buyout handover window expired.
-                      </p>
-                    </div>
+                  {/* Lifecycle Sweep */}
+                  <div className="bc-surface flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
+                    <span
+                      title="Auto-suspends sites whose 14-day past-due or buyout handover window expired."
+                      className="text-xs font-semibold text-[var(--ink)]"
+                    >
+                      Billing Grace Sweep
+                    </span>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={runBillingLifecycleSweep}
-                      className="bc-btn-outline !text-xs"
+                      className="bc-btn-outline !px-3 !py-1.5 !text-xs"
                     >
-                      Run Lifecycle Sweep
+                      Run Sweep
                     </button>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="bc-surface rounded-2xl p-10 text-center text-sm text-[var(--ink-muted)]">
-                Select a site to configure its hosting settings, client access links, and secrets.
+              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
+                Select a site first.
               </div>
             )
           ) : null}
 
           {/* TAB 6: ORDERS & LEADS */}
           {activeTab === 'orders' ? (
-            <div className="space-y-6">
-              {/* Customer Orders */}
-              <section className="bc-surface rounded-2xl p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
-                      <Sparkles className="h-4 w-4" />
-                      <span>Customer Orders &amp; Specifications ({orders.length})</span>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                      Paid orders create a hidden internal draft for you to polish in the Builder.
-                      Customers never see a draft until you click Send to Customer.
-                    </p>
+            <div className="space-y-4">
+              {/* Orders */}
+              <section className="bc-surface rounded-2xl p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                    <span>Orders ({orders.length})</span>
                   </div>
-                  <Link href="/start" className="bc-btn-outline !px-3.5 !py-1.5 !text-xs">
-                    Preview Order Flow
+                  <Link href="/start" className="bc-btn-outline !px-2.5 !py-1 !text-xs">
+                    /start
                   </Link>
                 </div>
 
                 {orders.length === 0 ? (
-                  <p className="mt-5 rounded-xl bg-[var(--bg)] p-5 text-xs text-[var(--ink-muted)]">
-                    No website orders submitted yet.
-                  </p>
+                  <p className="mt-4 text-xs text-[var(--ink-subtle)]">No orders yet.</p>
                 ) : (
-                  <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                  <div className="mt-4 grid gap-3 lg:grid-cols-2">
                     {orders.map((ord) => {
                       const isHiddenDraft =
                         Boolean(ord.siteSlug) && (!ord.siteStatus || ord.siteStatus === 'draft');
@@ -1554,33 +1469,26 @@ export function AdminWorkspace({
                         ord.siteStatus !== 'draft';
 
                       return (
-                        <div key={ord.id} className="rounded-2xl bg-[var(--bg)] p-5">
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-base font-semibold text-[var(--ink)]">
+                        <div key={ord.id} className="space-y-2.5 rounded-xl bg-[var(--bg)] p-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <h3 className="truncate text-sm font-semibold text-[var(--ink)]">
                                   {ord.businessName}
                                 </h3>
-                                <span
-                                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                                    ord.paymentStatus === 'paid'
-                                      ? 'bg-[var(--accent-soft)] text-[var(--success)]'
-                                      : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
-                                  }`}
-                                >
-                                  {ord.paymentStatus}
+                                <span className="font-mono-label text-[11px] font-semibold text-[var(--ink)]">
+                                  £{ord.dueTodayGbp}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                              <p className="truncate text-[11px] text-[var(--ink-muted)]">
                                 {ord.customerName} · {ord.customerEmail}
-                                {ord.customerPhone ? ` · ${ord.customerPhone}` : ''}
                               </p>
                             </div>
 
                             <select
                               value={ord.paymentStatus}
                               onChange={(e) => handleUpdateOrderStatus(ord.id, e.target.value)}
-                              className="rounded-lg bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
+                              className="rounded-lg bg-[var(--surface)] px-2 py-1 text-[11px] font-medium text-[var(--ink)]"
                             >
                               {['paid', 'reserved', 'pending_quote', 'cancelled'].map((st) => (
                                 <option key={st} value={st}>
@@ -1590,17 +1498,17 @@ export function AdminWorkspace({
                             </select>
                           </div>
 
-                          <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-                            <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-medium text-[var(--ink)]">
-                              £{ord.buildPriceGbp} build + £{ord.monthlyPriceGbp}/mo (£{ord.dueTodayGbp} today)
+                          <div className="flex flex-wrap gap-1 text-[10px]">
+                            <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[var(--ink-muted)]">
+                              £{ord.buildPriceGbp} + £{ord.monthlyPriceGbp}/mo
                             </span>
-                            <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-muted)]">
+                            <span className="rounded-full bg-[var(--surface)] px-2 py-0.5 text-[var(--ink-muted)]">
                               {ord.industry} · {ord.presetId}
                             </span>
                             {ord.selectedModules.map((mod) => (
                               <span
                                 key={mod}
-                                className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-semibold text-[var(--accent-text)]"
+                                className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 font-semibold text-[var(--accent-text)]"
                               >
                                 +{mod}
                               </span>
@@ -1608,40 +1516,37 @@ export function AdminWorkspace({
                           </div>
 
                           {ord.businessSummary ? (
-                            <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+                            <p className="line-clamp-2 text-[11px] text-[var(--ink-muted)]">
                               {ord.businessSummary}
                             </p>
                           ) : null}
 
                           {ord.customRequest ? (
-                            <div className="mt-3 rounded-xl bg-[var(--accent-soft)] p-3 text-xs">
-                              <span className="font-semibold text-[var(--accent-text)]">
-                                Custom Request:
-                              </span>{' '}
-                              <span className="text-[var(--ink)]">{ord.customRequest}</span>
-                            </div>
+                            <p className="line-clamp-2 rounded-lg bg-[var(--accent-soft)] px-2.5 py-1.5 text-[11px] text-[var(--ink)]">
+                              {ord.customRequest}
+                            </p>
                           ) : null}
 
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                             {isShared && ord.siteSlug ? (
                               <>
-                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--success)]">
                                   <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Sent to customer (/{ord.siteSlug} · {ord.siteStatus})
+                                  /{ord.siteSlug}
                                 </span>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => jumpToSiteTab(ord.siteSlug!, 'builder')}
-                                    className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                                    className="bc-btn-primary !px-2.5 !py-1 !text-[11px]"
                                   >
-                                    <Wand2 className="h-3.5 w-3.5" />
-                                    Edit in Builder
+                                    <Wand2 className="h-3 w-3" />
+                                    Builder
                                   </button>
                                   <Link
                                     href={`/preview/${ord.siteSlug}`}
                                     target="_blank"
-                                    className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                                    className="bc-btn-outline !px-2.5 !py-1 !text-[11px]"
                                   >
                                     Preview
                                   </Link>
@@ -1649,56 +1554,50 @@ export function AdminWorkspace({
                               </>
                             ) : isHiddenDraft && ord.siteSlug ? (
                               <>
-                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-muted)]">
+                                <span className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
                                   <EyeOff className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                                  Hidden internal draft (/{ord.siteSlug})
+                                  Draft · /{ord.siteSlug}
                                 </span>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => jumpToSiteTab(ord.siteSlug!, 'builder')}
-                                    className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                                    className="bc-btn-outline !px-2.5 !py-1 !text-[11px]"
                                   >
-                                    <Wand2 className="h-3.5 w-3.5" />
-                                    Polish in Builder
+                                    <Wand2 className="h-3 w-3" />
+                                    Builder
                                   </button>
                                   <button
                                     type="button"
                                     disabled={provisioningOrderId === ord.id}
                                     onClick={() => handleProvisionFromOrder(ord, true)}
-                                    className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                                    className="bc-btn-primary !px-2.5 !py-1 !text-[11px]"
                                   >
-                                    <Send className="h-3.5 w-3.5" />
-                                    {provisioningOrderId === ord.id
-                                      ? 'Sending...'
-                                      : 'Send to Customer'}
+                                    <Send className="h-3 w-3" />
+                                    {provisioningOrderId === ord.id ? 'Sending' : 'Send'}
                                   </button>
                                 </div>
                               </>
                             ) : (
                               <>
-                                <span className="text-xs text-[var(--ink-subtle)]">
-                                  Awaiting studio draft
-                                </span>
-                                <div className="flex flex-wrap gap-2">
+                                <span className="text-[11px] text-[var(--ink-subtle)]">Pending</span>
+                                <div className="flex gap-1.5">
                                   <button
                                     type="button"
                                     disabled={provisioningOrderId === ord.id}
                                     onClick={() => handleProvisionFromOrder(ord, false)}
-                                    className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                                    className="bc-btn-outline !px-2.5 !py-1 !text-[11px]"
                                   >
-                                    <Wand2 className="h-3.5 w-3.5" />
-                                    {provisioningOrderId === ord.id
-                                      ? 'Creating...'
-                                      : 'Create Hidden Draft'}
+                                    <Wand2 className="h-3 w-3" />
+                                    Draft
                                   </button>
                                   <button
                                     type="button"
                                     disabled={provisioningOrderId === ord.id}
                                     onClick={() => handleProvisionFromOrder(ord, true)}
-                                    className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                                    className="bc-btn-primary !px-2.5 !py-1 !text-[11px]"
                                   >
-                                    <Send className="h-3.5 w-3.5" />
+                                    <Send className="h-3 w-3" />
                                     Create &amp; Send
                                   </button>
                                 </div>
@@ -1712,24 +1611,24 @@ export function AdminWorkspace({
                 )}
               </section>
 
-              {/* Enquiries Inbox */}
-              <section className="bc-surface rounded-2xl p-6">
-                <h3 className="text-sm font-semibold text-[var(--ink)]">
-                  Studio Enquiries ({enquiries.length})
+              {/* Enquiries */}
+              <section className="bc-surface rounded-2xl p-5">
+                <h3 className="text-xs font-semibold text-[var(--ink)]">
+                  Enquiries ({enquiries.length})
                 </h3>
                 {enquiries.length === 0 ? (
-                  <p className="mt-4 text-xs text-[var(--ink-muted)]">No enquiries yet.</p>
+                  <p className="mt-3 text-xs text-[var(--ink-subtle)]">No enquiries.</p>
                 ) : (
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  <div className="mt-3 grid gap-2.5 md:grid-cols-2">
                     {enquiries.map((enq) => (
-                      <div key={enq.id} className="rounded-xl bg-[var(--bg)] p-4 text-xs">
+                      <div key={enq.id} className="rounded-xl bg-[var(--bg)] p-3.5 text-xs">
                         <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="font-semibold text-[var(--ink)]">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[var(--ink)]">
                               {enq.businessName || enq.name}
                             </p>
-                            <p className="text-[var(--ink-muted)]">
-                              {enq.name} · {enq.email}
+                            <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                              {enq.email}
                             </p>
                           </div>
                           <select
@@ -1745,7 +1644,9 @@ export function AdminWorkspace({
                           </select>
                         </div>
                         {enq.message ? (
-                          <p className="mt-2 leading-relaxed text-[var(--ink-muted)]">{enq.message}</p>
+                          <p className="mt-1.5 line-clamp-2 text-[11px] text-[var(--ink-muted)]">
+                            {enq.message}
+                          </p>
                         ) : null}
                       </div>
                     ))}

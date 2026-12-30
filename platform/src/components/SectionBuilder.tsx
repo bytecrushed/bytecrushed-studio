@@ -605,16 +605,16 @@ export function SectionBuilder({
                   </div>
 
                   {/* Add Section Picker */}
-                  <div className="mt-3 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2.5">
+                  <div className="mt-3 space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="block text-[11px] text-[var(--ink-muted)]">Add any block to this page</label>
+                      <label className="block text-[10px] font-medium text-[var(--ink-muted)]">Add block</label>
                       <Link
                         href="/admin/blocks"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+                        className="text-[10px] font-medium text-[var(--accent-text)] hover:underline"
                       >
-                        Browse library ↗
+                        Library ↗
                       </Link>
                     </div>
                     <div className="flex gap-1.5">
@@ -642,12 +642,12 @@ export function SectionBuilder({
               </>
             ) : (
               /* Style Presets & Fine-Tune Knobs */
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div>
                   <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                    7 Deep Style Presets
+                    Presets
                   </p>
-                  <div className="mt-2 grid gap-2">
+                  <div className="mt-2 grid gap-1.5">
                     {STYLE_PRESET_LIST.map((preset: any) => {
                       const active = theme.presetId === preset.id;
                       const swatch = preset.palettes[preset.defaultMode];
@@ -668,7 +668,7 @@ export function SectionBuilder({
                               paletteOverrides: {}
                             })
                           }
-                          className={`rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+                          className={`cursor-pointer rounded-lg border px-2.5 py-2 text-left transition-colors ${
                             active
                               ? 'border-[var(--accent)] bg-[var(--bg)]'
                               : 'border-[var(--border)] bg-[var(--bg)]/40 hover:border-[var(--border-strong)]'
@@ -686,20 +686,15 @@ export function SectionBuilder({
                               ))}
                             </div>
                           </div>
-                          <p className="mt-1 text-[11px] leading-snug text-[var(--ink-muted)]">
-                            {preset.tagline}
-                          </p>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Fine-Tune Knobs */}
-                <div className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                    Fine-Tune Knobs (0ms Live)
-                  </p>
+                {/* Theme Controls */}
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3.5">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">Theme</p>
 
                   <label className="block space-y-1 text-xs">
                     <span className="text-[var(--ink-muted)]">Mode</span>
@@ -714,13 +709,13 @@ export function SectionBuilder({
                   </label>
 
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Font Pairing</span>
+                    <span className="text-[var(--ink-muted)]">Fonts</span>
                     <select
                       value={theme.fontPairing || ''}
                       onChange={(e) => setTheme({ ...theme, fontPairing: e.target.value || null })}
                       className="bc-input !py-1.5 !text-xs"
                     >
-                      <option value="">Preset Default ({resolvedTheme.fonts.name})</option>
+                      <option value="">Default ({resolvedTheme.fonts.name})</option>
                       {Object.values(FONT_PAIRINGS).map((fp: any) => (
                         <option key={fp.id} value={fp.id}>
                           {fp.name}
@@ -741,7 +736,7 @@ export function SectionBuilder({
                         <option value="none">Sharp</option>
                         <option value="subtle">Subtle</option>
                         <option value="rounded">Rounded</option>
-                        <option value="pill">Soft Pill</option>
+                        <option value="pill">Pill</option>
                       </select>
                     </label>
                     <label className="block space-y-1 text-xs">
@@ -755,13 +750,13 @@ export function SectionBuilder({
                         <option value="none">Flat</option>
                         <option value="soft">Soft</option>
                         <option value="elevated">Elevated</option>
-                        <option value="hard">Hard Offset</option>
+                        <option value="hard">Hard</option>
                       </select>
                     </label>
                   </div>
 
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Accent Colour Override</span>
+                    <span className="text-[var(--ink-muted)]">Accent</span>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -779,19 +774,17 @@ export function SectionBuilder({
                         onClick={() => setTheme({ ...theme, paletteOverrides: {} })}
                         className="bc-btn-outline !px-2 !py-1 !text-[11px]"
                       >
-                        Reset Colours
+                        Reset
                       </button>
                     </div>
                   </label>
                 </div>
 
                 {/* Shell & Business Identity */}
-                <div className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                    Header, Footer &amp; Business Info
-                  </p>
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3.5">
+                  <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">Brand</p>
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Header Layout</span>
+                    <span className="text-[var(--ink-muted)]">Header</span>
                     <select
                       value={settings.headerLayout || 'header-classic'}
                       onChange={(e) => setSettings({ ...settings, headerLayout: e.target.value })}
@@ -805,7 +798,7 @@ export function SectionBuilder({
                     </select>
                   </label>
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Footer Layout</span>
+                    <span className="text-[var(--ink-muted)]">Footer</span>
                     <select
                       value={settings.footerLayout || 'footer-columns'}
                       onChange={(e) => setSettings({ ...settings, footerLayout: e.target.value })}
@@ -819,7 +812,7 @@ export function SectionBuilder({
                     </select>
                   </label>
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Business Name</span>
+                    <span className="text-[var(--ink-muted)]">Name</span>
                     <input
                       type="text"
                       value={settings.businessName || ''}
@@ -828,7 +821,7 @@ export function SectionBuilder({
                     />
                   </label>
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Contact Email</span>
+                    <span className="text-[var(--ink-muted)]">Email</span>
                     <input
                       type="email"
                       value={settings.contactEmail || ''}
@@ -837,7 +830,7 @@ export function SectionBuilder({
                     />
                   </label>
                   <label className="block space-y-1 text-xs">
-                    <span className="text-[var(--ink-muted)]">Telephone</span>
+                    <span className="text-[var(--ink-muted)]">Phone</span>
                     <input
                       type="text"
                       value={settings.contactPhone || ''}
@@ -877,25 +870,20 @@ export function SectionBuilder({
         </main>
 
         {/* Right Inspector: Selected Section Layout & Content */}
-        <aside className="hidden w-80 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] lg:flex">
+        <aside className="hidden w-72 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] lg:flex">
           <div className="border-b border-[var(--border)] px-4 py-3">
-            <p className="font-mono-label text-[10px] text-[var(--accent-text)]">
-              Section Inspector
-            </p>
-            <h2 className="mt-0.5 text-sm font-semibold">
-              {selectedModuleMeta?.name || 'Select a section'}
+            <h2 className="text-xs font-semibold text-[var(--ink)]">
+              {selectedModuleMeta?.name || 'Inspector'}
             </h2>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
             {!selectedSection ? (
-              <p className="text-xs text-[var(--ink-muted)]">
-                Click any section in the live preview or left sidebar to switch its layout and edit copy at 0ms.
-              </p>
+              <p className="text-xs text-[var(--ink-subtle)]">Select a block to edit.</p>
             ) : (
               <>
                 <label className="block space-y-1 text-xs">
-                  <span className="text-[var(--ink-muted)]">Block Layout Variant</span>
+                  <span className="text-[var(--ink-muted)]">Layout</span>
                   <select
                     value={selectedSection.layoutId}
                     onChange={(e) => updateSelectedSection({ layoutId: e.target.value })}
@@ -903,7 +891,7 @@ export function SectionBuilder({
                   >
                     {(selectedModuleMeta?.layouts || []).map((l: any) => (
                       <option key={l.id} value={l.id}>
-                        {l.name} — {l.description}
+                        {l.name}
                       </option>
                     ))}
                   </select>
@@ -915,10 +903,10 @@ export function SectionBuilder({
                     checked={selectedSection.visible !== false}
                     onChange={(e) => updateSelectedSection({ visible: e.target.checked })}
                   />
-                  Show section on live page
+                  Visible
                 </label>
 
-                <div className="space-y-3 border-t border-[var(--border)] pt-3">
+                <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
                   {scalarEntries.map(([key, val]) => {
                     const isLong = String(val).length > 75 || key === 'body' || key === 'description' || key === 'subheading' || key === 'intro';
                     return (
@@ -947,10 +935,8 @@ export function SectionBuilder({
                 </div>
 
                 {structuredEntries.length > 0 ? (
-                  <div className="space-y-3 border-t border-[var(--border)] pt-3">
-                    <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                      Structured Lists (JSON)
-                    </p>
+                  <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
+                    <p className="font-mono-label text-[10px] text-[var(--ink-subtle)]">JSON</p>
                     {structuredEntries.map(([key, val]) => (
                       <label key={key} className="block space-y-1 text-xs">
                         <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
