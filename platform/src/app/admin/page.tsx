@@ -1,12 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import Link from 'next/link';
-import { BrandLockup } from '@/components/BrandMark';
 import { redirect } from 'next/navigation';
 import { desc } from 'drizzle-orm';
-import { Layers, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { resolveSiteDir } from '@bytecrushed/generator';
+import { getHostedSiteStatus } from '@bytecrushed/hosting';
 import { enquiries, getDb, projectOrders, sites } from '@/db';
 import { checkSuperAdminAccess } from '@/lib/guards';
+import { BrandLockup } from '@/components/BrandMark';
 import { AdminWorkspace } from '@/components/AdminWorkspace';
 import { SignOutButton } from '@/components/SignOutButton';
+
+export const dynamic = 'force-dynamic';
 
 export default async function AdminPage() {
   const guard = await checkSuperAdminAccess();
@@ -46,7 +52,17 @@ export default async function AdminPage() {
   }
 
   const db = getDb();
-  const siteRows = db.select().from(sites).orderBy(desc(sites.createdAt)).all();
+  const rawSites = db.select().from(sites).orderBy(desc(sites.createdAt)).all();
+  const siteRows = rawSites.map((s) => {
+    const projectDir = resolveSiteDir(s.slug);
+    return {
+      ...s,
+      runtime: getHostedSiteStatus(s.slug),
+      hasBuild: fs.existsSync(path.join(projectDir, '.next')),
+      hasProject: fs.existsSync(path.join(projectDir, 'package.json'))
+    };
+  });
+
   const enquiryRows = db
     .select()
     .from(enquiries)
@@ -105,7 +121,7 @@ export default async function AdminPage() {
   return (
     <div className="min-h-screen w-full flex flex-col">
       <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-xl">
-        <div className="flex h-16 w-full items-center justify-between px-6 sm:px-10 lg:px-16">
+        <div className="flex h-16 w-full items-center justify-between px-6 sm:px-10 lg:px-12">
           <div className="flex items-center gap-3">
             <BrandLockup href="/admin" compact />
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
@@ -115,14 +131,15 @@ export default async function AdminPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-[var(--success)] sm:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              2FA · {guard.zeroTrust.enforced ? 'Zero Trust' : 'Dev'} ·{' '}
+              {hasMasterKey ? 'Vault Key' : 'Dev Key'}
+            </span>
             <Link
-              href="/admin/blocks"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)]"
+              href="/portal"
+              className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
             >
-              <Layers className="h-3.5 w-3.5" />
-              Block Library
-            </Link>
-            <Link href="/portal" className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
               Workspace
             </Link>
             <SignOutButton />
@@ -130,28 +147,17 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      <main className="w-full flex-1 space-y-8 px-6 py-10 sm:px-10 lg:px-16">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <main className="w-full flex-1 space-y-6 px-6 py-6 sm:px-10 lg:px-12">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
-            <p className="bc-eyebrow">Studio control &amp; multi-page builder</p>
-            <h1 className="font-display mt-2 text-4xl text-[var(--ink)]">bytecrushed studios Admin</h1>
-            <p className="mt-1 text-sm text-[var(--ink-muted)]">
-              Signed in as {guard.user.email} (Super-Admin · 2FA verified)
-            </p>
+            <p className="bc-eyebrow">Multi-site hosting &amp; studio control</p>
+            <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">
+              bytecrushed studios Admin
+            </h1>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--success)] shadow-xs">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              2FA Enforced
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink-muted)] shadow-xs">
-              Zero Trust: {guard.zeroTrust.enforced ? 'Active' : 'Dev Mode'}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink-muted)] shadow-xs">
-              Vault Key: {hasMasterKey ? 'Configured' : 'Dev Fallback'}
-            </span>
-          </div>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Signed in as {guard.user.email} (Super-Admin)
+          </p>
         </div>
 
         <AdminWorkspace

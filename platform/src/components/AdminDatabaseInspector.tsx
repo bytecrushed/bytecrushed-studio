@@ -7,9 +7,11 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/portal/ConfirmDialog';
 
 export function AdminDatabaseInspector({
-  site
+  site,
+  embedded = false
 }: {
   site: { id: string; slug: string; name: string };
+  embedded?: boolean;
 }) {
   const [tables, setTables] = useState<Array<{ name: string; rowCount: number }>>([]);
   const [activeTable, setActiveTable] = useState<string>('');
@@ -29,7 +31,7 @@ export function AdminDatabaseInspector({
       setActiveTable(selectedTable);
       setColumns(out.columns || []);
       setRows(out.rows || []);
-    } else if (out.tables?.length && !activeTable) {
+    } else if (out.tables?.length) {
       loadTables(out.tables[0].name);
     }
   }
@@ -41,6 +43,9 @@ export function AdminDatabaseInspector({
   }
 
   useEffect(() => {
+    setActiveTable('');
+    setColumns([]);
+    setRows([]);
     loadTables();
     loadBackups();
   }, [site.slug]);
@@ -98,30 +103,52 @@ export function AdminDatabaseInspector({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Admin
-            </Link>
-            <div>
-              <h1 className="text-sm font-semibold">SQLite Table Inspector &amp; Backups · {site.name}</h1>
-              <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-                projects/{site.slug}/data/site.db
-              </p>
+    <div className={embedded ? 'text-[var(--ink)]' : 'min-h-screen bg-[var(--bg)] text-[var(--ink)]'}>
+      {!embedded ? (
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Admin
+              </Link>
+              <div>
+                <h1 className="text-sm font-semibold">SQLite Table Inspector &amp; Backups · {site.name}</h1>
+                <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
+                  projects/{site.slug}/data/site.db
+                </p>
+              </div>
             </div>
-          </div>
 
-          <button type="button" onClick={handleCreateBackup} disabled={busy} className="bc-btn-accent !px-3.5 !py-1.5 !text-xs">
+            <button type="button" onClick={handleCreateBackup} disabled={busy} className="bc-btn-accent !px-3.5 !py-1.5 !text-xs">
+              <HardDriveDownload className="h-3.5 w-3.5" />
+              Create Snapshot Now
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-xs">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              SQLite Database &amp; Snapshots · {site.name}
+            </h2>
+            <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
+              projects/{site.slug}/data/site.db
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCreateBackup}
+            disabled={busy}
+            className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
+          >
             <HardDriveDownload className="h-3.5 w-3.5" />
             Create Snapshot Now
           </button>
         </div>
-      </header>
+      )}
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-5 py-6 lg:grid-cols-12">
+      <main className={embedded ? 'grid gap-6 lg:grid-cols-12' : 'mx-auto grid max-w-7xl gap-6 px-5 py-8 lg:grid-cols-12'}>
         {/* Tables List */}
         <aside className="space-y-4 lg:col-span-3">
           <div className="bc-surface rounded-xl p-4">

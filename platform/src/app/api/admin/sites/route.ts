@@ -1,8 +1,11 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { generateClientSite } from '@bytecrushed/generator';
+import { generateClientSite, resolveSiteDir } from '@bytecrushed/generator';
+import { getHostedSiteStatus } from '@bytecrushed/hosting';
 import { getDb, sites } from '@/db';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { recordAuditLog } from '@/lib/audit';
@@ -17,7 +20,10 @@ const createSiteSchema = z.object({
     .optional(),
   industry: z.string().trim().max(60).optional().default('trade'),
   presetId: z.string().trim().max(60).optional(),
-  planTier: z.enum(['starter', 'essential', 'commerce', 'growth']).optional().default('essential'),
+  planTier: z
+    .enum(['starter', 'essential', 'professional', 'commerce', 'growth'])
+    .optional()
+    .default('essential'),
   isTemplate: z.boolean().optional().default(false)
 });
 
@@ -31,6 +37,16 @@ function toSlug(name: string): string {
   );
 }
 
+function enrichSiteWithHosting(site: any) {
+  const projectDir = resolveSiteDir(site.slug);
+  return {
+    ...site,
+    runtime: getHostedSiteStatus(site.slug),
+    hasBuild: fs.existsSync(path.join(projectDir, '.next')),
+    hasProject: fs.existsSync(path.join(projectDir, 'package.json'))
+  };
+}
+
 export async function GET() {
   const guard = await checkSuperAdminAccess();
   if (!guard.ok) {
@@ -41,7 +57,7 @@ export async function GET() {
   }
 
   const db = getDb();
-  const list = db.select().from(sites).orderBy(desc(sites.createdAt)).all();
+  const list = db.select().from(sites).orderBy(desc(sites.createdAt)).all().map(enrichSiteWithHosting);
   return NextResponse.json({ ok: true, sites: list });
 }
 
@@ -102,5 +118,8 @@ export async function POST(request: Request) {
     metadata: { slug, name: created.name, industry: recipeIndustry, planTier: created.planTier }
   });
 
-  return NextResponse.json({ ok: true, site: created, projectDir: generated.projectDir }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, site: enrichSiteWithHosting(created), projectDir: generated.projectDir },
+    { status: 201 }
+  );
 }

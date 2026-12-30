@@ -20,10 +20,12 @@ import { ConfirmDialog } from '@/components/portal/ConfirmDialog';
 
 export function AdminDomainControlPlane({
   slug,
-  siteName
+  siteName,
+  embedded = false
 }: {
   slug: string;
   siteName: string;
+  embedded?: boolean;
 }) {
   const [data, setData] = useState<any>(null);
   const [domainInput, setDomainInput] = useState('');
@@ -36,11 +38,13 @@ export function AdminDomainControlPlane({
     const out = await res.json();
     if (res.ok) {
       setData(out);
-      if (out.domain?.domain && !domainInput) setDomainInput(out.domain.domain);
+      setDomainInput(out.domain?.domain || '');
     }
   }
 
   useEffect(() => {
+    setData(null);
+    setDomainInput('');
     refresh();
   }, [slug]);
 
@@ -72,30 +76,44 @@ export function AdminDomainControlPlane({
   const offsiteBackups = data?.offsiteBackups || [];
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Admin
-            </Link>
-            <div>
-              <h1 className="text-sm font-semibold">Cloudflare Control Plane, R2 &amp; Staging · {siteName}</h1>
-              <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-                /{slug} · Cloudflare: {data?.modes?.cloudflareLive ? 'Live API' : 'Simulated Dev'} · R2:{' '}
-                {data?.modes?.r2Live ? 'Live Bucket' : 'Local Mirror'}
-              </p>
+    <div className={embedded ? 'text-[var(--ink)]' : 'min-h-screen bg-[var(--bg)] text-[var(--ink)]'}>
+      {!embedded ? (
+        <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3.5">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Admin
+              </Link>
+              <div>
+                <h1 className="text-sm font-semibold">Cloudflare Control Plane, R2 &amp; Staging · {siteName}</h1>
+                <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
+                  /{slug} · Cloudflare: {data?.modes?.cloudflareLive ? 'Live API' : 'Simulated Dev'} · R2:{' '}
+                  {data?.modes?.r2Live ? 'Live Bucket' : 'Local Mirror'}
+                </p>
+              </div>
             </div>
+
+            <Link href={`/admin/builder/${slug}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+              Open Builder
+            </Link>
           </div>
-
-          <Link href={`/admin/builder/${slug}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
-            Open Builder
-          </Link>
+        </header>
+      ) : (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-xs">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              Domains, Cloudflare SSL &amp; Offsite Backups · {siteName}
+            </h2>
+            <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
+              /{slug} · Cloudflare: {data?.modes?.cloudflareLive ? 'Live API' : 'Simulated Dev'} · R2:{' '}
+              {data?.modes?.r2Live ? 'Live Bucket' : 'Local Mirror'}
+            </p>
+          </div>
         </div>
-      </header>
+      )}
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-12">
+      <main className={embedded ? 'grid gap-6 lg:grid-cols-12' : 'mx-auto grid max-w-6xl gap-6 px-5 py-8 lg:grid-cols-12'}>
         {/* Left: Cloudflare Nameserver Control Plane + Resend + Turnstile + Analytics */}
         <section className="space-y-6 lg:col-span-7">
           <div className="bc-surface rounded-xl p-6 space-y-4">

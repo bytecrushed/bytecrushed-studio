@@ -75,7 +75,9 @@ function makeLocalId(prefix: string) {
 export function SectionBuilder({
   site,
   initialState,
-  initialRuntime
+  initialRuntime,
+  embedded = false,
+  onRuntimeChange
 }: {
   site: {
     id: string;
@@ -88,6 +90,8 @@ export function SectionBuilder({
   };
   initialState: BuilderState;
   initialRuntime: any;
+  embedded?: boolean;
+  onRuntimeChange?: (runtime: any) => void;
 }) {
   const [settings, setSettings] = useState<Record<string, any>>(initialState.settings);
   const [theme, setTheme] = useState<Record<string, any>>(initialState.theme);
@@ -317,6 +321,7 @@ export function SectionBuilder({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Build & Launch failed');
       setRuntime(out.runtime);
+      onRuntimeChange?.(out.runtime);
       toast.success(
         `Live on port ${out.runtime.port} (${(out.buildDurationMs / 1000).toFixed(1)}s build)`
       );
@@ -336,6 +341,7 @@ export function SectionBuilder({
     const out = await res.json();
     if (res.ok) {
       setRuntime(out.runtime);
+      onRuntimeChange?.(out.runtime);
       toast.success('Stopped site process');
     }
   }
@@ -352,14 +358,22 @@ export function SectionBuilder({
     : [];
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)]">
+    <div
+      className={
+        embedded
+          ? 'bc-surface flex h-[calc(100vh-14.5rem)] min-h-[680px] flex-col overflow-hidden rounded-2xl bg-[var(--bg)] text-[var(--ink)]'
+          : 'flex h-screen flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)]'
+      }
+    >
       {/* Studio Top Bar */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4">
         <div className="flex items-center gap-3 min-w-0">
-          <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Admin
-          </Link>
+          {!embedded ? (
+            <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Admin
+            </Link>
+          ) : null}
           <div className="truncate">
             <div className="flex items-center gap-2">
               <span className="truncate text-sm font-semibold">{settings.businessName || site.name}</span>

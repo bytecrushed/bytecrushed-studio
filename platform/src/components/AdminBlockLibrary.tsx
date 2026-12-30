@@ -204,9 +204,13 @@ function BlockPreviewCanvas({
 }
 
 export function AdminBlockLibrary({
-  sites
+  sites,
+  embedded = false,
+  onOpenBuilder
 }: {
   sites: { slug: string; name: string }[];
+  embedded?: boolean;
+  onOpenBuilder?: (slug: string) => void;
 }) {
   const allLayouts = useMemo(() => buildAllLayouts(), []);
 
@@ -274,30 +278,81 @@ export function AdminBlockLibrary({
         : 'w-full';
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className={embedded ? 'flex flex-col' : 'min-h-screen flex flex-col'}>
       {googleFontsUrl ? <link rel="stylesheet" href={googleFontsUrl} /> : null}
 
       {/* Top Studio Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Admin
-            </Link>
-            <BrandLockup href="/admin" compact />
-            <span className="font-mono-label hidden items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)] sm:inline-flex">
-              <Layers className="h-3 w-3" />
-              Block Library
-            </span>
-          </div>
+      {!embedded ? (
+        <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Admin
+              </Link>
+              <BrandLockup href="/admin" compact />
+              <span className="font-mono-label hidden items-center gap-1 rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)] sm:inline-flex">
+                <Layers className="h-3 w-3" />
+                Block Library
+              </span>
+            </div>
 
+            <div className="flex items-center gap-2.5">
+              {/* Viewport Switcher */}
+              <div className="hidden items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-0.5 sm:inline-flex">
+                {(
+                  [
+                    { id: 'desktop', icon: Monitor, label: 'Desktop' },
+                    { id: 'tablet', icon: Tablet, label: 'Tablet' },
+                    { id: 'mobile', icon: Smartphone, label: 'Mobile' }
+                  ] as const
+                ).map((vp) => {
+                  const Icon = vp.icon;
+                  return (
+                    <button
+                      key={vp.id}
+                      type="button"
+                      onClick={() => setViewport(vp.id)}
+                      title={vp.label}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                        viewport === vp.id
+                          ? 'bg-[var(--accent)] text-white'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span className="hidden md:inline">{vp.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {sites.length > 0 ? (
+                <Link
+                  href={`/admin/builder/${encodeURIComponent(sites[0].slug)}`}
+                  className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                >
+                  Open Builder
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        </header>
+      ) : (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--surface)] px-5 py-3.5 shadow-xs">
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--ink)]">
+              Block &amp; Section Library ({allLayouts.length} layouts)
+            </h2>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Preview every header, footer, and module variant across all style presets.
+            </p>
+          </div>
           <div className="flex items-center gap-2.5">
-            {/* Viewport Switcher */}
-            <div className="hidden items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-0.5 sm:inline-flex">
+            <div className="inline-flex items-center rounded-lg bg-[var(--surface-elevated)] p-0.5">
               {(
                 [
                   { id: 'desktop', icon: Monitor, label: 'Desktop' },
@@ -312,7 +367,7 @@ export function AdminBlockLibrary({
                     type="button"
                     onClick={() => setViewport(vp.id)}
                     title={vp.label}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       viewport === vp.id
                         ? 'bg-[var(--accent)] text-white'
                         : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -324,18 +379,18 @@ export function AdminBlockLibrary({
                 );
               })}
             </div>
-
-            {sites.length > 0 ? (
-              <Link
-                href={`/admin/builder/${encodeURIComponent(sites[0].slug)}`}
+            {sites.length > 0 && onOpenBuilder ? (
+              <button
+                type="button"
+                onClick={() => onOpenBuilder(sites[0].slug)}
                 className="bc-btn-primary !px-3 !py-1.5 !text-xs"
               >
                 Open Builder
-              </Link>
+              </button>
             ) : null}
           </div>
         </div>
-      </header>
+      )}
 
       {/* Preset & Search Toolbar */}
       <div className="border-b border-[var(--border)] bg-[var(--surface)]">

@@ -66,6 +66,32 @@ export async function POST(
     });
   }
 
+  if (action === 'build') {
+    const buildResult = await buildClientSite(projectDir);
+    return NextResponse.json({
+      ok: true,
+      buildDurationMs: buildResult.durationMs,
+      hasBuild: true,
+      runtime: getHostedSiteStatus(site.slug)
+    });
+  }
+
+  if (action === 'restart') {
+    await stopHostedSite(site.slug);
+    if (!fs.existsSync(path.join(projectDir, '.next'))) {
+      await buildClientSite(projectDir);
+    }
+    const runtime = await startHostedSite(site.slug, {
+      projectDir,
+      status: site.status,
+      port: site.port || null
+    });
+    if (runtime.port && runtime.port !== site.port) {
+      db.update(sites).set({ port: runtime.port, updatedAt: new Date() }).where(eq(sites.id, site.id)).run();
+    }
+    return NextResponse.json({ ok: true, hasBuild: true, runtime });
+  }
+
   if (action === 'wake' || action === 'start') {
     if (!fs.existsSync(path.join(projectDir, '.next'))) {
       await buildClientSite(projectDir);
@@ -78,7 +104,7 @@ export async function POST(
     if (runtime.port && runtime.port !== site.port) {
       db.update(sites).set({ port: runtime.port, updatedAt: new Date() }).where(eq(sites.id, site.id)).run();
     }
-    return NextResponse.json({ ok: true, runtime });
+    return NextResponse.json({ ok: true, hasBuild: true, runtime });
   }
 
   // Default: build-and-launch (abstracted background Next.js build + smart hosting launch)
