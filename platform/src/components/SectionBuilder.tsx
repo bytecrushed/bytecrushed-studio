@@ -376,12 +376,14 @@ export function SectionBuilder({
               Admin
             </Link>
           ) : null}
-          <div className="truncate">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold">{settings.businessName || site.name}</span>
-              <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">/{site.slug}</span>
+          {!embedded ? (
+            <div className="truncate">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-semibold">{settings.businessName || site.name}</span>
+                <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">/{site.slug}</span>
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
 
         {/* Virtual Monitor Viewport Switcher */}
@@ -391,6 +393,8 @@ export function SectionBuilder({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          {!embedded ? (
+          <>
           <button
             type="button"
             onClick={() => handleClone(false)}
@@ -409,6 +413,8 @@ export function SectionBuilder({
             <BookmarkPlus className="h-3.5 w-3.5" />
             Save Template
           </button>
+          </>
+          ) : null}
           <button
             type="button"
             onClick={handleSave}
@@ -418,7 +424,7 @@ export function SectionBuilder({
             <Save className="h-3.5 w-3.5" />
             {saving ? 'Saving...' : 'Save'}
           </button>
-          {runtime?.state === 'running' ? (
+          {!embedded && runtime?.state === 'running' ? (
             <button
               type="button"
               onClick={handleStopRuntime}
@@ -429,15 +435,17 @@ export function SectionBuilder({
               Stop (:{runtime.port})
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={handleBuildAndLaunch}
-            disabled={launching}
-            className="bc-btn-accent !px-3.5 !py-1.5 !text-xs"
-          >
-            <Rocket className="h-3.5 w-3.5" />
-            {launching ? 'Building...' : 'Build & Launch'}
-          </button>
+          {!embedded ? (
+            <button
+              type="button"
+              onClick={handleBuildAndLaunch}
+              disabled={launching}
+              className="bc-btn-accent !px-3.5 !py-1.5 !text-xs"
+            >
+              <Rocket className="h-3.5 w-3.5" />
+              {launching ? 'Building...' : 'Build & Launch'}
+            </button>
+          ) : null}
         </div>
       </header>
 

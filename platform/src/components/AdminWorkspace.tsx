@@ -6,7 +6,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
   BookmarkPlus,
+  ArrowLeft,
   CheckCircle2,
+  ChevronRight,
   Copy,
   Database,
   ExternalLink,
@@ -625,12 +627,8 @@ export function AdminWorkspace({
     });
   }, [sites, fleetFilter, fleetSearch]);
 
-  const TABS: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
-    { id: 'fleet', label: 'Sites', icon: Server, badge: runningSites.length || undefined },
-    { id: 'builder', label: 'Builder', icon: Wand2 },
-    { id: 'domains', label: 'Domains', icon: Globe },
-    { id: 'database', label: 'Database', icon: Database },
-    { id: 'settings', label: 'Settings', icon: Settings },
+  const GLOBAL_TABS: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
+    { id: 'fleet', label: 'Sites', icon: Server },
     {
       id: 'orders',
       label: 'Orders',
@@ -639,92 +637,129 @@ export function AdminWorkspace({
     },
     { id: 'blocks', label: 'Blocks', icon: Layers }
   ];
+  const SITE_TABS: Array<{ id: AdminTab; label: string; icon: any }> = [
+    { id: 'builder', label: 'Builder', icon: Wand2 },
+    { id: 'domains', label: 'Domains', icon: Globe },
+    { id: 'database', label: 'Database', icon: Database },
+    { id: 'settings', label: 'Settings', icon: Settings }
+  ];
+  const isSiteScope = SITE_TABS.some((t) => t.id === activeTab);
 
   const selectedRunning = selectedSite?.runtime?.state === 'running';
   const selectedBusyAction = selectedSite ? runtimeBusy[selectedSite.slug] : undefined;
 
   return (
     <div className="space-y-4">
-      {/* Compact Control Strip: Active Site + Live Stats + Tabs */}
-      <div className="bc-surface space-y-3 rounded-2xl p-3.5 sm:px-5 sm:py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Active Site Selector & Live Status */}
-          <div className="flex flex-wrap items-center gap-2">
-            {sites.length > 0 ? (
+      {/* Global navigation (studio-wide) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Studio" className="flex items-center gap-1">
+          {GLOBAL_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = tab.id === 'fleet' ? activeTab === 'fleet' || isSiteScope : activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active ? 'text-white' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="bc-admin-global-pill"
+                    transition={BC_SPRING}
+                    className="absolute inset-0 rounded-xl bg-[var(--accent)] shadow-sm"
+                  />
+                ) : null}
+                <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                <span className="relative z-10">{tab.label}</span>
+                {tab.badge ? (
+                  <span
+                    className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] leading-none tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-[var(--surface-elevated)] text-[var(--accent-text)]'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="hidden items-center gap-3 text-[11px] text-[var(--ink-muted)] sm:flex">
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                runningSites.length > 0 ? 'bg-[var(--success)]' : 'bg-[var(--ink-subtle)]/50'
+              }`}
+            />
+            <strong className="text-[var(--ink)]">{runningSites.length}/{sites.length}</strong> live
+          </span>
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <Hammer className="h-3 w-3 text-[var(--ink-subtle)]" />
+            <strong className="text-[var(--ink)]">{builtSitesCount}/{sites.length}</strong> built
+          </span>
+          {runningSites.length > 0 ? (
+            <span className="hidden items-center gap-1 font-mono-label text-[var(--accent-text)] lg:inline-flex">
+              <Activity className="h-3 w-3" />
+              {runningSites.map((s) => `:${s.runtime?.port}`).join(' ')}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Site context (only inside a site) */}
+      {isSiteScope && selectedSite ? (
+        <div className="bc-surface rounded-2xl px-3.5 pt-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('fleet')}
+                title="All sites"
+                className="bc-btn-outline !p-1.5"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+              </button>
               <select
-                aria-label="Select active site"
-                value={selectedSite?.id || ''}
+                aria-label="Switch site"
+                value={selectedSite.id}
                 onChange={(e) => setSelectedSiteId(e.target.value)}
-                className="rounded-xl bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)]"
+                className="max-w-[14rem] truncate rounded-xl bg-transparent px-1 py-1 text-sm font-semibold text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)]"
               >
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.runtime?.state === 'running' ? '● ' : '○ '}
                     {s.name}
-                    {s.runtime?.port ? ` (:${s.runtime.port})` : ''}
                   </option>
                 ))}
               </select>
-            ) : (
-              <span className="text-xs text-[var(--ink-subtle)]">No sites</span>
-            )}
-
-            {selectedSite ? (
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <span
-                  title={
-                    selectedSite.runtime?.pid
-                      ? `PID ${selectedSite.runtime.pid} · up ${formatUptime(selectedSite.runtime.startedAt)}`
-                      : undefined
-                  }
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold ${
-                    selectedRunning
-                      ? 'bg-[var(--accent-soft)] text-[var(--success)]'
-                      : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      selectedRunning ? 'animate-pulse bg-[var(--success)]' : 'bg-[var(--ink-subtle)]'
-                    }`}
-                  />
-                  {selectedRunning
-                    ? `:${selectedSite.runtime?.port}`
-                    : selectedSite.runtime?.state === 'sleeping'
-                      ? 'Sleeping'
-                      : 'Stopped'}
-                </span>
-                <span className="hidden rounded-full bg-[var(--surface-elevated)] px-2 py-0.5 text-[var(--ink-muted)] sm:inline">
-                  {selectedSite.status}
-                </span>
-              </div>
-            ) : null}
-
-            {/* Compact Fleet Telemetry Strip */}
-            <div className="ml-1 hidden items-center gap-3 border-l border-[var(--border)] pl-3 text-[11px] text-[var(--ink-muted)] lg:flex">
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span
+                title={
+                  selectedSite.runtime?.pid
+                    ? `PID ${selectedSite.runtime.pid} · up ${formatUptime(selectedSite.runtime.startedAt)}`
+                    : undefined
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  selectedRunning
+                    ? 'bg-[var(--accent-soft)] text-[var(--success)]'
+                    : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
+                }`}
+              >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    runningSites.length > 0 ? 'bg-[var(--success)]' : 'bg-[var(--ink-subtle)]/50'
+                    selectedRunning ? 'animate-pulse bg-[var(--success)]' : 'bg-[var(--ink-subtle)]'
                   }`}
                 />
-                <strong className="text-[var(--ink)]">{runningSites.length}/{sites.length}</strong> live
+                {selectedRunning
+                  ? `:${selectedSite.runtime?.port}`
+                  : selectedSite.runtime?.state === 'sleeping'
+                    ? 'Sleeping'
+                    : 'Stopped'}
               </span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Hammer className="h-3 w-3 text-[var(--ink-subtle)]" />
-                <strong className="text-[var(--ink)]">{builtSitesCount}/{sites.length}</strong> built
-              </span>
-              {runningSites.length > 0 ? (
-                <span className="inline-flex items-center gap-1 font-mono-label text-[var(--accent-text)]">
-                  <Activity className="h-3 w-3" />
-                  {runningSites.map((s) => `:${s.runtime?.port}`).join(' ')}
-                </span>
-              ) : null}
             </div>
-          </div>
 
-          {/* Selected Site Quick Runtime Actions */}
-          {selectedSite ? (
             <div className="flex items-center gap-1.5">
               {selectedRunning ? (
                 <>
@@ -732,18 +767,17 @@ export function AdminWorkspace({
                     href={selectedSite.runtime?.url || `/preview/${selectedSite.slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    title={`Open :${selectedSite.runtime?.port}`}
-                    className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
+                    title="Open live"
+                    className="bc-btn-outline !p-1.5"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Live</span>
                   </a>
                   <button
                     type="button"
                     disabled={Boolean(selectedBusyAction)}
                     onClick={() => handleRuntimeAction(selectedSite, 'restart')}
                     title="Restart"
-                    className="bc-btn-outline !p-1.5 !text-xs"
+                    className="bc-btn-outline !p-1.5"
                   >
                     <RotateCw className={`h-3.5 w-3.5 ${selectedBusyAction === 'restart' ? 'animate-spin' : ''}`} />
                   </button>
@@ -752,7 +786,7 @@ export function AdminWorkspace({
                     disabled={Boolean(selectedBusyAction)}
                     onClick={() => handleRuntimeAction(selectedSite, 'stop')}
                     title="Stop"
-                    className="bc-btn-outline !p-1.5 !text-xs text-[var(--danger)]"
+                    className="bc-btn-outline !p-1.5 text-[var(--danger)]"
                   >
                     <Square className="h-3.5 w-3.5" />
                   </button>
@@ -763,17 +797,15 @@ export function AdminWorkspace({
                   disabled={Boolean(selectedBusyAction)}
                   onClick={() => handleRuntimeAction(selectedSite, 'start')}
                   title="Start"
-                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
+                  className="bc-btn-outline !p-1.5"
                 >
                   {selectedBusyAction === 'start' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Play className="h-3.5 w-3.5" />
                   )}
-                  <span className="hidden sm:inline">Start</span>
                 </button>
               )}
-
               <button
                 type="button"
                 disabled={Boolean(selectedBusyAction)}
@@ -788,50 +820,36 @@ export function AdminWorkspace({
                 <span>{selectedBusyAction === 'build-and-launch' ? 'Building' : 'Build'}</span>
               </button>
             </div>
-          ) : null}
-        </div>
+          </div>
 
-        {/* Tab Strip */}
-        <div className="flex flex-wrap items-center gap-1 border-t border-[var(--border)] pt-3">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'text-white'
-                    : 'text-[var(--ink-muted)] hover:bg-[var(--surface-elevated)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {active ? (
-                  <motion.span
-                    layoutId="bc-admin-tab-pill"
-                    transition={BC_SPRING}
-                    className="absolute inset-0 rounded-xl bg-[var(--accent)] shadow-sm"
-                  />
-                ) : null}
-                <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
-                <span className="relative z-10">{tab.label}</span>
-                {tab.badge ? (
-                  <span
-                    className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] leading-none tabular-nums ${
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[var(--surface-elevated)] text-[var(--accent-text)]'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+          <nav aria-label="Site" className="mt-2 flex items-center gap-1 overflow-x-auto">
+            {SITE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative inline-flex cursor-pointer items-center gap-1.5 px-3 pb-2.5 pt-1.5 text-xs font-semibold transition-colors ${
+                    active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-text)]' : ''}`} />
+                  {tab.label}
+                  {active ? (
+                    <motion.span
+                      layoutId="bc-admin-site-pill"
+                      transition={BC_SPRING}
+                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)]"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
         </div>
-      </div>
+      ) : null}
 
       {/* Active Tab Content */}
       <AnimatePresence mode="wait" initial={false}>
@@ -990,13 +1008,12 @@ export function AdminWorkspace({
                   {filteredFleet.map((site) => {
                     const isRunning = site.runtime?.state === 'running';
                     const isSelected = selectedSite?.id === site.id;
-                    const busyAct = runtimeBusy[site.slug];
                     const livePort = site.runtime?.port || site.port;
 
                     return (
                       <div
                         key={site.id}
-                        onClick={() => setSelectedSiteId(site.id)}
+                        onClick={() => jumpToSiteTab(site.id, 'builder')}
                         className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors ${
                           isSelected
                             ? 'bg-[var(--accent-soft)]/50'
@@ -1058,97 +1075,7 @@ export function AdminWorkspace({
                           </div>
                         </div>
 
-                        {/* Right: Compact Icon Controls */}
-                        <div
-                          className="flex items-center gap-1.5"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {isRunning ? (
-                            <>
-                              <a
-                                href={site.runtime?.url || `/preview/${site.slug}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="Open live"
-                                className="bc-btn-outline !p-1.5"
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                              <button
-                                type="button"
-                                disabled={Boolean(busyAct)}
-                                onClick={() => handleRuntimeAction(site, 'stop')}
-                                title="Stop"
-                                className="bc-btn-outline !p-1.5 text-[var(--danger)]"
-                              >
-                                <Square className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={Boolean(busyAct)}
-                              onClick={() => handleRuntimeAction(site, 'start')}
-                              title="Start"
-                              className="bc-btn-outline !p-1.5"
-                            >
-                              {busyAct === 'start' ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Play className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={Boolean(busyAct)}
-                            onClick={() => handleRuntimeAction(site, 'build-and-launch')}
-                            title="Build & Launch"
-                            className="bc-btn-primary !p-1.5"
-                          >
-                            {busyAct === 'build-and-launch' ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Rocket className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-
-                          <div className="mx-1 h-4 w-px bg-[var(--border)]" />
-
-                          <button
-                            type="button"
-                            onClick={() => jumpToSiteTab(site.id, 'builder')}
-                            title="Builder"
-                            className="bc-btn-outline !p-1.5"
-                          >
-                            <Wand2 className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => jumpToSiteTab(site.id, 'domains')}
-                            title="Domains"
-                            className="bc-btn-outline !p-1.5"
-                          >
-                            <Globe className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => jumpToSiteTab(site.id, 'database')}
-                            title="Database"
-                            className="bc-btn-outline !p-1.5"
-                          >
-                            <Database className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => jumpToSiteTab(site.id, 'settings')}
-                            title="Settings"
-                            className="bc-btn-outline !p-1.5"
-                          >
-                            <Settings className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--ink-subtle)]" />
                       </div>
                     );
                   })}
