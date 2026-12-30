@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowDown,
@@ -12,14 +12,11 @@ import {
   EyeOff,
   FilePlus2,
   Layers,
-  Monitor,
   Palette,
   Plus,
   Rocket,
   Save,
-  Smartphone,
   Square,
-  Tablet,
   Trash2
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -40,6 +37,12 @@ import {
   ViewportSwitcher,
   type ViewportDevice
 } from '@/components/ScaledViewportIframe';
+
+export interface BuilderBridgeControls {
+  save: () => Promise<boolean>;
+  saving: boolean;
+  dirty: boolean;
+}
 
 interface SectionItem {
   id: string;
@@ -82,6 +85,10 @@ export function SectionBuilder({
   initialState,
   initialRuntime,
   embedded = false,
+  viewport: controlledViewport,
+  onViewportChange,
+  onRegisterControls,
+  onOpenBlocks,
   onRuntimeChange
 }: {
   site: {
@@ -96,6 +103,10 @@ export function SectionBuilder({
   initialState: BuilderState;
   initialRuntime: any;
   embedded?: boolean;
+  viewport?: ViewportDevice;
+  onViewportChange?: (next: ViewportDevice) => void;
+  onRegisterControls?: (controls: BuilderBridgeControls | null) => void;
+  onOpenBlocks?: () => void;
   onRuntimeChange?: (runtime: any) => void;
 }) {
   const [settings, setSettings] = useState<Record<string, any>>(initialState.settings);
@@ -106,10 +117,13 @@ export function SectionBuilder({
     initialState.pages[0]?.sections?.[0]?.id || null
   );
   const [leftTab, setLeftTab] = useState<'pages' | 'style'>('pages');
-  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [internalViewport, setInternalViewport] = useState<ViewportDevice>('desktop');
+  const viewport = controlledViewport ?? internalViewport;
+  const setViewport = onViewportChange ?? setInternalViewport;
   const [newPageTitle, setNewPageTitle] = useState('');
   const [addModuleId, setAddModuleId] = useState('hero');
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [runtime, setRuntime] = useState<any>(initialRuntime);
   const [jsonError, setJsonError] = useState<string>('');
@@ -128,8 +142,19 @@ export function SectionBuilder({
 
   const selectedModuleMeta = selectedSection ? getModuleMeta(selectedSection.moduleId) : null;
 
+  function updateTheme(next: Record<string, any>) {
+    setDirty(true);
+    setTheme(next);
+  }
+
+  function updateSettings(next: Record<string, any>) {
+    setDirty(true);
+    setSettings(next);
+  }
+
   function updateActivePage(updater: (page: PageItem) => PageItem) {
     if (!activePage) return;
+    setDirty(true);
     setPages((prev) =>
       prev.map((p) => (p.slug === activePage.slug ? updater(p) : p))
     );
@@ -180,6 +205,7 @@ export function SectionBuilder({
         }
       ]
     };
+    setDirty(true);
     setPages((prev) => [...prev, newPage]);
     setActivePageSlug(slug);
     setSelectedSectionId(secId);
@@ -188,7 +214,11 @@ export function SectionBuilder({
   }
 
   function handleDeletePage(slug: string) {
-    if (slug === '/') return toast.error('Cannot delete the Home page');
+    if (slug === '/') {
+      toast.error('Cannot delete the Home page');
+      return;
+    }
+    setDirty(true);
     setPages((prev) => {
       const next = prev.filter((p) => p.slug !== slug);
       if (activePageSlug === slug) {
@@ -261,7 +291,7 @@ export function SectionBuilder({
     });
   }
 
-  async function handleSave() {
+  async function handleSave(): Promise<boolean> {
     setSaving(true);
     try {
       const res = await fetch(`/api/admin/sites/${encodeURIComponent(site.slug)}/builder`, {
@@ -280,13 +310,46 @@ export function SectionBuilder({
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Could not save site');
-      toast.success('Saved directly to site.db');
+      setDirty(false);
+      toast.success('Saved');
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed');
+      return false;
     } finally {
       setSaving(false);
     }
   }
+
+  const saveRef = useRef(handleSave);
+  saveRef.current = handleSave;
+  const registerRef = useRef(onRegisterControls);
+  registerRef.current = onRegisterControls;
+
+  useEffect(() => {
+    registerRef.current?.({
+      save: () => saveRef.current(),
+      saving,
+      dirty
+    });
+  }, [saving, dirty]);
+
+  useEffect(() => {
+    return () => {
+      registerRef.current?.(null);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void saveRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   async function handleClone(isTemplate: boolean) {
     const label = isTemplate ? 'agency template' : 'duplicate site';
@@ -316,7 +379,8 @@ export function SectionBuilder({
   async function handleBuildAndLaunch() {
     setLaunching(true);
     try {
-      await handleSave();
+      const saved = await handleSave();
+      if (!saved) return;
       toast.info('Building standalone Next.js site in the background...');
       const res = await fetch(`/api/admin/sites/${encodeURIComponent(site.slug)}/runtime`, {
         method: 'POST',
@@ -363,79 +427,69 @@ export function SectionBuilder({
     <div
       className={
         embedded
-          ? 'bc-surface flex h-[calc(100vh-14.5rem)] min-h-[680px] flex-col overflow-hidden rounded-2xl bg-[var(--bg)] text-[var(--ink)]'
+          ? 'text-[var(--ink)]'
           : 'flex h-screen flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)]'
       }
     >
-      {/* Studio Top Bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4">
-        <div className="flex items-center gap-3 min-w-0">
-          {!embedded ? (
+      {/* Standalone Top Bar (omitted when integrated inside Admin) */}
+      {!embedded ? (
+        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4">
+          <div className="flex min-w-0 items-center gap-3">
             <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
               <ArrowLeft className="h-3.5 w-3.5" />
               Admin
             </Link>
-          ) : null}
-          {!embedded ? (
             <div className="truncate">
               <div className="flex items-center gap-2">
                 <span className="truncate text-sm font-semibold">{settings.businessName || site.name}</span>
                 <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">/{site.slug}</span>
               </div>
             </div>
-          ) : null}
-        </div>
+          </div>
 
-        {/* Virtual Monitor Viewport Switcher */}
-        <div className="hidden md:flex">
-          <ViewportSwitcher value={viewport} onChange={setViewport} />
-        </div>
+          <div className="hidden md:flex">
+            <ViewportSwitcher value={viewport} onChange={setViewport} />
+          </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2">
-          {!embedded ? (
-          <>
-          <button
-            type="button"
-            onClick={() => handleClone(false)}
-            className="bc-btn-outline hidden !px-2.5 !py-1.5 !text-xs xl:inline-flex"
-            title="Duplicate site with automatic PII sanitization"
-          >
-            <Copy className="h-3.5 w-3.5" />
-            Duplicate
-          </button>
-          <button
-            type="button"
-            onClick={() => handleClone(true)}
-            className="bc-btn-outline hidden !px-2.5 !py-1.5 !text-xs xl:inline-flex"
-            title="Save as clean reusable Agency Template"
-          >
-            <BookmarkPlus className="h-3.5 w-3.5" />
-            Save Template
-          </button>
-          </>
-          ) : null}
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="bc-btn-outline !px-3 !py-1.5 !text-xs"
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-          {!embedded && runtime?.state === 'running' ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleStopRuntime}
-              className="bc-btn-outline !px-3 !py-1.5 !text-xs text-[var(--danger)]"
-              title={`Running on port ${runtime.port}`}
+              onClick={() => handleClone(false)}
+              className="bc-btn-outline hidden !px-2.5 !py-1.5 !text-xs xl:inline-flex"
+              title="Duplicate site with automatic PII sanitization"
             >
-              <Square className="h-3 w-3" />
-              Stop (:{runtime.port})
+              <Copy className="h-3.5 w-3.5" />
+              Duplicate
             </button>
-          ) : null}
-          {!embedded ? (
+            <button
+              type="button"
+              onClick={() => handleClone(true)}
+              className="bc-btn-outline hidden !px-2.5 !py-1.5 !text-xs xl:inline-flex"
+              title="Save as clean reusable Agency Template"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" />
+              Save Template
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            {runtime?.state === 'running' ? (
+              <button
+                type="button"
+                onClick={handleStopRuntime}
+                className="bc-btn-outline !px-3 !py-1.5 !text-xs text-[var(--danger)]"
+                title={`Running on port ${runtime.port}`}
+              >
+                <Square className="h-3 w-3" />
+                Stop (:{runtime.port})
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={handleBuildAndLaunch}
@@ -445,38 +499,56 @@ export function SectionBuilder({
               <Rocket className="h-3.5 w-3.5" />
               {launching ? 'Building...' : 'Build & Launch'}
             </button>
-          ) : null}
-        </div>
-      </header>
+          </div>
+        </header>
+      ) : null}
 
       {/* Main 3-Pane Studio Workspace */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Left Sidebar: Pages & Sections OR Style Presets & Knobs */}
-        <aside className="flex w-80 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]">
-          <div className="grid grid-cols-2 border-b border-[var(--border)] p-1.5">
-            <button
-              type="button"
-              onClick={() => setLeftTab('pages')}
-              className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium cursor-pointer ${
-                leftTab === 'pages' ? 'bg-[var(--bg)] text-[var(--ink)]' : 'text-[var(--ink-muted)]'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              Pages &amp; Blocks
-            </button>
-            <button
-              type="button"
-              onClick={() => setLeftTab('style')}
-              className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium cursor-pointer ${
-                leftTab === 'style' ? 'bg-[var(--bg)] text-[var(--ink)]' : 'text-[var(--ink-muted)]'
-              }`}
-            >
-              <Palette className="h-3.5 w-3.5" />
-              Style &amp; Brand
-            </button>
+      <div
+        className={
+          embedded
+            ? 'flex flex-col gap-4 lg:h-[calc(100dvh-15.5rem)] lg:min-h-[520px] lg:flex-row'
+            : 'flex flex-1 overflow-hidden'
+        }
+      >
+        {/* Left Sidebar: Pages & Blocks OR Style & Brand */}
+        <aside
+          className={
+            embedded
+              ? 'bc-surface flex max-h-[60vh] w-full flex-col overflow-hidden rounded-2xl lg:max-h-none lg:w-72 lg:shrink-0'
+              : 'flex w-80 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]'
+          }
+        >
+          <div className={embedded ? 'p-2.5 pb-0' : 'border-b border-[var(--border)] p-1.5'}>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg)] p-1">
+              <button
+                type="button"
+                onClick={() => setLeftTab('pages')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                  leftTab === 'pages'
+                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Pages
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab('style')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                  leftTab === 'style'
+                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <Palette className="h-3.5 w-3.5" />
+                Style
+              </button>
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <div className="flex-1 space-y-5 overflow-y-auto p-3.5">
             {leftTab === 'pages' ? (
               <>
                 {/* Pages List */}
@@ -490,16 +562,16 @@ export function SectionBuilder({
                       return (
                         <div
                           key={p.slug}
-                          className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs ${
+                          className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs ${
                             active
                               ? 'border-[var(--accent)]/60 bg-[var(--bg)] text-[var(--ink)]'
-                              : 'border-transparent hover:bg-[var(--bg)]/60 text-[var(--ink-muted)]'
+                              : 'border-transparent text-[var(--ink-muted)] hover:bg-[var(--bg)]/60'
                           }`}
                         >
                           <button
                             type="button"
                             onClick={() => handleSelectPage(p.slug)}
-                            className="flex-1 truncate text-left font-medium cursor-pointer"
+                            className="flex-1 cursor-pointer truncate text-left font-medium"
                           >
                             {p.title}{' '}
                             <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
@@ -509,15 +581,16 @@ export function SectionBuilder({
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                setDirty(true);
                                 setPages((prev) =>
                                   prev.map((item) =>
                                     item.slug === p.slug ? { ...item, visible: !item.visible } : item
                                   )
-                                )
-                              }
+                                );
+                              }}
                               title="Toggle in navigation"
-                              className="p-1 text-[var(--ink-subtle)] hover:text-[var(--ink)] cursor-pointer"
+                              className="cursor-pointer p-1 text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                             >
                               {p.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                             </button>
@@ -613,17 +686,25 @@ export function SectionBuilder({
                   </div>
 
                   {/* Add Section Picker */}
-                  <div className="mt-3 space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2">
+                  <div className="mt-3 space-y-1.5 rounded-xl bg-[var(--bg)] p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <label className="block text-[10px] font-medium text-[var(--ink-muted)]">Add block</label>
-                      <Link
-                        href="/admin/blocks"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[10px] font-medium text-[var(--accent-text)] hover:underline"
-                      >
-                        Library ↗
-                      </Link>
+                      {onOpenBlocks ? (
+                        <button
+                          type="button"
+                          onClick={onOpenBlocks}
+                          className="cursor-pointer text-[10px] font-medium text-[var(--accent-text)] hover:underline"
+                        >
+                          Blocks
+                        </button>
+                      ) : (
+                        <Link
+                          href="/admin/blocks"
+                          className="text-[10px] font-medium text-[var(--accent-text)] hover:underline"
+                        >
+                          Blocks
+                        </Link>
+                      )}
                     </div>
                     <div className="flex gap-1.5">
                       <select
@@ -664,7 +745,7 @@ export function SectionBuilder({
                           key={preset.id}
                           type="button"
                           onClick={() =>
-                            setTheme({
+                            updateTheme({
                               ...theme,
                               presetId: preset.id,
                               mode: preset.defaultMode,
@@ -708,7 +789,7 @@ export function SectionBuilder({
                     <span className="text-[var(--ink-muted)]">Mode</span>
                     <select
                       value={theme.mode || resolvedTheme.mode}
-                      onChange={(e) => setTheme({ ...theme, mode: e.target.value })}
+                      onChange={(e) => updateTheme({ ...theme, mode: e.target.value })}
                       className="bc-input !py-1.5 !text-xs"
                     >
                       <option value="light">Light</option>
@@ -720,7 +801,7 @@ export function SectionBuilder({
                     <span className="text-[var(--ink-muted)]">Fonts</span>
                     <select
                       value={theme.fontPairing || ''}
-                      onChange={(e) => setTheme({ ...theme, fontPairing: e.target.value || null })}
+                      onChange={(e) => updateTheme({ ...theme, fontPairing: e.target.value || null })}
                       className="bc-input !py-1.5 !text-xs"
                     >
                       <option value="">Default ({resolvedTheme.fonts.name})</option>
@@ -737,7 +818,7 @@ export function SectionBuilder({
                       <span className="text-[var(--ink-muted)]">Corners</span>
                       <select
                         value={theme.radiusScale || ''}
-                        onChange={(e) => setTheme({ ...theme, radiusScale: e.target.value || null })}
+                        onChange={(e) => updateTheme({ ...theme, radiusScale: e.target.value || null })}
                         className="bc-input !py-1.5 !text-xs"
                       >
                         <option value="">Default</option>
@@ -751,7 +832,7 @@ export function SectionBuilder({
                       <span className="text-[var(--ink-muted)]">Shadows</span>
                       <select
                         value={theme.shadowDepth || ''}
-                        onChange={(e) => setTheme({ ...theme, shadowDepth: e.target.value || null })}
+                        onChange={(e) => updateTheme({ ...theme, shadowDepth: e.target.value || null })}
                         className="bc-input !py-1.5 !text-xs"
                       >
                         <option value="">Default</option>
@@ -770,7 +851,7 @@ export function SectionBuilder({
                         type="color"
                         value={theme.paletteOverrides?.accent || resolvedTheme.palette.accent}
                         onChange={(e) =>
-                          setTheme({
+                          updateTheme({
                             ...theme,
                             paletteOverrides: { ...(theme.paletteOverrides || {}), accent: e.target.value }
                           })
@@ -779,7 +860,7 @@ export function SectionBuilder({
                       />
                       <button
                         type="button"
-                        onClick={() => setTheme({ ...theme, paletteOverrides: {} })}
+                        onClick={() => updateTheme({ ...theme, paletteOverrides: {} })}
                         className="bc-btn-outline !px-2 !py-1 !text-[11px]"
                       >
                         Reset
@@ -795,7 +876,7 @@ export function SectionBuilder({
                     <span className="text-[var(--ink-muted)]">Header</span>
                     <select
                       value={settings.headerLayout || 'header-classic'}
-                      onChange={(e) => setSettings({ ...settings, headerLayout: e.target.value })}
+                      onChange={(e) => updateSettings({ ...settings, headerLayout: e.target.value })}
                       className="bc-input !py-1.5 !text-xs"
                     >
                       {HEADER_LAYOUTS.map((l: any) => (
@@ -809,7 +890,7 @@ export function SectionBuilder({
                     <span className="text-[var(--ink-muted)]">Footer</span>
                     <select
                       value={settings.footerLayout || 'footer-columns'}
-                      onChange={(e) => setSettings({ ...settings, footerLayout: e.target.value })}
+                      onChange={(e) => updateSettings({ ...settings, footerLayout: e.target.value })}
                       className="bc-input !py-1.5 !text-xs"
                     >
                       {FOOTER_LAYOUTS.map((l: any) => (
@@ -824,7 +905,7 @@ export function SectionBuilder({
                     <input
                       type="text"
                       value={settings.businessName || ''}
-                      onChange={(e) => setSettings({ ...settings, businessName: e.target.value })}
+                      onChange={(e) => updateSettings({ ...settings, businessName: e.target.value })}
                       className="bc-input !py-1.5 !text-xs"
                     />
                   </label>
@@ -833,7 +914,7 @@ export function SectionBuilder({
                     <input
                       type="email"
                       value={settings.contactEmail || ''}
-                      onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                      onChange={(e) => updateSettings({ ...settings, contactEmail: e.target.value })}
                       className="bc-input !py-1.5 !text-xs"
                     />
                   </label>
@@ -842,7 +923,7 @@ export function SectionBuilder({
                     <input
                       type="text"
                       value={settings.contactPhone || ''}
-                      onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
+                      onChange={(e) => updateSettings({ ...settings, contactPhone: e.target.value })}
                       className="bc-input !py-1.5 !text-xs"
                     />
                   </label>
@@ -852,8 +933,19 @@ export function SectionBuilder({
           </div>
         </aside>
 
-        {/* Center: 0ms Instant Live React Virtual Monitor Preview */}
-        <main className="flex flex-1 flex-col overflow-hidden bg-[var(--stage-bg)] p-4 sm:p-5">
+        {/* Center: Instant Live React Virtual Monitor Preview */}
+        <div
+          className={
+            embedded
+              ? 'flex min-h-[440px] min-w-0 flex-1 flex-col overflow-hidden px-1.5 py-0.5 lg:min-h-0'
+              : 'flex flex-1 flex-col overflow-hidden bg-[var(--stage-bg)] p-4 sm:p-5'
+          }
+        >
+          {embedded ? (
+            <div className="mb-2 flex justify-center sm:hidden">
+              <ViewportSwitcher value={viewport} onChange={setViewport} compact />
+            </div>
+          ) : null}
           <ScaledViewportIframe
             viewport={viewport}
             mode="monitor"
@@ -875,17 +967,28 @@ export function SectionBuilder({
               onNavigate={(slug: string) => handleSelectPage(slug)}
             />
           </ScaledViewportIframe>
-        </main>
+        </div>
 
         {/* Right Inspector: Selected Section Layout & Content */}
-        <aside className="hidden w-72 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] lg:flex">
-          <div className="border-b border-[var(--border)] px-4 py-3">
-            <h2 className="text-xs font-semibold text-[var(--ink)]">
+        <aside
+          className={
+            embedded
+              ? 'bc-surface flex max-h-[60vh] w-full flex-col overflow-hidden rounded-2xl lg:max-h-none lg:w-72 lg:shrink-0'
+              : 'hidden w-72 shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)] lg:flex'
+          }
+        >
+          <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
+            <h2 className="truncate text-xs font-semibold text-[var(--ink)]">
               {selectedModuleMeta?.name || 'Inspector'}
             </h2>
+            {selectedSection ? (
+              <span className="font-mono-label truncate text-[10px] text-[var(--ink-subtle)]">
+                {selectedSection.layoutId}
+              </span>
+            ) : null}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+          <div className="flex-1 space-y-3.5 overflow-y-auto px-4 pb-4 pt-1.5">
             {!selectedSection ? (
               <p className="text-xs text-[var(--ink-subtle)]">Select a block to edit.</p>
             ) : (

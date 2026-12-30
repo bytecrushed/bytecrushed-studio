@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Rocket,
   RotateCw,
+  Save,
   Search,
   Send,
   Server,
@@ -36,7 +37,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BC_EASE, BC_SPRING } from '@/components/motion/MotionPrimitives';
-import { SectionBuilder } from '@/components/SectionBuilder';
+import { SectionBuilder, type BuilderBridgeControls } from '@/components/SectionBuilder';
+import { ViewportSwitcher, type ViewportDevice } from '@/components/ScaledViewportIframe';
 import { AdminDomainControlPlane } from '@/components/AdminDomainControlPlane';
 import { AdminDatabaseInspector } from '@/components/AdminDatabaseInspector';
 import { AdminBlockLibrary } from '@/components/AdminBlockLibrary';
@@ -128,9 +130,17 @@ function formatUptime(startedAt: number | null | undefined): string {
 
 function InlineBuilderTab({
   site,
+  viewport,
+  onViewportChange,
+  onRegisterControls,
+  onOpenBlocks,
   onRuntimeChange
 }: {
   site: SiteItem;
+  viewport: ViewportDevice;
+  onViewportChange: (next: ViewportDevice) => void;
+  onRegisterControls: (controls: BuilderBridgeControls | null) => void;
+  onOpenBlocks: () => void;
   onRuntimeChange: (slug: string, runtime: SiteRuntime | null, hasBuild?: boolean) => void;
 }) {
   const [loading, setLoading] = useState(true);
@@ -162,9 +172,12 @@ function InlineBuilderTab({
 
   if (loading) {
     return (
-      <div className="bc-surface flex min-h-[480px] flex-col items-center justify-center gap-3 rounded-2xl p-10 text-sm text-[var(--ink-muted)]">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-text)]" />
-        <span>Loading Studio Builder for {site.name}...</span>
+      <div className="flex flex-col gap-4 lg:h-[calc(100dvh-15.5rem)] lg:min-h-[520px] lg:flex-row">
+        <div className="bc-surface hidden w-72 shrink-0 animate-pulse rounded-2xl lg:block" />
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-text)]" />
+        </div>
+        <div className="bc-surface hidden w-72 shrink-0 animate-pulse rounded-2xl lg:block" />
       </div>
     );
   }
@@ -181,6 +194,10 @@ function InlineBuilderTab({
     <SectionBuilder
       key={site.slug}
       embedded
+      viewport={viewport}
+      onViewportChange={onViewportChange}
+      onRegisterControls={onRegisterControls}
+      onOpenBlocks={onOpenBlocks}
       site={{
         id: payload.site.id,
         slug: payload.site.slug,
@@ -211,6 +228,8 @@ export function AdminWorkspace({
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>(initialEnquiries);
   const [orders, setOrders] = useState<ProjectOrderItem[]>(initialOrders);
   const [selectedSiteId, setSelectedSiteId] = useState<string>(initialSites[0]?.id || '');
+  const [builderViewport, setBuilderViewport] = useState<ViewportDevice>('desktop');
+  const [builderControls, setBuilderControls] = useState<BuilderBridgeControls | null>(null);
 
   // Fleet filters & runtime busy map
   const [fleetFilter, setFleetFilter] = useState<'all' | 'running' | 'stopped' | 'needs_build'>('all');
@@ -314,6 +333,15 @@ export function AdminWorkspace({
   ) {
     setRuntimeBusy((prev) => ({ ...prev, [site.slug]: action }));
     try {
+      if (
+        (action === 'build' || action === 'build-and-launch') &&
+        activeTab === 'builder' &&
+        selectedSite?.id === site.id &&
+        builderControls?.dirty
+      ) {
+        const saved = await builderControls.save();
+        if (!saved) return;
+      }
       if (action === 'build' || action === 'build-and-launch') {
         toast.info(
           action === 'build'
@@ -761,6 +789,28 @@ export function AdminWorkspace({
             </div>
 
             <div className="flex items-center gap-1.5">
+              {activeTab === 'builder' && builderControls ? (
+                <button
+                  type="button"
+                  disabled={builderControls.saving || Boolean(selectedBusyAction)}
+                  onClick={() => builderControls.save()}
+                  title="Save (⌘S)"
+                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
+                >
+                  {builderControls.saving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Save className="h-3.5 w-3.5" />
+                  )}
+                  <span>{builderControls.saving ? 'Saving' : 'Save'}</span>
+                  {builderControls.dirty && !builderControls.saving ? (
+                    <span
+                      aria-label="Unsaved changes"
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]"
+                    />
+                  ) : null}
+                </button>
+              ) : null}
               {selectedRunning ? (
                 <>
                   <a
@@ -822,32 +872,40 @@ export function AdminWorkspace({
             </div>
           </div>
 
-          <nav aria-label="Site" className="mt-2 flex items-center gap-1 overflow-x-auto">
-            {SITE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative inline-flex cursor-pointer items-center gap-1.5 px-3 pb-2.5 pt-1.5 text-xs font-semibold transition-colors ${
-                    active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-text)]' : ''}`} />
-                  {tab.label}
-                  {active ? (
-                    <motion.span
-                      layoutId="bc-admin-site-pill"
-                      transition={BC_SPRING}
-                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)]"
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="mt-1.5 flex min-h-9 items-center justify-between gap-2">
+            <nav aria-label="Site" className="flex items-center gap-1 self-end overflow-x-auto">
+              {SITE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`relative inline-flex cursor-pointer items-center gap-1.5 px-3 pb-2.5 pt-1.5 text-xs font-semibold transition-colors ${
+                      active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-text)]' : ''}`} />
+                    {tab.label}
+                    {active ? (
+                      <motion.span
+                        layoutId="bc-admin-site-pill"
+                        transition={BC_SPRING}
+                        className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)]"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {activeTab === 'builder' ? (
+              <div className="mb-1.5 hidden sm:block">
+                <ViewportSwitcher value={builderViewport} onChange={setBuilderViewport} compact />
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -1087,7 +1145,14 @@ export function AdminWorkspace({
           {/* TAB 2: INLINE BUILDER */}
           {activeTab === 'builder' ? (
             selectedSite ? (
-              <InlineBuilderTab site={selectedSite} onRuntimeChange={updateSiteRuntimeLocal} />
+              <InlineBuilderTab
+                site={selectedSite}
+                viewport={builderViewport}
+                onViewportChange={setBuilderViewport}
+                onRegisterControls={setBuilderControls}
+                onOpenBlocks={() => setActiveTab('blocks')}
+                onRuntimeChange={updateSiteRuntimeLocal}
+              />
             ) : (
               <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
                 Select a site first.
