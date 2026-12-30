@@ -22,8 +22,8 @@ export default async function PortalNewSitePage() {
           Specify &amp; launch a new website
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-[var(--ink-muted)]">
-          Your details are prefilled from your Owner Portal account. Your new site will link
-          straight into your dashboard automatically.
+          Your details are prefilled from your bytecrushed account. Your new site will link
+          straight into bytecrushed workspace automatically.
         </p>
       </div>
 

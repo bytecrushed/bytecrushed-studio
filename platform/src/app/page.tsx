@@ -20,7 +20,7 @@ const SHOWCASE_ITEMS = [
     tag: 'Online Shop & Customer Accounts',
     image: '/showcase/alder-and-bean.jpg',
     summary:
-      'A warm online shop where customers order freshly roasted beans for UK delivery or local collection — and the team manages stock and dispatch straight from their Owner Portal.'
+      'A warm online shop where customers order freshly roasted beans for UK delivery or local collection — and the team manages stock and dispatch straight from bytecrushed workspace.'
   },
   {
     name: 'Mercer & Hart',
@@ -53,8 +53,8 @@ const JOURNEY_STEPS = [
   },
   {
     step: '03',
-    title: 'Go live & run everything from your Portal',
-    body: 'Once you approve, we handle the launch for you. Update wording, swap photos, and manage orders or bookings anytime from your Owner Portal.'
+    title: 'Go live & run everything from your workspace',
+    body: 'Once you approve, we handle the launch for you. Update wording, swap photos, and manage orders or bookings anytime from bytecrushed workspace.'
   }
 ];
 
@@ -62,7 +62,7 @@ const REASSURANCES = [
   {
     icon: Smartphone,
     title: 'Edit from your phone or laptop',
-    body: 'Change prices, swap photos, or check enquiries in seconds inside your calm Owner Portal — dedicated iOS & Android apps coming soon.'
+    body: 'Change prices, swap photos, or check enquiries in seconds inside bytecrushed workspace — dedicated iOS & Android apps coming soon.'
   },
   {
     icon: ShieldCheck,
@@ -77,7 +77,7 @@ const REASSURANCES = [
   {
     icon: HeartHandshake,
     title: 'No lock-in — you own your site',
-    body: 'Stay on our simple monthly care plan for hosting, updates, and the Owner Portal — or take your website with you anytime.'
+    body: 'Stay on our simple monthly care plan for hosting, updates, and bytecrushed workspace — or take your website with you anytime.'
   }
 ];
 
@@ -100,9 +100,9 @@ export default function HomePage() {
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
               We design and launch a custom website for your business from{' '}
               <strong className="font-semibold text-[var(--ink)]">{`£${BASE_BUILD_GBP}`}</strong> —
-              complete with your own calm{' '}
-              <strong className="font-semibold text-[var(--ink)]">Owner Portal</strong> so you can
-              update text, add photos, and track orders or bookings without ever chasing a
+              complete with{' '}
+              <strong className="font-semibold text-[var(--ink)]">bytecrushed workspace</strong> so
+              you can update text, add photos, and track orders or bookings without ever chasing a
               developer.
             </p>
 
@@ -112,7 +112,7 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="/#portal" className="bc-btn-outline !px-7 !py-3.5 !text-sm">
-                Explore the Owner Portal
+                Explore bytecrushed workspace
               </Link>
             </div>
 
@@ -133,19 +133,19 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Centerpiece: Full-Width Owner Portal & Mobile Companion Apps */}
+        {/* Centerpiece: Full-Width bytecrushed workspace & Mobile Companion Apps */}
         <section id="portal" className="w-full bg-[var(--surface-elevated)]/65 py-20 sm:py-28">
           <div className="w-full px-6 sm:px-10 lg:px-16">
             <div className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-3xl">
                 <p className="bc-eyebrow">Your secret weapon</p>
                 <h2 className="font-display mt-3 text-4xl tracking-[-0.025em] text-[var(--ink)] sm:text-5xl">
-                  Meet the bytecrushed Owner Portal &amp; companion apps.
+                  Meet bytecrushed workspace &amp; companion apps.
                 </h2>
               </div>
               <p className="max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
                 Most agencies hand you a website and vanish — or charge £60 every time you want to
-                change a photo. Every bytecrushed site includes your own easy portal for web and
+                change a photo. Every bytecrushed site includes your own calm workspace for web and
                 mobile.
               </p>
             </div>
@@ -281,7 +281,7 @@ export default function HomePage() {
                 Start with Essential, add only the features you need.
               </h2>
               <p className="mt-3 text-base text-[var(--ink-muted)]">
-                Every website includes hosting, security, daily backups, and your full Owner Portal.
+                Every website includes hosting, security, daily backups, and bytecrushed workspace.
                 Month 1 care is billed alongside your build so there are no surprise invoices after
                 launch.
               </p>
@@ -302,7 +302,7 @@ export default function HomePage() {
                     <span className="text-sm text-[var(--ink-muted)]">one-off build</span>
                   </div>
                   <p className="mt-2 text-sm font-semibold text-[var(--accent-text)]">
-                    {`+ £${BASE_MONTHLY_GBP}/month care & Owner Portal`}
+                    {`+ £${BASE_MONTHLY_GBP}/month care & workspace`}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ink-subtle)]">
                     {`£${essentialDueToday} today (build + Month 1), then £${BASE_MONTHLY_GBP}/mo`}
@@ -317,7 +317,7 @@ export default function HomePage() {
                     {[
                       'Custom Home, About, Services & Contact pages',
                       'Photo gallery, customer reviews & FAQ sections',
-                      'Full Owner Portal + mobile apps (coming soon)',
+                      'bytecrushed workspace + mobile apps (coming soon)',
                       'Private preview link to approve before launch',
                       'Managed UK hosting, security & UK privacy pages'
                     ].map((feat) => (
@@ -415,8 +415,8 @@ export default function HomePage() {
                   No lock-in — you always own your website.
                 </h3>
                 <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                  Stay with us for stress-free hosting and your Owner Portal, or purchase your full
-                  website outright anytime and take it wherever you like.
+                  Stay with us for stress-free hosting and bytecrushed workspace, or purchase your
+                  full website outright anytime and take it wherever you like.
                 </p>
               </div>
               <Link href="/start" className="bc-btn-outline shrink-0">
@@ -444,7 +444,7 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="/sign-in" className="bc-btn-outline !px-7 !py-4">
-                Existing Client? Open Portal
+                Open bytecrushed workspace
               </Link>
             </div>
           </div>

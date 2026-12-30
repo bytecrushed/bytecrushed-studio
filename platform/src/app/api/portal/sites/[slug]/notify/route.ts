@@ -14,7 +14,7 @@ export async function POST(
 
   const body = await request.json().catch(() => ({}));
   const title = String(body?.title || `Alert from ${access.site.name}`).slice(0, 120);
-  const message = String(body?.body || 'Push and email notifications are active for your bytecrushed Portal.').slice(0, 300);
+  const message = String(body?.body || 'Push and email notifications are active for bytecrushed workspace.').slice(0, 300);
   const moduleId = String(body?.moduleId || 'contact');
 
   const result = await notifySiteTeam({

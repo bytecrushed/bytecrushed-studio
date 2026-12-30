@@ -15,7 +15,7 @@ const starterCheckoutSchema = z.object({
 const PACKAGE_PRICING = {
   starterBuildPence: 14900, // £149 fixed base website
   care: {
-    essential: { label: 'Essential Care & Portal', monthlyPence: 4900 }, // £49/mo
+    essential: { label: 'Essential Care & Workspace', monthlyPence: 4900 }, // £49/mo
     commerce: { label: 'Professional Shop Care', monthlyPence: 7400 } // £74/mo
   }
 };

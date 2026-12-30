@@ -174,7 +174,7 @@ export async function POST(
     await sendPlatformEmail({
       to: access.user.email,
       subject: `Your Full-Code Buyout Archive for ${access.site.name} is Ready`,
-      text: `Thank you for completing your full-code buyout for ${access.site.name}.\n\nDownload your standalone Next.js website zip (valid for 14 days):\n${buyoutDownloadUrl}\n\nYour live website will remain hosted during your 14-day handover grace period until ${graceEndsAt.toLocaleDateString('en-GB')}. Portal editing access has now closed cleanly.`,
+      text: `Thank you for completing your full-code buyout for ${access.site.name}.\n\nDownload your standalone Next.js website zip (valid for 14 days):\n${buyoutDownloadUrl}\n\nYour live website will remain hosted during your 14-day handover grace period until ${graceEndsAt.toLocaleDateString('en-GB')}. Workspace editing access has now closed cleanly.`,
       html: `<p>Thank you for completing your full-code buyout for <strong>${access.site.name}</strong>.</p><p><a href="${buyoutDownloadUrl}">Download Standalone Next.js ZIP (${(exported.sizeBytes / 1024).toFixed(1)} KB)</a></p><p>Your live website stays online for 14 days (until ${graceEndsAt.toLocaleDateString('en-GB')}) while you migrate to your own server.</p>`
     });
 

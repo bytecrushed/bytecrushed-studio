@@ -313,7 +313,7 @@ export function ProjectOrderWizard({
             <div className="mt-7 flex flex-wrap gap-3">
               {initialUser || mode === 'portal' ? (
                 <Link href="/portal" className="bc-btn-primary">
-                  Go to Your Owner Portal
+                  Open bytecrushed workspace
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : (
@@ -321,7 +321,7 @@ export function ProjectOrderWizard({
                   href={`/sign-up?email=${encodeURIComponent(customerEmail)}`}
                   className="bc-btn-primary"
                 >
-                  Create Your Owner Account
+                  Create Your bytecrushed Account
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
@@ -728,12 +728,12 @@ export function ProjectOrderWizard({
                   <UserCheck className="h-4 w-4 shrink-0 text-[var(--accent-text)]" />
                   <span>
                     Signed in as <strong>{initialUser.email}</strong> — this website will link
-                    straight to your Owner Portal automatically.
+                    straight to bytecrushed workspace automatically.
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs text-[var(--ink-muted)]">
-                  <span>Already have a bytecrushed Owner Portal account?</span>
+                  <span>Already have a bytecrushed account?</span>
                   <Link
                     href="/sign-in?next=/portal/new"
                     className="font-semibold text-[var(--accent-text)] hover:underline"
@@ -805,7 +805,7 @@ export function ProjectOrderWizard({
                   Review your specification &amp; start
                 </h2>
                 <p className="mt-2 text-sm text-[var(--ink-muted)]">
-                  No hidden extras. Your website build and first month of hosting &amp; Owner Portal
+                  No hidden extras. Your website build and first month of hosting &amp; workspace
                   care are itemised clearly below.
                 </p>
               </div>
@@ -879,7 +879,7 @@ export function ProjectOrderWizard({
                   ))}
                   <div className="flex justify-between border-t border-[var(--border)] pt-2.5">
                     <dt className="text-[var(--ink-muted)]">
-                      Month 1 Care &amp; Owner Portal ({quote.planLabel})
+                      Month 1 Care &amp; Workspace ({quote.planLabel})
                       <span className="block text-[11px] text-[var(--ink-subtle)]">
                         First month is billed alongside your build — no surprise bill at launch
                       </span>
@@ -895,7 +895,7 @@ export function ProjectOrderWizard({
                     </dd>
                   </div>
                   <div className="flex justify-between text-xs text-[var(--ink-muted)]">
-                    <dt>Then ongoing monthly care &amp; Owner Portal</dt>
+                    <dt>Then ongoing monthly care &amp; workspace</dt>
                     <dd className="font-semibold text-[var(--ink)] tabular-nums">
                       £{quote.monthlyPriceGbp}/month
                     </dd>

@@ -34,7 +34,7 @@ export default async function AdminPage() {
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link href="/portal" className="bc-btn-primary">
-              Owner Portal
+              Workspace
             </Link>
             <Link href="/" className="bc-btn-outline">
               Home
@@ -123,7 +123,7 @@ export default async function AdminPage() {
               Block Library
             </Link>
             <Link href="/portal" className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-              Owner Portal
+              Workspace
             </Link>
             <SignOutButton />
           </div>

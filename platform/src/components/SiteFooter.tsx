@@ -10,7 +10,7 @@ export function SiteFooter() {
             <BrandLockup href={null} />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
               Friendly UK web and online shop studio helping small businesses get online fast —
-              with an effortless Owner Portal, plain-English support, and full ownership anytime.
+              with bytecrushed workspace, plain-English support, and full ownership anytime.
             </p>
           </div>
 
@@ -19,7 +19,7 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
               <li>
                 <Link href="/#portal" className="transition-colors hover:text-[var(--accent-text)]">
-                  Owner Portal
+                  Workspace
                 </Link>
               </li>
               <li>
@@ -45,7 +45,7 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
               <li>
                 <Link href="/portal" className="transition-colors hover:text-[var(--accent-text)]">
-                  Owner Portal
+                  bytecrushed workspace
                 </Link>
               </li>
               <li>

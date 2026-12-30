@@ -41,7 +41,7 @@ export default async function ClaimPage({
           <p className="mt-2 text-sm text-[var(--ink-muted)]">{invalidReason}</p>
           <div className="mt-6 flex justify-center gap-3">
             <Link href="/portal" className="bc-btn-primary">
-              Go to Portal
+              Open Workspace
             </Link>
             <Link href="/" className="bc-btn-outline">
               Home

@@ -160,7 +160,7 @@ export function AdminWorkspace({
       } else {
         toast.success(
           out.linkedOwner
-            ? `Sent "${out.site.name}" to ${order.customerEmail} (now visible in their Owner Portal)`
+            ? `Sent "${out.site.name}" to ${order.customerEmail} (now visible in bytecrushed workspace)`
             : `Promoted "${out.site.name}" to staging & generated 1-click claim link for ${order.customerEmail}`
         );
       }
@@ -726,7 +726,7 @@ export function AdminWorkspace({
                 onChange={(e) => setClaimRole(e.target.value as 'owner' | 'staff')}
                 className="bc-input"
               >
-                <option value="owner">Owner (Full Portal + Billing)</option>
+                <option value="owner">Owner (Full Workspace + Billing)</option>
                 <option value="staff">Staff (Assigned Modules)</option>
               </select>
               <button type="submit" disabled={busy || !selectedSiteId} className="bc-btn-accent w-full">

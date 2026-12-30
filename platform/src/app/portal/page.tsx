@@ -34,7 +34,7 @@ export default async function PortalHomePage() {
                 Your Websites ({assignedSites.length})
               </h2>
               <span className="text-xs text-[var(--ink-subtle)]">
-                bytecrushed studios · Owner Portal
+                bytecrushed workspace
               </span>
             </div>
 
@@ -45,8 +45,8 @@ export default async function PortalHomePage() {
                   No websites linked to your account yet
                 </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-muted)]">
-                  Start your website specification right here inside the portal — as soon as you
-                  complete checkout, your site links straight to your account automatically.
+                  Start your website specification right here inside bytecrushed workspace — as soon
+                  as you complete checkout, your site links straight to your account automatically.
                 </p>
                 <div className="mt-6 flex justify-center gap-3">
                   <Link href="/portal/new" className="bc-btn-primary">
@@ -90,7 +90,7 @@ export default async function PortalHomePage() {
                         Preview site
                       </Link>
                       <Link href={`/portal/${site.slug}`} className="bc-btn-primary !px-4 !py-2 !text-xs">
-                        Open Portal
+                        Open Workspace
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>

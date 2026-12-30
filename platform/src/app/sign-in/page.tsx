@@ -46,7 +46,7 @@ function SignInForm() {
       <div className="bc-surface w-full max-w-md rounded-xl p-7 sm:p-8">
         <h1 className="font-display text-3xl text-[var(--ink)]">Sign in to bytecrushed</h1>
         <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-          Access your client portal, live previews, and billing.
+          Access bytecrushed workspace, live previews, and billing.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">

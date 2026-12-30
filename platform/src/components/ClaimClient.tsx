@@ -74,7 +74,7 @@ export function ClaimClient({ token, signedInEmail, claim }: ClaimProps) {
       {done ? (
         <div className="mt-6 flex items-center gap-2.5 text-sm text-[var(--success)]">
           <CheckCircle2 className="h-5 w-5" />
-          <span>Activated! Opening your Client Portal...</span>
+          <span>Activated! Opening bytecrushed workspace...</span>
         </div>
       ) : signedInEmail ? (
         <div className="mt-6 space-y-3">

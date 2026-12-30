@@ -21,7 +21,7 @@ export default async function AdminSecuritySetupPage() {
           <p className="mt-2 text-sm text-[var(--ink-muted)]">{guard.detail}</p>
           <div className="mt-6">
             <Link href="/portal" className="bc-btn-outline">
-              Return to Client Portal
+              Return to Workspace
             </Link>
           </div>
         </div>

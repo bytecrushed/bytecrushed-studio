@@ -31,7 +31,7 @@ const TABS: Array<{
     icon: Edit3,
     headline: 'Update your website in seconds — no developer needed',
     description:
-      'Changed your opening hours, added a new photo, or running a weekend offer? Type it into your Owner Portal and tap Publish. Your live site updates immediately.',
+      'Changed your opening hours, added a new photo, or running a weekend offer? Type it into bytecrushed workspace and tap Publish. Your live site updates immediately.',
     notificationTitle: 'Homepage published',
     notificationBody: 'Your updated weekend opening hours are now live.',
     notificationTime: 'Just now'
@@ -64,7 +64,7 @@ const TABS: Array<{
     icon: MessageSquare,
     headline: 'Every website enquiry kept tidy in one place',
     description:
-      'Never lose a lead in a messy inbox. See every quote request and message neatly organised in your Owner Portal and reply straight away.',
+      'Never lose a lead in a messy inbox. See every quote request and message neatly organised in bytecrushed workspace and reply straight away.',
     notificationTitle: 'New quote enquiry',
     notificationBody: 'Sarah B. asked about bespoke oak alcove shelving.',
     notificationTime: '14m ago'
@@ -116,9 +116,9 @@ export function PortalAppShowcase() {
         })}
       </div>
 
-      {/* Desktop Portal + Mobile App Split Stage */}
+      {/* Desktop bytecrushed workspace + Mobile App Split Stage */}
       <div className="grid items-center gap-8 lg:grid-cols-12">
-        {/* Desktop Owner Portal Mockup */}
+        {/* Desktop bytecrushed workspace Mockup */}
         <div className="bc-surface overflow-hidden rounded-3xl lg:col-span-8">
           {/* Browser Chrome */}
           <div className="flex items-center justify-between bg-[var(--surface-elevated)] px-6 py-3.5">
@@ -129,7 +129,7 @@ export function PortalAppShowcase() {
             </div>
             <div className="flex items-center gap-2 rounded-full bg-[var(--surface)] px-3.5 py-1 text-[11px] font-medium text-[var(--ink-muted)]">
               <BrandIcon size={14} variant="avatar" />
-              <span>Owner Portal · Alder &amp; Bean</span>
+              <span>bytecrushed workspace · Alder &amp; Bean</span>
             </div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--success)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
@@ -316,9 +316,9 @@ export function PortalAppShowcase() {
                 <BrandIcon size={24} variant="avatar" />
                 <div>
                   <p className="text-xs font-semibold leading-none text-[var(--ink)]">
-                    bytecrushed app
+                    bytecrushed workspace
                   </p>
-                  <p className="mt-0.5 text-[10px] text-[var(--ink-subtle)]">Owner Companion</p>
+                  <p className="mt-0.5 text-[10px] text-[var(--ink-subtle)]">Mobile Companion</p>
                 </div>
               </div>
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
@@ -409,7 +409,7 @@ export function PortalAppShowcase() {
             </div>
 
             <p className="text-center text-[11px] text-[var(--ink-subtle)]">
-              Web Owner Portal works smoothly on every phone &amp; laptop today.
+              bytecrushed workspace runs smoothly on every phone &amp; laptop today.
             </p>
           </div>
         </div>

@@ -73,7 +73,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
     const out = await runBillingAction({ action: 'complete-buyout' });
     if (out?.buyoutDownloadUrl) {
       setBuyoutResult(out);
-      toast.success('Full-code standalone buyout zip generated! Portal access has closed cleanly.');
+      toast.success('Full-code standalone buyout zip generated! Workspace access has closed cleanly.');
     }
   }
 
@@ -90,7 +90,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </strong>
             <p className="mt-1">
               {billing.status === 'suspended'
-                ? 'Portal edits are paused and visitors see a polite holding page until payment is updated.'
+                ? 'Workspace edits are paused and visitors see a polite holding page until payment is updated.'
                 : `Your website stays live during the 14-day grace period (ends ${billing.graceEndsAt ? new Date(billing.graceEndsAt).toLocaleDateString('en-GB') : 'soon'}). Update your card to prevent interruption.`}
             </p>
           </div>
@@ -110,7 +110,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </h3>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Status: <span className="font-mono-label text-[var(--ink)]">{billing.status || 'active'}</span>{' '}
-              · Includes always-on hosting, Cloudflare SSL, 30-day R2 backups, and Owner Portal updates.
+              · Includes always-on hosting, Cloudflare SSL, 30-day R2 backups, and bytecrushed workspace updates.
             </p>
           </div>
 
@@ -181,7 +181,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             Want to self-host independently? Complete a one-time buyout (£{billing.buyoutGbp || 695}) to download a
             100% standalone plain-JavaScript Next.js archive containing your full website, SQLite{' '}
             <code>data/site.db</code>, all R2 images localised into <code>public/uploads/</code>, and a handover{' '}
-            <code>README.md</code> &amp; <code>.env.example</code>. Portal editing closes immediately while your live
+            <code>README.md</code> &amp; <code>.env.example</code>. Workspace editing closes immediately while your live
             site stays online for a <strong>14-day migration grace period</strong>.
           </p>
 
@@ -217,7 +217,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
         open={buyoutConfirmOpen}
         onOpenChange={setBuyoutConfirmOpen}
         title="Complete One-Click Full-Code Buyout?"
-        description="This generates your standalone Next.js zip with all images localised, closes bytecrushed Portal editing access immediately, and starts your 14-day live hosting migration grace period."
+        description="This generates your standalone Next.js zip with all images localised, closes bytecrushed workspace editing access immediately, and starts your 14-day live hosting migration grace period."
         confirmLabel="Confirm Buyout & Generate ZIP"
         destructive={false}
         onConfirm={handleConfirmBuyout}

@@ -20,7 +20,7 @@ export interface AddonModuleConfig {
 export const INCLUDED_ESSENTIALS = [
   'Custom multi-page website (Home, About, Services & Contact)',
   'Photo gallery, customer reviews & FAQ sections',
-  'Full Owner Portal to edit text, photos & enquiries anytime',
+  'Full bytecrushed workspace to edit text, photos & enquiries anytime',
   'Mobile app access included (iOS & Android coming soon)',
   'UK privacy, terms & cookie compliance built in',
   'Managed UK hosting, security & daily backups handled for you'
@@ -45,7 +45,7 @@ export const ADDON_MODULES: AddonModuleConfig[] = [
     shortName: 'Bookings',
     tagline: 'Let customers pick a service, date & time',
     description:
-      'Service menu with durations and prices, quick time slots, and instant booking management in your Owner Portal.',
+      'Service menu with durations and prices, quick time slots, and instant booking management in bytecrushed workspace.',
     buildGbp: 49,
     monthlyGbp: 10,
     buyoutGbp: 75
@@ -56,7 +56,7 @@ export const ADDON_MODULES: AddonModuleConfig[] = [
     shortName: 'Events & RSVP',
     tagline: 'Promote workshops, classes & open days',
     description:
-      'Event calendar with live seat availability bars, guest sign-ups, and attendee lists in your portal.',
+      'Event calendar with live seat availability bars, guest sign-ups, and attendee lists in bytecrushed workspace.',
     buildGbp: 39,
     monthlyGbp: 8,
     buyoutGbp: 75
@@ -78,7 +78,7 @@ export const ADDON_MODULES: AddonModuleConfig[] = [
     shortName: 'Careers',
     tagline: 'Hire directly through your own website',
     description:
-      'List open roles with salaries and collect candidate applications straight into your Owner Portal.',
+      'List open roles with salaries and collect candidate applications straight into bytecrushed workspace.',
     buildGbp: 29,
     monthlyGbp: 5,
     buyoutGbp: 75

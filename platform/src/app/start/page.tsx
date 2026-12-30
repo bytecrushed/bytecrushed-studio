@@ -54,12 +54,12 @@ export default async function StartPage({
                 and our UK studio has started working on your build. We&apos;ll email your private
                 preview link as soon as it&apos;s ready to review.
                 {user
-                  ? ' Open your Owner Portal to follow progress.'
-                  : ' Create your Owner Portal account now so your website links straight to you once ready.'}
+                  ? ' Open bytecrushed workspace to follow progress.'
+                  : ' Create your bytecrushed account now so your website links straight to you once ready.'}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href={user ? '/portal' : '/sign-up'} className="bc-btn-primary">
-                  {user ? 'Open Owner Portal' : 'Create Owner Account'}
+                  {user ? 'Open bytecrushed workspace' : 'Create bytecrushed Account'}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>

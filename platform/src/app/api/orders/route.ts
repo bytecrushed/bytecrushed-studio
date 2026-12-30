@@ -132,7 +132,7 @@ export async function POST(request: Request) {
           message:
             data.checkoutAction === 'custom_quote'
               ? 'Your specification and custom feature request have been received. We will review and send a clear fixed-price quote within one UK working day.'
-              : 'Your website slot and specification are saved. We will send your payment link shortly — or you can track progress in your Owner Portal.'
+              : 'Your website slot and specification are saved. We will send your payment link shortly — or you can track progress in bytecrushed workspace.'
         },
         { status: 201 }
       );
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
               description:
                 quote.selectedAddons.length > 0
                   ? `Base build (£${quote.baseBuildGbp}) + ${quote.selectedAddons.map((a) => a.shortName).join(', ')}`
-                  : 'Custom UK website build with Owner Portal'
+                  : 'Custom UK website build with bytecrushed workspace'
             }
           }
         },
@@ -166,8 +166,8 @@ export async function POST(request: Request) {
             currency: 'gbp',
             unit_amount: quote.firstMonthGbp * 100,
             product_data: {
-              name: `Month 1 Care & Owner Portal (${quote.planLabel})`,
-              description: `First month of managed UK hosting, care & Owner Portal (£${quote.monthlyPriceGbp}/mo ongoing)`
+              name: `Month 1 Care & Workspace (${quote.planLabel})`,
+              description: `First month of managed UK hosting, care & bytecrushed workspace (£${quote.monthlyPriceGbp}/mo ongoing)`
             }
           }
         }

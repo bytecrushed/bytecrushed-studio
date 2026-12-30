@@ -47,7 +47,7 @@ Built around **Electric Cobalt (`#3404d1`)** with automatic `prefers-color-schem
 - **Eyebrows (`.bc-eyebrow`):** Always natural sentence/title case (never all-caps), set in Google Sans `#3404d1` with a 14px cobalt accent bar.
 
 ## 5. Locked-In Modular Pricing
-- **Essential Website:** £149 one-off build + £49/mo hosting, care & Owner Portal (£198 due today = build + Month 1 care, then £49/mo).
+- **Essential Website:** £149 one-off build + £49/mo hosting, care & bytecrushed workspace (£198 due today = build + Month 1 care, then £49/mo).
 - **Professional Website (Modular Add-Ons on top of Essential):**
   - Online Shop & Customer Accounts: +£199 build / +£25/mo
   - Online Appointments & Booking: +£49 build / +£10/mo

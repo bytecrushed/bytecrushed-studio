@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     template: '%s — bytecrushed studios'
   },
   description:
-    'Handcrafted Next.js websites, online stores, and managed Cloudflare edge hosting built for ambitious UK businesses — with a calm client portal and clean full-code buyouts.',
+    'Custom UK websites and online shops from £149 — managed effortlessly from bytecrushed workspace, with zero sales commission and full ownership anytime.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],

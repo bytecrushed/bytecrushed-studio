@@ -16,7 +16,7 @@ export async function SiteHeader() {
           aria-label="Main navigation"
         >
           <Link href="/#portal" className="transition-colors hover:text-[var(--accent-text)]">
-            Owner Portal
+            Workspace
           </Link>
           <Link href="/#work" className="transition-colors hover:text-[var(--accent-text)]">
             Client Work
@@ -42,7 +42,7 @@ export async function SiteHeader() {
                 </Link>
               ) : null}
               <Link href="/portal" className="bc-btn-primary !px-4 !py-2 !text-xs">
-                Owner Portal
+                Workspace
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </>

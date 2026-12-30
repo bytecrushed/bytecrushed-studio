@@ -16,25 +16,25 @@ export const PLAN_CATALOG: Record<
     name: 'Essential Managed Care',
     monthlyGbp: 49,
     buyoutGbp: 395,
-    summary: 'Managed UK hosting, security, backups & Owner Portal'
+    summary: 'Managed UK hosting, security, backups & bytecrushed workspace'
   },
   essential: {
     name: 'Essential Managed Care',
     monthlyGbp: 49,
     buyoutGbp: 395,
-    summary: 'Managed UK hosting, security, daily backups & Owner Portal'
+    summary: 'Managed UK hosting, security, daily backups & bytecrushed workspace'
   },
   professional: {
     name: 'Professional Managed Care',
     monthlyGbp: 59,
     buyoutGbp: 470,
-    summary: 'Essential hosting & Owner Portal plus your selected business modules'
+    summary: 'Essential hosting & bytecrushed workspace plus your selected business modules'
   },
   commerce: {
     name: 'Professional Shop Care',
     monthlyGbp: 74,
     buyoutGbp: 645,
-    summary: 'Full online shop, customer accounts, UK shipping & Owner Portal'
+    summary: 'Full online shop, customer accounts, UK shipping & bytecrushed workspace'
   },
   growth: {
     name: 'Growth Managed Care',

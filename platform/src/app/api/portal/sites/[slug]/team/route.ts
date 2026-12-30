@@ -130,7 +130,7 @@ export async function POST(
     to: parsed.data.email.toLowerCase(),
     subject: `You have been invited to manage ${access.site.name} on bytecrushed`,
     text: `${access.user.name} invited you as Staff for ${access.site.name} with access to: ${cleanPerms.join(', ')}.\n\nAccept invite: ${inviteUrl}`,
-    html: `<p><strong>${access.user.name}</strong> invited you to help manage <strong>${access.site.name}</strong>.</p><p>Assigned permissions: ${cleanPerms.join(', ')}</p><p><a href="${inviteUrl}">Accept Invite &amp; Open Portal</a></p>`
+    html: `<p><strong>${access.user.name}</strong> invited you to help manage <strong>${access.site.name}</strong>.</p><p>Assigned permissions: ${cleanPerms.join(', ')}</p><p><a href="${inviteUrl}">Accept Invite &amp; Open Workspace</a></p>`
   });
 
   recordAuditLog({

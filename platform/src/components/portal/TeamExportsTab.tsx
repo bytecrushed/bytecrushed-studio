@@ -68,7 +68,7 @@ export function PushAlertsCard({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: 'Test Order & Enquiry Alert',
-          body: 'Your bytecrushed Portal push and email alerts are working smoothly.'
+          body: 'Your bytecrushed workspace push and email alerts are working smoothly.'
         })
       });
       const out = await res.json();

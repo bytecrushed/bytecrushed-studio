@@ -16,7 +16,7 @@ export default async function PortalLayout({ children }: { children: React.React
             <div className="flex items-center gap-3">
               <BrandLockup href="/portal" compact />
               <span className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)]">
-                Owner Portal
+                workspace
               </span>
             </div>
 
