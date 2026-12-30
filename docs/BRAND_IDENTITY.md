@@ -20,22 +20,22 @@ Only the official **bytecrushed studios** Variable-Stroke Vector Kit (v5) SVGs m
 ## 3. Colour System (Automatic Light & Dark Mode)
 Built around **Electric Blue (`#3404d1`)** with neutral surfaces and automatic `prefers-color-scheme` support (`color-scheme: light dark`) — no secondary lilac or purple accent tints:
 - **Light mode:** Crisp neutral canvas (`#f8f9fa` / `#ffffff`) where `#3404d1` hits **9.3:1 WCAG AAA contrast** both as foreground text on white and with white text on solid `#3404d1`.
-- **Dark mode:** Deep neutral obsidian canvas (`#0b0c10` / `#13151b`) where filled brand elements (primary buttons, active tabs, featured card) keep solid **`#3404d1`** with white ink, while foreground accent text/eyebrows/icons shift to pure legible blue **`#4a72ff`**.
+- **Dark mode:** Deep pure greyscale canvas (`#050506` / `#0b0b0d` / `#121214`) where filled brand elements (primary buttons, active tabs, featured card) keep solid **`#3404d1`** with white ink, while foreground accent text/eyebrows/icons shift to pure legible blue **`#4a72ff`**.
 
 | Role | Token | Light Mode | Dark Mode | Usage |
 |---|---|---|---|---|
 | **Primary Brand Fill** | `--accent` | `#3404d1` | `#3404d1` | Primary CTAs, active tabs, featured blue card |
 | **Brand Hover** | `--accent-hover` | `#2803a6` | `#4214e6` | Primary button hover state |
 | **Accent Text / Icons** | `--accent-text` | `#3404d1` | `#4a72ff` | Brand mark, eyebrows, links, icons, checkmarks, hero highlight |
-| **Soft Chip Fill** | `--accent-soft` | `#eef0f5` | `#1a1e2a` | Neutral icon chips, badges, step numbers |
-| **Brand Border** | `--accent-border` | `rgba(52, 4, 209, 0.24)` | `rgba(74, 114, 255, 0.35)` | Elevated containers & outline hover borders |
+| **Soft Chip Fill** | `--accent-soft` | `#eef0f5` | `#161618` | Neutral icon chips, badges, step numbers |
+| **Brand Border** | `--accent-border` | `rgba(52, 4, 209, 0.24)` | `rgba(74, 114, 255, 0.32)` | Elevated containers & outline hover borders |
 | **Ink on Brand** | `--accent-ink` | `#ffffff` | `#ffffff` | Text & icons on `#3404d1` surfaces |
-| **Canvas** | `--bg` | `#f8f9fa` | `#0b0c10` | Page background |
-| **Card Surface** | `--surface` | `#ffffff` | `#13151b` | Cards, panels, modals |
-| **Elevated Surface** | `--surface-elevated` | `#f1f2f5` | `#1a1d26` | Secondary neutral surfaces |
-| **Primary Ink** | `--ink` | `#0d0d16` | `#f3f4f8` | Headlines, titles, primary UI copy |
-| **Muted Ink** | `--ink-muted` | `#4b5060` | `#a2a7b8` | Body paragraphs, descriptions |
-| **Subtle Ink** | `--ink-subtle` | `#707587` | `#7a8094` | Captions, metadata, placeholders |
+| **Canvas** | `--bg` | `#f8f9fa` | `#050506` | Page background |
+| **Card Surface** | `--surface` | `#ffffff` | `#0b0b0d` | Cards, panels, modals |
+| **Elevated Surface** | `--surface-elevated` | `#f1f2f5` | `#121214` | Secondary neutral surfaces |
+| **Primary Ink** | `--ink` | `#0d0d16` | `#f4f4f5` | Headlines, titles, primary UI copy |
+| **Muted Ink** | `--ink-muted` | `#4b5060` | `#a1a1aa` | Body paragraphs, descriptions |
+| **Subtle Ink** | `--ink-subtle` | `#707587` | `#71717a` | Captions, metadata, placeholders |
 | **Success** | `--success` | `#0d8a5a` | `#34d399` | Verified domains, paid orders, completed buyouts |
 | **Warning** | `--warning` | `#b45309` | `#fbbf24` | Past-due grace alerts, return requests |
 | **Danger** | `--danger` | `#cf2e3e` | `#f87171` | Destructive actions & validation errors |

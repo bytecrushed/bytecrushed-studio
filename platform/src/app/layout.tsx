@@ -5,7 +5,7 @@ import './globals.css';
 export const viewport: Viewport = {
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#3404d1' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0c12' }
+    { media: '(prefers-color-scheme: dark)', color: '#050506' }
   ]
 };
 
