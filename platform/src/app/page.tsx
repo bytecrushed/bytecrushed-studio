@@ -49,7 +49,7 @@ const JOURNEY_STEPS = [
   {
     step: '02',
     title: 'We design it & send your private preview',
-    body: 'We build your tailored website and email you a private preview link so you can check every page on your phone and request tweaks before launch.'
+    body: 'We build your tailored website and email you a private preview link so you can check every page and request tweaks before launch.'
   },
   {
     step: '03',

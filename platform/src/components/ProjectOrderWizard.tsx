@@ -305,7 +305,7 @@ export function ProjectOrderWizard({
                   Our UK design team is reviewing your specification and crafting{' '}
                   <strong className="text-[var(--ink)]">{businessName}</strong>. As soon as your
                   first preview is ready, we&apos;ll email you a private preview link so you can
-                  check every page on your phone and share feedback before anything goes live.
+                  check every page and share feedback before anything goes live.
                 </p>
               </div>
             ) : null}
@@ -718,8 +718,8 @@ export function ProjectOrderWizard({
                   Where should we send your preview?
                 </h2>
                 <p className="mt-2 text-sm text-[var(--ink-muted)]">
-                  We&apos;ll email you a private preview link to check your new website on your
-                  phone before anything goes public.
+                  We&apos;ll email you a private preview link to check your new website before
+                  anything goes public.
                 </p>
               </div>
 
