@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
+  { href: '/', label: 'Home' },
   { href: '/hosting', label: 'Hosting & Care' },
   { href: '/workspace', label: 'Workspace' },
   { href: '/work', label: 'Client Work' },
@@ -17,14 +18,17 @@ export function HeaderNav({ isSignedIn }: { isSignedIn: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
   return (
     <>
       <nav
-        className="hidden items-center gap-7 text-sm font-medium text-[var(--ink-muted)] lg:flex"
+        className="hidden items-center gap-6 text-sm font-medium text-[var(--ink-muted)] md:flex"
         aria-label="Main navigation"
       >
         {NAV_LINKS.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = isActive(item.href);
           return (
             <Link
               key={item.href}
@@ -42,7 +46,7 @@ export function HeaderNav({ isSignedIn }: { isSignedIn: boolean }) {
       <button
         type="button"
         onClick={() => setMobileOpen((prev) => !prev)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface-elevated)] text-[var(--ink)] lg:hidden"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface-elevated)] text-[var(--ink)] md:hidden"
         aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={mobileOpen}
       >
@@ -50,10 +54,10 @@ export function HeaderNav({ isSignedIn }: { isSignedIn: boolean }) {
       </button>
 
       {mobileOpen ? (
-        <div className="fixed inset-x-0 top-16 z-50 bg-[var(--surface)] px-6 pb-6 pt-4 shadow-xl lg:hidden">
+        <div className="fixed inset-x-0 top-16 z-50 bg-[var(--surface)] px-6 pb-6 pt-4 shadow-xl md:hidden">
           <div className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
