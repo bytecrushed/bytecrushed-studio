@@ -20,6 +20,8 @@ import {
   UserCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AnimatePresence, motion } from 'motion/react';
+import { AnimatedPrice, BC_EASE, BC_SPRING } from '@/components/motion/MotionPrimitives';
 import {
   ADDON_MODULES,
   INCLUDED_ESSENTIALS,
@@ -98,6 +100,7 @@ export function ProjectOrderWizard({
   stripeConfigured?: boolean;
 }) {
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
 
@@ -162,12 +165,18 @@ export function ProjectOrderWizard({
     return null;
   }
 
+  function goToStep(nextStep: number) {
+    setDirection(nextStep >= step ? 1 : -1);
+    setStep(nextStep);
+  }
+
   function goNext() {
     const err = validateStep(step);
     if (err) {
       toast.error(err);
       return;
     }
+    setDirection(1);
     setStep((s) => Math.min(STEP_LABELS.length - 1, s + 1));
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -175,6 +184,7 @@ export function ProjectOrderWizard({
   }
 
   function goBack() {
+    setDirection(-1);
     setStep((s) => Math.max(0, s - 1));
   }
 
@@ -350,8 +360,16 @@ export function ProjectOrderWizard({
 
   return (
     <div className="space-y-8">
-      {/* Stepper Header */}
+      {/* Stepper Header with Animated Progress */}
       <nav aria-label="Order steps" className="bc-surface rounded-2xl p-4 sm:p-5">
+        <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-[var(--surface-elevated)]">
+          <motion.div
+            className="h-full rounded-full bg-[var(--accent)]"
+            initial={false}
+            animate={{ width: `${((step + 1) / STEP_LABELS.length) * 100}%` }}
+            transition={BC_SPRING}
+          />
+        </div>
         <ol className="grid grid-cols-5 gap-2">
           {STEP_LABELS.map((label, idx) => {
             const done = idx < step;
@@ -361,19 +379,26 @@ export function ProjectOrderWizard({
                 <button
                   type="button"
                   onClick={() => {
-                    if (idx < step) setStep(idx);
+                    if (idx < step) goToStep(idx);
                   }}
                   disabled={idx > step}
-                  className={`flex w-full flex-col items-start gap-1.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                  className={`relative flex w-full flex-col items-start gap-1.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                     current
-                      ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      ? 'text-[var(--accent-text)]'
                       : done
                         ? 'cursor-pointer text-[var(--ink)] hover:bg-[var(--surface-elevated)]'
                         : 'cursor-default text-[var(--ink-subtle)]'
                   }`}
                 >
+                  {current ? (
+                    <motion.span
+                      layoutId="bc-wizard-step-pill"
+                      transition={BC_SPRING}
+                      className="absolute inset-0 rounded-xl bg-[var(--accent-soft)]"
+                    />
+                  ) : null}
                   <span
-                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                    className={`relative z-10 inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold transition-colors ${
                       current
                         ? 'bg-[var(--accent)] text-white'
                         : done
@@ -383,7 +408,9 @@ export function ProjectOrderWizard({
                   >
                     {done ? <Check className="h-3 w-3" /> : idx + 1}
                   </span>
-                  <span className="hidden text-xs font-medium sm:inline">{label}</span>
+                  <span className="relative z-10 hidden text-xs font-medium sm:inline">
+                    {label}
+                  </span>
                 </button>
               </li>
             );
@@ -393,9 +420,18 @@ export function ProjectOrderWizard({
 
       <div className="grid items-start gap-8 lg:grid-cols-12">
         {/* Main Step Card */}
-        <div className="bc-surface rounded-2xl p-6 sm:p-9 lg:col-span-8">
-          {/* STEP 1: Business & Industry */}
-          {step === 0 ? (
+        <div className="bc-surface overflow-hidden rounded-2xl p-6 sm:p-9 lg:col-span-8">
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={step}
+              custom={direction}
+              initial={{ opacity: 0, x: direction > 0 ? 22 : -22 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction > 0 ? -18 : 18 }}
+              transition={{ duration: 0.26, ease: BC_EASE }}
+            >
+              {/* STEP 1: Business & Industry */}
+              {step === 0 ? (
             <div className="space-y-6">
               <div>
                 <p className="bc-eyebrow">Step 1 of 5</p>
@@ -538,7 +574,7 @@ export function ProjectOrderWizard({
                         key={mod.id}
                         type="button"
                         onClick={() => toggleModule(mod.id)}
-                        className={`cursor-pointer rounded-xl border p-4 text-left transition-all ${
+                        className={`cursor-pointer rounded-xl border p-4 text-left transition-all active:scale-[0.985] ${
                           active
                             ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                             : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
@@ -979,6 +1015,8 @@ export function ProjectOrderWizard({
               </div>
             </div>
           ) : null}
+            </motion.div>
+          </AnimatePresence>
 
           {/* Bottom Step Navigation */}
           <div className="mt-8 flex items-center justify-between border-t border-[var(--border)] pt-6">
@@ -1013,53 +1051,87 @@ export function ProjectOrderWizard({
             <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-[var(--ink-muted)]">Website build</span>
-                <span className="font-semibold text-[var(--ink)] tabular-nums">
-                  £{quote.buildPriceGbp}
-                </span>
+                <AnimatedPrice
+                  value={quote.buildPriceGbp}
+                  className="font-semibold text-[var(--ink)]"
+                />
               </div>
               <div className="flex justify-between">
-                <span className="text-[var(--ink-muted)]">Month 1 care &amp; portal</span>
-                <span className="font-semibold text-[var(--ink)] tabular-nums">
-                  £{quote.firstMonthGbp}
-                </span>
+                <span className="text-[var(--ink-muted)]">Month 1 care &amp; workspace</span>
+                <AnimatedPrice
+                  value={quote.firstMonthGbp}
+                  className="font-semibold text-[var(--ink)]"
+                />
               </div>
               <div className="flex items-baseline justify-between border-t border-[var(--border)] pt-3">
                 <span className="font-semibold text-[var(--ink)]">Due today</span>
-                <span className="font-display text-3xl text-[var(--accent-text)] tabular-nums">
-                  £{quote.dueTodayGbp}
-                </span>
+                <AnimatedPrice
+                  value={quote.dueTodayGbp}
+                  className="font-display text-3xl text-[var(--accent-text)]"
+                />
               </div>
               <div className="flex justify-between text-xs text-[var(--ink-muted)]">
                 <span>Ongoing care after Month 1</span>
-                <span className="font-semibold text-[var(--ink)] tabular-nums">
-                  £{quote.monthlyPriceGbp}/mo
-                </span>
+                <AnimatedPrice
+                  value={quote.monthlyPriceGbp}
+                  suffix="/mo"
+                  className="font-semibold text-[var(--ink)]"
+                />
               </div>
             </div>
 
-            {quote.selectedAddons.length > 0 ? (
-              <div className="mt-5 border-t border-[var(--border)] pt-4">
-                <p className="text-[11px] font-semibold text-[var(--ink-subtle)]">
-                  Added modules
-                </p>
-                <ul className="mt-2 space-y-1.5 text-xs text-[var(--ink-muted)]">
-                  {quote.selectedAddons.map((addon) => (
-                    <li key={addon.id} className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[var(--ink)]">{addon.shortName}</span>
-                      <span className="shrink-0 tabular-nums">
-                        +£{addon.buildGbp} · +£{addon.monthlyGbp}/mo
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+            <AnimatePresence initial={false}>
+              {quote.selectedAddons.length > 0 ? (
+                <motion.div
+                  key="added-modules"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.24, ease: BC_EASE }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-5 border-t border-[var(--border)] pt-4">
+                    <p className="text-[11px] font-semibold text-[var(--ink-subtle)]">
+                      Added modules
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-xs text-[var(--ink-muted)]">
+                      <AnimatePresence initial={false}>
+                        {quote.selectedAddons.map((addon) => (
+                          <motion.li
+                            key={addon.id}
+                            initial={{ opacity: 0, x: -8 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: 8 }}
+                            transition={{ duration: 0.2, ease: BC_EASE }}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="truncate text-[var(--ink)]">{addon.shortName}</span>
+                            <span className="shrink-0 tabular-nums">
+                              +£{addon.buildGbp} · +£{addon.monthlyGbp}/mo
+                            </span>
+                          </motion.li>
+                        ))}
+                      </AnimatePresence>
+                    </ul>
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
 
-            {quote.hasCustomRequest ? (
-              <div className="mt-4 rounded-lg bg-[var(--accent-soft)] px-3 py-2 text-[11px] font-medium text-[var(--accent-text)]">
-                + Custom feature request (quoted individually)
-              </div>
-            ) : null}
+            <AnimatePresence initial={false}>
+              {quote.hasCustomRequest ? (
+                <motion.div
+                  key="custom-request-badge"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: BC_EASE }}
+                  className="mt-4 rounded-lg bg-[var(--accent-soft)] px-3 py-2 text-[11px] font-medium text-[var(--accent-text)]"
+                >
+                  + Custom feature request (quoted individually)
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
 
           <div className="bc-surface rounded-2xl p-5">

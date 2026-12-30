@@ -188,14 +188,38 @@
   font-size: 0.9rem;
   padding: 0.75rem 1.4rem;
   box-shadow: 0 2px 6px rgba(52, 4, 209, 0.22), 0 10px 24px -10px rgba(52, 4, 209, 0.55);
-  transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    box-shadow 180ms ease;
   cursor: pointer;
 }
 
 .bc-btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
-  box-shadow: 0 4px 10px rgba(52, 4, 209, 0.3), 0 14px 28px -10px rgba(52, 4, 209, 0.65);
+  box-shadow: 0 4px 12px rgba(52, 4, 209, 0.3), 0 14px 28px -10px rgba(52, 4, 209, 0.65);
   transform: translateY(-1px);
+}
+
+.bc-btn-primary:active:not(:disabled),
+.bc-btn-accent:active:not(:disabled),
+.bc-btn-inverted:active:not(:disabled),
+.bc-btn-outline:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.bc-btn-primary svg,
+.bc-btn-accent svg,
+.bc-btn-inverted svg,
+.bc-btn-outline svg {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-btn-primary:hover:not(:disabled) svg:last-child,
+.bc-btn-accent:hover:not(:disabled) svg:last-child,
+.bc-btn-inverted:hover:not(:disabled) svg:last-child,
+.bc-btn-outline:hover:not(:disabled) svg:last-child {
+  transform: translateX(3px);
 }
 
 .bc-btn-primary:disabled {
@@ -216,7 +240,10 @@
   font-size: 0.9rem;
   padding: 0.75rem 1.4rem;
   box-shadow: 0 2px 6px rgba(52, 4, 209, 0.22), 0 10px 24px -10px rgba(52, 4, 209, 0.55);
-  transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    box-shadow 180ms ease;
   cursor: pointer;
 }
 
@@ -243,12 +270,14 @@
   font-size: 0.9rem;
   padding: 0.75rem 1.4rem;
   box-shadow: 0 4px 12px rgba(13, 13, 22, 0.16);
-  transition: transform 150ms ease, background-color 150ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease;
   cursor: pointer;
 }
 
 .bc-btn-inverted:hover:not(:disabled) {
-  background: #f4f2ff;
+  background: #f1f2f5;
   transform: translateY(-1px);
 }
 
@@ -265,7 +294,10 @@
   font-weight: 500;
   font-size: 0.9rem;
   padding: 0.75rem 1.4rem;
-  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 

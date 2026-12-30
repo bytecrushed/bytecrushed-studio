@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Toaster } from 'sonner';
+import { MotionProvider, RouteTransition } from '@/components/motion/MotionPrimitives';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -41,7 +42,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        {children}
+        <MotionProvider>
+          <RouteTransition>{children}</RouteTransition>
+        </MotionProvider>
         <Toaster
           theme="system"
           position="bottom-right"
