@@ -11,6 +11,7 @@ import {
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PortalAppShowcase } from '@/components/PortalAppShowcase';
+import { TopographyBackground } from '@/components/animate-ui/backgrounds/topography';
 import { BASE_BUILD_GBP, BASE_BUYOUT_GBP, BASE_MONTHLY_GBP } from '@/lib/pricing';
 
 const HOSTING_POINTS = [
@@ -42,43 +43,61 @@ export default function HomePage() {
       <SiteHeader />
 
       <main className="w-full flex-1">
-        {/* Hero — Full Viewport Height */}
-        <section className="flex min-h-[calc(100svh-4rem)] w-full flex-col justify-center px-6 py-16 sm:px-10 lg:px-16">
-          <div className="mx-auto max-w-4xl text-center">
-            <p className="bc-eyebrow justify-center">UK website, shop &amp; hosting studio</p>
-            <h1 className="font-display mt-4 text-5xl leading-[1.03] tracking-[-0.03em] text-[var(--ink)] sm:text-7xl">
-              Websites designed, hosted, and{' '}
-              <span className="text-[var(--accent-text)]">looked after for you</span>.
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
-              {`Custom websites and zero-commission online shops from £${BASE_BUILD_GBP} — with managed UK hosting and bytecrushed workspace included.`}
-            </p>
+        {/* Hero — Full Viewport Height with Living Topography Background */}
+        <section className="w-full">
+          <TopographyBackground
+            levels={14}
+            speed={0.65}
+            scale={1.15}
+            peak={0.9}
+            interactive
+            className="flex min-h-[calc(100svh-4rem)] w-full flex-col justify-center px-6 py-16 text-[var(--accent-text)] sm:px-10 lg:px-16 [&>canvas]:opacity-[0.22] dark:[&>canvas]:opacity-[0.28]"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_50%_50%,var(--bg)_0%,transparent_100%)] opacity-75"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--bg)] to-transparent"
+            />
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-              <Link href="/start" className="bc-btn-primary !px-7 !py-3.5 !text-sm">
-                Build Your Instant Quote
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/work" className="bc-btn-outline !px-7 !py-3.5 !text-sm">
-                View Client Work
-              </Link>
-            </div>
+            <div className="relative z-10 mx-auto max-w-4xl text-center">
+              <p className="bc-eyebrow justify-center">UK website, shop &amp; hosting studio</p>
+              <h1 className="font-display mt-4 text-5xl leading-[1.03] tracking-[-0.03em] text-[var(--ink)] sm:text-7xl">
+                Websites designed, hosted, and{' '}
+                <span className="text-[var(--accent-text)]">looked after for you</span>.
+              </h1>
+              <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
+                {`Custom websites and zero-commission online shops from £${BASE_BUILD_GBP} — with managed UK hosting and bytecrushed workspace included.`}
+              </p>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-xs text-[var(--ink-muted)]">
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                {`From £${BASE_BUILD_GBP} + £${BASE_MONTHLY_GBP}/mo`}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                Preview before launch
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                0% shop commission
-              </span>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+                <Link href="/start" className="bc-btn-primary !px-7 !py-3.5 !text-sm">
+                  Build Your Instant Quote
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link href="/work" className="bc-btn-outline !px-7 !py-3.5 !text-sm">
+                  View Client Work
+                </Link>
+              </div>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-2 text-xs text-[var(--ink-muted)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                  {`From £${BASE_BUILD_GBP} + £${BASE_MONTHLY_GBP}/mo`}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                  Preview before launch
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                  0% shop commission
+                </span>
+              </div>
             </div>
-          </div>
+          </TopographyBackground>
         </section>
 
         {/* Managed Hosting & Care — Compact 4-Card Row */}

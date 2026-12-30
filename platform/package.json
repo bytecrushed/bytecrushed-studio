@@ -13,6 +13,7 @@
     "db:seed-admin": "node src/db/seed-admin.mjs"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.5.2",
     "@bytecrushed/blocks": "*",
     "@bytecrushed/cloudflare": "*",
     "@bytecrushed/design-system": "*",
@@ -28,8 +29,10 @@
     "better-sqlite3": "^11.10.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "cn": "^0.5.2",
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^0.511.0",
+    "motion": "^15.0.3",
     "next": "^15.3.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
