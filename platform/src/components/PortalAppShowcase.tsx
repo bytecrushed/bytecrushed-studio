@@ -128,7 +128,7 @@ export function PortalAppShowcase() {
               <span className="h-2.5 w-2.5 rounded-full bg-[var(--ink-subtle)]/30" />
             </div>
             <div className="flex items-center gap-2 rounded-full bg-[var(--surface)] px-3.5 py-1 text-[11px] font-medium text-[var(--ink-muted)]">
-              <BrandIcon size={14} variant="avatar" />
+              <BrandIcon size={14} />
               <span>bytecrushed workspace · Alder &amp; Bean</span>
             </div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--success)]">
@@ -313,7 +313,7 @@ export function PortalAppShowcase() {
 
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BrandIcon size={24} variant="avatar" />
+                <BrandIcon size={22} />
                 <div>
                   <p className="text-xs font-semibold leading-none text-[var(--ink)]">
                     bytecrushed workspace

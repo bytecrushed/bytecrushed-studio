@@ -24,8 +24,13 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/services" className="transition-colors hover:text-[var(--accent-text)]">
-                  Services
+                <Link href="/#hosting" className="transition-colors hover:text-[var(--accent-text)]">
+                  Hosting &amp; Care
+                </Link>
+              </li>
+              <li>
+                <Link href="/#workspace" className="transition-colors hover:text-[var(--accent-text)]">
+                  Workspace
                 </Link>
               </li>
               <li>

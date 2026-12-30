@@ -188,7 +188,7 @@ export default function PricingPage() {
                   handover window.
                 </p>
               </div>
-              <Link href="/services#hosting" className="bc-btn-outline shrink-0">
+              <Link href="/#hosting" className="bc-btn-outline shrink-0">
                 Learn About Hosting &amp; Buyout
                 <ArrowRight className="h-4 w-4" />
               </Link>

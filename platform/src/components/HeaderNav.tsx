@@ -3,11 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Briefcase, CreditCard, Home, Layers, Menu, Sparkles, X } from 'lucide-react';
+import { Briefcase, CreditCard, Home, Menu, Sparkles, X } from 'lucide-react';
 
 const NAV_LINKS = [
   { href: '/', label: 'Home', icon: Home },
-  { href: '/services', label: 'Services', icon: Layers },
   { href: '/work', label: 'Work', icon: Briefcase },
   { href: '/pricing', label: 'Pricing', icon: CreditCard }
 ];
@@ -22,7 +21,7 @@ export function HeaderNav({ isSignedIn }: { isSignedIn: boolean }) {
   return (
     <>
       <nav
-        className="hidden items-center gap-6 text-sm font-medium text-[var(--ink-muted)] md:flex"
+        className="hidden items-center gap-7 text-sm font-medium text-[var(--ink-muted)] md:absolute md:left-1/2 md:flex md:-translate-x-1/2"
         aria-label="Main navigation"
       >
         {NAV_LINKS.map((item) => {
