@@ -368,9 +368,24 @@ export async function provisionWebAnalyticsBeacon({ domain }, opts = {}) {
   };
 }
 
+export async function listCloudflareAccounts(opts = {}) {
+  const env = opts.env || process.env;
+  if (!env.CLOUDFLARE_API_TOKEN?.trim()) {
+    return { mode: 'simulated', accounts: [] };
+  }
+  const result = await cfRequest('/accounts?per_page=50', opts);
+  const accounts = Array.isArray(result)
+    ? result.map((a) => ({
+        id: a.id,
+        name: a.name || a.id
+      }))
+    : [];
+  return { mode: 'live', accounts };
+}
+
 export async function verifyCloudflareToken(opts = {}) {
   const env = opts.env || process.env;
-  if (!isCloudflareLiveConfigured(env)) {
+  if (!env.CLOUDFLARE_API_TOKEN?.trim()) {
     return {
       mode: 'simulated',
       ok: true,
@@ -378,16 +393,193 @@ export async function verifyCloudflareToken(opts = {}) {
       accountName: null
     };
   }
-  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
-  const [tokenInfo, accountInfo] = await Promise.all([
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID?.trim() || '';
+  if (accountId) {
+    const [tokenInfo, accountInfo] = await Promise.all([
+      cfRequest('/user/tokens/verify', opts),
+      cfRequest(`/accounts/${accountId}`, opts).catch(() => null)
+    ]);
+    return {
+      mode: 'live',
+      ok: tokenInfo?.status === 'active',
+      tokenStatus: tokenInfo?.status || 'unknown',
+      accountId,
+      accountName: accountInfo?.name || null
+    };
+  }
+  const [tokenInfo, accountsRes] = await Promise.all([
     cfRequest('/user/tokens/verify', opts),
-    cfRequest(`/accounts/${accountId}`, opts).catch(() => null)
+    listCloudflareAccounts(opts).catch(() => ({ mode: 'live', accounts: [] }))
   ]);
+  const accounts = Array.isArray(accountsRes?.accounts) ? accountsRes.accounts : [];
+  const single = accounts.length === 1 ? accounts[0] : null;
   return {
     mode: 'live',
     ok: tokenInfo?.status === 'active',
     tokenStatus: tokenInfo?.status || 'unknown',
-    accountName: accountInfo?.name || null
+    accountId: single?.id || null,
+    accountName: single?.name || null,
+    accounts
+  };
+}
+
+export async function listCloudflareTunnels(opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return { mode: 'simulated', tunnels: [] };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const result = await cfRequest(`/accounts/${accountId}/cfd_tunnel?is_deleted=false&per_page=50`, opts);
+  const tunnels = Array.isArray(result)
+    ? result.map((t) => ({
+        id: t.id,
+        name: t.name || t.id,
+        status: t.status || 'unknown',
+        connections: Array.isArray(t.connections) ? t.connections.length : 0,
+        createdAt: t.created_at || null
+      }))
+    : [];
+  return { mode: 'live', tunnels };
+}
+
+export async function createCloudflareTunnel({ name = 'bytecrushed-studio' } = {}, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return {
+      mode: 'simulated',
+      id: deterministicId('tun', name),
+      name,
+      token: ''
+    };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const res = await cfRequest(`/accounts/${accountId}/cfd_tunnel`, {
+    ...opts,
+    method: 'POST',
+    body: {
+      name,
+      config_src: 'cloudflare',
+      tunnel_secret: crypto.randomBytes(32).toString('base64')
+    }
+  });
+  return {
+    mode: 'live',
+    id: res.id,
+    name: res.name || name,
+    token: typeof res.token === 'string' ? res.token : ''
+  };
+}
+
+export async function getCloudflareTunnelToken(tunnelId, opts = {}) {
+  const env = opts.env || process.env;
+  const cleanId = String(tunnelId || '').trim();
+  if (!isCloudflareLiveConfigured(env) || !cleanId) {
+    return { mode: 'simulated', token: '' };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const res = await cfRequest(`/accounts/${accountId}/cfd_tunnel/${cleanId}/token`, opts);
+  const token = typeof res === 'string' ? res : typeof res?.token === 'string' ? res.token : '';
+  return { mode: 'live', token };
+}
+
+export async function ensureCloudflareTunnel(
+  { name = 'bytecrushed-studio', preferredTunnelId = '' } = {},
+  opts = {}
+) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    const id = preferredTunnelId || deterministicId('tun', name);
+    return {
+      mode: 'simulated',
+      created: false,
+      tunnel: { id, name, status: 'unconfigured', connections: 0, createdAt: null },
+      token: '',
+      tunnels: []
+    };
+  }
+
+  const listRes = await listCloudflareTunnels(opts);
+  const tunnels = listRes.tunnels || [];
+  const cleanPreferred = String(preferredTunnelId || '').trim();
+  const lowerName = String(name || 'bytecrushed-studio').trim().toLowerCase();
+
+  const existing =
+    (cleanPreferred ? tunnels.find((t) => t.id === cleanPreferred) : null) ||
+    tunnels.find((t) => String(t.name || '').trim().toLowerCase() === lowerName) ||
+    null;
+
+  if (existing) {
+    const tokenRes = await getCloudflareTunnelToken(existing.id, opts);
+    return {
+      mode: 'live',
+      created: false,
+      tunnel: existing,
+      token: tokenRes.token,
+      tunnels
+    };
+  }
+
+  const created = await createCloudflareTunnel({ name }, opts);
+  let token = created.token;
+  if (!token) {
+    const tokenRes = await getCloudflareTunnelToken(created.id, opts);
+    token = tokenRes.token;
+  }
+  const createdTunnel = {
+    id: created.id,
+    name: created.name,
+    status: 'inactive',
+    connections: 0,
+    createdAt: new Date().toISOString()
+  };
+  return {
+    mode: 'live',
+    created: true,
+    tunnel: createdTunnel,
+    token,
+    tunnels: [...tunnels, createdTunnel]
+  };
+}
+
+export async function ensureR2Buckets(
+  { publicBucket = 'bytecrushed-public', privateBucket = 'bytecrushed-private' } = {},
+  opts = {}
+) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return {
+      mode: 'simulated',
+      publicBucket,
+      privateBucket,
+      created: []
+    };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const listRes = await cfRequest(`/accounts/${accountId}/r2/buckets`, opts);
+  const existingList = Array.isArray(listRes)
+    ? listRes
+    : Array.isArray(listRes?.buckets)
+      ? listRes.buckets
+      : [];
+  const existingNames = new Set(existingList.map((b) => String(b?.name || '').trim().toLowerCase()));
+
+  const targets = Array.from(new Set([publicBucket, privateBucket].map((b) => String(b || '').trim()).filter(Boolean)));
+  const created = [];
+  for (const bucketName of targets) {
+    if (existingNames.has(bucketName.toLowerCase())) continue;
+    await cfRequest(`/accounts/${accountId}/r2/buckets`, {
+      ...opts,
+      method: 'POST',
+      body: { name: bucketName }
+    });
+    created.push(bucketName);
+  }
+
+  return {
+    mode: 'live',
+    publicBucket,
+    privateBucket,
+    created
   };
 }
 

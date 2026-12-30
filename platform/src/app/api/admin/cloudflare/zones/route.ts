@@ -4,15 +4,25 @@ import {
   createCloudflareZone,
   createDnsRecord,
   deleteDnsRecord,
+  isCloudflareLiveConfigured,
   listCloudflareZones,
   listDnsRecords,
   provisionSiteEdgeSecurity,
+  provisionTurnstileWidget,
+  provisionWebAnalyticsBeacon,
   updateDnsRecord
 } from '@bytecrushed/cloudflare';
 import { getDb, siteDomains, sites } from '@/db';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { recordAuditLog } from '@/lib/audit';
-import { getNumberSetting, getRuntimeEnvOverlay, getSetting } from '@/lib/platform-settings';
+import {
+  applyDomainDerivations,
+  getAdminSettingsSnapshot,
+  getNumberSetting,
+  getRuntimeEnvOverlay,
+  getSetting,
+  setPlatformSettings
+} from '@/lib/platform-settings';
 
 export async function GET(request: Request) {
   const guard = await checkSuperAdminAccess();
@@ -102,12 +112,35 @@ export async function POST(request: Request) {
         },
         { env }
       );
+      applyDomainDerivations(zone.domain, guard.user.id);
+
+      if (isCloudflareLiveConfigured(env)) {
+        const extraUpdates: Record<string, string> = {};
+        if (!getSetting('site.turnstileSiteKey')) {
+          const ts = await provisionTurnstileWidget({ domain: zone.domain, name: zone.domain }, { env }).catch(() => null);
+          if (ts?.siteKey) extraUpdates['site.turnstileSiteKey'] = ts.siteKey;
+          if (ts?.secretKey) extraUpdates['site.turnstileSecretKey'] = ts.secretKey;
+        }
+        if (!getSetting('site.cfAnalyticsToken')) {
+          const rum = await provisionWebAnalyticsBeacon({ domain: zone.domain }, { env }).catch(() => null);
+          if (rum?.beaconToken) extraUpdates['site.cfAnalyticsToken'] = rum.beaconToken;
+        }
+        if (Object.keys(extraUpdates).length > 0) {
+          setPlatformSettings(extraUpdates, [], guard.user.id);
+        }
+      }
+
       recordAuditLog({
         actorUserId: guard.user.id,
         action: 'admin.cloudflare.platform_domain_provisioned',
         metadata: { domain: zone.domain, zoneId: zone.zoneId, mode: edge.mode }
       });
-      return NextResponse.json({ ok: true, zone, edge });
+      return NextResponse.json({
+        ok: true,
+        zone,
+        edge,
+        snapshot: getAdminSettingsSnapshot()
+      });
     }
 
     if (action === 'create-record') {

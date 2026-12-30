@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import Stripe from 'stripe';
+import { getSetting } from '@/lib/platform-settings';
 
 export type UkTaxMode = 'no_vat' | 'uk_vat_inclusive' | 'stripe_tax';
 
@@ -274,7 +275,7 @@ export function buildStripeConnectOAuthUrl({
   redirectUri: string;
   state: string;
 }): { mode: 'live' | 'simulated'; url: string } {
-  const clientId = process.env.STRIPE_CONNECT_CLIENT_ID?.trim();
+  const clientId = getSetting('stripe.connectClientId') || process.env.STRIPE_CONNECT_CLIENT_ID?.trim();
   if (!clientId) {
     const simulatedCode = `ac_sim_${crypto.randomBytes(8).toString('hex')}`;
     const url = `${redirectUri}?code=${encodeURIComponent(simulatedCode)}&state=${encodeURIComponent(state)}&slug=${encodeURIComponent(slug)}`;
@@ -297,7 +298,7 @@ export async function exchangeStripeConnectOAuthCode(code: string): Promise<{
   mode: 'live' | 'simulated';
   stripeAccountId: string;
 }> {
-  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  const secretKey = getSetting('stripe.secretKey') || process.env.STRIPE_SECRET_KEY?.trim();
   if (!secretKey || code.startsWith('ac_sim_')) {
     return {
       mode: 'simulated',

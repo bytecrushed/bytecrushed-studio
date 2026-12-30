@@ -71,6 +71,12 @@ declare module '@bytecrushed/hosting' {
 declare module '@bytecrushed/cloudflare' {
   export function isCloudflareLiveConfigured(env?: any): boolean;
   export function verifyCloudflareToken(opts?: any): Promise<any>;
+  export function listCloudflareAccounts(opts?: any): Promise<any>;
+  export function listCloudflareTunnels(opts?: any): Promise<any>;
+  export function createCloudflareTunnel(params?: any, opts?: any): Promise<any>;
+  export function getCloudflareTunnelToken(tunnelId: string, opts?: any): Promise<any>;
+  export function ensureCloudflareTunnel(params?: any, opts?: any): Promise<any>;
+  export function ensureR2Buckets(params?: any, opts?: any): Promise<any>;
   export function listCloudflareZones(opts?: any): Promise<any>;
   export function listDnsRecords(zoneId: string, opts?: any): Promise<any>;
   export function createDnsRecord(zoneId: string, record: any, opts?: any): Promise<any>;

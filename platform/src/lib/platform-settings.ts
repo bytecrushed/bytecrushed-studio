@@ -60,7 +60,7 @@ export const PLATFORM_SETTING_DEFS = {
   'cloudflare.tunnelId': { env: 'CLOUDFLARE_TUNNEL_ID', defaultValue: '' },
   'cloudflare.tunnelToken': { isSecret: true, env: 'CLOUDFLARE_TUNNEL_TOKEN', defaultValue: '' },
   'cloudflare.cloudflaredPath': { env: 'CLOUDFLARED_BIN', defaultValue: 'cloudflared' },
-  'cloudflare.tunnelAutoStart': { defaultValue: 'false' },
+  'cloudflare.tunnelAutoStart': { defaultValue: 'true' },
   'cloudflare.platformPort': { env: 'PORT', defaultValue: '3000' },
 
   // Stripe & Pricing
@@ -350,6 +350,9 @@ export function getAdminSettingsSnapshot() {
       ? 'live'
       : 'test';
 
+  const envPort = Number(process.env.PORT || 3000);
+  const detectedPort = Number.isFinite(envPort) && envPort >= 80 && envPort <= 65535 ? Math.round(envPort) : 3000;
+
   return {
     values,
     secrets,
@@ -357,9 +360,62 @@ export function getAdminSettingsSnapshot() {
       stripeMode,
       hasMasterKey: Boolean(process.env.PLATFORM_MASTER_KEY?.trim()),
       hasAuthSecret: Boolean(process.env.BETTER_AUTH_SECRET?.trim()),
-      nodeEnv: process.env.NODE_ENV || 'development'
+      nodeEnv: process.env.NODE_ENV || 'development',
+      detectedPort
     }
   };
+}
+
+export function normalizeDomainInput(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '')
+    .replace(/\.$/, '');
+}
+
+function isLocalhostUrl(rawUrl: string): boolean {
+  const s = String(rawUrl || '').trim().toLowerCase();
+  if (!s) return true;
+  return s.includes('localhost') || s.includes('127.0.0.1') || s.includes('0.0.0.0');
+}
+
+export function applyDomainDerivations(
+  domain: string,
+  actorUserId: string | null = null,
+  options: { preserveExplicitAppUrl?: boolean } = {}
+): { domain: string; changedKeys: string[] } {
+  const cleanDomain = normalizeDomainInput(domain);
+  if (!cleanDomain || !cleanDomain.includes('.') || isLocalhostUrl(cleanDomain)) {
+    return { domain: cleanDomain, changedKeys: [] };
+  }
+
+  const updates: Partial<Record<PlatformSettingKey, string>> = {
+    'site.canonicalDomain': cleanDomain
+  };
+
+  if (!options.preserveExplicitAppUrl) {
+    const currentAppUrl = getSetting('site.appUrl');
+    if (isLocalhostUrl(currentAppUrl)) {
+      updates['site.appUrl'] = `https://${cleanDomain}`;
+    }
+  }
+
+  const currentFrom = getSetting('email.fromAddress');
+  if (!currentFrom || currentFrom === 'bytecrushed <noreply@bytecrushed.com>') {
+    updates['email.fromAddress'] = `bytecrushed <noreply@${cleanDomain}>`;
+  }
+
+  const currentSubject = getSetting('push.vapidSubject');
+  if (!currentSubject || currentSubject === 'mailto:support@bytecrushed.com') {
+    const contactEmail = getSetting('site.contactEmail');
+    updates['push.vapidSubject'] = `mailto:${contactEmail || `hello@${cleanDomain}`}`;
+  }
+
+  const { changedKeys } = setPlatformSettings(updates, [], actorUserId);
+  return { domain: cleanDomain, changedKeys };
 }
 
 export function getRuntimeEnvOverlay(): NodeJS.ProcessEnv {
@@ -382,6 +438,9 @@ export function getRuntimeEnvOverlay(): NodeJS.ProcessEnv {
   for (const [envKey, settingKey] of mappings) {
     const val = getSetting(settingKey);
     if (val) overlay[envKey] = val;
+  }
+  if (!overlay.R2_ACCOUNT_ID && overlay.CLOUDFLARE_ACCOUNT_ID) {
+    overlay.R2_ACCOUNT_ID = overlay.CLOUDFLARE_ACCOUNT_ID;
   }
   return overlay as NodeJS.ProcessEnv;
 }
