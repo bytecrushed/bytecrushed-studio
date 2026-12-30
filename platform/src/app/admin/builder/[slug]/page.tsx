@@ -39,7 +39,7 @@ export default async function AdminBuilderPage({
             {guard.detail || 'You do not have permission to access the Studio Builder.'}
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Link href="/admin" className="bc-btn-primary">
+            <Link href="/workspace" className="bc-btn-primary">
               Back to Admin
             </Link>
           </div>

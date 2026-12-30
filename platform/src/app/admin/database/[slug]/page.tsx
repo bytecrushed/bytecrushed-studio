@@ -28,7 +28,7 @@ export default async function AdminDatabasePage({
         <div className="bc-surface max-w-md rounded-xl p-8 text-center">
           <ShieldAlert className="mx-auto h-8 w-8 text-[var(--danger)]" />
           <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">Admin Access Restricted</h1>
-          <Link href="/admin" className="bc-btn-primary mt-6 inline-flex">
+          <Link href="/workspace" className="bc-btn-primary mt-6 inline-flex">
             Back to Admin
           </Link>
         </div>

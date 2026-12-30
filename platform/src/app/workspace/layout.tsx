@@ -27,13 +27,10 @@ export default async function PortalLayout({ children }: { children: React.React
               </Link>
               <span className="hidden text-xs text-[var(--ink-muted)] md:inline">{user.email}</span>
               {user.role === 'super_admin' ? (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--accent-soft-hover)]"
-                >
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]">
                   <Lock className="h-3.5 w-3.5" />
-                  Admin
-                </Link>
+                  Staff
+                </span>
               ) : null}
               <SignOutButton />
             </div>

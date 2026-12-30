@@ -17,15 +17,6 @@ export async function SiteHeader() {
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
-              {user.role === 'super_admin' ? (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--accent-soft-hover)]"
-                >
-                  <Lock className="h-3.5 w-3.5" />
-                  Admin Studio
-                </Link>
-              ) : null}
               <Link href="/workspace" className="bc-btn-primary !px-4 !py-2 !text-xs">
                 Workspace
                 <ArrowUpRight className="h-3.5 w-3.5" />

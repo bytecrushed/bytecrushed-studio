@@ -1,13 +1,63 @@
 import Link from 'next/link';
 import { ArrowRight, Clock, Globe, Plus, Shield, Smartphone } from 'lucide-react';
-import { listUserSites, requireUser } from '@/lib/guards';
+import { redirect } from 'next/navigation';
+import { checkSuperAdminAccess, listUserSites, requireUser } from '@/lib/guards';
+import { StudioView } from './StudioView';
 import { syncGuestOrdersForUser } from '@/lib/orders';
+import { OrderChatToggle } from '@/components/OrderChatToggle';
 import { TwoFactorSetupCard } from '@/components/TwoFactorSetupCard';
 
-export default async function PortalHomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function PortalHomePage({
+  searchParams
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
   const user = await requireUser('/sign-in?next=/workspace');
+  const { view } = await searchParams;
+
+  if (user.role === 'super_admin') {
+    const guard = await checkSuperAdminAccess();
+    if (guard.reason === 'two-factor-required') redirect('/admin/security-setup');
+    if (guard.ok) {
+      const mine = view === 'mine';
+      return (
+        <div className="space-y-6">
+          <h1 className="sr-only">bytecrushed studios Admin</h1>
+          <nav aria-label="Workspace view" className="flex items-center gap-1">
+            {[
+              { id: 'studio', label: 'Studio', href: '/workspace' },
+              { id: 'mine', label: 'My websites', href: '/workspace?view=mine' }
+            ].map((t) => {
+              const active = (t.id === 'mine') === mine;
+              return (
+                <Link
+                  key={t.id}
+                  href={t.href}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold ${
+                    active
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {t.label}
+                </Link>
+              );
+            })}
+          </nav>
+          {mine ? <OwnerHome user={user} /> : <StudioView />}
+        </div>
+      );
+    }
+  }
+
+  return <OwnerHome user={user} />;
+}
+
+function OwnerHome({ user }: { user: Awaited<ReturnType<typeof requireUser>> }) {
   const userOrders = syncGuestOrdersForUser(user.id, user.email);
-  const assignedSites = listUserSites(user.id, user.role === 'super_admin');
+  const assignedSites = listUserSites(user.id, false);
 
   return (
     <div className="space-y-10">
@@ -160,6 +210,7 @@ export default async function PortalHomePage() {
                             : 'Slot reserved'}
                       </span>
                     )}
+                    <OrderChatToggle orderId={ord.id} />
                   </div>
                 ))}
               </div>

@@ -230,6 +230,21 @@ CREATE TABLE IF NOT EXISTS platform_settings (
   updated_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
   updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS studio_messages (
+  id TEXT PRIMARY KEY,
+  site_id TEXT REFERENCES sites(id) ON DELETE CASCADE,
+  order_id TEXT REFERENCES project_orders(id) ON DELETE CASCADE,
+  sender_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  sender_role TEXT NOT NULL,
+  sender_name TEXT NOT NULL,
+  body TEXT NOT NULL,
+  read_by_admin_at INTEGER,
+  read_by_client_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_studio_messages_site ON studio_messages(site_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_studio_messages_order ON studio_messages(order_id, created_at);
 `;
 
 export function resolvePlatformDbPath(): string {

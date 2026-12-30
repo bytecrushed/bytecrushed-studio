@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Lock, Rocket } from 'lucide-react';
+import { CheckCircle2, Lock, MessageCircle, Rocket, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { resolveTheme } from '@bytecrushed/design-system';
 import { SitePageRenderer } from '@bytecrushed/blocks';
+import { ChatThread } from '@/components/ChatThread';
 import { BrandIcon } from '@/components/BrandMark';
 import {
   ScaledViewportIframe,
@@ -82,6 +83,7 @@ export function StagingReviewShell({
   const [approvedAt, setApprovedAt] = useState<string | null>(initialApprovedAt);
   const [approving, setApproving] = useState(false);
   const [viewport, setViewport] = useState<ViewportDevice>('desktop');
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 640) {
@@ -147,6 +149,15 @@ export function StagingReviewShell({
               ))}
             </select>
 
+            <button
+              type="button"
+              onClick={() => setChatOpen((v) => !v)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Chat
+            </button>
+
             {approvedAt ? (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -189,6 +200,28 @@ export function StagingReviewShell({
           />
         </ScaledViewportIframe>
       </div>
+
+      {chatOpen ? (
+        <aside className="fixed bottom-4 right-4 z-50 flex h-[480px] max-h-[80vh] w-[360px] max-w-[calc(100vw-2rem)] flex-col rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-4 text-[var(--ink)] shadow-2xl">
+          <div className="mb-1 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Chat with bytecrushed</h2>
+            <button
+              type="button"
+              onClick={() => setChatOpen(false)}
+              aria-label="Close chat"
+              className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--ink)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <ChatThread
+            siteSlug={slug}
+            viewer="client"
+            className="flex-1"
+            emptyHint="Spotted something to change? Tell us here."
+          />
+        </aside>
+      ) : null}
     </div>
   );
 }

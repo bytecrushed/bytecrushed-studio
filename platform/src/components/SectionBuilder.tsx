@@ -414,7 +414,7 @@ export function SectionBuilder({
       {!embedded ? (
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
+            <Link href="/workspace" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
               <ArrowLeft className="h-3.5 w-3.5" />
               Admin
             </Link>

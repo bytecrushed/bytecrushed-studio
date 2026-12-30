@@ -108,7 +108,7 @@ export function AdminDatabaseInspector({
         <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-3">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Link href="/admin" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
+              <Link href="/workspace" className="bc-btn-outline !px-2.5 !py-1.5 !text-xs">
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Admin
               </Link>

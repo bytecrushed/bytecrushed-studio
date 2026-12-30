@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
+  MessageCircle,
   ShoppingBag,
   Sparkles,
   Users,
@@ -28,6 +29,7 @@ import {
   XAxis,
   YAxis
 } from 'recharts';
+import { ChatThread } from '@/components/ChatThread';
 import { BillingBuyoutTab } from './BillingBuyoutTab';
 import { CommandPalette, type CommandItemSpec } from './CommandPalette';
 import { CommerceWorkspaceTab } from './CommerceWorkspaceTab';
@@ -44,6 +46,7 @@ import { ExportsBackupsTab, PushAlertsCard, TeamPermissionsTab } from './TeamExp
 
 type TabId =
   | 'overview'
+  | 'messages'
   | 'content'
   | 'store'
   | 'blog'
@@ -80,6 +83,7 @@ export function PortalWorkspace({
   const navItems = useMemo(() => {
     const items: Array<{ id: TabId; label: string; icon: any; show: boolean }> = [
       { id: 'overview', label: 'Overview', icon: LayoutDashboard, show: true },
+      { id: 'messages', label: 'Messages', icon: MessageCircle, show: true },
       { id: 'content', label: 'Page Content', icon: FileEdit, show: can('content') },
       { id: 'store', label: 'Store & Orders', icon: ShoppingBag, show: can('store') },
       { id: 'blog', label: 'Blog & Journal', icon: BookOpen, show: can('blog') },
@@ -233,6 +237,14 @@ export function PortalWorkspace({
               </div>
 
               <PushAlertsCard slug={slug} />
+            </div>
+          ) : activeTab === 'messages' ? (
+            <div className="bc-surface flex h-[calc(100dvh-16rem)] min-h-[420px] flex-col rounded-xl p-5">
+              <h2 className="text-sm font-semibold text-[var(--ink)]">Chat with the bytecrushed team</h2>
+              <p className="mb-2 text-xs text-[var(--ink-muted)]">
+                Questions, feedback or changes — message us here and we&apos;ll reply as soon as we can.
+              </p>
+              <ChatThread siteSlug={slug} viewer="client" senderName={undefined} className="flex-1" />
             </div>
           ) : activeTab === 'content' ? (
             <ContentEditorTab slug={slug} initialState={data.state} onSaved={() => refetch()} />

@@ -30,7 +30,7 @@ export default async function AdminSecuritySetupPage() {
   }
 
   if (guard.user.twoFactorEnabled) {
-    redirect('/admin');
+    redirect("/workspace");
   }
 
   return (
@@ -46,7 +46,7 @@ export default async function AdminSecuritySetupPage() {
           bytecrushed studios Admin protects client databases, Cloudflare zones, and encrypted API
           secrets. You must enrol an authenticator app before entering <code>/admin</code>.
         </div>
-        <TwoFactorSetupCard alreadyEnabled={false} redirectAfterEnable="/admin" />
+        <TwoFactorSetupCard alreadyEnabled={false} redirectAfterEnable="/workspace" />
       </div>
     </div>
   );

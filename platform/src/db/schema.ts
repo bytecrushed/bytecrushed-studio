@@ -300,3 +300,24 @@ export const platformSettings = sqliteTable('platform_settings', {
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
 });
 
+export const studioMessages = sqliteTable(
+  'studio_messages',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id').references(() => sites.id, { onDelete: 'cascade' }),
+    orderId: text('order_id').references(() => projectOrders.id, { onDelete: 'cascade' }),
+    senderUserId: text('sender_user_id').references(() => user.id, { onDelete: 'set null' }),
+    senderRole: text('sender_role').notNull(), // 'admin' | 'client'
+    senderName: text('sender_name').notNull(),
+    body: text('body').notNull(),
+    readByAdminAt: integer('read_by_admin_at', { mode: 'timestamp_ms' }),
+    readByClientAt: integer('read_by_client_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [
+    index('idx_studio_messages_site').on(table.siteId, table.createdAt),
+    index('idx_studio_messages_order').on(table.orderId, table.createdAt)
+  ]
+);
+
+
