@@ -45,6 +45,7 @@ import {
   InboxNewsletterTab
 } from './OperationsTabs';
 import { ExportsBackupsTab, PushAlertsCard, TeamPermissionsTab } from './TeamExportsTab';
+import { SiteSwitcher } from './SiteSwitcher';
 
 type TabId =
   | 'overview'
@@ -63,9 +64,11 @@ type TabId =
 
 export function PortalWorkspace({
   slug,
+  sites,
   initialOverview
 }: {
   slug: string;
+  sites: Array<{ slug: string; name: string }>;
   initialOverview: any;
 }) {
   const { data, refetch } = useQuery({
@@ -133,13 +136,7 @@ export function PortalWorkspace({
       {/* Top Site Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs text-[var(--ink-subtle)]">
-            <Link href="/workspace" className="hover:text-[var(--ink)]">
-              All Websites
-            </Link>
-            <span>/</span>
-            <span className="font-mono-label text-[var(--accent-text)]">/{site.slug}</span>
-          </div>
+          <SiteSwitcher slug={slug} name={site.name} sites={sites} />
           <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">{site.name}</h1>
           <p className="font-mono-label mt-1 text-[11px] text-[var(--ink-subtle)]">
             {site.planTier} plan · {site.status} · role: {role}
@@ -147,6 +144,9 @@ export function PortalWorkspace({
         </div>
 
         <div className="flex items-center gap-2">
+          <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+            Preview site
+          </Link>
           <button
             type="button"
             onClick={() => setMediaOpen(true)}

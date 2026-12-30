@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Clock, Globe, Plus, Shield, Smartphone } from 'lucide-react';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { checkSuperAdminAccess, listUserSites, requireUser } from '@/lib/guards';
 import { StudioView } from './StudioView';
 import { syncGuestOrdersForUser } from '@/lib/orders';
@@ -21,45 +22,25 @@ export default async function PortalHomePage({
   if (user.role === 'super_admin') {
     const guard = await checkSuperAdminAccess();
     if (guard.reason === 'two-factor-required') redirect('/admin/security-setup');
-    if (guard.ok) {
-      const mine = view === 'mine';
-      return (
-        <div className="space-y-6">
-          <h1 className="sr-only">bytecrushed studios Admin</h1>
-          <nav aria-label="Workspace view" className="flex items-center gap-1">
-            {[
-              { id: 'studio', label: 'Studio', href: '/workspace' },
-              { id: 'mine', label: 'My websites', href: '/workspace?view=mine' }
-            ].map((t) => {
-              const active = (t.id === 'mine') === mine;
-              return (
-                <Link
-                  key={t.id}
-                  href={t.href}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold ${
-                    active
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {t.label}
-                </Link>
-              );
-            })}
-          </nav>
-          {mine ? <OwnerHome user={user} /> : <StudioView />}
-        </div>
-      );
-    }
+    if (guard.ok && view !== 'mine' && view !== 'account') return <StudioView />;
   }
 
-  return <OwnerHome user={user} />;
-}
-
-function OwnerHome({ user }: { user: Awaited<ReturnType<typeof requireUser>> }) {
   const userOrders = syncGuestOrdersForUser(user.id, user.email);
   const assignedSites = listUserSites(user.id, false);
+  if (view !== 'account' && assignedSites.length > 0) {
+    const lastSite = (await cookies()).get('workspace-site')?.value;
+    const site = assignedSites.find((item) => item.slug === lastSite) ?? assignedSites[0];
+    redirect(`/workspace/${encodeURIComponent(site.slug)}`);
+  }
 
+  return <OwnerHome user={user} userOrders={userOrders} hasSites={assignedSites.length > 0} />;
+}
+
+function OwnerHome({ user, userOrders, hasSites }: {
+  user: Awaited<ReturnType<typeof requireUser>>;
+  userOrders: ReturnType<typeof syncGuestOrdersForUser>;
+  hasSites: boolean;
+}) {
   return (
     <div className="space-y-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -67,7 +48,7 @@ function OwnerHome({ user }: { user: Awaited<ReturnType<typeof requireUser>> }) 
           <p className="bc-eyebrow">Welcome back</p>
           <h1 className="font-display mt-2 text-4xl text-[var(--ink)]">{user.name}</h1>
           <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-            Manage your bytecrushed websites, track builds in progress, and order new sites anytime.
+            Track your website orders and manage your account.
           </p>
         </div>
         <Link href="/workspace/new" className="bc-btn-primary shrink-0">
@@ -78,18 +59,16 @@ function OwnerHome({ user }: { user: Awaited<ReturnType<typeof requireUser>> }) 
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-8">
-          {/* Active & Draft Websites */}
-          <div className="space-y-4">
+          {!hasSites ? <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--ink)]">
-                Your Websites ({assignedSites.length})
+                Your Website
               </h2>
               <span className="text-xs text-[var(--ink-subtle)]">
                 bytecrushed workspace
               </span>
             </div>
 
-            {assignedSites.length === 0 ? (
               <div className="bc-surface rounded-2xl p-10 text-center">
                 <Globe className="mx-auto h-8 w-8 text-[var(--accent-text)]" />
                 <h3 className="mt-4 text-lg font-semibold text-[var(--ink)]">
@@ -106,50 +85,7 @@ function OwnerHome({ user }: { user: Awaited<ReturnType<typeof requireUser>> }) 
                   </Link>
                 </div>
               </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {assignedSites.map((site) => (
-                  <div key={site.id} className="bc-surface flex flex-col justify-between rounded-2xl p-6">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-semibold text-[var(--ink)]">{site.name}</h3>
-                        <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
-                          {site.status}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-[var(--ink-subtle)]">
-                        {site.planTier} plan · {site.membershipRole}
-                      </p>
-
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        {site.permissions.map((perm) => (
-                          <span
-                            key={perm}
-                            className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]"
-                          >
-                            {perm === '*' ? 'Full access' : perm}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="mt-6 flex items-center justify-between gap-3">
-                      <Link
-                        href={`/preview/${site.slug}`}
-                        className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--accent-text)]"
-                      >
-                        Preview site
-                      </Link>
-                      <Link href={`/workspace/${site.slug}`} className="bc-btn-primary !px-4 !py-2 !text-xs">
-                        Open Workspace
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          </div> : null}
 
           {/* Customer Orders & Specifications */}
           {userOrders.length > 0 ? (

@@ -6,6 +6,7 @@ import { readFullSiteState } from '@bytecrushed/site-db';
 import { backups, getDb } from '@/db';
 import { checkPortalSiteAccess, withPortalSiteDb } from '@/lib/site-access';
 import { PortalWorkspace } from '@/components/portal/PortalWorkspace';
+import { listUserSites } from '@/lib/guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export default async function PortalSitePage({
           <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">Access Restricted</h1>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">{access.error}</p>
           <Link href="/workspace" className="bc-btn-primary mt-6 inline-flex">
-            Back to Your Websites
+            Back to Workspace
           </Link>
         </div>
       </div>
@@ -93,7 +94,9 @@ export default async function PortalSitePage({
 
   return (
     <PortalWorkspace
+      key={access.site.slug}
       slug={access.site.slug}
+      sites={listUserSites(access.user.id, false).map(({ slug: siteSlug, name }) => ({ slug: siteSlug, name }))}
       initialOverview={{
         ok: true,
         site: {

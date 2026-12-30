@@ -16,7 +16,7 @@ export default async function PortalNewSitePage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Your Websites
+          Back to Workspace
         </Link>
         <p className="bc-eyebrow mt-4">Order another website</p>
         <h1 className="font-display mt-2 text-4xl text-[var(--ink)]">

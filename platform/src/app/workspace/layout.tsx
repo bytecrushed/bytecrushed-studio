@@ -13,15 +13,26 @@ export default async function PortalLayout({ children }: { children: React.React
       <div className="min-h-screen w-full flex flex-col">
         <div aria-hidden="true" className="h-0.5 w-full bg-[var(--accent)]" />
         <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-xl">
-          <div className="flex h-16 w-full items-center justify-between px-6 sm:px-10 lg:px-16">
-            <div className="flex items-center gap-3">
+          <div className="flex min-h-16 w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 sm:px-10 lg:px-16">
+            <div className="flex flex-wrap items-center gap-3">
               <BrandLockup href="/workspace" compact />
               <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-text)]">
                 workspace
               </span>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={user.role === 'super_admin' ? '/workspace?view=mine' : '/workspace'} className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+                My workspace
+              </Link>
+              <Link href="/workspace?view=account" className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+                Orders &amp; account
+              </Link>
+              {user.role === 'super_admin' ? (
+                <Link href="/workspace" className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+                  Studio
+                </Link>
+              ) : null}
               <Link href="/workspace/new" className="hidden bc-btn-outline !px-3.5 !py-1.5 !text-xs sm:inline-flex">
                 <Plus className="h-3.5 w-3.5" />
                 New Website
