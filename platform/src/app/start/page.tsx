@@ -6,6 +6,11 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { ProjectOrderWizard } from '@/components/ProjectOrderWizard';
 import { getServerAuthContext } from '@/lib/guards';
 import type { AddonModuleId, IndustryId } from '@/lib/pricing';
+import { MaintenanceScreen } from '@/components/MaintenanceScreen';
+import { PublicAnnouncementBar } from '@/components/PublicAnnouncementBar';
+import { getPublicWebsiteConfig } from '@/lib/platform-settings';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Build Your Website Quote',
@@ -24,6 +29,16 @@ export default async function StartPage({
     slug?: string;
   }>;
 }) {
+  const siteConfig = getPublicWebsiteConfig();
+  if (siteConfig.maintenanceMode) {
+    return (
+      <MaintenanceScreen
+        message={siteConfig.maintenanceMessage}
+        contactEmail={siteConfig.contactEmail}
+      />
+    );
+  }
+
   const params = await searchParams;
   const { user } = await getServerAuthContext();
 
@@ -35,10 +50,16 @@ export default async function StartPage({
       : 'trade';
 
   const initialModules: AddonModuleId[] = params.plan === 'professional' ? ['store'] : [];
-  const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
+  const stripeConfigured = siteConfig.stripeConfigured;
 
   return (
     <div className="min-h-screen w-full flex flex-col">
+      {siteConfig.announcementEnabled && siteConfig.announcementText ? (
+        <PublicAnnouncementBar
+          text={siteConfig.announcementText}
+          href={siteConfig.announcementHref}
+        />
+      ) : null}
       <SiteHeader />
 
       <main className="w-full flex-1 px-6 py-12 sm:px-10 sm:py-16 lg:px-16">
@@ -89,13 +110,29 @@ export default async function StartPage({
           </div>
         )}
 
-        <ProjectOrderWizard
-          mode="public"
-          initialUser={user}
-          initialIndustry={initialIndustry}
-          initialModules={initialModules}
-          stripeConfigured={stripeConfigured}
-        />
+        {!siteConfig.ordersOpen ? (
+          <div className="bc-surface mb-8 flex items-start gap-4 rounded-2xl p-6">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
+            <div>
+              <h2 className="text-base font-semibold text-[var(--ink)]">
+                New website orders are temporarily paused
+              </h2>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                Our studio is currently booked up. Please check back shortly
+                {siteConfig.contactEmail ? ` or email ${siteConfig.contactEmail}` : ''}.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ProjectOrderWizard
+            mode="public"
+            initialUser={user}
+            initialIndustry={initialIndustry}
+            initialModules={initialModules}
+            stripeConfigured={stripeConfigured}
+            pricingConfig={siteConfig.pricing}
+          />
+        )}
       </main>
 
       <SiteFooter />

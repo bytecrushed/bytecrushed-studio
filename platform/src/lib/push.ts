@@ -5,6 +5,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { getDb, pushSubscriptions, resolvePlatformDbPath, siteMemberships, user as userTable } from '@/db';
 import { sendPlatformEmail } from '@/lib/email';
 import { hasModulePermission } from '@/lib/guards';
+import { getSetting, setPlatformSettings } from '@/lib/platform-settings';
 
 const webpush = (webpushNamespace as any).default || webpushNamespace;
 
@@ -16,14 +17,14 @@ interface VapidKeys {
 let cachedVapid: VapidKeys | null = null;
 
 export function getVapidKeys(): VapidKeys {
-  if (cachedVapid) return cachedVapid;
-
-  const envPub = process.env.VAPID_PUBLIC_KEY?.trim();
-  const envPriv = process.env.VAPID_PRIVATE_KEY?.trim();
-  if (envPub && envPriv) {
-    cachedVapid = { publicKey: envPub, privateKey: envPriv };
+  const settingPub = getSetting('push.vapidPublicKey');
+  const settingPriv = getSetting('push.vapidPrivateKey');
+  if (settingPub && settingPriv) {
+    cachedVapid = { publicKey: settingPub, privateKey: settingPriv };
     return cachedVapid;
   }
+
+  if (cachedVapid) return cachedVapid;
 
   const keyFile = path.join(path.dirname(resolvePlatformDbPath()), 'vapid-keys.json');
   if (fs.existsSync(keyFile)) {
@@ -43,6 +44,20 @@ export function getVapidKeys(): VapidKeys {
   fs.writeFileSync(keyFile, JSON.stringify(generated, null, 2), { mode: 0o600 });
   cachedVapid = generated;
   return generated;
+}
+
+export function generateAndSaveVapidKeys(actorUserId: string | null = null): { publicKey: string } {
+  const generated: VapidKeys = webpush.generateVAPIDKeys();
+  setPlatformSettings(
+    {
+      'push.vapidPublicKey': generated.publicKey,
+      'push.vapidPrivateKey': generated.privateKey
+    },
+    [],
+    actorUserId
+  );
+  cachedVapid = generated;
+  return { publicKey: generated.publicKey };
 }
 
 export function getVapidPublicKey(): string {
@@ -95,7 +110,7 @@ export async function notifySiteTeam({
 
     if (subs.length > 0) {
       const keys = getVapidKeys();
-      const subject = process.env.VAPID_SUBJECT?.trim() || 'mailto:support@bytecrushed.com';
+      const subject = getSetting('push.vapidSubject') || 'mailto:support@bytecrushed.com';
       webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
 
       const payload = JSON.stringify({
@@ -124,13 +139,14 @@ export async function notifySiteTeam({
     }
   }
 
+  const appUrl = getSetting('site.appUrl').replace(/\/+$/, '');
   let emailResult: { sent: boolean; provider: string } = { sent: false, provider: 'none' };
   if (emails.length > 0) {
     emailResult = await sendPlatformEmail({
       to: emails,
       subject: `[${siteName}] ${title}`,
-      text: `${title}\n\n${body}\n\nOpen Workspace: ${process.env.NEXT_PUBLIC_APP_URL || ''}${url || `/workspace/${siteSlug}`}`,
-      html: `<div style="font-family:system-ui,sans-serif;padding:16px"><h2>${title}</h2><p>${body}</p><p><a href="${process.env.NEXT_PUBLIC_APP_URL || ''}${url || `/workspace/${siteSlug}`}">Open in bytecrushed workspace</a></p></div>`
+      text: `${title}\n\n${body}\n\nOpen Workspace: ${appUrl}${url || `/workspace/${siteSlug}`}`,
+      html: `<div style="font-family:system-ui,sans-serif;padding:16px"><h2>${title}</h2><p>${body}</p><p><a href="${appUrl}${url || `/workspace/${siteSlug}`}">Open in bytecrushed workspace</a></p></div>`
     });
   }
 

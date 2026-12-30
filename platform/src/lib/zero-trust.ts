@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { getBoolSetting, getSetting } from '@/lib/platform-settings';
 
 export interface ZeroTrustResult {
   allowed: boolean;
@@ -15,12 +16,12 @@ interface JwkCacheEntry {
 let jwksCache: JwkCacheEntry | null = null;
 
 function isZeroTrustRequired(): boolean {
-  if (process.env.CF_ACCESS_REQUIRED === 'true') return true;
-  return Boolean(process.env.CF_ACCESS_TEAM_DOMAIN && process.env.CF_ACCESS_AUD);
+  if (getBoolSetting('security.cfAccessRequired')) return true;
+  return Boolean(getSetting('security.cfAccessTeamDomain') && getSetting('security.cfAccessAud'));
 }
 
 function getAllowedEmails(): string[] {
-  return String(process.env.CF_ACCESS_ALLOWED_EMAILS || '')
+  return getSetting('security.cfAccessAllowedEmails')
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
@@ -159,8 +160,8 @@ export async function verifyCloudflareAccessHeaders(headersList: Headers): Promi
       ?.trim() ||
     '';
 
-  const teamDomain = process.env.CF_ACCESS_TEAM_DOMAIN?.trim() || '';
-  const aud = process.env.CF_ACCESS_AUD?.trim() || '';
+  const teamDomain = getSetting('security.cfAccessTeamDomain');
+  const aud = getSetting('security.cfAccessAud');
 
   if (!jwt || !teamDomain || !aud) {
     return {

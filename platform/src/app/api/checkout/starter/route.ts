@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { z } from 'zod';
 import { enquiries, getDb } from '@/db';
+import { getEffectivePricing, getSetting } from '@/lib/platform-settings';
 
 const starterCheckoutSchema = z.object({
   name: z.string().trim().min(2, 'Please enter your name').max(120),
@@ -11,14 +12,6 @@ const starterCheckoutSchema = z.object({
   carePlan: z.enum(['essential', 'commerce']).default('essential'),
   notes: z.string().trim().max(2000).optional().default('')
 });
-
-const PACKAGE_PRICING = {
-  starterBuildPence: 14900, // £149 fixed base website
-  care: {
-    essential: { label: 'Essential Care & Workspace', monthlyPence: 4900 }, // £49/mo
-    commerce: { label: 'Professional Shop Care', monthlyPence: 7400 } // £74/mo
-  }
-};
 
 export async function POST(request: Request) {
   try {
@@ -34,7 +27,12 @@ export async function POST(request: Request) {
     const { name, email, businessName, carePlan, notes } = parsed.data;
     const db = getDb();
     const enquiryId = `enq_${crypto.randomUUID()}`;
-    const care = PACKAGE_PRICING.care[carePlan];
+    const pricing = getEffectivePricing();
+    const storeAddon = pricing.addons.find((a) => a.id === 'store');
+    const care =
+      carePlan === 'commerce'
+        ? { label: 'Professional Shop Care', monthlyGbp: pricing.baseMonthlyGbp + (storeAddon?.monthlyGbp ?? 25) }
+        : { label: 'Essential Care & Workspace', monthlyGbp: pricing.baseMonthlyGbp };
 
     db.insert(enquiries)
       .values({
@@ -44,23 +42,23 @@ export async function POST(request: Request) {
         businessName,
         phone: '',
         packageInterest: 'essential',
-        budget: `£149 + £${care.monthlyPence / 100}/mo (${care.label})`,
+        budget: `£${pricing.baseBuildGbp} + £${care.monthlyGbp}/mo (${care.label})`,
         message: notes || 'Self-serve Essential Website checkout initiated.',
         status: 'new',
         createdAt: new Date()
       })
       .run();
 
-    const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+    const stripeKey = getSetting('stripe.secretKey');
     const baseUrl = (
-      process.env.NEXT_PUBLIC_APP_URL ||
-      process.env.BETTER_AUTH_URL ||
+      getSetting('site.appUrl') ||
+      getSetting('security.betterAuthUrl') ||
       'http://localhost:3000'
     ).replace(/\/+$/, '');
 
     if (stripeKey) {
       const stripe = new Stripe(stripeKey);
-      const priceId = process.env.STRIPE_STARTER_PRICE_ID?.trim();
+      const priceId = getSetting('stripe.starterPriceId');
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = priceId
         ? [{ price: priceId, quantity: 1 }]
         : [
@@ -68,7 +66,7 @@ export async function POST(request: Request) {
               quantity: 1,
               price_data: {
                 currency: 'gbp',
-                unit_amount: PACKAGE_PRICING.starterBuildPence,
+                unit_amount: pricing.baseBuildGbp * 100,
                 product_data: {
                   name: `bytecrushed Starter Website — ${businessName}`,
                   description: `Fixed-price UK brochure website + ${care.label} onboarding`

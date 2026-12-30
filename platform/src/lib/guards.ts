@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { auth } from './auth';
 import { verifyCloudflareAccessHeaders, type ZeroTrustResult } from './zero-trust';
 import { getDb, siteMemberships, sites, user as userTable } from '@/db';
+import { getBoolSetting } from '@/lib/platform-settings';
 
 export interface PlatformUser {
   id: string;
@@ -94,7 +95,11 @@ export async function checkSuperAdminAccess(options?: {
     };
   }
 
-  if (!options?.allowWithout2FA && !user.twoFactorEnabled) {
+  if (
+    !options?.allowWithout2FA &&
+    getBoolSetting('security.requireAdmin2fa') &&
+    !user.twoFactorEnabled
+  ) {
     return {
       ok: false,
       reason: 'two-factor-required',

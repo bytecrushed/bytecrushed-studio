@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { stopHostedSite } from '@bytecrushed/hosting';
 import { getDb, resolvePlatformDbPath, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
+import { getBoolSetting, getNumberSetting, getSetting } from '@/lib/platform-settings';
 
 export const GRACE_PERIOD_MS = 14 * 24 * 60 * 60 * 1000; // 14-day grace period
 
@@ -90,7 +91,7 @@ export async function createStripeBillingPortalSession({
   stripeCustomerId?: string | null;
   returnUrl: string;
 }): Promise<{ mode: 'live' | 'simulated'; url: string }> {
-  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  const secretKey = getSetting('stripe.secretKey');
   if (!secretKey || !stripeCustomerId || stripeCustomerId.startsWith('cus_sim_')) {
     return { mode: 'simulated', url: `${returnUrl}?billing=portal_demo` };
   }
@@ -103,8 +104,8 @@ export async function createStripeBillingPortalSession({
 }
 
 /**
- * Evaluates automated 14-day billing & buyout grace lifecycles:
- * 1. `past_due` for >= 14 days -> transitions to `suspended` (locks /portal edits & routes to polite holding page)
+ * Evaluates automated billing & buyout grace lifecycles:
+ * 1. `past_due` for >= configured grace days (when auto-suspend is enabled) -> transitions to `suspended`
  * 2. `buyout_grace` past `buyoutGraceEndsAt` -> transitions to `handed_off` & cleanly stops hosted site process
  */
 export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
@@ -113,10 +114,13 @@ export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
   const suspendedSlugs: string[] = [];
   const handedOffSlugs: string[] = [];
   const nowDate = new Date(nowMs);
+  const graceDays = Math.max(1, getNumberSetting('stripe.gracePeriodDays', 14));
+  const gracePeriodMs = graceDays * 24 * 60 * 60 * 1000;
+  const autoSuspendEnabled = getBoolSetting('stripe.autoSuspendEnabled');
 
   for (const site of allSites) {
-    if (site.status === 'past_due' && site.pastDueSince) {
-      if (nowMs - site.pastDueSince.getTime() >= GRACE_PERIOD_MS) {
+    if (autoSuspendEnabled && site.status === 'past_due' && site.pastDueSince) {
+      if (nowMs - site.pastDueSince.getTime() >= gracePeriodMs) {
         db.update(sites)
           .set({ status: 'suspended', updatedAt: nowDate })
           .where(eq(sites.id, site.id))
@@ -124,7 +128,7 @@ export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
         recordAuditLog({
           siteId: site.id,
           action: 'billing.grace_expired.suspended',
-          metadata: { slug: site.slug, pastDueSince: site.pastDueSince.toISOString() }
+          metadata: { slug: site.slug, pastDueSince: site.pastDueSince.toISOString(), graceDays }
         });
         suspendedSlugs.push(site.slug);
       }

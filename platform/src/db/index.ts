@@ -222,6 +222,14 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at);
+
+CREATE TABLE IF NOT EXISTS platform_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  is_secret INTEGER NOT NULL DEFAULT 0,
+  updated_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  updated_at INTEGER NOT NULL
+);
 `;
 
 export function resolvePlatformDbPath(): string {

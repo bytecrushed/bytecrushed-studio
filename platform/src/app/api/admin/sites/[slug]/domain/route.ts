@@ -22,6 +22,7 @@ import { checkSuperAdminAccess } from '@/lib/guards';
 import { ensureSiteDbReady, revalidateHostedClientSite } from '@/lib/site-access';
 import { hashStagingPasscode } from '@/lib/staging';
 import { encryptSecret } from '@/lib/vault';
+import { getNumberSetting, getRuntimeEnvOverlay, getSetting } from '@/lib/platform-settings';
 
 function parseNameservers(raw: string | null | undefined): string[] {
   try {
@@ -68,12 +69,13 @@ export async function GET(
       createdAt: b.createdAt.toISOString()
     }));
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
+  const env = getRuntimeEnvOverlay();
+  const appUrl = getSetting('site.appUrl') || 'http://localhost:3000';
   return NextResponse.json({
     ok: true,
     modes: {
-      cloudflareLive: isCloudflareLiveConfigured(),
-      r2Live: isR2LiveConfigured()
+      cloudflareLive: isCloudflareLiveConfigured(env),
+      r2Live: isR2LiveConfigured(env)
     },
     site: {
       id: site.id,
@@ -125,6 +127,11 @@ export async function POST(
   const action = String(body?.action || '');
   const now = new Date();
 
+  const env = getRuntimeEnvOverlay();
+  const retentionDays = Math.max(1, Math.round(getNumberSetting('backups.maxAgeDays', 30)));
+  const r2PublicBase = getSetting('r2.publicBaseUrl');
+  const r2PublicHost = r2PublicBase ? r2PublicBase.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : process.env.R2_PUBLIC_HOST?.trim() || null;
+
   if (action === 'set-staging-passcode') {
     const passcode = String(body?.passcode || '').trim();
     if (passcode.length < 4) {
@@ -144,7 +151,7 @@ export async function POST(
       metadata: { slug: site.slug, status: nextStatus }
     });
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
+    const appUrl = getSetting('site.appUrl') || 'http://localhost:3000';
     return NextResponse.json({
       ok: true,
       status: nextStatus,
@@ -155,7 +162,7 @@ export async function POST(
 
   if (action === 'create-zone') {
     const rawDomain = String(body?.domain || '').trim().toLowerCase();
-    const zone = await createCloudflareZone(rawDomain);
+    const zone = await createCloudflareZone(rawDomain, { env });
 
     const existing = db.select().from(siteDomains).where(eq(siteDomains.siteId, site.id)).get();
     if (existing) {
@@ -199,7 +206,7 @@ export async function POST(
       return NextResponse.json({ error: 'Create a Cloudflare Zone for this site first' }, { status: 400 });
     }
 
-    const delegation = await checkNameserverDelegation(domainRow.zoneId);
+    const delegation = await checkNameserverDelegation(domainRow.zoneId, { env });
     if (!delegation.verified) {
       return NextResponse.json({
         ok: false,
@@ -211,25 +218,34 @@ export async function POST(
     }
 
     // 1. Provision @ / www CNAMEs, Tunnel ingress, SSL Full (Strict), HSTS, WAF & rate limits (skipping Email Routing!)
-    const edge = await provisionSiteEdgeSecurity({
-      zoneId: domainRow.zoneId,
-      domain: domainRow.domain,
-      slug: site.slug,
-      port: site.port || 3000,
-      r2CdnTarget: process.env.R2_PUBLIC_HOST?.trim() || null
-    });
+    const edge = await provisionSiteEdgeSecurity(
+      {
+        zoneId: domainRow.zoneId,
+        domain: domainRow.domain,
+        slug: site.slug,
+        port: site.port || 3000,
+        r2CdnTarget: r2PublicHost
+      },
+      { env }
+    );
 
     // 2. Automate per-domain Resend verification (DKIM/SPF/DMARC in Cloudflare DNS without touching client root MX)
-    const resend = await provisionResendDomainOnCloudflare({
-      zoneId: domainRow.zoneId,
-      domain: domainRow.domain
-    });
+    const resend = await provisionResendDomainOnCloudflare(
+      {
+        zoneId: domainRow.zoneId,
+        domain: domainRow.domain
+      },
+      { env }
+    );
 
     // 3. Auto-provision Cloudflare Turnstile widget & store secret key encrypted in AES-256-GCM vault
-    const turnstile = await provisionTurnstileWidget({
-      domain: domainRow.domain,
-      name: site.name
-    });
+    const turnstile = await provisionTurnstileWidget(
+      {
+        domain: domainRow.domain,
+        name: site.name
+      },
+      { env }
+    );
     const tsSecretKeyName = 'CLOUDFLARE_TURNSTILE_SECRET_KEY';
     const encryptedTsSecret = encryptSecret(turnstile.secretKey, `site:${site.id}:key:${tsSecretKeyName}`);
     const existingSecret = db
@@ -257,7 +273,7 @@ export async function POST(
     }
 
     // 4. Auto-provision Cloudflare Web Analytics beacon
-    const analytics = await provisionWebAnalyticsBeacon({ domain: domainRow.domain });
+    const analytics = await provisionWebAnalyticsBeacon({ domain: domainRow.domain }, { env });
 
     db.update(siteDomains)
       .set({
@@ -314,7 +330,8 @@ export async function POST(
       slug: site.slug,
       dbPath,
       source: 'r2_30d',
-      retentionDays: 30
+      retentionDays,
+      env
     });
 
     const record = {
@@ -333,7 +350,7 @@ export async function POST(
       actorUserId: guard.user.id,
       siteId: site.id,
       action: 'admin.r2.backup_uploaded',
-      metadata: { backupId: record.id, key: uploaded.key, retentionDays: 30, mode: uploaded.mode }
+      metadata: { backupId: record.id, key: uploaded.key, retentionDays, mode: uploaded.mode }
     });
 
     return NextResponse.json({
@@ -368,7 +385,8 @@ export async function POST(
       slug: site.slug,
       dbPath,
       source: 'r2_pre_restore',
-      retentionDays: 30
+      retentionDays,
+      env
     });
     db.insert(backups)
       .values({
@@ -383,7 +401,7 @@ export async function POST(
       })
       .run();
 
-    const restoredBytes = await downloadObjectFromR2({ key: target.filePath, isPrivate: true });
+    const restoredBytes = await downloadObjectFromR2({ key: target.filePath, isPrivate: true, env });
     for (const suffix of ['-wal', '-shm']) {
       if (fs.existsSync(dbPath + suffix)) fs.rmSync(dbPath + suffix, { force: true });
     }
@@ -406,7 +424,7 @@ export async function POST(
     if (!key) {
       return NextResponse.json({ error: 'Object key is required' }, { status: 400 });
     }
-    const signed = createPresignedR2DownloadUrl({ key, expiresInSeconds });
+    const signed = createPresignedR2DownloadUrl({ key, expiresInSeconds, env });
     return NextResponse.json({ ok: true, signed });
   }
 

@@ -44,6 +44,7 @@ import { ViewportSwitcher, type ViewportDevice } from '@/components/ScaledViewpo
 import { AdminDomainControlPlane } from '@/components/AdminDomainControlPlane';
 import { AdminDatabaseInspector } from '@/components/AdminDatabaseInspector';
 import { AdminBlockLibrary } from '@/components/AdminBlockLibrary';
+import { AdminGlobalSettings } from '@/components/AdminGlobalSettings';
 
 export interface SiteRuntime {
   slug: string;
@@ -117,7 +118,7 @@ interface SecretKeyRow {
   updatedAt: string;
 }
 
-type AdminTab = 'fleet' | 'settings' | 'builder' | 'style' | 'domains' | 'database' | 'orders' | 'blocks';
+type AdminTab = 'fleet' | 'settings' | 'builder' | 'style' | 'domains' | 'database' | 'orders' | 'blocks' | 'global_settings';
 
 function formatUptime(startedAt: number | null | undefined): string {
   if (!startedAt) return '—';
@@ -614,23 +615,6 @@ export function AdminWorkspace({
     }
   }
 
-  async function runBillingLifecycleSweep() {
-    setBusy(true);
-    try {
-      const res = await fetch('/api/admin/billing/lifecycle', { method: 'POST' });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error || 'Lifecycle check failed');
-      toast.success(
-        `Lifecycle sweep done: ${out.suspendedPastDue || 0} suspended, ${out.suspendedBuyout || 0} buyout grace ended`
-      );
-      await refreshFleet(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Lifecycle check failed');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   // Computed fleet stats
   const runningSites = useMemo(
     () => sites.filter((s) => s.runtime?.state === 'running'),
@@ -665,7 +649,8 @@ export function AdminWorkspace({
       icon: Inbox,
       badge: openOrdersCount + enquiries.filter((e) => e.status === 'new').length || undefined
     },
-    { id: 'blocks', label: 'Blocks', icon: Layers }
+    { id: 'blocks', label: 'Blocks', icon: Layers },
+    { id: 'global_settings', label: 'Settings', icon: Settings }
   ];
   const SITE_TABS: Array<{ id: AdminTab; label: string; icon: any }> = [
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -916,7 +901,7 @@ export function AdminWorkspace({
       {/* Active Tab Content */}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={`${activeTab}-${activeTab === 'fleet' || activeTab === 'orders' || activeTab === 'blocks' ? 'global' : selectedSite?.slug || 'none'}`}
+          key={`${activeTab}-${activeTab === 'fleet' || activeTab === 'orders' || activeTab === 'blocks' || activeTab === 'global_settings' ? 'global' : selectedSite?.slug || 'none'}`}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
@@ -1434,24 +1419,6 @@ export function AdminWorkspace({
                       <p className="text-[11px] text-[var(--ink-subtle)]">No keys stored.</p>
                     )}
                   </div>
-
-                  {/* Lifecycle Sweep */}
-                  <div className="bc-surface flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
-                    <span
-                      title="Auto-suspends sites whose 14-day past-due or buyout handover window expired."
-                      className="text-xs font-semibold text-[var(--ink)]"
-                    >
-                      Billing Grace Sweep
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={runBillingLifecycleSweep}
-                      className="bc-btn-outline !px-3 !py-1.5 !text-xs"
-                    >
-                      Run Sweep
-                    </button>
-                  </div>
                 </div>
               </div>
             ) : (
@@ -1676,13 +1643,18 @@ export function AdminWorkspace({
             </div>
           ) : null}
 
-          {/* TAB 7: INLINE BLOCK LIBRARY */}
+          {/* TAB: INLINE BLOCK LIBRARY */}
           {activeTab === 'blocks' ? (
             <AdminBlockLibrary
               embedded
               sites={sites.map((s) => ({ slug: s.slug, name: s.name }))}
               onOpenBuilder={(slug) => jumpToSiteTab(slug, 'builder')}
             />
+          ) : null}
+
+          {/* TAB: GLOBAL SETTINGS */}
+          {activeTab === 'global_settings' ? (
+            <AdminGlobalSettings onFleetRefresh={() => refreshFleet(false)} />
           ) : null}
         </motion.div>
       </AnimatePresence>

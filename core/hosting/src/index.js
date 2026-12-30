@@ -27,8 +27,37 @@ const STUDIO_ROOT = findStudioRoot();
 
 export const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes for draft/staging/demo sites
 
+export function getHostingDefaults() {
+  if (!globalThis.__bytecrushedHostingDefaults) {
+    globalThis.__bytecrushedHostingDefaults = {
+      portRangeStart: 4100,
+      portRangeEnd: 4900,
+      idleTimeoutMs: DEFAULT_IDLE_TIMEOUT_MS,
+      alwaysOnStatuses: ['active', 'buyout_grace']
+    };
+  }
+  return globalThis.__bytecrushedHostingDefaults;
+}
+
+export function setHostingDefaults(patch = {}) {
+  const current = getHostingDefaults();
+  if (Number.isFinite(Number(patch.portRangeStart))) {
+    current.portRangeStart = Math.max(1025, Math.min(65000, Math.round(Number(patch.portRangeStart))));
+  }
+  if (Number.isFinite(Number(patch.portRangeEnd))) {
+    current.portRangeEnd = Math.max(current.portRangeStart + 1, Math.min(65534, Math.round(Number(patch.portRangeEnd))));
+  }
+  if (Number.isFinite(Number(patch.idleTimeoutMs))) {
+    current.idleTimeoutMs = Math.max(60 * 1000, Math.round(Number(patch.idleTimeoutMs)));
+  }
+  if (Array.isArray(patch.alwaysOnStatuses) && patch.alwaysOnStatuses.length > 0) {
+    current.alwaysOnStatuses = patch.alwaysOnStatuses.map(String).map((s) => s.trim()).filter(Boolean);
+  }
+  return { ...current };
+}
+
 export function isAlwaysOnStatus(status) {
-  return status === 'active' || status === 'buyout_grace';
+  return getHostingDefaults().alwaysOnStatuses.includes(status);
 }
 
 function getRegistry() {
@@ -53,8 +82,9 @@ export async function allocatePort(preferredPort = null) {
   if (preferredPort && preferredPort > 1024 && preferredPort < 65535) {
     if (await isPortAvailable(preferredPort)) return preferredPort;
   }
+  const { portRangeStart, portRangeEnd } = getHostingDefaults();
   const used = new Set(Array.from(getRegistry().values()).map((r) => r.port));
-  for (let p = 4100; p < 4900; p += 1) {
+  for (let p = portRangeStart; p < portRangeEnd; p += 1) {
     if (used.has(p)) continue;
     if (await isPortAvailable(p)) return p;
   }
@@ -162,7 +192,7 @@ export async function startHostedSite(
     projectDir,
     status = 'draft',
     port = null,
-    idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
+    idleTimeoutMs = getHostingDefaults().idleTimeoutMs,
     rootNodeModulesDir = null,
     readyTimeoutMs = 20000
   } = {}

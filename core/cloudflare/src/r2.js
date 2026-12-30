@@ -299,3 +299,50 @@ export async function uploadOffsiteSiteBackup({
     pruned
   };
 }
+
+export async function testR2Connection(opts = {}) {
+  const env = opts.env || process.env;
+  if (!isR2LiveConfigured(env)) {
+    return {
+      mode: 'simulated',
+      ok: true,
+      bucket: null,
+      localMirrorDir: resolveLocalR2MirrorRoot(env)
+    };
+  }
+  const accountId = env.R2_ACCOUNT_ID.trim();
+  const accessKeyId = env.R2_ACCESS_KEY_ID.trim();
+  const secretAccessKey = env.R2_SECRET_ACCESS_KEY.trim();
+  const bucket = env.R2_PRIVATE_BUCKET?.trim() || env.R2_PUBLIC_BUCKET?.trim();
+  const host = buildR2Host(accountId, bucket);
+  const fetchImpl = opts.fetchImpl || fetch;
+
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const region = 'auto';
+  const service = 's3';
+  const payloadHash = sha256Hex('');
+  const query = 'list-type=2&max-keys=1';
+  const canonicalHeaders = `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+  const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+  const canonicalRequest = ['GET', '/', query, canonicalHeaders, signedHeaders, payloadHash].join('\n');
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, credentialScope, sha256Hex(canonicalRequest)].join('\n');
+  const signingKey = getSignatureKey(secretAccessKey, dateStamp, region, service);
+  const signature = crypto.createHmac('sha256', signingKey).update(stringToSign).digest('hex');
+
+  const res = await fetchImpl(`https://${host}/?${query}`, {
+    method: 'GET',
+    headers: {
+      'x-amz-date': amzDate,
+      'x-amz-content-sha256': payloadHash,
+      Authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`
+    }
+  });
+  if (!res.ok) {
+    throw new Error(`R2 bucket check failed with HTTP ${res.status}`);
+  }
+  return { mode: 'live', ok: true, bucket };
+}
+

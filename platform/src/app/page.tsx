@@ -11,6 +11,8 @@ import {
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PortalAppShowcase } from '@/components/PortalAppShowcase';
+import { MaintenanceScreen } from '@/components/MaintenanceScreen';
+import { PublicAnnouncementBar } from '@/components/PublicAnnouncementBar';
 import { TopographyBackground } from '@/components/animate-ui/backgrounds/topography';
 import {
   HoverLift,
@@ -18,34 +20,55 @@ import {
   StaggerGrid,
   StaggerItem
 } from '@/components/motion/MotionPrimitives';
-import { BASE_BUILD_GBP, BASE_BUYOUT_GBP, BASE_MONTHLY_GBP } from '@/lib/pricing';
+import { getPublicWebsiteConfig } from '@/lib/platform-settings';
 
-const HOSTING_POINTS = [
-  {
-    icon: Zap,
-    title: 'Fast UK hosting',
-    body: 'Always-on speed for every page, gallery, and online shop.'
-  },
-  {
-    icon: Clock,
-    title: 'Security & daily backups',
-    body: 'Automatic padlock security and fresh daily snapshots.'
-  },
-  {
-    icon: Globe,
-    title: 'Domain & launch sorted',
-    body: 'Clean domain setup without interrupting your business email.'
-  },
-  {
-    icon: HardDriveDownload,
-    title: 'No lock-in',
-    body: `Own your complete website outright anytime from £${BASE_BUYOUT_GBP}.`
-  }
-];
+export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
+  const siteConfig = getPublicWebsiteConfig();
+  if (siteConfig.maintenanceMode) {
+    return (
+      <MaintenanceScreen
+        message={siteConfig.maintenanceMessage}
+        contactEmail={siteConfig.contactEmail}
+      />
+    );
+  }
+
+  const { baseBuildGbp: BASE_BUILD_GBP, baseMonthlyGbp: BASE_MONTHLY_GBP, baseBuyoutGbp: BASE_BUYOUT_GBP } =
+    siteConfig.pricing;
+
+  const HOSTING_POINTS = [
+    {
+      icon: Zap,
+      title: 'Fast UK hosting',
+      body: 'Always-on speed for every page, gallery, and online shop.'
+    },
+    {
+      icon: Clock,
+      title: 'Security & daily backups',
+      body: 'Automatic padlock security and fresh daily snapshots.'
+    },
+    {
+      icon: Globe,
+      title: 'Domain & launch sorted',
+      body: 'Clean domain setup without interrupting your business email.'
+    },
+    {
+      icon: HardDriveDownload,
+      title: 'No lock-in',
+      body: `Own your complete website outright anytime from £${BASE_BUYOUT_GBP}.`
+    }
+  ];
+
   return (
     <div className="min-h-screen w-full flex flex-col">
+      {siteConfig.announcementEnabled && siteConfig.announcementText ? (
+        <PublicAnnouncementBar
+          text={siteConfig.announcementText}
+          href={siteConfig.announcementHref}
+        />
+      ) : null}
       <SiteHeader />
 
       <main className="w-full flex-1">

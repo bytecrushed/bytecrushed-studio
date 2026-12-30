@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { eq } from 'drizzle-orm';
 import { getDb, projectOrders } from '@/db';
 import { getAppBaseUrl, provisionSiteFromOrder } from '@/lib/orders';
+import { getSetting } from '@/lib/platform-settings';
 
 export async function GET(
   request: Request,
@@ -22,7 +23,7 @@ export async function GET(
       return NextResponse.redirect(`${redirectBase}?checkout=error`);
     }
 
-    const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
+    const stripeKey = getSetting('stripe.secretKey');
     if (stripeKey && sessionId) {
       const stripe = new Stripe(stripeKey);
       const session = await stripe.checkout.sessions.retrieve(sessionId);

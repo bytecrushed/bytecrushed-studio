@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { enquiries, getDb } from '@/db';
 import { sendPlatformEmail } from '@/lib/email';
+import { getBoolSetting, getSetting } from '@/lib/platform-settings';
 
 const enquirySchema = z.object({
   name: z.string().trim().min(2, 'Please enter your name').max(120),
@@ -19,6 +20,13 @@ const enquirySchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    if (!getBoolSetting('site.enquiriesOpen')) {
+      return NextResponse.json(
+        { error: 'Enquiries are temporarily paused. Please check back soon.' },
+        { status: 503 }
+      );
+    }
+
     const body = await request.json();
     const parsed = enquirySchema.safeParse(body);
     if (!parsed.success) {
@@ -48,7 +56,7 @@ export async function POST(request: Request) {
       })
       .run();
 
-    const adminEmail = process.env.ADMIN_EMAIL?.trim() || 'hello@bytecrushed.com';
+    const adminEmail = getSetting('site.notificationEmail') || 'hello@bytecrushed.com';
     await sendPlatformEmail({
       to: adminEmail,
       subject: `New bytecrushed enquiry — ${data.businessName || data.name} (${data.packageInterest})`,

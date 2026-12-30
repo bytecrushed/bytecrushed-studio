@@ -3,12 +3,17 @@ import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { MaintenanceScreen } from '@/components/MaintenanceScreen';
+import { PublicAnnouncementBar } from '@/components/PublicAnnouncementBar';
+import { getPublicWebsiteConfig } from '@/lib/platform-settings';
 import {
   HoverLift,
   Reveal,
   StaggerGrid,
   StaggerItem
 } from '@/components/motion/MotionPrimitives';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Client Work',
@@ -78,8 +83,24 @@ const SECTORS = [
 ];
 
 export default function WorkPage() {
+  const siteConfig = getPublicWebsiteConfig();
+  if (siteConfig.maintenanceMode) {
+    return (
+      <MaintenanceScreen
+        message={siteConfig.maintenanceMessage}
+        contactEmail={siteConfig.contactEmail}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen w-full flex flex-col">
+      {siteConfig.announcementEnabled && siteConfig.announcementText ? (
+        <PublicAnnouncementBar
+          text={siteConfig.announcementText}
+          href={siteConfig.announcementHref}
+        />
+      ) : null}
       <SiteHeader />
 
       <main className="w-full flex-1">

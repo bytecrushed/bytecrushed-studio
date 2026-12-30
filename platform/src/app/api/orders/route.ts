@@ -7,6 +7,7 @@ import { enquiries, getDb, projectOrders } from '@/db';
 import { getServerAuthContext } from '@/lib/guards';
 import { calculateQuote } from '@/lib/pricing';
 import { getAppBaseUrl, provisionSiteFromOrder } from '@/lib/orders';
+import { getBoolSetting, getEffectivePricing, getSetting } from '@/lib/platform-settings';
 
 const createOrderSchema = z.object({
   businessName: z.string().trim().min(2, 'Please enter your business name').max(140),
@@ -27,6 +28,13 @@ const createOrderSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    if (!getBoolSetting('site.ordersOpen')) {
+      return NextResponse.json(
+        { error: 'New website orders are temporarily paused. Please check back soon.' },
+        { status: 503 }
+      );
+    }
+
     const body = await request.json();
     const parsed = createOrderSchema.safeParse(body);
     if (!parsed.success) {
@@ -38,9 +46,11 @@ export async function POST(request: Request) {
 
     const data = parsed.data;
     const { user } = await getServerAuthContext();
+    const stripeKey = getSetting('stripe.secretKey');
     const quote = calculateQuote({
       selectedModules: data.selectedModules,
-      customRequest: data.customRequest
+      customRequest: data.customRequest,
+      pricing: getEffectivePricing()
     });
 
     const db = getDb();
@@ -60,7 +70,7 @@ export async function POST(request: Request) {
         ? 'custom_quote'
         : data.checkoutAction === 'reserve'
           ? 'invoice_reservation'
-          : process.env.STRIPE_SECRET_KEY?.trim()
+          : stripeKey
             ? 'stripe'
             : 'test_card';
 
@@ -139,7 +149,6 @@ export async function POST(request: Request) {
     }
 
     // Direct Payment flow: live Stripe Checkout if configured, else Groundwork Test Payment + auto pre-generation
-    const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
     const baseUrl = getAppBaseUrl();
     const returnBase = data.source === 'portal' ? `${baseUrl}/workspace/new` : `${baseUrl}/start`;
 

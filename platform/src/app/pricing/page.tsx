@@ -9,43 +9,67 @@ import {
   StaggerItem
 } from '@/components/motion/MotionPrimitives';
 import {
-  ADDON_MODULES,
-  BASE_BUILD_GBP,
-  BASE_BUYOUT_GBP,
-  BASE_MONTHLY_GBP,
   INCLUDED_ESSENTIALS
 } from '@/lib/pricing';
+import { MaintenanceScreen } from '@/components/MaintenanceScreen';
+import { PublicAnnouncementBar } from '@/components/PublicAnnouncementBar';
+import { getPublicWebsiteConfig } from '@/lib/platform-settings';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'Honest, upfront UK website pricing from £149 build + £49/month managed hosting, care & bytecrushed workspace. Add only the business features you need.'
+    'Honest, upfront UK website pricing from bytecrushed studios. Add only the business features you need.'
 };
 
-const PRICING_FAQS = [
-  {
-    q: 'Why is Month 1 care billed alongside the website build?',
-    a: 'Including your first month of hosting, care, and bytecrushed workspace in your initial order means everything is set up and ready for launch with zero surprise invoices the day you go live.'
-  },
-  {
-    q: 'Do you take a percentage of my online shop sales?',
-    a: 'Never. We charge 0% commission on your shop orders. Customer payments go directly into your own bank account (standard card processing fees apply).'
-  },
-  {
-    q: 'Can I add extra features like a shop or booking calendar later?',
-    a: 'Yes! You can start with an Essential Website today and switch on extra modules whenever your business grows.'
-  },
-  {
-    q: 'What if I want to own my website outright?',
-    a: `There is zero lock-in. You can buy out your complete standalone website anytime (starting from £${BASE_BUYOUT_GBP} for an Essential Website) and move it to any host you choose.`
-  }
-];
-
 export default function PricingPage() {
+  const siteConfig = getPublicWebsiteConfig();
+  if (siteConfig.maintenanceMode) {
+    return (
+      <MaintenanceScreen
+        message={siteConfig.maintenanceMessage}
+        contactEmail={siteConfig.contactEmail}
+      />
+    );
+  }
+
+  const {
+    baseBuildGbp: BASE_BUILD_GBP,
+    baseMonthlyGbp: BASE_MONTHLY_GBP,
+    baseBuyoutGbp: BASE_BUYOUT_GBP,
+    addons: ADDON_MODULES
+  } = siteConfig.pricing;
+
+  const PRICING_FAQS = [
+    {
+      q: 'Why is Month 1 care billed alongside the website build?',
+      a: 'Including your first month of hosting, care, and bytecrushed workspace in your initial order means everything is set up and ready for launch with zero surprise invoices the day you go live.'
+    },
+    {
+      q: 'Do you take a percentage of my online shop sales?',
+      a: 'Never. We charge 0% commission on your shop orders. Customer payments go directly into your own bank account (standard card processing fees apply).'
+    },
+    {
+      q: 'Can I add extra features like a shop or booking calendar later?',
+      a: 'Yes! You can start with an Essential Website today and switch on extra modules whenever your business grows.'
+    },
+    {
+      q: 'What if I want to own my website outright?',
+      a: `There is zero lock-in. You can buy out your complete standalone website anytime (starting from £${BASE_BUYOUT_GBP} for an Essential Website) and move it to any host you choose.`
+    }
+  ];
+
   const essentialDueToday = BASE_BUILD_GBP + BASE_MONTHLY_GBP;
 
   return (
     <div className="min-h-screen w-full flex flex-col">
+      {siteConfig.announcementEnabled && siteConfig.announcementText ? (
+        <PublicAnnouncementBar
+          text={siteConfig.announcementText}
+          href={siteConfig.announcementHref}
+        />
+      ) : null}
       <SiteHeader />
 
       <main className="w-full flex-1">

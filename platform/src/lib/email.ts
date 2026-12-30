@@ -1,11 +1,18 @@
 import { Resend } from 'resend';
+import { getSetting } from '@/lib/platform-settings';
 
+let cachedKey = '';
 let resendClient: Resend | null = null;
 
 function getResend(): Resend | null {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) return null;
-  if (!resendClient) {
+  const key = getSetting('email.resendApiKey');
+  if (!key) {
+    cachedKey = '';
+    resendClient = null;
+    return null;
+  }
+  if (!resendClient || cachedKey !== key) {
+    cachedKey = key;
     resendClient = new Resend(key);
   }
   return resendClient;
@@ -22,7 +29,7 @@ export async function sendPlatformEmail({
   html: string;
   text: string;
 }) {
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'bytecrushed <noreply@bytecrushed.com>';
+  const from = getSetting('email.fromAddress') || 'bytecrushed <noreply@bytecrushed.com>';
   const client = getResend();
 
   if (!client) {

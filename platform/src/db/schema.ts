@@ -291,3 +291,12 @@ export const auditLogs = sqliteTable(
   },
   (table) => [index('idx_audit_created').on(table.createdAt)]
 );
+
+export const platformSettings = sqliteTable('platform_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  isSecret: integer('is_secret', { mode: 'boolean' }).notNull().default(false),
+  updatedByUserId: text('updated_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+});
+

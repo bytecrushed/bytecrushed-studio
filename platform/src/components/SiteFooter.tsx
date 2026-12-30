@@ -1,7 +1,16 @@
 import Link from 'next/link';
 import { BrandLockup } from '@/components/BrandMark';
+import { getPublicWebsiteConfig } from '@/lib/platform-settings';
 
 export function SiteFooter() {
+  const cfg = getPublicWebsiteConfig();
+  const socials = [
+    { label: 'Instagram', href: cfg.socialLinks?.instagram },
+    { label: 'Facebook', href: cfg.socialLinks?.facebook },
+    { label: 'LinkedIn', href: cfg.socialLinks?.linkedin },
+    { label: 'X', href: cfg.socialLinks?.x }
+  ].filter((s) => Boolean(s.href?.trim()));
+
   return (
     <footer className="w-full bg-[var(--footer-bg)]">
       <div className="w-full px-6 py-16 sm:px-10 lg:px-16">
@@ -13,6 +22,31 @@ export function SiteFooter() {
               businesses get online fast — with bytecrushed workspace, plain-English support, and
               full ownership anytime.
             </p>
+            {cfg.contactEmail || cfg.contactPhone || socials.length > 0 ? (
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--ink-muted)]">
+                {cfg.contactEmail ? (
+                  <a href={`mailto:${cfg.contactEmail}`} className="transition-colors hover:text-[var(--accent-text)]">
+                    {cfg.contactEmail}
+                  </a>
+                ) : null}
+                {cfg.contactPhone ? (
+                  <a href={`tel:${cfg.contactPhone.replace(/\s+/g, '')}`} className="transition-colors hover:text-[var(--accent-text)]">
+                    {cfg.contactPhone}
+                  </a>
+                ) : null}
+                {socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="transition-colors hover:text-[var(--accent-text)]"
+                  >
+                    {s.label}
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="md:col-span-2">

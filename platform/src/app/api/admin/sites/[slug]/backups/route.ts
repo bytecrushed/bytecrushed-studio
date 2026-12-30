@@ -8,6 +8,7 @@ import { backups, getDb, resolvePlatformDbPath, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { ensureSiteDbReady, revalidateHostedClientSite } from '@/lib/site-access';
+import { getNumberSetting } from '@/lib/platform-settings';
 
 function resolveBackupsRoot(slug: string): string {
   const dataDir = path.dirname(resolvePlatformDbPath());
@@ -147,6 +148,28 @@ export async function POST(
   }
 
   const created = createSiteBackupFile(site, 'manual', guard.user.id);
+  const maxSnapshots = Math.max(1, Math.round(getNumberSetting('backups.maxSnapshotsPerSite', 30)));
+  const maxAgeDays = Math.max(1, Math.round(getNumberSetting('backups.maxAgeDays', 30)));
+  const cutoffMs = Date.now() - maxAgeDays * 86400 * 1000;
+  const siteBackups = db
+    .select()
+    .from(backups)
+    .where(eq(backups.siteId, site.id))
+    .orderBy(desc(backups.createdAt))
+    .all()
+    .filter((b) => !b.source.startsWith('r2'));
+  siteBackups.forEach((b, idx) => {
+    if (idx >= maxSnapshots || b.createdAt.getTime() < cutoffMs) {
+      if (fs.existsSync(b.filePath)) {
+        try {
+          fs.rmSync(b.filePath, { force: true });
+        } catch {
+          // ignore
+        }
+      }
+      db.delete(backups).where(eq(backups.id, b.id)).run();
+    }
+  });
   recordAuditLog({
     actorUserId: guard.user.id,
     siteId: site.id,

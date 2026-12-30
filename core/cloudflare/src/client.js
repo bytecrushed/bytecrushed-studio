@@ -298,3 +298,184 @@ export async function provisionWebAnalyticsBeacon({ domain }, opts = {}) {
     host: domain
   };
 }
+
+export async function verifyCloudflareToken(opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return {
+      mode: 'simulated',
+      ok: true,
+      tokenStatus: 'not_configured',
+      accountName: null
+    };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const [tokenInfo, accountInfo] = await Promise.all([
+    cfRequest('/user/tokens/verify', opts),
+    cfRequest(`/accounts/${accountId}`, opts).catch(() => null)
+  ]);
+  return {
+    mode: 'live',
+    ok: tokenInfo?.status === 'active',
+    tokenStatus: tokenInfo?.status || 'unknown',
+    accountName: accountInfo?.name || null
+  };
+}
+
+export async function listCloudflareZones(opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return { mode: 'simulated', zones: [] };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const result = await cfRequest(
+    `/zones?account.id=${encodeURIComponent(accountId)}&per_page=50`,
+    opts
+  );
+  const zones = Array.isArray(result)
+    ? result.map((z) => ({
+        id: z.id,
+        name: z.name,
+        status: z.status,
+        paused: Boolean(z.paused),
+        nameservers: z.name_servers || [],
+        modifiedOn: z.modified_on || null
+      }))
+    : [];
+  return { mode: 'live', zones };
+}
+
+export async function listDnsRecords(zoneId, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return { mode: 'simulated', records: [] };
+  }
+  const result = await cfRequest(`/zones/${zoneId}/dns_records?per_page=100`, opts);
+  const records = Array.isArray(result)
+    ? result.map((r) => ({
+        id: r.id,
+        type: r.type,
+        name: r.name,
+        content: r.content,
+        ttl: r.ttl,
+        proxied: Boolean(r.proxied),
+        proxiable: Boolean(r.proxiable),
+        priority: r.priority ?? null
+      }))
+    : [];
+  return { mode: 'live', records };
+}
+
+export async function createDnsRecord(zoneId, record, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return {
+      mode: 'simulated',
+      record: {
+        id: deterministicId('dns', `${zoneId}:${record.type}:${record.name}:${Date.now()}`),
+        ...record
+      }
+    };
+  }
+  const created = await cfRequest(`/zones/${zoneId}/dns_records`, {
+    ...opts,
+    method: 'POST',
+    body: record
+  });
+  return { mode: 'live', record: created };
+}
+
+export async function updateDnsRecord(zoneId, recordId, record, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return { mode: 'simulated', record: { id: recordId, ...record } };
+  }
+  const updated = await cfRequest(`/zones/${zoneId}/dns_records/${recordId}`, {
+    ...opts,
+    method: 'PUT',
+    body: record
+  });
+  return { mode: 'live', record: updated };
+}
+
+export async function deleteDnsRecord(zoneId, recordId, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return { mode: 'simulated', id: recordId };
+  }
+  const deleted = await cfRequest(`/zones/${zoneId}/dns_records/${recordId}`, {
+    ...opts,
+    method: 'DELETE'
+  });
+  return { mode: 'live', id: deleted?.id || recordId };
+}
+
+export async function getTunnelConfiguration(opts = {}) {
+  const env = opts.env || process.env;
+  const tunnelId = env.CLOUDFLARE_TUNNEL_ID?.trim() || '';
+  if (!isCloudflareLiveConfigured(env) || !tunnelId) {
+    return {
+      mode: 'simulated',
+      configured: false,
+      tunnelId: tunnelId || null,
+      name: null,
+      status: 'unconfigured',
+      ingress: [{ service: 'http_status:404' }]
+    };
+  }
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  const [tunnelMeta, configRes] = await Promise.all([
+    cfRequest(`/accounts/${accountId}/cfd_tunnel/${tunnelId}`, opts).catch(() => null),
+    cfRequest(`/accounts/${accountId}/cfd_tunnel/${tunnelId}/configurations`, opts).catch(() => null)
+  ]);
+  const rawIngress = Array.isArray(configRes?.config?.ingress)
+    ? configRes.config.ingress
+    : [{ service: 'http_status:404' }];
+  return {
+    mode: 'live',
+    configured: true,
+    tunnelId,
+    name: tunnelMeta?.name || null,
+    status: tunnelMeta?.status || 'unknown',
+    connections: Array.isArray(tunnelMeta?.connections) ? tunnelMeta.connections.length : 0,
+    ingress: rawIngress
+  };
+}
+
+export async function putTunnelConfiguration(ingress, opts = {}) {
+  const env = opts.env || process.env;
+  const tunnelId = env.CLOUDFLARE_TUNNEL_ID?.trim() || '';
+  const cleaned = (Array.isArray(ingress) ? ingress : [])
+    .filter((r) => r && typeof r.service === 'string' && r.service.trim() !== '')
+    .filter((r) => r.hostname || r.path)
+    .map((r) => {
+      const rule = {
+        hostname: String(r.hostname || '').trim().toLowerCase(),
+        service: String(r.service || '').trim()
+      };
+      if (r.path && String(r.path).trim()) {
+        rule.path = String(r.path).trim();
+      }
+      return rule;
+    });
+  const nextIngress = [...cleaned, { service: 'http_status:404' }];
+
+  if (!isCloudflareLiveConfigured(env) || !tunnelId) {
+    return {
+      mode: 'simulated',
+      ingress: nextIngress
+    };
+  }
+
+  const accountId = env.CLOUDFLARE_ACCOUNT_ID.trim();
+  await cfRequest(`/accounts/${accountId}/cfd_tunnel/${tunnelId}/configurations`, {
+    ...opts,
+    method: 'PUT',
+    body: { config: { ingress: nextIngress } }
+  });
+  return {
+    mode: 'live',
+    ingress: nextIngress
+  };
+}
+

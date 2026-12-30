@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, siteMemberships, sites, user as userTable } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { sendPlatformEmail } from '@/lib/email';
+import { getSetting } from '@/lib/platform-settings';
 
 function verifyStripeSig(rawBody: string, header: string, secret: string): boolean {
   if (!secret || !header) return false;
@@ -18,7 +19,7 @@ function verifyStripeSig(rawBody: string, header: string, secret: string): boole
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const secret = process.env.STRIPE_PLATFORM_WEBHOOK_SECRET?.trim() || '';
+  const secret = getSetting('stripe.platformWebhookSecret');
   const sig = request.headers.get('stripe-signature') || '';
   if (secret && !verifyStripeSig(rawBody, sig, secret)) {
     return NextResponse.json({ error: 'Invalid Stripe platform webhook signature' }, { status: 400 });

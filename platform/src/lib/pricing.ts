@@ -195,24 +195,38 @@ export interface QuoteBreakdown {
   selectedAddons: AddonModuleConfig[];
 }
 
+export interface PricingConfig {
+  baseBuildGbp: number;
+  baseMonthlyGbp: number;
+  baseBuyoutGbp: number;
+  addons: AddonModuleConfig[];
+}
+
 export function calculateQuote({
   selectedModules = [],
-  customRequest = ''
+  customRequest = '',
+  pricing
 }: {
   selectedModules?: string[];
   customRequest?: string;
+  pricing?: PricingConfig;
 }): QuoteBreakdown {
+  const baseBuildGbp = pricing?.baseBuildGbp ?? BASE_BUILD_GBP;
+  const baseMonthlyGbp = pricing?.baseMonthlyGbp ?? BASE_MONTHLY_GBP;
+  const baseBuyoutGbp = pricing?.baseBuyoutGbp ?? BASE_BUYOUT_GBP;
+  const catalog = pricing?.addons ?? ADDON_MODULES;
+
   const uniqueIds = Array.from(new Set(selectedModules));
-  const selectedAddons = ADDON_MODULES.filter((m) => uniqueIds.includes(m.id));
+  const selectedAddons = catalog.filter((m) => uniqueIds.includes(m.id));
   const addonsBuildGbp = selectedAddons.reduce((sum, m) => sum + m.buildGbp, 0);
   const addonsMonthlyGbp = selectedAddons.reduce((sum, m) => sum + m.monthlyGbp, 0);
   const addonsBuyoutGbp = selectedAddons.reduce((sum, m) => sum + m.buyoutGbp, 0);
 
-  const buildPriceGbp = BASE_BUILD_GBP + addonsBuildGbp;
-  const monthlyPriceGbp = BASE_MONTHLY_GBP + addonsMonthlyGbp;
+  const buildPriceGbp = baseBuildGbp + addonsBuildGbp;
+  const monthlyPriceGbp = baseMonthlyGbp + addonsMonthlyGbp;
   const firstMonthGbp = monthlyPriceGbp;
   const dueTodayGbp = buildPriceGbp + firstMonthGbp;
-  const buyoutPriceGbp = BASE_BUYOUT_GBP + addonsBuyoutGbp;
+  const buyoutPriceGbp = baseBuyoutGbp + addonsBuyoutGbp;
 
   const hasCustomRequest = Boolean(customRequest && customRequest.trim().length > 0);
   const hasStore = selectedAddons.some((m) => m.id === 'store');
@@ -227,8 +241,8 @@ export function calculateQuote({
   return {
     planTier,
     planLabel: isProfessional ? 'Professional' : 'Essential',
-    baseBuildGbp: BASE_BUILD_GBP,
-    baseMonthlyGbp: BASE_MONTHLY_GBP,
+    baseBuildGbp,
+    baseMonthlyGbp,
     addonsBuildGbp,
     addonsMonthlyGbp,
     buildPriceGbp,
@@ -240,3 +254,4 @@ export function calculateQuote({
     selectedAddons
   };
 }
+

@@ -91,14 +91,22 @@ export function ProjectOrderWizard({
   initialUser = null,
   initialIndustry = 'trade',
   initialModules = [],
-  stripeConfigured = false
+  stripeConfigured = false,
+  pricingConfig
 }: {
   mode?: 'public' | 'portal';
   initialUser?: WizardUser | null;
   initialIndustry?: IndustryId;
   initialModules?: AddonModuleId[];
   stripeConfigured?: boolean;
+  pricingConfig?: {
+    baseBuildGbp: number;
+    baseMonthlyGbp: number;
+    baseBuyoutGbp: number;
+    addons: typeof ADDON_MODULES;
+  };
 }) {
+  const addonCatalog = pricingConfig?.addons ?? ADDON_MODULES;
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -127,8 +135,8 @@ export function ProjectOrderWizard({
   const [notes, setNotes] = useState('');
 
   const quote = useMemo(
-    () => calculateQuote({ selectedModules, customRequest }),
-    [selectedModules, customRequest]
+    () => calculateQuote({ selectedModules, customRequest, pricing: pricingConfig }),
+    [selectedModules, customRequest, pricingConfig]
   );
 
   const selectedIndustryMeta = INDUSTRY_OPTIONS.find((i) => i.id === industry) || INDUSTRY_OPTIONS[0];
@@ -566,7 +574,7 @@ export function ProjectOrderWizard({
                 </div>
 
                 <div className="grid gap-3">
-                  {ADDON_MODULES.map((mod) => {
+                  {addonCatalog.map((mod) => {
                     const active = selectedModules.includes(mod.id);
                     const Icon = getAddonIcon(mod.id);
                     return (

@@ -3,6 +3,7 @@ import { and, desc, eq, or } from 'drizzle-orm';
 import { generateClientSite } from '@bytecrushed/generator';
 import { claimTokens, getDb, projectOrders, siteMemberships, sites, user } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
+import { getSetting } from '@/lib/platform-settings';
 
 function toBaseSlug(name: string): string {
   return (
@@ -29,8 +30,8 @@ function resolveUniqueSlug(businessName: string): string {
 
 export function getAppBaseUrl(): string {
   return (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.BETTER_AUTH_URL ||
+    getSetting('site.appUrl') ||
+    getSetting('security.betterAuthUrl') ||
     'http://localhost:3000'
   ).replace(/\/+$/, '');
 }
