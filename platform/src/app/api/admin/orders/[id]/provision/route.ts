@@ -3,7 +3,7 @@ import { checkSuperAdminAccess } from '@/lib/guards';
 import { provisionSiteFromOrder } from '@/lib/orders';
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const guard = await checkSuperAdminAccess();
@@ -16,15 +16,27 @@ export async function POST(
 
   try {
     const { id } = await context.params;
+    let shareWithCustomer = true;
+    try {
+      const body = await request.json();
+      if (typeof body?.shareWithCustomer === 'boolean') {
+        shareWithCustomer = body.shareWithCustomer;
+      }
+    } catch {
+      // Empty body defaults to shareWithCustomer: true for 1-click admin delivery
+    }
+
     const result = provisionSiteFromOrder({
       orderId: id,
-      actorUserId: guard.user.id
+      actorUserId: guard.user.id,
+      shareWithCustomer
     });
 
     return NextResponse.json(
       {
         ok: true,
         alreadyProvisioned: result.alreadyProvisioned,
+        sharedWithCustomer: shareWithCustomer,
         site: result.site,
         order: result.order,
         linkedOwner: result.linkedOwner,

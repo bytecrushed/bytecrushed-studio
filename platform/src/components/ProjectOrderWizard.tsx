@@ -227,7 +227,7 @@ export function ProjectOrderWizard({
 
       toast.success(
         checkoutAction === 'pay_now'
-          ? 'Order confirmed — your draft website is ready for our team!'
+          ? 'Order confirmed — our UK studio has received your brief!'
           : checkoutAction === 'custom_quote'
             ? 'Custom quote request sent!'
             : 'Website slot reserved!'
@@ -239,10 +239,7 @@ export function ProjectOrderWizard({
         message: out.message,
         paymentStatus: out.paymentStatus,
         dueTodayGbp: out.quote?.dueTodayGbp ?? quote.dueTodayGbp,
-        monthlyPriceGbp: out.quote?.monthlyPriceGbp ?? quote.monthlyPriceGbp,
-        site: out.site || null,
-        linkedOwner: Boolean(out.linkedOwner),
-        claimUrl: out.claimUrl || null
+        monthlyPriceGbp: out.quote?.monthlyPriceGbp ?? quote.monthlyPriceGbp
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong');
@@ -262,7 +259,7 @@ export function ProjectOrderWizard({
           <div className="flex-1">
             <p className="bc-eyebrow">
               {isPaid
-                ? 'Order confirmed & site created'
+                ? 'Order confirmed'
                 : confirmation.mode === 'custom_quote'
                   ? 'Custom quote requested'
                   : 'Slot reserved'}
@@ -278,7 +275,7 @@ export function ProjectOrderWizard({
               {confirmation.message}
             </p>
 
-            <div className="mt-6 grid gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 sm:grid-cols-3">
+            <div className="mt-6 grid gap-3 rounded-xl bg-[var(--bg)] p-4 sm:grid-cols-3">
               <div>
                 <p className="text-[11px] font-medium text-[var(--ink-subtle)]">Reference</p>
                 <p className="font-mono-label mt-0.5 truncate text-xs text-[var(--ink)]">
@@ -299,16 +296,16 @@ export function ProjectOrderWizard({
               </div>
             </div>
 
-            {confirmation.site ? (
-              <div className="mt-5 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
+            {isPaid ? (
+              <div className="mt-5 rounded-xl bg-[var(--accent-soft)] p-4">
                 <p className="text-xs font-semibold text-[var(--accent-text)]">
-                  Pre-generated draft ready for studio polish
+                  What happens next
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-                  We automatically built an initial draft of{' '}
-                  <strong className="text-[var(--ink)]">{confirmation.site.name}</strong> with your
-                  chosen visual style and selected features. Our studio will refine every page and
-                  send your private preview link shortly.
+                  Our UK design team is reviewing your specification and crafting{' '}
+                  <strong className="text-[var(--ink)]">{businessName}</strong>. As soon as your
+                  first preview is ready, we&apos;ll email you a private preview link so you can
+                  check every page on your phone and share feedback before anything goes live.
                 </p>
               </div>
             ) : null}
@@ -328,15 +325,6 @@ export function ProjectOrderWizard({
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
-
-              {confirmation.site && initialUser?.role === 'super_admin' ? (
-                <Link
-                  href={`/admin/builder/${confirmation.site.slug}`}
-                  className="bc-btn-outline"
-                >
-                  Open in Studio Builder
-                </Link>
-              ) : null}
 
               <button
                 type="button"
@@ -933,8 +921,8 @@ export function ProjectOrderWizard({
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
                   {stripeConfigured
-                    ? 'You will be taken to our secure card checkout to complete payment. As soon as payment clears, your tailored starter draft is created automatically for our team to polish.'
-                    : 'Online card payments are currently running in preview mode while live billing is being connected. Clicking pay below simulates payment and immediately creates your tailored starter draft linked to your account.'}
+                    ? 'You will be taken to our secure card checkout to complete payment. As soon as payment clears, our UK studio begins crafting your website and will email your private preview link when it is ready to review.'
+                    : 'Online card payments are currently running in preview mode while live billing is being connected. Clicking below confirms your order and sends your specification straight to our UK studio to begin your build.'}
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-3">

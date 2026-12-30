@@ -143,17 +143,21 @@ export default async function PortalHomePage() {
                       </p>
                     </div>
 
-                    {ord.siteSlug ? (
+                    {ord.isShared && ord.publicSiteSlug ? (
                       <Link
-                        href={`/portal/${ord.siteSlug}`}
+                        href={`/portal/${ord.publicSiteSlug}`}
                         className="bc-btn-outline !px-3.5 !py-2 !text-xs"
                       >
                         Manage Site
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     ) : (
-                      <span className="text-xs font-medium text-[var(--ink-subtle)]">
-                        Awaiting studio setup
+                      <span className="rounded-full bg-[var(--surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--ink-muted)]">
+                        {ord.paymentStatus === 'paid'
+                          ? 'In studio design · Preview coming soon'
+                          : ord.paymentStatus === 'pending_quote'
+                            ? 'Quote in review'
+                            : 'Slot reserved'}
                       </span>
                     )}
                   </div>

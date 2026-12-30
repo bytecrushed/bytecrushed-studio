@@ -36,11 +36,11 @@ export async function GET(
       .where(eq(projectOrders.id, id))
       .run();
 
-    const provisioned = provisionSiteFromOrder({ orderId: id });
+    provisionSiteFromOrder({ orderId: id, shareWithCustomer: false });
     const target =
       source === 'portal'
-        ? `${baseUrl}/portal?order=${encodeURIComponent(id)}&created=${encodeURIComponent(provisioned.site.slug)}`
-        : `${baseUrl}/start?checkout=success&ref=${encodeURIComponent(id)}&slug=${encodeURIComponent(provisioned.site.slug)}`;
+        ? `${baseUrl}/portal?order=${encodeURIComponent(id)}`
+        : `${baseUrl}/start?checkout=success&ref=${encodeURIComponent(id)}`;
 
     return NextResponse.redirect(target);
   } catch {

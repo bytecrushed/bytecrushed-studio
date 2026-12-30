@@ -51,10 +51,11 @@ export default async function StartPage({
               </h1>
               <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)]">
                 Your website specification is locked in{params.ref ? ` (ref ${params.ref})` : ''},
-                and we&apos;ve already created your tailored starter draft for our team to polish.
+                and our UK studio has started working on your build. We&apos;ll email your private
+                preview link as soon as it&apos;s ready to review.
                 {user
                   ? ' Open your Owner Portal to follow progress.'
-                  : ' Create your Owner Portal account now so your website links straight to you.'}
+                  : ' Create your Owner Portal account now so your website links straight to you once ready.'}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href={user ? '/portal' : '/sign-up'} className="bc-btn-primary">

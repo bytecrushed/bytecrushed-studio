@@ -299,7 +299,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.ok(portalAfterClaim.includes('Morgan Bakery'));
     assert.ok(portalAfterClaim.includes('Full access'));
 
-    // 7. Interactive Multi-Step Order -> Test Payment Groundwork auto-pregenerates & links site to buyer
+    // 7. Interactive Multi-Step Order -> Test Payment Groundwork keeps internal draft hidden from buyer until admin sends it
     const paidOrderRes = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
@@ -322,13 +322,33 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.equal(paidOrderOut.quote.buildPriceGbp, 397); // 149 + 199 + 49
     assert.equal(paidOrderOut.quote.monthlyPriceGbp, 84); // 49 + 25 + 10
     assert.equal(paidOrderOut.quote.dueTodayGbp, 481); // 397 + 84
-    assert.ok(paidOrderOut.site?.slug);
-    assert.equal(paidOrderOut.linkedOwner, true);
+    // Must NEVER leak pre-generation or draft site details to customer
+    assert.equal(paidOrderOut.site, undefined);
+    assert.equal(paidOrderOut.claimUrl, undefined);
 
-    const portalAfterOrder = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
-    assert.ok(portalAfterOrder.includes('Harrogate Roasters'));
+    const portalBeforeSend = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
+    assert.ok(portalBeforeSend.includes('Harrogate Roasters'));
+    assert.ok(portalBeforeSend.includes('In studio design'));
+    assert.ok(!portalBeforeSend.includes('/portal/harrogate-roasters'));
 
-    // 8. Guest Reserve Order -> Super-Admin 1-click Create & Link Site
+    // Admin polishes internal draft, then explicitly clicks "Send to Customer"
+    const adminShareRes = await fetch(
+      `${baseUrl}/api/admin/orders/${encodeURIComponent(paidOrderOut.orderId)}/provision`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+        body: JSON.stringify({ shareWithCustomer: true })
+      }
+    );
+    assert.equal(adminShareRes.status, 200);
+    const adminShareOut = await adminShareRes.json();
+    assert.equal(adminShareOut.site.status, 'staging');
+    assert.equal(adminShareOut.linkedOwner, true);
+
+    const portalAfterSend = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
+    assert.ok(portalAfterSend.includes('/portal/harrogate-roasters'));
+
+    // 8. Guest Reserve Order -> Super-Admin 1-click Create & Send generates claim link
     const guestOrderRes = await fetch(`${baseUrl}/api/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -349,7 +369,11 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
 
     const adminProvisionRes = await fetch(
       `${baseUrl}/api/admin/orders/${encodeURIComponent(guestOrderOut.orderId)}/provision`,
-      { method: 'POST', headers: { Cookie: adminCookie } }
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+        body: JSON.stringify({ shareWithCustomer: true })
+      }
     );
     assert.equal(adminProvisionRes.status, 201);
     const adminProvisionOut = await adminProvisionRes.json();

@@ -57,6 +57,8 @@ export default async function AdminPage() {
       createdAt: e.createdAt.toISOString()
     }));
 
+  const siteStatusById = new Map(siteRows.map((s) => [s.id, s.status]));
+
   const orderRows = db
     .select()
     .from(projectOrders)
@@ -74,6 +76,7 @@ export default async function AdminPage() {
         userId: ord.userId,
         siteId: ord.siteId,
         siteSlug: ord.siteSlug,
+        siteStatus: ord.siteId ? siteStatusById.get(ord.siteId) || null : null,
         customerName: ord.customerName,
         customerEmail: ord.customerEmail,
         customerPhone: ord.customerPhone,

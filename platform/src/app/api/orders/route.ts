@@ -201,7 +201,8 @@ export async function POST(request: Request) {
     }
 
     // Payment Groundwork (Test Mode when STRIPE_SECRET_KEY is not configured yet):
-    // Mark as paid and immediately pre-generate the tailored draft site linked to the customer!
+    // Mark as paid and quietly prepare a hidden internal draft for admins in /admin.
+    // Never reveal pre-generation or expose the draft to the customer until an admin sends it.
     db.update(projectOrders)
       .set({
         paymentStatus: 'paid',
@@ -211,9 +212,10 @@ export async function POST(request: Request) {
       .where(eq(projectOrders.id, orderId))
       .run();
 
-    const provisioned = provisionSiteFromOrder({
+    provisionSiteFromOrder({
       orderId,
-      actorUserId: user?.id || null
+      actorUserId: null,
+      shareWithCustomer: false
     });
 
     return NextResponse.json(
@@ -223,16 +225,8 @@ export async function POST(request: Request) {
         orderId,
         paymentStatus: 'paid',
         quote,
-        site: {
-          id: provisioned.site.id,
-          slug: provisioned.site.slug,
-          name: provisioned.site.name,
-          status: provisioned.site.status
-        },
-        linkedOwner: provisioned.linkedOwner,
-        claimUrl: provisioned.claimUrl,
         message:
-          'Payment confirmed (test groundwork). Your tailored starter website has already been pre-generated from your specification for our studio to polish and send over for review.'
+          'Payment confirmed. Our UK design studio has received your specification and will send your private preview link as soon as your website is ready to review.'
       },
       { status: 201 }
     );

@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   Copy,
   Database,
+  EyeOff,
   Globe,
   KeyRound,
   Layers,
   Link2,
   Plus,
+  Send,
   Sparkles,
   Trash2,
   Wand2
@@ -46,6 +48,7 @@ interface ProjectOrderItem {
   userId: string | null;
   siteId: string | null;
   siteSlug: string | null;
+  siteStatus?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -113,17 +116,25 @@ export function AdminWorkspace({
     if (res.ok) setSecretKeys(out.keys || []);
   }
 
-  async function handleProvisionFromOrder(order: ProjectOrderItem) {
+  async function handleProvisionFromOrder(
+    order: ProjectOrderItem,
+    shareWithCustomer: boolean
+  ) {
     setProvisioningOrderId(order.id);
     try {
       const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/provision`, {
-        method: 'POST'
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shareWithCustomer })
       });
       const out = await res.json();
-      if (!res.ok) throw new Error(out.error || 'Could not create site from specification');
+      if (!res.ok) throw new Error(out.error || 'Could not update site from specification');
 
       setSites((prev) => {
-        if (prev.some((s) => s.id === out.site.id)) return prev;
+        const exists = prev.some((s) => s.id === out.site.id);
+        if (exists) {
+          return prev.map((s) => (s.id === out.site.id ? { ...s, status: out.site.status } : s));
+        }
         return [out.site, ...prev];
       });
       setSelectedSiteId(out.site.id);
@@ -134,6 +145,7 @@ export function AdminWorkspace({
                 ...o,
                 siteId: out.site.id,
                 siteSlug: out.site.slug,
+                siteStatus: out.site.status,
                 claimUrl: out.claimUrl || o.claimUrl
               }
             : o
@@ -142,11 +154,16 @@ export function AdminWorkspace({
       if (out.claimUrl) {
         setLatestClaimUrl(out.claimUrl);
       }
-      toast.success(
-        out.linkedOwner
-          ? `Created "${out.site.name}" and linked directly to ${order.customerEmail}!`
-          : `Created "${out.site.name}" and generated 1-click claim link for ${order.customerEmail}!`
-      );
+
+      if (!shareWithCustomer) {
+        toast.success(`Created hidden internal draft "${out.site.name}" — ready in Builder`);
+      } else {
+        toast.success(
+          out.linkedOwner
+            ? `Sent "${out.site.name}" to ${order.customerEmail} (now visible in their Owner Portal)`
+            : `Promoted "${out.site.name}" to staging & generated 1-click claim link for ${order.customerEmail}`
+        );
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Provisioning failed');
     } finally {
@@ -296,7 +313,7 @@ export function AdminWorkspace({
 
   return (
     <div className="space-y-8">
-      {/* Customer Specifications & Orders — 1-Click Create & Link Site */}
+      {/* Customer Specifications & Orders — Admin-Controlled Drafts & Delivery */}
       <section className="bc-surface rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -305,8 +322,8 @@ export function AdminWorkspace({
               <span>Customer Orders &amp; Specifications ({orders.length})</span>
             </div>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              Paid orders auto-generate a tailored draft linked to the customer. Reserved or custom
-              quote briefs can be spun up &amp; linked in one click.
+              Paid orders quietly create a hidden internal draft for you to polish in the Builder.
+              Customers never see a draft until you explicitly click Send to Customer.
             </p>
           </div>
           <Link href="/start" className="bc-btn-outline !px-3.5 !py-2 !text-xs">
@@ -321,128 +338,167 @@ export function AdminWorkspace({
           </p>
         ) : (
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {orders.map((ord) => (
-              <div key={ord.id} className="rounded-2xl bg-[var(--bg)] p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-semibold text-[var(--ink)]">
-                        {ord.businessName}
-                      </h3>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                          ord.paymentStatus === 'paid'
-                            ? 'bg-[var(--accent-soft)] text-[var(--success)]'
-                            : ord.paymentStatus === 'pending_quote'
-                              ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                              : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
-                        }`}
-                      >
-                        {ord.paymentStatus}
-                      </span>
+            {orders.map((ord) => {
+              const isHiddenDraft = Boolean(ord.siteSlug) && (!ord.siteStatus || ord.siteStatus === 'draft');
+              const isShared = Boolean(ord.siteSlug) && Boolean(ord.siteStatus) && ord.siteStatus !== 'draft';
+
+              return (
+                <div key={ord.id} className="rounded-2xl bg-[var(--bg)] p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-[var(--ink)]">
+                          {ord.businessName}
+                        </h3>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            ord.paymentStatus === 'paid'
+                              ? 'bg-[var(--accent-soft)] text-[var(--success)]'
+                              : ord.paymentStatus === 'pending_quote'
+                                ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                                : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
+                          }`}
+                        >
+                          {ord.paymentStatus}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        {ord.customerName} · {ord.customerEmail}
+                        {ord.customerPhone ? ` · ${ord.customerPhone}` : ''}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                      {ord.customerName} · {ord.customerEmail}
-                      {ord.customerPhone ? ` · ${ord.customerPhone}` : ''}
-                    </p>
-                  </div>
 
-                  <select
-                    value={ord.paymentStatus}
-                    onChange={(e) => handleUpdateOrderStatus(ord.id, e.target.value)}
-                    className="rounded-lg bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
-                  >
-                    {['paid', 'reserved', 'pending_quote', 'cancelled'].map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-                  <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-medium text-[var(--ink)]">
-                    £{ord.buildPriceGbp} build + £{ord.monthlyPriceGbp}/mo (£{ord.dueTodayGbp} today)
-                  </span>
-                  <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-muted)]">
-                    {ord.industry} · {ord.presetId}
-                  </span>
-                  {ord.selectedModules.map((mod) => (
-                    <span
-                      key={mod}
-                      className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-semibold text-[var(--accent-text)]"
+                    <select
+                      value={ord.paymentStatus}
+                      onChange={(e) => handleUpdateOrderStatus(ord.id, e.target.value)}
+                      className="rounded-lg bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
                     >
-                      +{mod}
-                    </span>
-                  ))}
-                </div>
-
-                {ord.businessSummary ? (
-                  <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
-                    {ord.businessSummary}
-                  </p>
-                ) : null}
-
-                {ord.customRequest ? (
-                  <div className="mt-3 rounded-xl bg-[var(--accent-soft)] p-3 text-xs">
-                    <span className="font-semibold text-[var(--accent-text)]">
-                      Custom Request:
-                    </span>{' '}
-                    <span className="text-[var(--ink)]">{ord.customRequest}</span>
+                      {['paid', 'reserved', 'pending_quote', 'cancelled'].map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                ) : null}
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
-                  {ord.siteSlug ? (
-                    <>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Site created (/{ord.siteSlug})
+                  <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-medium text-[var(--ink)]">
+                      £{ord.buildPriceGbp} build + £{ord.monthlyPriceGbp}/mo (£{ord.dueTodayGbp} today)
+                    </span>
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-muted)]">
+                      {ord.industry} · {ord.presetId}
+                    </span>
+                    {ord.selectedModules.map((mod) => (
+                      <span
+                        key={mod}
+                        className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-semibold text-[var(--accent-text)]"
+                      >
+                        +{mod}
                       </span>
-                      <div className="flex flex-wrap gap-2">
-                        {ord.claimUrl ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(ord.claimUrl || '');
-                              toast.success('Copied 1-click client claim link');
-                            }}
+                    ))}
+                  </div>
+
+                  {ord.businessSummary ? (
+                    <p className="mt-3 text-xs leading-relaxed text-[var(--ink-muted)]">
+                      {ord.businessSummary}
+                    </p>
+                  ) : null}
+
+                  {ord.customRequest ? (
+                    <div className="mt-3 rounded-xl bg-[var(--accent-soft)] p-3 text-xs">
+                      <span className="font-semibold text-[var(--accent-text)]">
+                        Custom Request:
+                      </span>{' '}
+                      <span className="text-[var(--ink)]">{ord.customRequest}</span>
+                    </div>
+                  ) : null}
+
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+                    {isShared && ord.siteSlug ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--success)]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Sent to customer ({ord.siteStatus})
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {ord.claimUrl ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(ord.claimUrl || '');
+                                toast.success('Copied 1-click client claim link');
+                              }}
+                              className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              Claim Link
+                            </button>
+                          ) : null}
+                          <Link
+                            href={`/admin/builder/${ord.siteSlug}`}
+                            className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
+                          >
+                            <Layers className="h-3.5 w-3.5" />
+                            Open in Builder
+                          </Link>
+                        </div>
+                      </>
+                    ) : isHiddenDraft && ord.siteSlug ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-muted)]">
+                          <EyeOff className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                          Internal draft (hidden from customer)
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          <Link
+                            href={`/admin/builder/${ord.siteSlug}`}
                             className="bc-btn-outline !px-3 !py-1.5 !text-xs"
                           >
-                            <Copy className="h-3.5 w-3.5" />
-                            Claim Link
+                            <Layers className="h-3.5 w-3.5" />
+                            Polish in Builder
+                          </Link>
+                          <button
+                            type="button"
+                            disabled={provisioningOrderId === ord.id}
+                            onClick={() => handleProvisionFromOrder(ord, true)}
+                            className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            {provisioningOrderId === ord.id ? 'Sending...' : 'Send to Customer'}
                           </button>
-                        ) : null}
-                        <Link
-                          href={`/admin/builder/${ord.siteSlug}`}
-                          className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
-                        >
-                          <Layers className="h-3.5 w-3.5" />
-                          Open in Builder
-                        </Link>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-xs text-[var(--ink-subtle)]">
-                        Ready to generate &amp; link to {ord.customerEmail}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={provisioningOrderId === ord.id}
-                        onClick={() => handleProvisionFromOrder(ord)}
-                        className="bc-btn-primary !px-4 !py-2 !text-xs"
-                      >
-                        <Wand2 className="h-3.5 w-3.5" />
-                        {provisioningOrderId === ord.id
-                          ? 'Creating Site...'
-                          : 'Create & Link Site'}
-                      </button>
-                    </>
-                  )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-xs text-[var(--ink-subtle)]">
+                          No draft created yet
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={provisioningOrderId === ord.id}
+                            onClick={() => handleProvisionFromOrder(ord, false)}
+                            className="bc-btn-outline !px-3.5 !py-1.5 !text-xs"
+                          >
+                            <Wand2 className="h-3.5 w-3.5" />
+                            {provisioningOrderId === ord.id ? 'Creating...' : 'Create Internal Draft'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={provisioningOrderId === ord.id}
+                            onClick={() => handleProvisionFromOrder(ord, true)}
+                            className="bc-btn-primary !px-3.5 !py-1.5 !text-xs"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            Create &amp; Send
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
