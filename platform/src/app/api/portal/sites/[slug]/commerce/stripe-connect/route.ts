@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { getDb, siteSecrets } from '@/db';
 import { buildStripeConnectOAuthUrl } from '@/lib/commerce';
+import { getSetting } from '@/lib/platform-settings';
 import { checkPortalSiteAccess } from '@/lib/site-access';
 
 function signOAuthState(payload: { siteId: string; slug: string; userId: string }): string {
@@ -22,7 +23,7 @@ export async function POST(
     return NextResponse.json({ error: access.error }, { status: access.status });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
+  const appUrl = (getSetting('site.appUrl') || process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
   const redirectUri = `${appUrl}/api/portal/stripe-connect/callback`;
   const state = signOAuthState({ siteId: access.site.id, slug: access.site.slug, userId: access.user.id });
 

@@ -110,7 +110,14 @@ export async function notifySiteTeam({
 
     if (subs.length > 0) {
       const keys = getVapidKeys();
-      const subject = getSetting('push.vapidSubject') || 'mailto:support@bytecrushed.com';
+      const configuredSubject = getSetting('push.vapidSubject');
+      const contactEmail = getSetting('site.contactEmail');
+      const subject =
+        configuredSubject && configuredSubject !== 'mailto:support@bytecrushed.com'
+          ? configuredSubject
+          : contactEmail
+            ? `mailto:${contactEmail}`
+            : 'mailto:support@bytecrushed.com';
       webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
 
       const payload = JSON.stringify({

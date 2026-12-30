@@ -11,7 +11,7 @@ import {
   Square
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Field, ToggleRow } from '@/components/GlobalSettingsShared';
+import { AdvancedDisclosure, Field, ToggleRow } from '@/components/GlobalSettingsShared';
 
 interface AuditRow {
   id: string;
@@ -89,6 +89,15 @@ export function GlobalSystemPanel({
     }
   }
 
+  const portStart = values['hosting.portRangeStart'] || '4100';
+  const portEnd = values['hosting.portRangeEnd'] || '4900';
+  const idleMins = values['hosting.idleTimeoutMins'] || '15';
+  const showZeroTrustFields =
+    values['security.cfAccessRequired'] === 'true' ||
+    Boolean(values['security.cfAccessTeamDomain']?.trim()) ||
+    Boolean(values['security.cfAccessAud']?.trim()) ||
+    Boolean(values['security.cfAccessAllowedEmails']?.trim());
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-12">
@@ -129,42 +138,10 @@ export function GlobalSystemPanel({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="Port Start">
-              <input
-                type="number"
-                value={values['hosting.portRangeStart'] || '4100'}
-                onChange={(e) => onValue('hosting.portRangeStart', e.target.value)}
-                className="bc-input !py-1.5 !text-xs"
-              />
-            </Field>
-            <Field label="Port End">
-              <input
-                type="number"
-                value={values['hosting.portRangeEnd'] || '4900'}
-                onChange={(e) => onValue('hosting.portRangeEnd', e.target.value)}
-                className="bc-input !py-1.5 !text-xs"
-              />
-            </Field>
-            <Field label="Idle Sleep (mins)">
-              <input
-                type="number"
-                value={values['hosting.idleTimeoutMins'] || '15'}
-                onChange={(e) => onValue('hosting.idleTimeoutMins', e.target.value)}
-                className="bc-input !py-1.5 !text-xs"
-              />
-            </Field>
-          </div>
-
-          <Field label="Always-On Statuses" hint="comma-separated">
-            <input
-              value={values['hosting.alwaysOnStatuses'] || 'active,buyout_grace'}
-              onChange={(e) => onValue('hosting.alwaysOnStatuses', e.target.value)}
-              className="bc-input !py-1.5 font-mono-label !text-xs"
-            />
-          </Field>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label text-[var(--ink-muted)]">
+              Ports {portStart}–{portEnd} · {idleMins}m idle
+            </span>
             <span className="rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label text-[var(--ink-muted)]">
               ENV: {meta.nodeEnv}
             </span>
@@ -175,6 +152,46 @@ export function GlobalSystemPanel({
               Auth Secret: {meta.hasAuthSecret ? 'set' : 'dev'}
             </span>
           </div>
+
+          <AdvancedDisclosure
+            title="Advanced Runtime"
+            summary={`${portStart}–${portEnd} · ${values['hosting.alwaysOnStatuses'] || 'active,buyout_grace'}`}
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Port Start">
+                <input
+                  type="number"
+                  value={portStart}
+                  onChange={(e) => onValue('hosting.portRangeStart', e.target.value)}
+                  className="bc-input !py-1.5 !text-xs"
+                />
+              </Field>
+              <Field label="Port End">
+                <input
+                  type="number"
+                  value={portEnd}
+                  onChange={(e) => onValue('hosting.portRangeEnd', e.target.value)}
+                  className="bc-input !py-1.5 !text-xs"
+                />
+              </Field>
+              <Field label="Idle Sleep (mins)">
+                <input
+                  type="number"
+                  value={idleMins}
+                  onChange={(e) => onValue('hosting.idleTimeoutMins', e.target.value)}
+                  className="bc-input !py-1.5 !text-xs"
+                />
+              </Field>
+            </div>
+
+            <Field label="Always-On Statuses" hint="comma-separated">
+              <input
+                value={values['hosting.alwaysOnStatuses'] || 'active,buyout_grace'}
+                onChange={(e) => onValue('hosting.alwaysOnStatuses', e.target.value)}
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            </Field>
+          </AdvancedDisclosure>
         </div>
 
         {/* Security & Zero Trust */}
@@ -183,15 +200,6 @@ export function GlobalSystemPanel({
             <Shield className="h-3.5 w-3.5 text-[var(--accent-text)]" />
             <span>Security &amp; Zero Trust</span>
           </div>
-
-          <Field label="Better Auth URL">
-            <input
-              value={values['security.betterAuthUrl'] || ''}
-              onChange={(e) => onValue('security.betterAuthUrl', e.target.value)}
-              placeholder="https://bytecrushed.com"
-              className="bc-input !py-1.5 font-mono-label !text-xs"
-            />
-          </Field>
 
           <div className="grid gap-2 sm:grid-cols-2">
             <ToggleRow
@@ -212,32 +220,50 @@ export function GlobalSystemPanel({
             onChange={(v) => onValue('security.cfAccessRequired', v ? 'true' : 'false')}
           />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="CF Access Team Domain">
-              <input
-                value={values['security.cfAccessTeamDomain'] || ''}
-                onChange={(e) => onValue('security.cfAccessTeamDomain', e.target.value)}
-                placeholder="team.cloudflareaccess.com"
-                className="bc-input !py-1.5 font-mono-label !text-xs"
-              />
-            </Field>
-            <Field label="CF Access AUD">
-              <input
-                value={values['security.cfAccessAud'] || ''}
-                onChange={(e) => onValue('security.cfAccessAud', e.target.value)}
-                className="bc-input !py-1.5 font-mono-label !text-xs"
-              />
-            </Field>
-          </div>
+          {showZeroTrustFields ? (
+            <div className="space-y-3 pt-1">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="CF Access Team Domain">
+                  <input
+                    value={values['security.cfAccessTeamDomain'] || ''}
+                    onChange={(e) => onValue('security.cfAccessTeamDomain', e.target.value)}
+                    placeholder="team.cloudflareaccess.com"
+                    className="bc-input !py-1.5 font-mono-label !text-xs"
+                  />
+                </Field>
+                <Field label="CF Access AUD">
+                  <input
+                    value={values['security.cfAccessAud'] || ''}
+                    onChange={(e) => onValue('security.cfAccessAud', e.target.value)}
+                    className="bc-input !py-1.5 font-mono-label !text-xs"
+                  />
+                </Field>
+              </div>
 
-          <Field label="Allowed Emails" hint="comma-separated">
-            <input
-              value={values['security.cfAccessAllowedEmails'] || ''}
-              onChange={(e) => onValue('security.cfAccessAllowedEmails', e.target.value)}
-              placeholder="admin@bytecrushed.com"
-              className="bc-input !py-1.5 font-mono-label !text-xs"
-            />
-          </Field>
+              <Field label="Allowed Emails" hint="comma-separated">
+                <input
+                  value={values['security.cfAccessAllowedEmails'] || ''}
+                  onChange={(e) => onValue('security.cfAccessAllowedEmails', e.target.value)}
+                  placeholder="admin@bytecrushed.com"
+                  className="bc-input !py-1.5 font-mono-label !text-xs"
+                />
+              </Field>
+            </div>
+          ) : null}
+
+          <AdvancedDisclosure
+            title="Auth URL Override"
+            summary={values['security.betterAuthUrl'] || 'Auto-follows Primary Domain'}
+          >
+            <Field label="Better Auth URL" hint="optional">
+              <input
+                value={values['security.betterAuthUrl'] || ''}
+                onChange={(e) => onValue('security.betterAuthUrl', e.target.value)}
+                placeholder={values['site.appUrl'] || 'https://bytecrushed.com'}
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            </Field>
+          </AdvancedDisclosure>
         </div>
       </div>
 

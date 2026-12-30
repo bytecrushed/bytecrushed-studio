@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
+  Download,
   Globe,
   Loader2,
   Play,
@@ -17,11 +18,13 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  AdvancedDisclosure,
   Field,
   SecretField,
   ToggleRow,
   type CloudflaredStatus,
-  type SecretStatus
+  type SecretStatus,
+  type SettingsSnapshot
 } from '@/components/GlobalSettingsShared';
 
 interface IngressRule {
@@ -37,6 +40,18 @@ interface CfZone {
   nameservers: string[];
   isPlatform: boolean;
   linkedSite: { slug: string; name: string } | null;
+}
+
+interface CfAccount {
+  id: string;
+  name: string;
+}
+
+interface CfTunnelSummary {
+  id: string;
+  name: string;
+  status: string;
+  connections: number;
 }
 
 interface DnsRecord {
@@ -58,7 +73,8 @@ export function GlobalCloudflarePanel({
   onValue,
   onSecret,
   onToggleClear,
-  onCloudflaredChange
+  onCloudflaredChange,
+  onApplySnapshot
 }: {
   values: Record<string, string>;
   secretInputs: Record<string, string>;
@@ -69,12 +85,19 @@ export function GlobalCloudflarePanel({
   onSecret: (k: string, v: string) => void;
   onToggleClear: (k: string) => void;
   onCloudflaredChange: (next: CloudflaredStatus) => void;
+  onApplySnapshot: (snapshot: SettingsSnapshot, opts?: { clearSecretInputKeys?: string[] }) => void;
 }) {
   const [testing, setTesting] = useState(false);
+  const [autoSettingUp, setAutoSettingUp] = useState(false);
   const [daemonBusy, setDaemonBusy] = useState<string | null>(null);
   const [ingressLoading, setIngressLoading] = useState(false);
   const [ingressSaving, setIngressSaving] = useState(false);
   const [syncingAll, setSyncingAll] = useState(false);
+  const [pendingAccounts, setPendingAccounts] = useState<CfAccount[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState('');
+  const [tunnels, setTunnels] = useState<CfTunnelSummary[]>([]);
+  const [loadingTunnels, setLoadingTunnels] = useState(false);
+  const [selectingTunnel, setSelectingTunnel] = useState(false);
   const [tunnelMeta, setTunnelMeta] = useState<{ mode: string; status: string; name: string | null }>({
     mode: 'simulated',
     status: 'unconfigured',
@@ -113,6 +136,90 @@ export function GlobalCloudflarePanel({
     loadTunnel();
   }, [loadTunnel]);
 
+  async function runAutoSetup(explicitAccountId?: string) {
+    setAutoSettingUp(true);
+    try {
+      const res = await fetch('/api/admin/settings/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'cloudflare-auto-setup',
+          apiToken: secretInputs['cloudflare.apiToken'] || undefined,
+          accountId: explicitAccountId || values['cloudflare.accountId'] || undefined
+        })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Cloudflare auto-setup failed');
+      if (out.snapshot) {
+        onApplySnapshot(out.snapshot, { clearSecretInputKeys: ['cloudflare.apiToken', 'cloudflare.tunnelToken'] });
+      }
+      if (out.cloudflared) onCloudflaredChange(out.cloudflared);
+
+      if (out.needsAccountSelection && Array.isArray(out.accounts)) {
+        setPendingAccounts(out.accounts);
+        setSelectedAccountId(out.accounts[0]?.id || '');
+        toast.info('Select which Cloudflare account to use.');
+        return;
+      }
+
+      setPendingAccounts([]);
+      if (Array.isArray(out.tunnels)) setTunnels(out.tunnels);
+      if (out.installWarning) {
+        toast.warning(`Tunnel ready (${out.tunnel?.name || out.tunnel?.id}). Note: ${out.installWarning}`);
+      } else {
+        toast.success(
+          `Cloudflare connected · ${out.created ? 'Created' : 'Linked'} tunnel ${out.tunnel?.name || ''}`
+        );
+      }
+      loadTunnel();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Auto-setup failed');
+    } finally {
+      setAutoSettingUp(false);
+    }
+  }
+
+  async function listAvailableTunnels() {
+    setLoadingTunnels(true);
+    try {
+      const res = await fetch('/api/admin/settings/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cloudflare-list-tunnels' })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Could not list tunnels');
+      setTunnels(out.tunnels || []);
+      if ((out.tunnels || []).length === 0) toast.info('No tunnels found on this account.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not list tunnels');
+    } finally {
+      setLoadingTunnels(false);
+    }
+  }
+
+  async function selectTunnel(tunnelId: string) {
+    if (!tunnelId) return;
+    setSelectingTunnel(true);
+    try {
+      const res = await fetch('/api/admin/settings/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cloudflare-select-tunnel', tunnelId })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Could not switch tunnel');
+      if (out.snapshot) onApplySnapshot(out.snapshot, { clearSecretInputKeys: ['cloudflare.tunnelToken'] });
+      if (out.cloudflared) onCloudflaredChange(out.cloudflared);
+      toast.success('Updated active tunnel & run token');
+      loadTunnel();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Switch failed');
+    } finally {
+      setSelectingTunnel(false);
+    }
+  }
+
   async function runAction(action: string) {
     if (action === 'test-cloudflare') setTesting(true);
     else setDaemonBusy(action);
@@ -120,16 +227,28 @@ export function GlobalCloudflarePanel({
       const res = await fetch('/api/admin/settings/actions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action })
+        body: JSON.stringify({
+          action,
+          ...(action === 'test-cloudflare' && secretInputs['cloudflare.apiToken']
+            ? { apiToken: secretInputs['cloudflare.apiToken'] }
+            : {})
+        })
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Action failed');
       if (out.cloudflared) onCloudflaredChange(out.cloudflared);
+      if (out.snapshot && action === 'test-cloudflare') {
+        onApplySnapshot(out.snapshot, {
+          clearSecretInputKeys: secretInputs['cloudflare.apiToken'] ? ['cloudflare.apiToken'] : []
+        });
+      }
       if (action === 'test-cloudflare') {
         const r = out.result;
-        if (r.mode === 'simulated') toast.info('Cloudflare credentials not set (simulated mode)');
+        if (r.mode === 'simulated') toast.info('Cloudflare API token not set yet');
         else if (r.ok) toast.success(`Cloudflare active${r.accountName ? ` · ${r.accountName}` : ''}`);
         else toast.error(`Token status: ${r.tokenStatus}`);
+      } else if (action === 'cloudflare-install-binary') {
+        toast.success(`Installed ${out.cloudflared?.version || 'cloudflared'}`);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed');
@@ -180,25 +299,39 @@ export function GlobalCloudflarePanel({
   }
 
   const running = cloudflared.state === 'running';
+  const hasApiToken = Boolean(secrets['cloudflare.apiToken']?.configured || secretInputs['cloudflare.apiToken']?.trim());
+  const detectedPort = cloudflared.detectedPort || Number(values['cloudflare.platformPort'] || 3000);
+  const autoStartOn = values['cloudflare.tunnelAutoStart'] !== 'false';
 
   return (
     <div className="grid gap-4 lg:grid-cols-12">
       {/* Credentials */}
       <div className="bc-surface space-y-3.5 rounded-2xl p-5 lg:col-span-6">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
             <Cloud className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-            <span>Cloudflare API &amp; Tunnel</span>
+            <span>Cloudflare Connection</span>
           </div>
-          <button
-            type="button"
-            disabled={testing}
-            onClick={() => runAction('test-cloudflare')}
-            className="bc-btn-outline !px-2.5 !py-1 !text-[11px]"
-          >
-            {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
-            Test
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={testing}
+              onClick={() => runAction('test-cloudflare')}
+              className="bc-btn-outline !px-2.5 !py-1 !text-[11px]"
+            >
+              {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
+              Test
+            </button>
+            <button
+              type="button"
+              disabled={autoSettingUp || !hasApiToken}
+              onClick={() => runAutoSetup()}
+              className="bc-btn-primary !px-2.5 !py-1 !text-[11px]"
+            >
+              {autoSettingUp ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
+              Connect &amp; Setup
+            </button>
+          </div>
         </div>
 
         <SecretField
@@ -207,62 +340,140 @@ export function GlobalCloudflarePanel({
           value={secretInputs['cloudflare.apiToken'] || ''}
           status={secrets['cloudflare.apiToken']}
           markedClear={clearSecrets.has('cloudflare.apiToken')}
+          placeholder="Paste token with Account, Zone, DNS & Tunnel Edit..."
           onChange={(v) => onSecret('cloudflare.apiToken', v)}
           onToggleClear={onToggleClear}
         />
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Account ID">
-            <input
-              value={values['cloudflare.accountId'] || ''}
-              onChange={(e) => onValue('cloudflare.accountId', e.target.value)}
-              placeholder="32-char hex"
-              className="bc-input !py-1.5 font-mono-label !text-xs"
-            />
-          </Field>
-          <Field label="Tunnel ID">
-            <input
+        {pendingAccounts.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--accent-soft)] p-3">
+            <select
+              value={selectedAccountId}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
+              className="bc-input flex-1 !py-1.5 !text-xs"
+            >
+              {pendingAccounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.id.slice(0, 8)}…)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={autoSettingUp || !selectedAccountId}
+              onClick={() => runAutoSetup(selectedAccountId)}
+              className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+            >
+              Continue
+            </button>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label text-[var(--ink-muted)]">
+            Account: {values['cloudflare.accountId'] ? `${values['cloudflare.accountId'].slice(0, 8)}…` : 'auto'}
+          </span>
+          <span className="rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label text-[var(--ink-muted)]">
+            Tunnel: {tunnelMeta.name || (values['cloudflare.tunnelId'] ? `${values['cloudflare.tunnelId'].slice(0, 8)}…` : 'auto')}
+          </span>
+          <span
+            className={`rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label ${
+              cloudflared.hasToken ? 'text-[var(--success)]' : 'text-[var(--ink-subtle)]'
+            }`}
+          >
+            Token: {cloudflared.hasToken ? 'auto-managed' : 'pending'}
+          </span>
+          <span className="rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label text-[var(--ink-muted)]">
+            Port: {detectedPort}
+          </span>
+          <span className="rounded-md bg-[var(--bg)] px-2 py-0.5 font-mono-label text-[var(--ink-muted)]">
+            Boot: {autoStartOn ? 'auto-start' : 'manual'}
+          </span>
+        </div>
+
+        <AdvancedDisclosure
+          title="Advanced / Manual Overrides"
+          summary={cloudflared.binarySource && cloudflared.binarySource !== 'missing' ? cloudflared.binarySource : undefined}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Account ID">
+              <input
+                value={values['cloudflare.accountId'] || ''}
+                onChange={(e) => onValue('cloudflare.accountId', e.target.value)}
+                placeholder="Auto-detected"
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            </Field>
+            <Field label="Tunnel ID">
+              <input
+                value={values['cloudflare.tunnelId'] || ''}
+                onChange={(e) => onValue('cloudflare.tunnelId', e.target.value)}
+                placeholder="Auto-created"
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            </Field>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
               value={values['cloudflare.tunnelId'] || ''}
-              onChange={(e) => onValue('cloudflare.tunnelId', e.target.value)}
-              placeholder="uuid"
-              className="bc-input !py-1.5 font-mono-label !text-xs"
-            />
-          </Field>
-        </div>
+              onChange={(e) => selectTunnel(e.target.value)}
+              disabled={selectingTunnel || tunnels.length === 0}
+              className="bc-input flex-1 !py-1.5 font-mono-label !text-xs"
+            >
+              <option value="">{tunnels.length === 0 ? 'Load tunnels to pick...' : 'Select a tunnel...'}</option>
+              {tunnels.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.status}, {t.connections} conn)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={loadingTunnels || !hasApiToken}
+              onClick={listAvailableTunnels}
+              className="bc-btn-outline shrink-0 !px-2.5 !py-1.5 !text-xs"
+            >
+              <RefreshCw className={`h-3 w-3 ${loadingTunnels ? 'animate-spin' : ''}`} />
+              Load Tunnels
+            </button>
+          </div>
 
-        <SecretField
-          label="Tunnel Run Token"
-          settingKey="cloudflare.tunnelToken"
-          value={secretInputs['cloudflare.tunnelToken'] || ''}
-          status={secrets['cloudflare.tunnelToken']}
-          markedClear={clearSecrets.has('cloudflare.tunnelToken')}
-          onChange={(v) => onSecret('cloudflare.tunnelToken', v)}
-          onToggleClear={onToggleClear}
-        />
+          <SecretField
+            label="Tunnel Run Token"
+            settingKey="cloudflare.tunnelToken"
+            value={secretInputs['cloudflare.tunnelToken'] || ''}
+            status={secrets['cloudflare.tunnelToken']}
+            markedClear={clearSecrets.has('cloudflare.tunnelToken')}
+            placeholder="Auto-fetched by Connect & Setup"
+            onChange={(v) => onSecret('cloudflare.tunnelToken', v)}
+            onToggleClear={onToggleClear}
+          />
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="cloudflared Binary">
-            <input
-              value={values['cloudflare.cloudflaredPath'] || 'cloudflared'}
-              onChange={(e) => onValue('cloudflare.cloudflaredPath', e.target.value)}
-              className="bc-input !py-1.5 font-mono-label !text-xs"
-            />
-          </Field>
-          <Field label="Platform Port">
-            <input
-              type="number"
-              value={values['cloudflare.platformPort'] || '3000'}
-              onChange={(e) => onValue('cloudflare.platformPort', e.target.value)}
-              className="bc-input !py-1.5 !text-xs"
-            />
-          </Field>
-        </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="cloudflared Binary">
+              <input
+                value={values['cloudflare.cloudflaredPath'] || 'cloudflared'}
+                onChange={(e) => onValue('cloudflare.cloudflaredPath', e.target.value)}
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            </Field>
+            <Field label="Platform Port">
+              <input
+                type="number"
+                value={values['cloudflare.platformPort'] || String(detectedPort)}
+                onChange={(e) => onValue('cloudflare.platformPort', e.target.value)}
+                className="bc-input !py-1.5 !text-xs"
+              />
+            </Field>
+          </div>
 
-        <ToggleRow
-          label="Auto-start daemon"
-          checked={values['cloudflare.tunnelAutoStart'] === 'true'}
-          onChange={(v) => onValue('cloudflare.tunnelAutoStart', v ? 'true' : 'false')}
-        />
+          <ToggleRow
+            label="Auto-start daemon on boot"
+            checked={autoStartOn}
+            onChange={(v) => onValue('cloudflare.tunnelAutoStart', v ? 'true' : 'false')}
+          />
+        </AdvancedDisclosure>
       </div>
 
       {/* Local cloudflared daemon */}
@@ -294,7 +505,21 @@ export function GlobalCloudflarePanel({
             >
               <RefreshCw className={`h-3.5 w-3.5 ${daemonBusy === 'cloudflared-status' ? 'animate-spin' : ''}`} />
             </button>
-            {running ? (
+            {!cloudflared.installed ? (
+              <button
+                type="button"
+                onClick={() => runAction('cloudflare-install-binary')}
+                disabled={Boolean(daemonBusy)}
+                className="bc-btn-primary !px-2.5 !py-1.5 !text-xs"
+              >
+                {daemonBusy === 'cloudflare-install-binary' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                Install
+              </button>
+            ) : running ? (
               <>
                 <button
                   type="button"
@@ -319,7 +544,7 @@ export function GlobalCloudflarePanel({
               <button
                 type="button"
                 onClick={() => runAction('cloudflared-start')}
-                disabled={Boolean(daemonBusy) || !cloudflared.installed}
+                disabled={Boolean(daemonBusy)}
                 className="bc-btn-primary !px-2.5 !py-1.5 !text-xs"
               >
                 {daemonBusy === 'cloudflared-start' ? (
@@ -459,10 +684,12 @@ export function GlobalCloudflarePanel({
 
 export function GlobalDomainsPanel({
   values,
-  onValue
+  onValue,
+  onApplySnapshot
 }: {
   values: Record<string, string>;
   onValue: (k: string, v: string) => void;
+  onApplySnapshot?: (snapshot: SettingsSnapshot) => void;
 }) {
   const [zones, setZones] = useState<CfZone[]>([]);
   const [zoneMode, setZoneMode] = useState('simulated');
@@ -527,6 +754,7 @@ export function GlobalDomainsPanel({
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Provision failed');
+      if (out.snapshot && onApplySnapshot) onApplySnapshot(out.snapshot);
       toast.success(`Provisioned ${out.zone.domain} (${out.edge.mode})`);
       loadZones();
     } catch (err) {

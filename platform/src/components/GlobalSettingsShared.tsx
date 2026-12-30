@@ -1,6 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, X } from 'lucide-react';
 
 export interface SecretStatus {
   configured: boolean;
@@ -12,6 +13,8 @@ export interface CloudflaredStatus {
   installed: boolean;
   version: string | null;
   binary: string;
+  binarySource?: 'managed' | 'system' | 'custom' | 'missing';
+  detectedPort?: number;
   hasToken: boolean;
   state: 'stopped' | 'running' | 'errored';
   pid: number | null;
@@ -20,7 +23,7 @@ export interface CloudflaredStatus {
   logs: string[];
 }
 
-export interface SettingsApiResponse {
+export interface SettingsSnapshot {
   values: Record<string, string>;
   secrets: Record<string, SecretStatus>;
   meta: {
@@ -28,7 +31,12 @@ export interface SettingsApiResponse {
     hasMasterKey: boolean;
     hasAuthSecret: boolean;
     nodeEnv: string;
+    detectedPort?: number;
+    vapidConfigured?: boolean;
   };
+}
+
+export interface SettingsApiResponse extends SettingsSnapshot {
   cloudflared: CloudflaredStatus;
   webhooks: {
     platformBilling: string;
@@ -145,5 +153,45 @@ export function ToggleRow({
         className="h-4 w-4 rounded accent-[var(--accent)]"
       />
     </label>
+  );
+}
+
+export function AdvancedDisclosure({
+  title = 'Advanced',
+  summary,
+  defaultOpen = false,
+  children
+}: {
+  title?: string;
+  summary?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0">{title}</span>
+          {summary ? (
+            <span className="truncate font-mono-label text-[10px] text-[var(--ink-subtle)]">
+              {summary}
+            </span>
+          ) : null}
+        </div>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-[var(--ink-subtle)] transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+      {open ? (
+        <div className="space-y-3 border-t border-[var(--border)] px-3 py-3">{children}</div>
+      ) : null}
+    </div>
   );
 }

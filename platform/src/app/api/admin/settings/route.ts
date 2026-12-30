@@ -2,15 +2,28 @@ import { NextResponse } from 'next/server';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { recordAuditLog } from '@/lib/audit';
 import {
+  applyDomainDerivations,
   getAdminSettingsSnapshot,
   getBoolSetting,
   getSetting,
   isValidSettingKey,
+  normalizeDomainInput,
   setPlatformSettings,
   type PlatformSettingKey
 } from '@/lib/platform-settings';
 import { getCloudflaredStatus } from '@/lib/cloudflared-daemon';
+import { getVapidPublicKey } from '@/lib/push';
 import { verifyCloudflareAccessJwt } from '@/lib/zero-trust';
+
+function buildMetaWithVapid(meta: ReturnType<typeof getAdminSettingsSnapshot>['meta']) {
+  let vapidConfigured = false;
+  try {
+    vapidConfigured = Boolean(getVapidPublicKey());
+  } catch {
+    vapidConfigured = false;
+  }
+  return { ...meta, vapidConfigured };
+}
 
 export async function GET() {
   const guard = await checkSuperAdminAccess();
@@ -26,7 +39,9 @@ export async function GET() {
 
   return NextResponse.json({
     ok: true,
-    ...snapshot,
+    values: snapshot.values,
+    secrets: snapshot.secrets,
+    meta: buildMetaWithVapid(snapshot.meta),
     cloudflared: getCloudflaredStatus(),
     webhooks: {
       platformBilling: `${appUrl}/api/billing/webhook`,
@@ -108,6 +123,7 @@ export async function PUT(request: Request) {
     }
   }
 
+  const prevAppUrl = getSetting('site.appUrl');
   const cleanUpdates: Partial<Record<PlatformSettingKey, string | number | boolean | null>> = {};
   for (const [k, v] of Object.entries(rawValues)) {
     if (isValidSettingKey(k)) {
@@ -116,11 +132,47 @@ export async function PUT(request: Request) {
   }
 
   const { changedKeys } = setPlatformSettings(cleanUpdates, clearSecrets, guard.user.id);
+  const allChanged = new Set(changedKeys);
+
+  // Domain derivations: keep Primary Domain, App URL, From Address, and VAPID subject aligned
+  const rawCanonical = cleanUpdates['site.canonicalDomain'];
+  const explicitAppUrl =
+    typeof cleanUpdates['site.appUrl'] === 'string' &&
+    cleanUpdates['site.appUrl'].trim() !== '' &&
+    cleanUpdates['site.appUrl'].trim() !== prevAppUrl;
+
+  if (typeof rawCanonical === 'string' && rawCanonical.trim()) {
+    const cleanDomain = normalizeDomainInput(rawCanonical);
+    if (cleanDomain && cleanDomain.includes('.')) {
+      const derived = applyDomainDerivations(cleanDomain, guard.user.id, {
+        preserveExplicitAppUrl: explicitAppUrl
+      });
+      for (const k of derived.changedKeys) allChanged.add(k);
+    }
+  } else if (
+    typeof cleanUpdates['site.appUrl'] === 'string' &&
+    cleanUpdates['site.appUrl'].trim().startsWith('https://') &&
+    !getSetting('site.canonicalDomain')
+  ) {
+    try {
+      const parsed = new URL(cleanUpdates['site.appUrl'].trim());
+      if (parsed.hostname && parsed.hostname.includes('.') && !parsed.hostname.includes('localhost')) {
+        const derived = applyDomainDerivations(parsed.hostname, guard.user.id, {
+          preserveExplicitAppUrl: true
+        });
+        for (const k of derived.changedKeys) allChanged.add(k);
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  const finalChangedKeys = Array.from(allChanged);
 
   recordAuditLog({
     actorUserId: guard.user.id,
     action: 'admin.settings.updated',
-    metadata: { changedKeys, clearedSecrets: clearSecrets }
+    metadata: { changedKeys: finalChangedKeys, clearedSecrets: clearSecrets }
   });
 
   const snapshot = getAdminSettingsSnapshot();
@@ -128,8 +180,10 @@ export async function PUT(request: Request) {
 
   return NextResponse.json({
     ok: true,
-    changedKeys,
-    ...snapshot,
+    changedKeys: finalChangedKeys,
+    values: snapshot.values,
+    secrets: snapshot.secrets,
+    meta: buildMetaWithVapid(snapshot.meta),
     cloudflared: getCloudflaredStatus(),
     webhooks: {
       platformBilling: `${appUrl}/api/billing/webhook`,
