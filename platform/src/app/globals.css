@@ -144,36 +144,33 @@
 
 .bc-surface {
   background: var(--surface);
-  border: 1px solid var(--border);
   box-shadow: var(--surface-shadow);
 }
 
 .bc-surface-elevated {
   background: var(--surface-elevated);
-  border: 1px solid var(--accent-border);
   box-shadow: var(--elevated-shadow);
 }
 
 .bc-surface-cobalt {
   background: var(--accent);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    0 2px 4px rgba(52, 4, 209, 0.2),
-    0 20px 44px -18px rgba(52, 4, 209, 0.5);
+    0 4px 12px rgba(52, 4, 209, 0.2),
+    0 24px 48px -18px rgba(52, 4, 209, 0.5);
 }
 
 .bc-input {
   width: 100%;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border-strong);
-  background: var(--input-bg);
+  border-radius: 0.75rem;
+  border: none;
+  background: var(--surface-elevated);
   color: var(--ink);
-  padding: 0.65rem 0.85rem;
+  padding: 0.75rem 1rem;
   font-size: 0.925rem;
   line-height: 1.4;
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  transition: box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .bc-input::placeholder {
@@ -181,8 +178,8 @@
 }
 
 .bc-input:focus {
-  border-color: var(--accent-text);
-  box-shadow: 0 0 0 3px rgba(52, 4, 209, 0.16);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--accent-text);
 }
 
 .bc-btn-primary {
@@ -190,21 +187,21 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: var(--accent);
   color: var(--accent-ink);
   font-family: var(--font-heading);
   font-weight: 500;
   font-size: 0.9rem;
-  padding: 0.72rem 1.3rem;
-  box-shadow: 0 1px 2px rgba(52, 4, 209, 0.22), 0 8px 20px -10px rgba(52, 4, 209, 0.55);
+  padding: 0.75rem 1.4rem;
+  box-shadow: 0 2px 6px rgba(52, 4, 209, 0.22), 0 10px 24px -10px rgba(52, 4, 209, 0.55);
   transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   cursor: pointer;
 }
 
 .bc-btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
-  box-shadow: 0 2px 6px rgba(52, 4, 209, 0.3), 0 12px 24px -10px rgba(52, 4, 209, 0.65);
+  box-shadow: 0 4px 10px rgba(52, 4, 209, 0.3), 0 14px 28px -10px rgba(52, 4, 209, 0.65);
   transform: translateY(-1px);
 }
 
@@ -218,14 +215,14 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: var(--accent);
   color: var(--accent-ink);
   font-family: var(--font-heading);
   font-weight: 500;
   font-size: 0.9rem;
-  padding: 0.72rem 1.3rem;
-  box-shadow: 0 1px 2px rgba(52, 4, 209, 0.22), 0 8px 20px -10px rgba(52, 4, 209, 0.55);
+  padding: 0.75rem 1.4rem;
+  box-shadow: 0 2px 6px rgba(52, 4, 209, 0.22), 0 10px 24px -10px rgba(52, 4, 209, 0.55);
   transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   cursor: pointer;
 }
@@ -245,14 +242,14 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: #ffffff;
   color: #3404d1;
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: 0.9rem;
-  padding: 0.72rem 1.3rem;
-  box-shadow: 0 2px 8px rgba(13, 13, 22, 0.16);
+  padding: 0.75rem 1.4rem;
+  box-shadow: 0 4px 12px rgba(13, 13, 22, 0.16);
   transition: transform 150ms ease, background-color 150ms ease;
   cursor: pointer;
 }
@@ -267,22 +264,22 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border-strong);
-  background: var(--outline-bg);
+  border-radius: 0.75rem;
+  border: none;
+  background: var(--surface-elevated);
   color: var(--ink);
   font-family: var(--font-heading);
   font-weight: 500;
   font-size: 0.9rem;
-  padding: 0.72rem 1.3rem;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  padding: 0.75rem 1.4rem;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
   cursor: pointer;
 }
 
 .bc-btn-outline:hover:not(:disabled) {
   background: var(--accent-soft);
-  border-color: var(--accent-border);
   color: var(--accent-text);
+  transform: translateY(-1px);
 }
 
 .bc-btn-outline:disabled {

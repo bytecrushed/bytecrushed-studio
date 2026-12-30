@@ -1,65 +1,102 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
-import { OnboardingSection } from '@/components/OnboardingSection';
+import { ProjectOrderWizard } from '@/components/ProjectOrderWizard';
+import { getServerAuthContext } from '@/lib/guards';
+import type { AddonModuleId, IndustryId } from '@/lib/pricing';
 
 export const metadata: Metadata = {
-  title: 'Start a Project',
-  description: 'Book a fixed-price Starter Website or send a custom e-commerce brief to bytecrushed.'
+  title: 'Build Your Website Quote',
+  description:
+    'Pick your features, choose your visual style, and see your instant fixed price from bytecrushed studios.'
 };
 
 export default async function StartPage({
   searchParams
 }: {
-  searchParams: Promise<{ tab?: string; checkout?: string; ref?: string }>;
+  searchParams: Promise<{
+    plan?: string;
+    industry?: string;
+    checkout?: string;
+    ref?: string;
+    slug?: string;
+  }>;
 }) {
   const params = await searchParams;
-  const defaultTab = params.tab === 'custom' ? 'custom' : 'starter';
+  const { user } = await getServerAuthContext();
+
+  const validIndustries: IndustryId[] = ['trade', 'shop', 'salon', 'cafe', 'agency'];
+  const initialIndustry: IndustryId = validIndustries.includes(params.industry as IndustryId)
+    ? (params.industry as IndustryId)
+    : params.plan === 'professional'
+      ? 'shop'
+      : 'trade';
+
+  const initialModules: AddonModuleId[] = params.plan === 'professional' ? ['store'] : [];
+  const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen w-full flex flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-16 sm:px-8 sm:py-20">
+
+      <main className="w-full flex-1 px-6 py-12 sm:px-10 sm:py-16 lg:px-16">
         {params.checkout === 'success' ? (
-          <div className="bc-surface mb-8 flex items-start gap-4 rounded-xl p-6">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--success)]" />
+          <div className="bc-surface mb-8 flex flex-col items-start gap-4 rounded-2xl p-7 sm:flex-row">
+            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[var(--success)]" />
             <div>
-              <h1 className="font-display text-3xl text-[var(--ink)]">Payment confirmed — welcome aboard.</h1>
-              <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-                Your Starter Website build is booked{params.ref ? ` (ref ${params.ref})` : ''}.
-                Create your bytecrushed account now so your staging preview and client portal link
-                directly to your account.
+              <h1 className="font-display text-3xl text-[var(--ink)]">
+                Payment confirmed — welcome aboard.
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)]">
+                Your website specification is locked in{params.ref ? ` (ref ${params.ref})` : ''},
+                and we&apos;ve already created your tailored starter draft for our team to polish.
+                {user
+                  ? ' Open your Owner Portal to follow progress.'
+                  : ' Create your Owner Portal account now so your website links straight to you.'}
               </p>
-              <div className="mt-4">
-                <Link href="/sign-up" className="bc-btn-primary">
-                  Create bytecrushed Account
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link href={user ? '/portal' : '/sign-up'} className="bc-btn-primary">
+                  {user ? 'Open Owner Portal' : 'Create Owner Account'}
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
             </div>
           </div>
         ) : params.checkout === 'cancelled' ? (
-          <div className="bc-surface mb-8 flex items-start gap-4 rounded-xl p-6">
+          <div className="bc-surface mb-8 flex items-start gap-4 rounded-2xl p-6">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
             <div>
               <h1 className="text-base font-semibold text-[var(--ink)]">Checkout cancelled</h1>
               <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                No charge was made. You can resume below or switch to a custom quote if you have questions first.
+                No charge was made. You can adjust your options below or reserve your slot to pay by
+                invoice instead.
               </p>
             </div>
           </div>
         ) : (
-          <div className="mb-10">
-            <p className="bc-eyebrow">Start a project</p>
+          <div className="mb-10 max-w-3xl">
+            <p className="bc-eyebrow">Interactive specification &amp; quote builder</p>
             <h1 className="font-display mt-3 text-4xl tracking-[-0.025em] text-[var(--ink)] sm:text-5xl">
-              Let&apos;s build something lasting.
+              Build your website specification in 5 easy steps.
             </h1>
+            <p className="mt-3 text-base text-[var(--ink-muted)]">
+              See your exact upfront build price and monthly care plan live as you pick your
+              features — zero jargon, zero obligation.
+            </p>
           </div>
         )}
 
-        <OnboardingSection defaultTab={defaultTab} />
+        <ProjectOrderWizard
+          mode="public"
+          initialUser={user}
+          initialIndustry={initialIndustry}
+          initialModules={initialModules}
+          stripeConfigured={stripeConfigured}
+        />
       </main>
+
       <SiteFooter />
     </div>
   );

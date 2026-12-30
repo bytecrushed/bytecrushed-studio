@@ -141,7 +141,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.equal(homeRes.status, 200);
     const homeHtml = await homeRes.text();
     assert.ok(homeHtml.includes('bytecrushed'));
-    assert.ok(homeHtml.includes('£199'));
+    assert.ok(homeHtml.includes('£149'));
     assert.ok(homeHtml.includes('Alder &amp; Bean') || homeHtml.includes('Alder & Bean'));
     assert.ok(homeHtml.includes('/showcase/northgate-timber.jpg'));
 
@@ -297,7 +297,64 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
 
     const portalAfterClaim = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
     assert.ok(portalAfterClaim.includes('Morgan Bakery'));
-    assert.ok(portalAfterClaim.includes('all-modules'));
+    assert.ok(portalAfterClaim.includes('Full access'));
+
+    // 7. Interactive Multi-Step Order -> Test Payment Groundwork auto-pregenerates & links site to buyer
+    const paidOrderRes = await fetch(`${baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: buyerCookie },
+      body: JSON.stringify({
+        businessName: 'Harrogate Roasters',
+        industry: 'shop',
+        businessSummary: 'Small-batch coffee roasted in Yorkshire.',
+        selectedModules: ['store', 'booking'],
+        presetId: 'warm-organic',
+        brandColor: '#3404d1',
+        customerName: 'Claire Morgan',
+        customerEmail: 'claire@morganbakery.co.uk',
+        checkoutAction: 'pay_now',
+        source: 'portal'
+      })
+    });
+    assert.equal(paidOrderRes.status, 201);
+    const paidOrderOut = await paidOrderRes.json();
+    assert.equal(paidOrderOut.paymentStatus, 'paid');
+    assert.equal(paidOrderOut.quote.buildPriceGbp, 397); // 149 + 199 + 49
+    assert.equal(paidOrderOut.quote.monthlyPriceGbp, 84); // 49 + 25 + 10
+    assert.equal(paidOrderOut.quote.dueTodayGbp, 481); // 397 + 84
+    assert.ok(paidOrderOut.site?.slug);
+    assert.equal(paidOrderOut.linkedOwner, true);
+
+    const portalAfterOrder = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
+    assert.ok(portalAfterOrder.includes('Harrogate Roasters'));
+
+    // 8. Guest Reserve Order -> Super-Admin 1-click Create & Link Site
+    const guestOrderRes = await fetch(`${baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        businessName: 'Yorkshire Oak Craft',
+        industry: 'trade',
+        selectedModules: ['blog'],
+        presetId: 'swiss-minimal',
+        customerName: 'Sam Guest',
+        customerEmail: 'sam@yorkshireoak.co.uk',
+        checkoutAction: 'reserve',
+        source: 'public'
+      })
+    });
+    assert.equal(guestOrderRes.status, 201);
+    const guestOrderOut = await guestOrderRes.json();
+    assert.equal(guestOrderOut.paymentStatus, 'reserved');
+
+    const adminProvisionRes = await fetch(
+      `${baseUrl}/api/admin/orders/${encodeURIComponent(guestOrderOut.orderId)}/provision`,
+      { method: 'POST', headers: { Cookie: adminCookie } }
+    );
+    assert.equal(adminProvisionRes.status, 201);
+    const adminProvisionOut = await adminProvisionRes.json();
+    assert.ok(adminProvisionOut.site?.slug);
+    assert.ok(adminProvisionOut.claimUrl?.includes('/claim/'));
 
     db.close();
   } finally {

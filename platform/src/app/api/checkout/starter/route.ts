@@ -13,10 +13,10 @@ const starterCheckoutSchema = z.object({
 });
 
 const PACKAGE_PRICING = {
-  starterBuildPence: 19900, // £199 fixed starter website
+  starterBuildPence: 14900, // £149 fixed base website
   care: {
-    essential: { label: 'Essential Hosting & Care', monthlyPence: 4900 }, // £49/mo
-    commerce: { label: 'Commerce & Accounts Care', monthlyPence: 9900 } // £99/mo
+    essential: { label: 'Essential Care & Portal', monthlyPence: 4900 }, // £49/mo
+    commerce: { label: 'Professional Shop Care', monthlyPence: 7400 } // £74/mo
   }
 };
 
@@ -43,9 +43,9 @@ export async function POST(request: Request) {
         email: email.toLowerCase(),
         businessName,
         phone: '',
-        packageInterest: 'starter',
-        budget: `£199 + £${care.monthlyPence / 100}/mo (${care.label})`,
-        message: notes || 'Self-serve Starter Website checkout initiated.',
+        packageInterest: 'essential',
+        budget: `£149 + £${care.monthlyPence / 100}/mo (${care.label})`,
+        message: notes || 'Self-serve Essential Website checkout initiated.',
         status: 'new',
         createdAt: new Date()
       })

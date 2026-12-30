@@ -156,6 +156,39 @@ CREATE TABLE IF NOT EXISTS enquiries (
 );
 CREATE INDEX IF NOT EXISTS idx_enquiries_status ON enquiries(status);
 
+CREATE TABLE IF NOT EXISTS project_orders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  site_id TEXT REFERENCES sites(id) ON DELETE SET NULL,
+  site_slug TEXT,
+  customer_name TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  customer_phone TEXT NOT NULL DEFAULT '',
+  business_name TEXT NOT NULL,
+  industry TEXT NOT NULL DEFAULT 'trade',
+  preset_id TEXT NOT NULL DEFAULT 'swiss-minimal',
+  brand_color TEXT NOT NULL DEFAULT '',
+  domain_preference TEXT NOT NULL DEFAULT '',
+  business_summary TEXT NOT NULL DEFAULT '',
+  selected_modules_json TEXT NOT NULL DEFAULT '[]',
+  custom_request TEXT NOT NULL DEFAULT '',
+  plan_tier TEXT NOT NULL DEFAULT 'essential',
+  build_price_gbp INTEGER NOT NULL DEFAULT 149,
+  monthly_price_gbp INTEGER NOT NULL DEFAULT 49,
+  due_today_gbp INTEGER NOT NULL DEFAULT 198,
+  buyout_price_gbp INTEGER NOT NULL DEFAULT 395,
+  payment_status TEXT NOT NULL DEFAULT 'reserved',
+  payment_mode TEXT NOT NULL DEFAULT 'invoice_reservation',
+  stripe_session_id TEXT,
+  claim_url TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_project_orders_user ON project_orders(user_id);
+CREATE INDEX IF NOT EXISTS idx_project_orders_email ON project_orders(customer_email);
+CREATE INDEX IF NOT EXISTS idx_project_orders_status ON project_orders(payment_status);
+
 CREATE TABLE IF NOT EXISTS push_subscriptions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,

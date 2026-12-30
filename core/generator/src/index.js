@@ -62,6 +62,9 @@ export function generateClientSite({
   email = null,
   phone = null,
   address = null,
+  tagline = null,
+  brandColor = null,
+  selectedModules = [],
   projectDir = null,
   skipSeed = false
 } = {}) {
@@ -108,7 +111,10 @@ export function generateClientSite({
       presetId,
       email,
       phone,
-      address
+      address,
+      tagline,
+      brandColor,
+      selectedModules
     });
     const handle = openSiteDb(dbPath);
     try {

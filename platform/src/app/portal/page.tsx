@@ -1,101 +1,189 @@
 import Link from 'next/link';
-import { ArrowRight, Globe, Shield } from 'lucide-react';
+import { ArrowRight, Clock, Globe, Plus, Shield, Smartphone } from 'lucide-react';
 import { listUserSites, requireUser } from '@/lib/guards';
+import { syncGuestOrdersForUser } from '@/lib/orders';
 import { TwoFactorSetupCard } from '@/components/TwoFactorSetupCard';
 
 export default async function PortalHomePage() {
   const user = await requireUser('/sign-in?next=/portal');
+  const userOrders = syncGuestOrdersForUser(user.id, user.email);
   const assignedSites = listUserSites(user.id, user.role === 'super_admin');
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end">
+    <div className="space-y-10">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono-label text-[11px] text-[var(--accent-text)]">
-            Welcome Back
-          </p>
-          <h1 className="font-display mt-1 text-4xl text-[var(--ink)]">{user.name}</h1>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Manage your hosted bytecrushed websites, team permissions, and account security.
+          <p className="bc-eyebrow">Welcome back</p>
+          <h1 className="font-display mt-2 text-4xl text-[var(--ink)]">{user.name}</h1>
+          <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
+            Manage your bytecrushed websites, track builds in progress, and order new sites anytime.
           </p>
         </div>
-        <Link href="/start" className="bc-btn-outline shrink-0">
-          Start Another Website
-          <ArrowRight className="h-4 w-4" />
+        <Link href="/portal/new" className="bc-btn-primary shrink-0">
+          <Plus className="h-4 w-4" />
+          Order a New Website
         </Link>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">
-              Your Websites ({assignedSites.length})
-            </h2>
-            <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
-              bytecrushed studios · hosted portal
-            </span>
-          </div>
-
-          {assignedSites.length === 0 ? (
-            <div className="bc-surface rounded-xl p-8 text-center">
-              <Globe className="mx-auto h-7 w-7 text-[var(--ink-subtle)]" />
-              <h3 className="mt-4 text-base font-semibold text-[var(--ink)]">
-                No websites linked to this account yet
-              </h3>
-              <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-muted)]">
-                Once bytecrushed finishes your staging site, open your 1-click Claim link to
-                connect it here — or book a Starter build directly.
-              </p>
-              <div className="mt-6 flex justify-center gap-3">
-                <Link href="/start" className="bc-btn-primary">
-                  Start a Website
-                </Link>
-              </div>
+        <div className="space-y-8 lg:col-span-8">
+          {/* Active & Draft Websites */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[var(--ink)]">
+                Your Websites ({assignedSites.length})
+              </h2>
+              <span className="text-xs text-[var(--ink-subtle)]">
+                bytecrushed studios · Owner Portal
+              </span>
             </div>
-          ) : (
-            <div className="grid gap-4">
-              {assignedSites.map((site) => (
-                <div key={site.id} className="bc-surface rounded-xl p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
+
+            {assignedSites.length === 0 ? (
+              <div className="bc-surface rounded-2xl p-10 text-center">
+                <Globe className="mx-auto h-8 w-8 text-[var(--accent-text)]" />
+                <h3 className="mt-4 text-lg font-semibold text-[var(--ink)]">
+                  No websites linked to your account yet
+                </h3>
+                <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-muted)]">
+                  Start your website specification right here inside the portal — as soon as you
+                  complete checkout, your site links straight to your account automatically.
+                </p>
+                <div className="mt-6 flex justify-center gap-3">
+                  <Link href="/portal/new" className="bc-btn-primary">
+                    Build Your Website Quote
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {assignedSites.map((site) => (
+                  <div key={site.id} className="bc-surface flex flex-col justify-between rounded-2xl p-6">
                     <div>
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="text-lg font-semibold text-[var(--ink)]">{site.name}</h3>
-                        <span className="font-mono-label rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent-text)]">
+                        <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
                           {site.status}
                         </span>
                       </div>
-                      <p className="font-mono-label mt-1 text-xs text-[var(--ink-subtle)]">
-                        /{site.slug} · {site.planTier} plan · role: {site.membershipRole}
+                      <p className="mt-1 text-xs text-[var(--ink-subtle)]">
+                        {site.planTier} plan · {site.membershipRole}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {site.permissions.map((perm) => (
+                          <span
+                            key={perm}
+                            className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]"
+                          >
+                            {perm === '*' ? 'Full access' : perm}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-between gap-3">
+                      <Link
+                        href={`/preview/${site.slug}`}
+                        className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--accent-text)]"
+                      >
+                        Preview site
+                      </Link>
+                      <Link href={`/portal/${site.slug}`} className="bc-btn-primary !px-4 !py-2 !text-xs">
+                        Open Portal
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Customer Orders & Specifications */}
+          {userOrders.length > 0 ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-[var(--accent-text)]" />
+                <h2 className="text-base font-semibold text-[var(--ink)]">
+                  Your Website Orders &amp; Specifications ({userOrders.length})
+                </h2>
+              </div>
+
+              <div className="grid gap-3">
+                {userOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="bc-surface flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-[var(--ink)]">
+                          {ord.businessName}
+                        </h3>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            ord.paymentStatus === 'paid'
+                              ? 'bg-[var(--accent-soft)] text-[var(--success)]'
+                              : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
+                          }`}
+                        >
+                          {ord.paymentStatus === 'paid'
+                            ? 'Paid'
+                            : ord.paymentStatus === 'pending_quote'
+                              ? 'Custom Quote Requested'
+                              : 'Reserved'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                        £{ord.buildPriceGbp} build + £{ord.monthlyPriceGbp}/mo
+                        {ord.selectedModules.length > 0
+                          ? ` · Add-ons: ${ord.selectedModules.join(', ')}`
+                          : ' · Essential Website'}
                       </p>
                     </div>
-                    <Link href={`/portal/${site.slug}`} className="bc-btn-accent !px-3.5 !py-2 !text-xs">
-                      Open Portal
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
 
-                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-4">
-                    {site.permissions.map((perm) => (
-                      <span
-                        key={perm}
-                        className="font-mono-label rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[11px] text-[var(--ink-muted)]"
+                    {ord.siteSlug ? (
+                      <Link
+                        href={`/portal/${ord.siteSlug}`}
+                        className="bc-btn-outline !px-3.5 !py-2 !text-xs"
                       >
-                        {perm === '*' ? 'all-modules' : perm}
+                        Manage Site
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    ) : (
+                      <span className="text-xs font-medium text-[var(--ink-subtle)]">
+                        Awaiting studio setup
                       </span>
-                    ))}
+                    )}
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          )}
+          ) : null}
         </div>
 
-        <aside className="space-y-4 lg:col-span-4">
+        <aside className="space-y-5 lg:col-span-4">
+          <div className="bc-surface-cobalt rounded-2xl p-6">
+            <div className="flex items-center gap-2 text-xs font-semibold text-white/85">
+              <Smartphone className="h-4 w-4" />
+              <span>bytecrushed Mobile Apps</span>
+            </div>
+            <h3 className="font-display mt-2 text-xl text-white">
+              iOS &amp; Android apps coming soon
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-white/80">
+              Manage your site from your phone browser right now — native App Store &amp; Google
+              Play apps are on the way and included free in your plan.
+            </p>
+          </div>
+
           <TwoFactorSetupCard alreadyEnabled={user.twoFactorEnabled} />
-          <div className="bc-surface rounded-xl p-6">
-            <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+
+          <div className="bc-surface rounded-2xl p-6">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
               <Shield className="h-4 w-4 text-[var(--accent-text)]" />
-              <span className="font-mono-label">Account Summary</span>
+              <span>Account Summary</span>
             </div>
             <dl className="mt-4 space-y-2.5 text-xs">
               <div className="flex justify-between">
@@ -107,8 +195,8 @@ export default async function PortalHomePage() {
                 <dd className="text-[var(--ink)]">{user.emailVerified ? 'Yes' : 'Pending'}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[var(--ink-subtle)]">Account Tier</dt>
-                <dd className="font-mono-label text-[var(--accent-text)]">{user.role}</dd>
+                <dt className="text-[var(--ink-subtle)]">Role</dt>
+                <dd className="font-semibold text-[var(--accent-text)]">{user.role}</dd>
               </div>
             </dl>
           </div>

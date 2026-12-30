@@ -5,22 +5,17 @@
 - **One-liner:** UK web and e-commerce studio offering affordable custom websites and online shops on a simple monthly care plan — with an easy mobile editor, zero sales commissions, and full code buyout anytime.
 - **Tone of voice:** Plain-English, calm, honest, and practical. No agency jargon, no false urgency, no hidden fees.
 
-## 2. Official Brand Mark & Logo Kit
-Only the official **bytecrushed studios** logo kit SVGs may be used across the website, portal, admin studio, favicons, and PWA icons:
+## 2. Official Brand Mark & Logo Kit (v5)
+Only the official **bytecrushed studios** Variable-Stroke Vector Kit (v5) SVGs may be used across the website, portal, admin studio, favicons, and app icons:
 
-- **React Component (`platform/src/components/BrandMark.tsx`):** `BrandIcon` (`avatar` rounded `#3404d1` square or transparent `mark` using `currentColor`) and `BrandLockup` (mark paired with lowercase `bytecrushed studios` in Google Sans).
+- **React Component (`platform/src/components/BrandMark.tsx`):** `BrandIcon` (`avatar` rounded `#3404d1` square or transparent `mark` using `currentColor` with `vector-effect="non-scaling-stroke"`) and `BrandLockup` (mark paired with lowercase `bytecrushed studios` in Google Sans).
 - **Official SVG Assets (`platform/public/brand/`):**
-  - `bytecrushed-icon-cobalt.svg` — Main brand (`#3404d1`), transparent background
-  - `bytecrushed-icon-dark.svg` — Light mode ink (`#0d0d16`), transparent background
-  - `bytecrushed-icon-white.svg` — Dark mode ink (`#f3f3f8`), transparent background
-  - `bytecrushed-icon-accent-darkmode.svg` — Dark mode accent (`#a894ff`), transparent background
-  - `bytecrushed-icon-currentcolor.svg` — `currentColor` inline web/React mark
-  - `bytecrushed-avatar-cobalt-rounded.svg` — `#f3f3f8` mark on `#3404d1` rounded square
-  - `bytecrushed-avatar-cobalt-circle.svg` — `#f3f3f8` mark on `#3404d1` circle (social avatars)
-  - `bytecrushed-avatar-darkmode-rounded.svg` — `#a894ff` mark on `#0b0c12` rounded square
-  - `bytecrushed-avatar-lightmode-rounded.svg` — `#3404d1` mark on `#f7f7fb` rounded square
-  - `favicon.svg` — 64×64 scalable SVG favicon (`#f3f3f8` on `#3404d1`)
-- **App Icons:** `platform/src/app/icon.svg`, `platform/public/favicon.svg`, `platform/public/icon-192.svg`, `platform/public/icon-512.svg` (all sourced directly from the official kit).
+  - `bytecrushed-icon-cobalt.svg` — Electric Cobalt (`#3404d1`)
+  - `bytecrushed-icon-dark.svg` — Light mode text (`#0d0d16`)
+  - `bytecrushed-icon-white.svg` — Dark mode text (`#f3f3f8`)
+  - `bytecrushed-icon-accent.svg` — Dark mode accent (`#a894ff`)
+  - `bytecrushed-icon-scalable.svg` — Dynamic `currentColor` vector mark
+- **App Icons:** `platform/src/app/icon.svg`, `platform/public/favicon.svg`, `platform/public/icon-192.svg`, `platform/public/icon-512.svg` (all sourced directly from the v5 kit).
 
 ## 3. Colour System (Automatic Light & Dark Mode)
 Built around **Electric Cobalt (`#3404d1`)** with automatic `prefers-color-scheme` support (`color-scheme: light dark`):
@@ -51,7 +46,14 @@ Built around **Electric Cobalt (`#3404d1`)** with automatic `prefers-color-schem
 - **Code / Slugs / Keys (`--font-mono`):** **JetBrains Mono** — reserved strictly for technical code, keyboard shortcuts, and API keys.
 - **Eyebrows (`.bc-eyebrow`):** Always natural sentence/title case (never all-caps), set in Google Sans `#3404d1` with a 14px cobalt accent bar.
 
-## 5. Pricing Positioning
-- **Fixed Starter Build:** £199 one-off + £49/mo Essential Hosting & Portal (buyout £595–£695)
-- **E-Commerce & Accounts:** £499 starting scope + £99/mo Commerce & Accounts Care (buyout £1,295)
-- **Zero Lock-In:** 100% portable standalone Next.js + SQLite zip export available in one click anytime.
+## 5. Locked-In Modular Pricing
+- **Essential Website:** £149 one-off build + £49/mo hosting, care & Owner Portal (£198 due today = build + Month 1 care, then £49/mo).
+- **Professional Website (Modular Add-Ons on top of Essential):**
+  - Online Shop & Customer Accounts: +£199 build / +£25/mo
+  - Online Appointments & Booking: +£49 build / +£10/mo
+  - Events & RSVP Management: +£39 build / +£8/mo
+  - Blog & News Journal: +£29 build / +£5/mo
+  - Careers & Job Applications: +£29 build / +£5/mo
+  - Custom feature requests: quoted individually before work starts.
+- **Zero Lock-In Buyout:** £395 Essential base (+£75 per standard add-on module, +£250 for Online Shop).
+

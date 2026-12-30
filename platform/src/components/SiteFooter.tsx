@@ -3,23 +3,28 @@ import { BrandLockup } from '@/components/BrandMark';
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--footer-bg)]">
-      <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="md:col-span-2">
+    <footer className="w-full bg-[var(--footer-bg)]">
+      <div className="w-full px-6 py-16 sm:px-10 lg:px-16">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-5">
             <BrandLockup href={null} />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[var(--ink-muted)]">
-              Independent UK web and e-commerce studio building fast Next.js websites and online
-              shops on a simple monthly care plan — with full code buyout anytime.
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
+              Friendly UK web and online shop studio helping small businesses get online fast —
+              with an effortless Owner Portal, plain-English support, and full ownership anytime.
             </p>
           </div>
 
-          <div>
-            <p className="font-mono-label text-xs text-[var(--ink)]">Studio</p>
-            <ul className="mt-3 space-y-2 text-sm text-[var(--ink-muted)]">
+          <div className="md:col-span-2">
+            <p className="text-xs font-semibold text-[var(--ink)]">Explore</p>
+            <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
+              <li>
+                <Link href="/#portal" className="transition-colors hover:text-[var(--accent-text)]">
+                  Owner Portal
+                </Link>
+              </li>
               <li>
                 <Link href="/#work" className="transition-colors hover:text-[var(--accent-text)]">
-                  Selected Work
+                  Client Work
                 </Link>
               </li>
               <li>
@@ -29,18 +34,18 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link href="/start" className="transition-colors hover:text-[var(--accent-text)]">
-                  Start a Project
+                  Build Your Quote
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div>
-            <p className="font-mono-label text-xs text-[var(--ink)]">Clients</p>
-            <ul className="mt-3 space-y-2 text-sm text-[var(--ink-muted)]">
+          <div className="md:col-span-2">
+            <p className="text-xs font-semibold text-[var(--ink)]">Account</p>
+            <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
               <li>
                 <Link href="/portal" className="transition-colors hover:text-[var(--accent-text)]">
-                  Client Portal
+                  Owner Portal
                 </Link>
               </li>
               <li>
@@ -55,12 +60,30 @@ export function SiteFooter() {
               </li>
             </ul>
           </div>
+
+          <div className="md:col-span-3">
+            <p className="text-xs font-semibold text-[var(--ink)]">Mobile Apps</p>
+            <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
+              <li className="flex items-center justify-between gap-2">
+                <span>iOS App Store</span>
+                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                  Coming soon
+                </span>
+              </li>
+              <li className="flex items-center justify-between gap-2">
+                <span>Google Play (Android)</span>
+                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                  Coming soon
+                </span>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <div className="mt-12 flex flex-col justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--ink-subtle)] sm:flex-row">
-          <p>© {new Date().getFullYear()} bytecrushed studios. Built in the United Kingdom.</p>
-          <p className="font-mono-label text-[var(--ink-muted)]">
-            Next.js · Cloudflare Edge · Stripe · Shippo
+        <div className="mt-14 flex flex-col justify-between gap-3 pt-4 text-xs text-[var(--ink-subtle)] sm:flex-row">
+          <p>© {new Date().getFullYear()} bytecrushed studios. Made in the United Kingdom.</p>
+          <p className="text-[var(--ink-muted)]">
+            Fixed upfront pricing · Zero sales commission · You own your website
           </p>
         </div>
       </div>

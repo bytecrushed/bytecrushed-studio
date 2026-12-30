@@ -205,6 +205,46 @@ export const enquiries = sqliteTable(
   (table) => [index('idx_enquiries_status').on(table.status)]
 );
 
+export const projectOrders = sqliteTable(
+  'project_orders',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
+    siteId: text('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    siteSlug: text('site_slug'),
+    customerName: text('customer_name').notNull(),
+    customerEmail: text('customer_email').notNull(),
+    customerPhone: text('customer_phone').notNull().default(''),
+    businessName: text('business_name').notNull(),
+    industry: text('industry').notNull().default('trade'),
+    presetId: text('preset_id').notNull().default('swiss-minimal'),
+    brandColor: text('brand_color').notNull().default(''),
+    domainPreference: text('domain_preference').notNull().default(''),
+    businessSummary: text('business_summary').notNull().default(''),
+    selectedModulesJson: text('selected_modules_json').notNull().default('[]'),
+    customRequest: text('custom_request').notNull().default(''),
+    planTier: text('plan_tier').notNull().default('essential'),
+    buildPriceGbp: integer('build_price_gbp').notNull().default(149),
+    monthlyPriceGbp: integer('monthly_price_gbp').notNull().default(49),
+    dueTodayGbp: integer('due_today_gbp').notNull().default(198),
+    buyoutPriceGbp: integer('buyout_price_gbp').notNull().default(395),
+    paymentStatus: text('payment_status').notNull().default('reserved'),
+    // pending_quote | reserved | paid | cancelled
+    paymentMode: text('payment_mode').notNull().default('invoice_reservation'),
+    // stripe | test_card | invoice_reservation | custom_quote
+    stripeSessionId: text('stripe_session_id'),
+    claimUrl: text('claim_url'),
+    notes: text('notes').notNull().default(''),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [
+    index('idx_project_orders_user').on(table.userId),
+    index('idx_project_orders_email').on(table.customerEmail),
+    index('idx_project_orders_status').on(table.paymentStatus)
+  ]
+);
+
 export const pushSubscriptions = sqliteTable(
   'push_subscriptions',
   {

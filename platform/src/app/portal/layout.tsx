@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BrandLockup } from '@/components/BrandMark';
-import { Lock } from 'lucide-react';
+import { Lock, Plus } from 'lucide-react';
 import { requireUser } from '@/lib/guards';
 import { PortalProviders } from '@/components/PortalProviders';
 import { SignOutButton } from '@/components/SignOutButton';
@@ -10,22 +10,26 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <PortalProviders>
-      <div className="min-h-screen flex flex-col">
-        <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="min-h-screen w-full flex flex-col">
+        <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-xl">
+          <div className="flex h-16 w-full items-center justify-between px-6 sm:px-10 lg:px-16">
             <div className="flex items-center gap-3">
               <BrandLockup href="/portal" compact />
-              <span className="font-mono-label rounded border border-[var(--border-strong)] px-2 py-0.5 text-[10px] text-[var(--ink-muted)]">
-                Client Portal
+              <span className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)]">
+                Owner Portal
               </span>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="hidden text-xs text-[var(--ink-muted)] sm:inline">{user.email}</span>
+              <Link href="/portal/new" className="hidden bc-btn-outline !px-3.5 !py-1.5 !text-xs sm:inline-flex">
+                <Plus className="h-3.5 w-3.5" />
+                New Website
+              </Link>
+              <span className="hidden text-xs text-[var(--ink-muted)] md:inline">{user.email}</span>
               {user.role === 'super_admin' ? (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--accent-soft)]"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-medium text-[var(--accent-text)] hover:bg-[var(--accent-soft-hover)]"
                 >
                   <Lock className="h-3.5 w-3.5" />
                   Admin
@@ -36,7 +40,7 @@ export default async function PortalLayout({ children }: { children: React.React
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8">{children}</main>
+        <main className="w-full flex-1 px-6 py-10 sm:px-10 lg:px-16">{children}</main>
       </div>
     </PortalProviders>
   );

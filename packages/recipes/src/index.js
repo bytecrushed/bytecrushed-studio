@@ -1060,21 +1060,205 @@ export function buildSiteSeedFromRecipe({
   presetId = null,
   email = null,
   phone = null,
-  address = null
+  address = null,
+  tagline = null,
+  brandColor = null,
+  selectedModules = []
 } = {}) {
   const recipe = getIndustryRecipe(industry);
   const businessName = (name && name.trim()) || recipe.defaultBusinessName;
   const contactEmail = (email && email.trim()) || recipe.contactEmail;
   const contactPhone = (phone && phone.trim()) || recipe.contactPhone;
   const businessAddress = (address && address.trim()) || recipe.address;
+  const customTagline = (tagline && tagline.trim()) || recipe.tagline;
   const chosenPreset = presetId || recipe.recommendedPreset;
+
+  const pages = structuredClone(recipe.pages);
+  const seedRecords = structuredClone(recipe.seedRecords || {});
+
+  // Tailor hero subheading when customer provided a custom business summary
+  if (tagline && tagline.trim() && pages[0]?.sections?.[0]?.moduleId === 'hero') {
+    pages[0].sections[0].data = {
+      ...pages[0].sections[0].data,
+      subheading: tagline.trim()
+    };
+  }
+
+  // Inject any paid add-on modules chosen in the specification wizard that aren't already in the recipe
+  const requested = Array.isArray(selectedModules) ? selectedModules : [];
+  const hasModule = (modId) =>
+    pages.some((p) => (p.sections || []).some((s) => s.moduleId === modId));
+  const insertBeforeLegal = (pageObj) => {
+    const legalIdx = pages.findIndex((p) => p.slug === 'legal');
+    if (legalIdx >= 0) {
+      pages.splice(legalIdx, 0, pageObj);
+    } else {
+      pages.push(pageObj);
+    }
+  };
+
+  if (requested.includes('store') && !hasModule('store')) {
+    insertBeforeLegal({
+      slug: 'shop',
+      title: 'Shop',
+      seoTitle: `Online Shop | ${businessName}`,
+      seoDescription: `Browse and order online from ${businessName}.`,
+      navOrder: 2,
+      sections: [
+        {
+          moduleId: 'store',
+          layoutId: 'store-filtered',
+          data: {
+            eyebrow: 'Online Shop',
+            heading: 'Shop our collection',
+            description: 'Fast UK delivery or convenient local collection.'
+          }
+        },
+        {
+          moduleId: 'login',
+          layoutId: 'login-split',
+          data: {
+            eyebrow: 'Customer Accounts',
+            heading: 'Track your orders anytime',
+            description: 'Sign in to check delivery status, past receipts, and saved addresses.'
+          }
+        }
+      ]
+    });
+    if (!seedRecords.products?.length) {
+      seedRecords.products = [
+        { slug: 'signature-item-1', name: `${businessName} Signature Pack`, category: 'Featured', price: 24.0, stock: 20, description: 'Our flagship bestseller prepared and dispatched across the UK.' },
+        { slug: 'starter-bundle', name: 'Essential Starter Set', category: 'Bundles', price: 38.0, stock: 12, description: 'Curated set ready for gifting or everyday use.' },
+        { slug: 'gift-voucher', name: 'Digital Gift Card (£50)', category: 'Gifts', price: 50.0, stock: 50, description: 'Instant email voucher redeemable online or in person.' }
+      ];
+    }
+  }
+
+  if (requested.includes('booking') && !hasModule('booking')) {
+    insertBeforeLegal({
+      slug: 'book',
+      title: 'Book',
+      seoTitle: `Book Online | ${businessName}`,
+      seoDescription: `Choose a service and request an appointment with ${businessName}.`,
+      navOrder: 2,
+      sections: [
+        {
+          moduleId: 'booking',
+          layoutId: 'booking-split',
+          data: {
+            eyebrow: 'Online Booking',
+            heading: 'Book your appointment',
+            description: 'Choose a service and preferred time — we confirm every request by email.'
+          }
+        }
+      ]
+    });
+    if (!seedRecords.bookingServices?.length) {
+      seedRecords.bookingServices = [
+        { name: 'Initial Consultation', durationMins: 30, price: 0, description: 'Friendly introductory chat to discuss what you need.' },
+        { name: 'Standard Session', durationMins: 60, price: 65, description: 'Tailored one-to-one appointment.' },
+        { name: 'Extended Workshop', durationMins: 120, price: 145, description: 'In-depth session with full follow-up plan.' }
+      ];
+    }
+  }
+
+  if (requested.includes('events') && !hasModule('events')) {
+    insertBeforeLegal({
+      slug: 'events',
+      title: 'Events',
+      seoTitle: `Upcoming Events | ${businessName}`,
+      seoDescription: `Reserve your seat at upcoming sessions hosted by ${businessName}.`,
+      navOrder: 3,
+      sections: [
+        {
+          moduleId: 'events',
+          layoutId: 'events-cards',
+          data: {
+            eyebrow: 'Upcoming Dates',
+            heading: 'Workshops & gatherings',
+            description: 'Small-group events — book your place in seconds.'
+          }
+        }
+      ]
+    });
+    if (!seedRecords.events?.length) {
+      seedRecords.events = [
+        { title: `${businessName} Open Morning`, date: '2027-02-20', time: '10:00', location: businessAddress, capacity: 20, price: 0, description: 'Drop in, meet the team, and explore what we do.' },
+        { title: 'Hands-On Workshop Session', date: '2027-03-14', time: '14:00', location: businessAddress, capacity: 12, price: 35, description: 'Guided afternoon workshop with materials and refreshments included.' }
+      ];
+    }
+  }
+
+  if (requested.includes('blog') && !hasModule('blog')) {
+    insertBeforeLegal({
+      slug: 'blog',
+      title: 'Journal',
+      seoTitle: `News & Guides | ${businessName}`,
+      seoDescription: `Latest news, tips, and updates from ${businessName}.`,
+      navOrder: 3,
+      sections: [
+        {
+          moduleId: 'blog',
+          layoutId: 'blog-editorial',
+          data: {
+            eyebrow: 'Journal',
+            heading: 'News, guides & updates'
+          }
+        }
+      ]
+    });
+    if (!seedRecords.blogPosts?.length) {
+      seedRecords.blogPosts = [
+        { slug: 'welcome-to-our-new-site', title: `Welcome to the new ${businessName} website`, excerpt: 'What we have been working on and how to get the most from our services.', body: `We are delighted to launch our new online home for ${businessName}.\n\nExplore our services, view recent work, and get in touch anytime — we reply within one working day.`, publishedAt: new Date().toISOString().slice(0, 10), category: 'News' },
+        { slug: 'how-to-prepare-your-project', title: 'Three simple tips before you get started', excerpt: 'A short practical checklist to help us tailor the best result for you.', body: 'Before reaching out, jot down your ideal timescale, any examples you like, and your top priority. Even a few bullet points help us give you a clear, accurate plan straight away.', publishedAt: new Date().toISOString().slice(0, 10), category: 'Guides' }
+      ];
+    }
+  }
+
+  if (requested.includes('jobs') && !hasModule('jobs')) {
+    insertBeforeLegal({
+      slug: 'careers',
+      title: 'Careers',
+      seoTitle: `Careers | ${businessName}`,
+      seoDescription: `Explore open roles and apply to join ${businessName}.`,
+      navOrder: 4,
+      sections: [
+        {
+          moduleId: 'jobs',
+          layoutId: 'jobs-list',
+          data: {
+            eyebrow: 'Careers',
+            heading: `Join ${businessName}`,
+            description: 'We are always pleased to hear from thoughtful, skilled people.'
+          }
+        }
+      ]
+    });
+    if (!seedRecords.jobs?.length) {
+      seedRecords.jobs = [
+        { title: 'Team Specialist', location: businessAddress, type: 'Full-time', salary: 'Competitive', description: 'Help deliver high-standard client work alongside our friendly UK team.' }
+      ];
+    }
+  }
+
+  // Re-normalise navOrder cleanly
+  pages.forEach((p, idx) => {
+    p.navOrder = idx;
+  });
+
+  const paletteOverrides =
+    brandColor && /^#[0-9a-fA-F]{6}$/.test(brandColor.trim())
+      ? { accent: brandColor.trim() }
+      : {};
+
+  const includesStore = Boolean(recipe.includesStore) || requested.includes('store');
 
   return {
     settings: {
       slug: slug || 'demo-site',
       businessName,
       industry: recipe.id,
-      tagline: recipe.tagline,
+      tagline: customTagline,
       contactEmail,
       contactPhone,
       address: businessAddress,
@@ -1092,15 +1276,15 @@ export function buildSiteSeedFromRecipe({
       borderWeight: null,
       shadowDepth: null,
       motionLevel: null,
-      paletteOverrides: {}
+      paletteOverrides
     },
-    pages: structuredClone(recipe.pages),
+    pages,
     legalDocs: buildLegalDocs({
       businessName,
       contactEmail,
       address: businessAddress,
-      includesStore: Boolean(recipe.includesStore)
+      includesStore
     }),
-    seedRecords: structuredClone(recipe.seedRecords || {})
+    seedRecords
   };
 }
