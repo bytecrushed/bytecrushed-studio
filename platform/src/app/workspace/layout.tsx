@@ -6,7 +6,7 @@ import { PortalProviders } from '@/components/PortalProviders';
 import { SignOutButton } from '@/components/SignOutButton';
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser('/sign-in?next=/portal');
+  const user = await requireUser('/sign-in?next=/workspace');
 
   return (
     <PortalProviders>
@@ -14,14 +14,14 @@ export default async function PortalLayout({ children }: { children: React.React
         <header className="sticky top-0 z-40 w-full bg-[var(--header-bg)] backdrop-blur-xl">
           <div className="flex h-16 w-full items-center justify-between px-6 sm:px-10 lg:px-16">
             <div className="flex items-center gap-3">
-              <BrandLockup href="/portal" compact />
+              <BrandLockup href="/workspace" compact />
               <span className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)]">
                 workspace
               </span>
             </div>
 
             <div className="flex items-center gap-3">
-              <Link href="/portal/new" className="hidden bc-btn-outline !px-3.5 !py-1.5 !text-xs sm:inline-flex">
+              <Link href="/workspace/new" className="hidden bc-btn-outline !px-3.5 !py-1.5 !text-xs sm:inline-flex">
                 <Plus className="h-3.5 w-3.5" />
                 New Website
               </Link>

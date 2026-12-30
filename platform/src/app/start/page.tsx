@@ -58,7 +58,7 @@ export default async function StartPage({
                   : ' Create your bytecrushed account now so your website links straight to you once ready.'}
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Link href={user ? '/portal' : '/sign-up'} className="bc-btn-primary">
+                <Link href={user ? '/workspace' : '/sign-up'} className="bc-btn-primary">
                   {user ? 'Open bytecrushed workspace' : 'Create bytecrushed Account'}
                   <ArrowRight className="h-4 w-4" />
                 </Link>

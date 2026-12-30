@@ -322,7 +322,7 @@ export function ProjectOrderWizard({
 
             <div className="mt-7 flex flex-wrap gap-3">
               {initialUser || mode === 'portal' ? (
-                <Link href="/portal" className="bc-btn-primary">
+                <Link href="/workspace" className="bc-btn-primary">
                   Open bytecrushed workspace
                   <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -771,7 +771,7 @@ export function ProjectOrderWizard({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3 text-xs text-[var(--ink-muted)]">
                   <span>Already have a bytecrushed account?</span>
                   <Link
-                    href="/sign-in?next=/portal/new"
+                    href="/sign-in?next=/workspace/new"
                     className="font-semibold text-[var(--accent-text)] hover:underline"
                   >
                     Sign in to prefill &amp; link automatically →

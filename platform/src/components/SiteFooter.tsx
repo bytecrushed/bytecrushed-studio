@@ -55,7 +55,7 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/portal" className="transition-colors hover:text-[var(--accent-text)]">
+                <Link href="/workspace" className="transition-colors hover:text-[var(--accent-text)]">
                   Open Workspace
                 </Link>
               </li>

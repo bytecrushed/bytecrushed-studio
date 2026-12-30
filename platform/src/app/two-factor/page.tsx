@@ -11,7 +11,7 @@ import { twoFactor } from '@/lib/auth-client';
 function TwoFactorForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next') || '/portal';
+  const nextPath = searchParams.get('next') || '/workspace';
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
 

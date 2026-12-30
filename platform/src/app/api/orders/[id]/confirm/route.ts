@@ -13,7 +13,7 @@ export async function GET(
   const sessionId = url.searchParams.get('session_id');
   const source = url.searchParams.get('source') === 'portal' ? 'portal' : 'public';
   const baseUrl = getAppBaseUrl();
-  const redirectBase = source === 'portal' ? `${baseUrl}/portal` : `${baseUrl}/start`;
+  const redirectBase = source === 'portal' ? `${baseUrl}/workspace` : `${baseUrl}/start`;
 
   try {
     const db = getDb();
@@ -39,7 +39,7 @@ export async function GET(
     provisionSiteFromOrder({ orderId: id, shareWithCustomer: false });
     const target =
       source === 'portal'
-        ? `${baseUrl}/portal?order=${encodeURIComponent(id)}`
+        ? `${baseUrl}/workspace?order=${encodeURIComponent(id)}`
         : `${baseUrl}/start?checkout=success&ref=${encodeURIComponent(id)}`;
 
     return NextResponse.redirect(target);

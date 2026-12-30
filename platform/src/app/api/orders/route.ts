@@ -141,7 +141,7 @@ export async function POST(request: Request) {
     // Direct Payment flow: live Stripe Checkout if configured, else Groundwork Test Payment + auto pre-generation
     const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
     const baseUrl = getAppBaseUrl();
-    const returnBase = data.source === 'portal' ? `${baseUrl}/portal/new` : `${baseUrl}/start`;
+    const returnBase = data.source === 'portal' ? `${baseUrl}/workspace/new` : `${baseUrl}/start`;
 
     if (stripeKey) {
       const stripe = new Stripe(stripeKey);

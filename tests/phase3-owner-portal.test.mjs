@@ -85,7 +85,7 @@ test('Phase 3 E2E: Owner Portal 2.0 PWA, content-only live editing, granular sta
     const manifestRes = await fetch(`${baseUrl}/manifest.webmanifest`);
     assert.equal(manifestRes.status, 200);
     const manifest = await manifestRes.json();
-    assert.equal(manifest.start_url, '/portal');
+    assert.equal(manifest.start_url, '/workspace');
     assert.equal(manifest.display, 'standalone');
 
     const swRes = await fetch(`${baseUrl}/sw.js`);
@@ -137,8 +137,8 @@ test('Phase 3 E2E: Owner Portal 2.0 PWA, content-only live editing, granular sta
     });
     assert.equal(claimOk.status, 200);
 
-    // 4. Owner loads /portal/alder-coffee & overview API
-    const portalHtmlRes = await fetch(`${baseUrl}/portal/alder-coffee`, { headers: { Cookie: ownerCookie } });
+    // 4. Owner loads /workspace/alder-coffee & overview API
+    const portalHtmlRes = await fetch(`${baseUrl}/workspace/alder-coffee`, { headers: { Cookie: ownerCookie } });
     assert.equal(portalHtmlRes.status, 200);
     assert.ok((await portalHtmlRes.text()).includes('Alder Coffee Co'));
 

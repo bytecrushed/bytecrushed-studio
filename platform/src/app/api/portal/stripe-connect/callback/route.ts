@@ -81,5 +81,5 @@ export async function GET(request: Request) {
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'http://localhost:3000';
-  return NextResponse.redirect(`${appUrl}/portal/${encodeURIComponent(verified.slug)}?stripe=connected`);
+  return NextResponse.redirect(`${appUrl}/workspace/${encodeURIComponent(verified.slug)}?stripe=connected`);
 }

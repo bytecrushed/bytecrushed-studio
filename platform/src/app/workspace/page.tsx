@@ -5,7 +5,7 @@ import { syncGuestOrdersForUser } from '@/lib/orders';
 import { TwoFactorSetupCard } from '@/components/TwoFactorSetupCard';
 
 export default async function PortalHomePage() {
-  const user = await requireUser('/sign-in?next=/portal');
+  const user = await requireUser('/sign-in?next=/workspace');
   const userOrders = syncGuestOrdersForUser(user.id, user.email);
   const assignedSites = listUserSites(user.id, user.role === 'super_admin');
 
@@ -19,7 +19,7 @@ export default async function PortalHomePage() {
             Manage your bytecrushed websites, track builds in progress, and order new sites anytime.
           </p>
         </div>
-        <Link href="/portal/new" className="bc-btn-primary shrink-0">
+        <Link href="/workspace/new" className="bc-btn-primary shrink-0">
           <Plus className="h-4 w-4" />
           Order a New Website
         </Link>
@@ -49,7 +49,7 @@ export default async function PortalHomePage() {
                   as you complete checkout, your site links straight to your account automatically.
                 </p>
                 <div className="mt-6 flex justify-center gap-3">
-                  <Link href="/portal/new" className="bc-btn-primary">
+                  <Link href="/workspace/new" className="bc-btn-primary">
                     Build Your Website Quote
                     <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -89,7 +89,7 @@ export default async function PortalHomePage() {
                       >
                         Preview site
                       </Link>
-                      <Link href={`/portal/${site.slug}`} className="bc-btn-primary !px-4 !py-2 !text-xs">
+                      <Link href={`/workspace/${site.slug}`} className="bc-btn-primary !px-4 !py-2 !text-xs">
                         Open Workspace
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
@@ -145,7 +145,7 @@ export default async function PortalHomePage() {
 
                     {ord.isShared && ord.publicSiteSlug ? (
                       <Link
-                        href={`/portal/${ord.publicSiteSlug}`}
+                        href={`/workspace/${ord.publicSiteSlug}`}
                         className="bc-btn-outline !px-3.5 !py-2 !text-xs"
                       >
                         Manage Site

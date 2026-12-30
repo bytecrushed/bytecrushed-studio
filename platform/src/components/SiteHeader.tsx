@@ -26,7 +26,7 @@ export async function SiteHeader() {
                   Admin Studio
                 </Link>
               ) : null}
-              <Link href="/portal" className="bc-btn-primary !px-4 !py-2 !text-xs">
+              <Link href="/workspace" className="bc-btn-primary !px-4 !py-2 !text-xs">
                 Workspace
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>

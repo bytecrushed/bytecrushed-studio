@@ -128,7 +128,7 @@ export function HeaderNav({ isSignedIn }: { isSignedIn: boolean }) {
               >
                 {isSignedIn ? (
                   <Link
-                    href="/portal"
+                    href="/workspace"
                     onClick={() => setMobileOpen(false)}
                     className="bc-btn-primary w-full"
                   >

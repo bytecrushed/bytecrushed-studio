@@ -24,7 +24,7 @@ export async function POST(
     moduleId,
     title,
     body: message,
-    url: `/portal/${access.site.slug}`
+    url: `/workspace/${access.site.slug}`
   });
 
   return NextResponse.json({ ok: true, result });

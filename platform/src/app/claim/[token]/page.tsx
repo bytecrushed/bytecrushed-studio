@@ -40,7 +40,7 @@ export default async function ClaimPage({
           <h1 className="font-display text-3xl text-[var(--ink)]">Claim link unavailable</h1>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">{invalidReason}</p>
           <div className="mt-6 flex justify-center gap-3">
-            <Link href="/portal" className="bc-btn-primary">
+            <Link href="/workspace" className="bc-btn-primary">
               Open Workspace
             </Link>
             <Link href="/" className="bc-btn-outline">

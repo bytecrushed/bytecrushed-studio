@@ -77,7 +77,7 @@ export async function POST(
   if (action === 'open-billing-portal') {
     const portal = await createStripeBillingPortalSession({
       stripeCustomerId: access.site.stripeCustomerId,
-      returnUrl: `${appUrl}/portal/${access.site.slug}`
+      returnUrl: `${appUrl}/workspace/${access.site.slug}`
     });
     return NextResponse.json({ ok: true, ...portal });
   }

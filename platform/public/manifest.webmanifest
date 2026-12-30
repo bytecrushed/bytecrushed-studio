@@ -1,8 +1,8 @@
 {
-  "name": "bytecrushed studios — Client Portal",
+  "name": "bytecrushed workspace",
   "short_name": "bytecrushed",
-  "description": "Manage your bytecrushed studios website, orders, bookings, blog posts, and enquiries from your phone.",
-  "start_url": "/portal",
+  "description": "Manage your bytecrushed studios website, orders, bookings, blog posts, and enquiries.",
+  "start_url": "/workspace",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f7f7fb",

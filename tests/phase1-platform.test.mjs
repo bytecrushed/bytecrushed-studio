@@ -188,7 +188,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     const buyerCookie = extractCookieHeader(buyerSignUp);
     assert.ok(buyerCookie.includes('better-auth.session_token'));
 
-    const portalRes = await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } });
+    const portalRes = await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } });
     assert.equal(portalRes.status, 200);
     const portalHtml = await portalRes.text();
     assert.ok(portalHtml.includes('Claire Morgan'));
@@ -281,7 +281,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     const rawToken = claimUrl.split('/claim/')[1];
     assert.ok(rawToken && rawToken.length > 16);
 
-    // Buyer claims the site -> becomes owner and sees it in /portal
+    // Buyer claims the site -> becomes owner and sees it in /workspace
     const claimPost = await fetch(`${baseUrl}/api/claim/${encodeURIComponent(rawToken)}`, {
       method: 'POST',
       headers: { Cookie: buyerCookie }
@@ -295,7 +295,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     });
     assert.equal(claimReplay.status, 410);
 
-    const portalAfterClaim = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
+    const portalAfterClaim = await (await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } })).text();
     assert.ok(portalAfterClaim.includes('Morgan Bakery'));
     assert.ok(portalAfterClaim.includes('Full access'));
 
@@ -326,10 +326,10 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.equal(paidOrderOut.site, undefined);
     assert.equal(paidOrderOut.claimUrl, undefined);
 
-    const portalBeforeSend = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
+    const portalBeforeSend = await (await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } })).text();
     assert.ok(portalBeforeSend.includes('Harrogate Roasters'));
     assert.ok(portalBeforeSend.includes('In studio design'));
-    assert.ok(!portalBeforeSend.includes('/portal/harrogate-roasters'));
+    assert.ok(!portalBeforeSend.includes('/workspace/harrogate-roasters'));
 
     // Admin polishes internal draft, then explicitly clicks "Send to Customer"
     const adminShareRes = await fetch(
@@ -345,8 +345,8 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.equal(adminShareOut.site.status, 'staging');
     assert.equal(adminShareOut.linkedOwner, true);
 
-    const portalAfterSend = await (await fetch(`${baseUrl}/portal`, { headers: { Cookie: buyerCookie } })).text();
-    assert.ok(portalAfterSend.includes('/portal/harrogate-roasters'));
+    const portalAfterSend = await (await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } })).text();
+    assert.ok(portalAfterSend.includes('/workspace/harrogate-roasters'));
 
     // 8. Guest Reserve Order -> Super-Admin 1-click Create & Send generates claim link
     const guestOrderRes = await fetch(`${baseUrl}/api/orders`, {

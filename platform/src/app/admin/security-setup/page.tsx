@@ -20,7 +20,7 @@ export default async function AdminSecuritySetupPage() {
           <h1 className="font-display mt-3 text-3xl">Access Denied</h1>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">{guard.detail}</p>
           <div className="mt-6">
-            <Link href="/portal" className="bc-btn-outline">
+            <Link href="/workspace" className="bc-btn-outline">
               Return to Workspace
             </Link>
           </div>

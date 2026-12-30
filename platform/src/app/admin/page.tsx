@@ -39,7 +39,7 @@ export default async function AdminPage() {
             {guard.detail || 'You do not have permission to access bytecrushed studios Admin.'}
           </p>
           <div className="mt-6 flex justify-center gap-3">
-            <Link href="/portal" className="bc-btn-primary">
+            <Link href="/workspace" className="bc-btn-primary">
               Workspace
             </Link>
             <Link href="/" className="bc-btn-outline">
@@ -137,7 +137,7 @@ export default async function AdminPage() {
               {hasMasterKey ? 'Vault Key' : 'Dev Key'}
             </span>
             <Link
-              href="/portal"
+              href="/workspace"
               className="text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
             >
               Workspace

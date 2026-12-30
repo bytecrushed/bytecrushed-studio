@@ -19,7 +19,7 @@ export default async function PortalSitePage({
 
   if (!access.ok) {
     if (access.status === 401) {
-      redirect(`/sign-in?next=/portal/${encodeURIComponent(slug)}`);
+      redirect(`/sign-in?next=/workspace/${encodeURIComponent(slug)}`);
     }
     if (access.status === 404) {
       notFound();
@@ -30,7 +30,7 @@ export default async function PortalSitePage({
           <ShieldAlert className="mx-auto h-8 w-8 text-[var(--danger)]" />
           <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">Access Restricted</h1>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">{access.error}</p>
-          <Link href="/portal" className="bc-btn-primary mt-6 inline-flex">
+          <Link href="/workspace" className="bc-btn-primary mt-6 inline-flex">
             Back to Your Websites
           </Link>
         </div>

@@ -15,6 +15,20 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true
   },
+  async redirects() {
+    return [
+      {
+        source: '/portal',
+        destination: '/workspace',
+        permanent: true
+      },
+      {
+        source: '/portal/:path*',
+        destination: '/workspace/:path*',
+        permanent: true
+      }
+    ];
+  },
   experimental: {
     optimizePackageImports: [
       'lucide-react',

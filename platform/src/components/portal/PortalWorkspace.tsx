@@ -126,7 +126,7 @@ export function PortalWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs text-[var(--ink-subtle)]">
-            <Link href="/portal" className="hover:text-[var(--ink)]">
+            <Link href="/workspace" className="hover:text-[var(--ink)]">
               All Websites
             </Link>
             <span>/</span>

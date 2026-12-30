@@ -4,14 +4,14 @@ import { requireUser } from '@/lib/guards';
 import { ProjectOrderWizard } from '@/components/ProjectOrderWizard';
 
 export default async function PortalNewSitePage() {
-  const user = await requireUser('/sign-in?next=/portal/new');
+  const user = await requireUser('/sign-in?next=/workspace/new');
   const stripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
 
   return (
     <div className="space-y-8">
       <div>
         <Link
-          href="/portal"
+          href="/workspace"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />

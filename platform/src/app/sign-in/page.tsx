@@ -11,7 +11,7 @@ import { signIn } from '@/lib/auth-client';
 function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next') || '/portal';
+  const nextPath = searchParams.get('next') || '/workspace';
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -90,7 +90,7 @@ function SignInForm() {
         <p className="mt-6 border-t border-[var(--border)] pt-5 text-center text-xs text-[var(--ink-muted)]">
           New to bytecrushed?{' '}
           <Link
-            href={`/sign-up${nextPath !== '/portal' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
+            href={`/sign-up${nextPath !== '/workspace' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
             className="font-medium text-[var(--ink)] hover:text-[var(--accent-text)]"
           >
             Create an account

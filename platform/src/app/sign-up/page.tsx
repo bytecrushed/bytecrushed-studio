@@ -11,7 +11,7 @@ import { signUp } from '@/lib/auth-client';
 function SignUpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next') || '/portal';
+  const nextPath = searchParams.get('next') || '/workspace';
   const [name, setName] = useState('');
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
@@ -100,7 +100,7 @@ function SignUpForm() {
         <p className="mt-6 border-t border-[var(--border)] pt-5 text-center text-xs text-[var(--ink-muted)]">
           Already have an account?{' '}
           <Link
-            href={`/sign-in${nextPath !== '/portal' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
+            href={`/sign-in${nextPath !== '/workspace' ? `?next=${encodeURIComponent(nextPath)}` : ''}`}
             className="font-medium text-[var(--ink)] hover:text-[var(--accent-text)]"
           >
             Sign in

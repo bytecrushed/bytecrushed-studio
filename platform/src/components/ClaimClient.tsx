@@ -31,7 +31,7 @@ export function ClaimClient({ token, signedInEmail, claim }: ClaimProps) {
       setDone(true);
       toast.success(`${claim.site.name} is now connected to your account!`);
       setTimeout(() => {
-        router.push('/portal');
+        router.push('/workspace');
         router.refresh();
       }, 900);
     } catch (err) {

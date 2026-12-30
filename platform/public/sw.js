@@ -8,9 +8,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'bytecrushed Portal',
+    title: 'bytecrushed workspace',
     body: 'You have a new site update.',
-    url: '/portal'
+    url: '/workspace'
   };
   try {
     if (event.data) {
@@ -25,18 +25,18 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/icon-192.svg',
       badge: '/icon-192.svg',
-      data: { url: payload.url || '/portal' }
+      data: { url: payload.url || '/workspace' }
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || '/portal';
+  const targetUrl = event.notification?.data?.url || '/workspace';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ('focus' in client && client.url.includes('/portal')) {
+        if ('focus' in client && client.url.includes('/workspace')) {
           client.navigate(targetUrl);
           return client.focus();
         }
