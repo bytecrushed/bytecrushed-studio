@@ -80,7 +80,14 @@ declare module '@bytecrushed/cloudflare' {
   export function putTunnelConfiguration(ingress: any[], opts?: any): Promise<any>;
   export function createCloudflareZone(domain: string, opts?: any): Promise<any>;
   export function checkNameserverDelegation(zoneId: string, opts?: any): Promise<any>;
+  export function listZoneDnsRecords(zoneId: string, opts?: any): Promise<Array<any>>;
+  export function deleteDnsRecord(zoneId: string, recordId: string, opts?: any): Promise<any>;
   export function upsertDnsRecord(zoneId: string, record: any, opts?: any): Promise<any>;
+  export function discoverExternalDnsRecords(domain: string, opts?: any): Promise<any>;
+  export function snapshotAndImportExternalDns(params: any, opts?: any): Promise<{ snapshot: any; importedCount: number }>;
+  export function provisionEmailDomainDns(params: any, opts?: any): Promise<any>;
+  export function cutoverDomainMxToOpenSrs(params: any, opts?: any): Promise<any>;
+  export function revertDomainMxFromSnapshot(params: any, opts?: any): Promise<any>;
   export function provisionSiteEdgeSecurity(params: any, opts?: any): Promise<any>;
   export function provisionTurnstileWidget(params: any, opts?: any): Promise<any>;
   export function provisionWebAnalyticsBeacon(params: any, opts?: any): Promise<any>;
@@ -92,4 +99,38 @@ declare module '@bytecrushed/cloudflare' {
   export function uploadObjectToR2(params: any): Promise<any>;
   export function downloadObjectFromR2(params: any): Promise<Buffer>;
   export function uploadOffsiteSiteBackup(params: any): Promise<any>;
+}
+
+declare module '@bytecrushed/email-hosting' {
+  export const EMAIL_STORAGE_TIERS: Record<'standard' | 'pro', { id: 'standard' | 'pro'; name: string; quotaMb: number; monthlyGbp: number }>;
+  export function normalizeDomain(domain: string): string;
+  export function normalizeCluster(cluster?: string): 'a' | 'b';
+  export function getOpenSrsClusterConfig(cluster?: string, domain?: string): {
+    cluster: 'a' | 'b';
+    mxHost: string;
+    mxPriority: number;
+    mailCname: string;
+    imapHost: string;
+    imapPort: number;
+    smtpHost: string;
+    smtpPort: number;
+    spfInclude: string;
+    apiBase: string;
+    webmailHost: string;
+  };
+  export function detectEmailProviderFromMx(mxRecords: Array<any>): string;
+  export function generateDkimKeyPair(selector?: string): {
+    selector: string;
+    privateKeyPem: string;
+    publicKeyBase64: string;
+    dnsName: string;
+    txtValue: string;
+  };
+  export function generateAppleMobileconfig(params: any): string;
+  export function generateAutoconfigXml(params: any): string;
+  export function isEmailProviderLiveConfigured(env?: any): boolean;
+  export function createOpenSrsProvider(config?: any): any;
+  export function createSimulatedEmailProvider(opts?: any): any;
+  export function resetSimulatedEmailState(): void;
+  export function getEmailProvider(env?: any, opts?: any): any;
 }

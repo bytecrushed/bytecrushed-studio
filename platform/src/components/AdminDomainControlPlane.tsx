@@ -196,7 +196,7 @@ export function AdminDomainControlPlane({
                   <div className="flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-2.5 text-[11px]">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink)]">
                       <MailCheck className="h-3 w-3 text-[var(--success)]" />
-                      Resend
+                      Resend (send.*)
                     </span>
                     <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink)]">
                       Turnstile
@@ -204,11 +204,78 @@ export function AdminDomainControlPlane({
                     <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink)]">
                       Analytics
                     </span>
-                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--ink-muted)]">
-                      MX safe
+                    <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-[var(--accent-text)]">
+                      Email: {data?.emailDomain?.status || (domain.externalMxOverride ? 'external_override' : 'pending')}
                     </span>
                   </div>
                 ) : null}
+
+                {/* Super-Admin Rare Exception & Rollback Controls */}
+                <details className="border-t border-[var(--border)] pt-2.5 text-xs">
+                  <summary className="cursor-pointer font-mono-label text-[10px] text-[var(--ink-subtle)] hover:text-[var(--ink)]">
+                    Advanced Email Controls (Super-Admin)
+                  </summary>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          const res = await fetch('/api/admin/email', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              action: 'set-external-mx-override',
+                              slug,
+                              enabled: !domain.externalMxOverride
+                            })
+                          });
+                          const out = await res.json();
+                          if (!res.ok) throw new Error(out.error || 'Failed');
+                          toast.success(`External MX override ${out.externalMxOverride ? 'enabled' : 'disabled'}`);
+                          await refresh();
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : 'Failed');
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="bc-btn-outline !px-2.5 !py-1 !text-[11px]"
+                    >
+                      {domain.externalMxOverride ? 'Disable External MX Override' : 'Preserve External MX Override'}
+                    </button>
+
+                    {data?.emailDomain?.mxCutoverAt ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          try {
+                            const res = await fetch('/api/admin/email', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ action: 'revert-mx', slug })
+                            });
+                            const out = await res.json();
+                            if (!res.ok) throw new Error(out.error || 'Revert failed');
+                            toast.warning(out.warning || 'MX records reverted to snapshot.');
+                            await refresh();
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : 'Revert failed');
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                        className="bc-btn-outline !px-2.5 !py-1 !text-[11px] text-amber-700 dark:text-amber-300"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Revert MX to Snapshot
+                      </button>
+                    ) : null}
+                  </div>
+                </details>
               </div>
             ) : null}
           </div>

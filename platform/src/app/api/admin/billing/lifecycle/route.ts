@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { evaluateBillingGraceLifecycle } from '@/lib/billing';
+import { restoreSiteMailboxes } from '@/lib/email-hosting';
 import { checkSuperAdminAccess } from '@/lib/guards';
 
 export async function POST(request: Request) {
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
       .set({ status: 'active', pastDueSince: null, updatedAt: now })
       .where(eq(sites.id, site.id))
       .run();
+    await restoreSiteMailboxes(site.id);
     recordAuditLog({ actorUserId: guard.user.id, siteId: site.id, action: 'admin.billing.restored_active' });
     return NextResponse.json({ ok: true, status: 'active' });
   }

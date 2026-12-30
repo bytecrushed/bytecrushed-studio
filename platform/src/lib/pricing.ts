@@ -2,6 +2,31 @@ export const BASE_BUILD_GBP = 149;
 export const BASE_MONTHLY_GBP = 49;
 export const BASE_BUYOUT_GBP = 395;
 
+export const EMAIL_STANDARD_MONTHLY_GBP = 4;
+export const EMAIL_PRO_MONTHLY_GBP = 8;
+
+export type EmailTierId = 'standard' | 'pro';
+
+export const EMAIL_TIERS: Record<
+  EmailTierId,
+  { id: EmailTierId; name: string; storageLabel: string; quotaMb: number; monthlyGbp: number }
+> = {
+  standard: {
+    id: 'standard',
+    name: 'Standard Mailbox',
+    storageLabel: '10 GB',
+    quotaMb: 10240,
+    monthlyGbp: EMAIL_STANDARD_MONTHLY_GBP
+  },
+  pro: {
+    id: 'pro',
+    name: 'Pro Mailbox',
+    storageLabel: '50 GB',
+    quotaMb: 51200,
+    monthlyGbp: EMAIL_PRO_MONTHLY_GBP
+  }
+};
+
 export type AddonModuleId = 'store' | 'booking' | 'events' | 'blog' | 'jobs';
 export type IndustryId = 'trade' | 'shop' | 'salon' | 'cafe' | 'agency';
 
@@ -186,6 +211,9 @@ export interface QuoteBreakdown {
   baseMonthlyGbp: number;
   addonsBuildGbp: number;
   addonsMonthlyGbp: number;
+  emailSeatsStandard: number;
+  emailSeatsPro: number;
+  emailMonthlyGbp: number;
   buildPriceGbp: number;
   monthlyPriceGbp: number;
   firstMonthGbp: number;
@@ -205,11 +233,15 @@ export interface PricingConfig {
 export function calculateQuote({
   selectedModules = [],
   customRequest = '',
-  pricing
+  pricing,
+  emailSeatsStandard = 0,
+  emailSeatsPro = 0
 }: {
   selectedModules?: string[];
   customRequest?: string;
   pricing?: PricingConfig;
+  emailSeatsStandard?: number;
+  emailSeatsPro?: number;
 }): QuoteBreakdown {
   const baseBuildGbp = pricing?.baseBuildGbp ?? BASE_BUILD_GBP;
   const baseMonthlyGbp = pricing?.baseMonthlyGbp ?? BASE_MONTHLY_GBP;
@@ -222,8 +254,12 @@ export function calculateQuote({
   const addonsMonthlyGbp = selectedAddons.reduce((sum, m) => sum + m.monthlyGbp, 0);
   const addonsBuyoutGbp = selectedAddons.reduce((sum, m) => sum + m.buyoutGbp, 0);
 
+  const safeStd = Math.max(0, Math.floor(Number(emailSeatsStandard) || 0));
+  const safePro = Math.max(0, Math.floor(Number(emailSeatsPro) || 0));
+  const emailMonthlyGbp = safeStd * EMAIL_STANDARD_MONTHLY_GBP + safePro * EMAIL_PRO_MONTHLY_GBP;
+
   const buildPriceGbp = baseBuildGbp + addonsBuildGbp;
-  const monthlyPriceGbp = baseMonthlyGbp + addonsMonthlyGbp;
+  const monthlyPriceGbp = baseMonthlyGbp + addonsMonthlyGbp + emailMonthlyGbp;
   const firstMonthGbp = monthlyPriceGbp;
   const dueTodayGbp = buildPriceGbp + firstMonthGbp;
   const buyoutPriceGbp = baseBuyoutGbp + addonsBuyoutGbp;
@@ -245,6 +281,9 @@ export function calculateQuote({
     baseMonthlyGbp,
     addonsBuildGbp,
     addonsMonthlyGbp,
+    emailSeatsStandard: safeStd,
+    emailSeatsPro: safePro,
+    emailMonthlyGbp,
     buildPriceGbp,
     monthlyPriceGbp,
     firstMonthGbp,

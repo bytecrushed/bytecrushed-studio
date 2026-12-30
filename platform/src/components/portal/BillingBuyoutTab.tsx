@@ -18,6 +18,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [buyoutConfirmOpen, setBuyoutConfirmOpen] = useState(false);
+  const [keepEmailOnBuyout, setKeepEmailOnBuyout] = useState(false);
   const [buyoutResult, setBuyoutResult] = useState<{
     buyoutDownloadUrl: string;
     buyoutGraceEndsAt: string;
@@ -31,6 +32,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
   });
 
   const billing = data?.billing || {};
+  const emailBilling = billing?.email || null;
   const analytics = data?.analytics || {};
 
   async function runBillingAction(payload: Record<string, any>) {
@@ -70,7 +72,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
 
   async function handleConfirmBuyout() {
     setBuyoutConfirmOpen(false);
-    const out = await runBillingAction({ action: 'complete-buyout' });
+    const out = await runBillingAction({ action: 'complete-buyout', keepEmail: keepEmailOnBuyout });
     if (out?.buyoutDownloadUrl) {
       setBuyoutResult(out);
       toast.success('Full-code standalone buyout zip generated! Workspace access has closed cleanly.');
@@ -90,7 +92,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </strong>
             <p className="mt-1">
               {billing.status === 'suspended'
-                ? 'Workspace edits are paused and visitors see a polite holding page until payment is updated.'
+                ? 'Workspace edits are paused and visitors see a polite holding page until payment is updated. Inbound business email continues flowing during the 30-day retention window.'
                 : `Your website stays live during the 14-day grace period (ends ${billing.graceEndsAt ? new Date(billing.graceEndsAt).toLocaleDateString('en-GB') : 'soon'}). Update your card to prevent interruption.`}
             </p>
           </div>
@@ -107,11 +109,19 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </div>
             <h3 className="mt-1 text-lg font-semibold text-[var(--ink)]">
               {billing.planName || 'Essential Managed Care'} — £{billing.monthlyGbp || 49}/month
+              {emailBilling && emailBilling.emailMonthlyGbp > 0
+                ? ` + £${emailBilling.emailMonthlyGbp}/mo email`
+                : ''}
             </h3>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Status: <span className="font-mono-label text-[var(--ink)]">{billing.status || 'active'}</span>{' '}
               · Includes always-on hosting, Cloudflare SSL, 30-day R2 backups, and bytecrushed workspace updates.
             </p>
+            {emailBilling ? (
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                Business Email ({emailBilling.domain}): {emailBilling.standardSeats} Standard · {emailBilling.proSeats} Pro (£{emailBilling.emailMonthlyGbp}/mo)
+              </p>
+            ) : null}
           </div>
 
           {isOwner ? (
@@ -185,6 +195,20 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             site stays online for a <strong>14-day migration grace period</strong>.
           </p>
 
+          {emailBilling ? (
+            <label className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-xs text-[var(--ink-muted)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={keepEmailOnBuyout}
+                onChange={(e) => setKeepEmailOnBuyout(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                <strong className="text-[var(--ink)]">Keep bytecrushed Business Email active</strong> (£{emailBilling.emailMonthlyGbp}/mo recurring subscription). Leave unchecked to migrate your mailboxes off within a 30-day email grace window.
+              </span>
+            </label>
+          ) : null}
+
           {buyoutResult ? (
             <div className="rounded-xl border border-emerald-600/25 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-500/10 p-4 space-y-3 text-xs">
               <div className="font-semibold text-emerald-700 dark:text-emerald-300">
@@ -217,7 +241,13 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
         open={buyoutConfirmOpen}
         onOpenChange={setBuyoutConfirmOpen}
         title="Complete One-Click Full-Code Buyout?"
-        description="This generates your standalone Next.js zip with all images localised, closes bytecrushed workspace editing access immediately, and starts your 14-day live hosting migration grace period."
+        description={
+          emailBilling
+            ? keepEmailOnBuyout
+              ? 'This generates your standalone Next.js zip, closes workspace editing immediately, starts a 14-day website grace period, and keeps your Business Email subscription active.'
+              : 'This generates your standalone Next.js zip, closes workspace editing immediately, starts a 14-day website grace period, and starts a 30-day email migration grace period.'
+            : 'This generates your standalone Next.js zip with all images localised, closes bytecrushed workspace editing access immediately, and starts your 14-day live hosting migration grace period.'
+        }
         confirmLabel="Confirm Buyout & Generate ZIP"
         destructive={false}
         onConfirm={handleConfirmBuyout}

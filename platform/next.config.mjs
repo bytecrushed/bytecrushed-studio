@@ -5,6 +5,7 @@ const nextConfig = {
     'better-sqlite3',
     'web-push',
     '@bytecrushed/cloudflare',
+    '@bytecrushed/email-hosting',
     '@bytecrushed/site-db',
     '@bytecrushed/generator',
     '@bytecrushed/hosting'

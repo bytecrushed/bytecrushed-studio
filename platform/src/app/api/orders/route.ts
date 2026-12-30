@@ -18,6 +18,9 @@ const createOrderSchema = z.object({
   presetId: z.string().trim().min(2).max(60).default('swiss-minimal'),
   brandColor: z.string().trim().max(20).optional().default(''),
   domainPreference: z.string().trim().max(180).optional().default(''),
+  emailSeatsStandard: z.number().int().min(0).max(200).optional().default(0),
+  emailSeatsPro: z.number().int().min(0).max(200).optional().default(0),
+  currentEmailProvider: z.string().trim().max(60).optional().default(''),
   customerName: z.string().trim().min(2, 'Please enter your name').max(120),
   customerEmail: z.string().trim().email('Please enter a valid email address'),
   customerPhone: z.string().trim().max(40).optional().default(''),
@@ -50,7 +53,9 @@ export async function POST(request: Request) {
     const quote = calculateQuote({
       selectedModules: data.selectedModules,
       customRequest: data.customRequest,
-      pricing: getEffectivePricing()
+      pricing: getEffectivePricing(),
+      emailSeatsStandard: data.emailSeatsStandard,
+      emailSeatsPro: data.emailSeatsPro
     });
 
     const db = getDb();
@@ -88,6 +93,9 @@ export async function POST(request: Request) {
         presetId: data.presetId,
         brandColor: data.brandColor,
         domainPreference: data.domainPreference,
+        emailSeatsStandard: quote.emailSeatsStandard,
+        emailSeatsPro: quote.emailSeatsPro,
+        currentEmailProvider: data.currentEmailProvider,
         businessSummary: data.businessSummary,
         selectedModulesJson: JSON.stringify(data.selectedModules),
         customRequest: data.customRequest,
@@ -154,6 +162,7 @@ export async function POST(request: Request) {
 
     if (stripeKey) {
       const stripe = new Stripe(stripeKey);
+      const baseCareMonthlyGbp = quote.baseMonthlyGbp + quote.addonsMonthlyGbp;
       const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
         {
           quantity: 1,
@@ -173,17 +182,58 @@ export async function POST(request: Request) {
           quantity: 1,
           price_data: {
             currency: 'gbp',
-            unit_amount: quote.firstMonthGbp * 100,
+            unit_amount: baseCareMonthlyGbp * 100,
+            recurring: { interval: 'month' },
             product_data: {
-              name: `Month 1 Care & Workspace (${quote.planLabel})`,
-              description: `First month of managed UK hosting, care & bytecrushed workspace (£${quote.monthlyPriceGbp}/mo ongoing)`
+              name: `Managed Care & Workspace (${quote.planLabel})`,
+              description: `Managed UK hosting, security, backups & bytecrushed workspace (£${baseCareMonthlyGbp}/mo)`
             }
           }
         }
       ];
 
+      if (quote.emailSeatsStandard > 0) {
+        const stdPriceId = process.env.STRIPE_EMAIL_STANDARD_PRICE_ID?.trim();
+        lineItems.push(
+          stdPriceId
+            ? { price: stdPriceId, quantity: quote.emailSeatsStandard }
+            : {
+                quantity: quote.emailSeatsStandard,
+                price_data: {
+                  currency: 'gbp',
+                  unit_amount: 400,
+                  recurring: { interval: 'month' },
+                  product_data: {
+                    name: 'Business Email — Standard (10 GB)',
+                    description: 'Managed IMAP/SMTP mailbox + branded webmail'
+                  }
+                }
+              }
+        );
+      }
+
+      if (quote.emailSeatsPro > 0) {
+        const proPriceId = process.env.STRIPE_EMAIL_PRO_PRICE_ID?.trim();
+        lineItems.push(
+          proPriceId
+            ? { price: proPriceId, quantity: quote.emailSeatsPro }
+            : {
+                quantity: quote.emailSeatsPro,
+                price_data: {
+                  currency: 'gbp',
+                  unit_amount: 800,
+                  recurring: { interval: 'month' },
+                  product_data: {
+                    name: 'Business Email — Pro (50 GB)',
+                    description: 'High-storage managed IMAP/SMTP mailbox + branded webmail'
+                  }
+                }
+              }
+        );
+      }
+
       const session = await stripe.checkout.sessions.create({
-        mode: 'payment',
+        mode: 'subscription',
         customer_email: normalizedEmail,
         line_items: lineItems,
         success_url: `${baseUrl}/api/orders/${encodeURIComponent(orderId)}/confirm?session_id={CHECKOUT_SESSION_ID}&source=${data.source}`,
@@ -191,7 +241,9 @@ export async function POST(request: Request) {
         metadata: {
           order_id: orderId,
           business_name: data.businessName,
-          plan_tier: quote.planTier
+          plan_tier: quote.planTier,
+          email_seats_standard: String(quote.emailSeatsStandard),
+          email_seats_pro: String(quote.emailSeatsPro)
         }
       });
 

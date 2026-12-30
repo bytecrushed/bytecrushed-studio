@@ -13,11 +13,13 @@ import {
   provisionSiteEdgeSecurity,
   provisionTurnstileWidget,
   provisionWebAnalyticsBeacon,
+  snapshotAndImportExternalDns,
   uploadOffsiteSiteBackup
 } from '@bytecrushed/cloudflare';
 import { openSiteDb } from '@bytecrushed/site-db';
-import { backups, getDb, siteDomains, siteSecrets, sites } from '@/db';
+import { backups, emailDomains, getDb, siteDomains, siteSecrets, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
+import { provisionEmailDomainForSite } from '@/lib/email-hosting';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { ensureSiteDbReady, revalidateHostedClientSite } from '@/lib/site-access';
 import { hashStagingPasscode } from '@/lib/staging';
@@ -53,6 +55,7 @@ export async function GET(
   }
 
   const domainRow = db.select().from(siteDomains).where(eq(siteDomains.siteId, site.id)).get() || null;
+  const emailDomainRow = db.select().from(emailDomains).where(eq(emailDomains.siteId, site.id)).get() || null;
   const offsiteBackups = db
     .select()
     .from(backups)
@@ -97,7 +100,21 @@ export async function GET(
           nsVerifiedAt: domainRow.nsVerifiedAt ? domainRow.nsVerifiedAt.toISOString() : null,
           resendDomainId: domainRow.resendDomainId,
           turnstileSiteKey: domainRow.turnstileSiteKey,
-          analyticsSiteTag: domainRow.analyticsSiteTag
+          analyticsSiteTag: domainRow.analyticsSiteTag,
+          externalMxOverride: Boolean(domainRow.externalMxOverride),
+          emailEnabled: Boolean(domainRow.emailEnabled)
+        }
+      : null,
+    emailDomain: emailDomainRow
+      ? {
+          id: emailDomainRow.id,
+          domain: emailDomainRow.domain,
+          status: emailDomainRow.status,
+          provider: emailDomainRow.provider,
+          cluster: emailDomainRow.cluster,
+          detectedProvider: emailDomainRow.detectedProvider,
+          mxCutoverAt: emailDomainRow.mxCutoverAt ? emailDomainRow.mxCutoverAt.toISOString() : null,
+          mxRevertedAt: emailDomainRow.mxRevertedAt ? emailDomainRow.mxRevertedAt.toISOString() : null
         }
       : null,
     offsiteBackups
@@ -163,8 +180,16 @@ export async function POST(
   if (action === 'create-zone') {
     const rawDomain = String(body?.domain || '').trim().toLowerCase();
     const zone = await createCloudflareZone(rawDomain, { env });
+    const { snapshot, importedCount } = await snapshotAndImportExternalDns(
+      { zoneId: zone.zoneId, domain: zone.domain },
+      { env, mockRecords: body?.mockDnsRecords }
+    ).catch(() => ({
+      snapshot: { domain: zone.domain, capturedAt: now.toISOString(), detectedProvider: 'none', mx: [], txt: [], a: [], aaaa: [], records: [] },
+      importedCount: 0
+    }));
 
     const existing = db.select().from(siteDomains).where(eq(siteDomains.siteId, site.id)).get();
+    let siteDomainId = existing?.id || `dom_${crypto.randomUUID()}`;
     if (existing) {
       db.update(siteDomains)
         .set({
@@ -179,7 +204,7 @@ export async function POST(
     } else {
       db.insert(siteDomains)
         .values({
-          id: `dom_${crypto.randomUUID()}`,
+          id: siteDomainId,
           siteId: site.id,
           zoneId: zone.zoneId,
           domain: zone.domain,
@@ -190,14 +215,54 @@ export async function POST(
         .run();
     }
 
+    const existingEmail = db.select().from(emailDomains).where(eq(emailDomains.siteId, site.id)).get();
+    const nextEmailStatus = existing?.externalMxOverride ? 'external_override' : existingEmail?.status || 'pending_dns';
+    if (existingEmail) {
+      db.update(emailDomains)
+        .set({
+          siteDomainId,
+          domain: zone.domain,
+          detectedProvider: snapshot.detectedProvider || 'none',
+          dnsSnapshotJson: JSON.stringify(snapshot),
+          status: nextEmailStatus,
+          updatedAt: now
+        })
+        .where(eq(emailDomains.id, existingEmail.id))
+        .run();
+    } else {
+      db.insert(emailDomains)
+        .values({
+          id: `emdom_${crypto.randomUUID()}`,
+          siteId: site.id,
+          siteDomainId,
+          domain: zone.domain,
+          status: nextEmailStatus,
+          detectedProvider: snapshot.detectedProvider || 'none',
+          dnsSnapshotJson: JSON.stringify(snapshot),
+          createdAt: now,
+          updatedAt: now
+        })
+        .run();
+    }
+
     recordAuditLog({
       actorUserId: guard.user.id,
       siteId: site.id,
       action: 'admin.cloudflare.zone_created',
-      metadata: { domain: zone.domain, zoneId: zone.zoneId, mode: zone.mode, emailRoutingSkipped: true }
+      metadata: {
+        domain: zone.domain,
+        zoneId: zone.zoneId,
+        mode: zone.mode,
+        emailRoutingSkipped: true,
+        dnsSnapshotImportedCount: importedCount,
+        detectedProvider: snapshot.detectedProvider
+      }
     });
 
-    return NextResponse.json({ ok: true, zone }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, zone, dnsSnapshot: snapshot, importedCount },
+      { status: 201 }
+    );
   }
 
   if (action === 'verify-and-provision') {
@@ -229,7 +294,7 @@ export async function POST(
       { env }
     );
 
-    // 2. Automate per-domain Resend verification (DKIM/SPF/DMARC in Cloudflare DNS without touching client root MX)
+    // 2. Automate per-domain Resend verification on send.<domain> (DKIM/SPF/DMARC without touching apex MX)
     const resend = await provisionResendDomainOnCloudflare(
       {
         zoneId: domainRow.zoneId,
@@ -237,6 +302,17 @@ export async function POST(
       },
       { env }
     );
+
+    // 2b. Stage ByteCrushed Business Email DNS (SPF/DKIM/DMARC/mail/webmail/autoconfig/autodiscover) unless external MX override is set
+    let emailDomain = null;
+    if (!domainRow.externalMxOverride) {
+      emailDomain = await provisionEmailDomainForSite({
+        siteId: site.id,
+        domain: domainRow.domain,
+        actorUserId: guard.user.id,
+        includeMx: false
+      });
+    }
 
     // 3. Auto-provision Cloudflare Turnstile widget & store secret key encrypted in AES-256-GCM vault
     const turnstile = await provisionTurnstileWidget(
@@ -301,6 +377,8 @@ export async function POST(
         domain: domainRow.domain,
         sslMode: edge.sslMode,
         emailRoutingSkipped: edge.emailRoutingSkipped,
+        emailDnsStaged: Boolean(emailDomain),
+        externalMxOverride: Boolean(domainRow.externalMxOverride),
         resendDomainId: resend.resendDomainId,
         turnstileSiteKey: turnstile.siteKey,
         analyticsSiteTag: analytics.beaconToken
@@ -312,6 +390,9 @@ export async function POST(
       verified: true,
       edge,
       resend,
+      emailDomain: emailDomain
+        ? { id: emailDomain.id, domain: emailDomain.domain, status: emailDomain.status }
+        : null,
       turnstile: { siteKey: turnstile.siteKey, mode: turnstile.mode },
       analytics
     });

@@ -5,6 +5,7 @@ import { getDb, siteMemberships, sites, user as userTable } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { sendPlatformEmail } from '@/lib/email';
 import { getSetting } from '@/lib/platform-settings';
+import { restoreSiteMailboxes } from '@/lib/email-hosting';
 
 function verifyStripeSig(rawBody: string, header: string, secret: string): boolean {
   if (!secret || !header) return false;
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
       .set({ status: 'active', pastDueSince: null, updatedAt: now })
       .where(eq(sites.id, site.id))
       .run();
+    await restoreSiteMailboxes(site.id);
     recordAuditLog({ siteId: site.id, action: 'billing.invoice.paid' });
   } else if (event.type === 'customer.subscription.deleted') {
     db.update(sites)

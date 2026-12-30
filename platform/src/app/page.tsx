@@ -53,7 +53,7 @@ export default function HomePage() {
     {
       icon: Globe,
       title: 'Domain & launch sorted',
-      body: 'Clean domain setup without interrupting your business email.'
+      body: 'Clean domain setup and seamless switch-over to managed bytecrushed business email.'
     },
     {
       icon: HardDriveDownload,

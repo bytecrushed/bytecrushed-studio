@@ -17,6 +17,7 @@
     "@bytecrushed/blocks": "*",
     "@bytecrushed/cloudflare": "*",
     "@bytecrushed/design-system": "*",
+    "@bytecrushed/email-hosting": "*",
     "@bytecrushed/generator": "*",
     "@bytecrushed/hosting": "*",
     "@bytecrushed/recipes": "*",

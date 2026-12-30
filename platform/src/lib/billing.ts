@@ -6,6 +6,14 @@ import { stopHostedSite } from '@bytecrushed/hosting';
 import { getDb, resolvePlatformDbPath, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { getBoolSetting, getNumberSetting, getSetting } from '@/lib/platform-settings';
+import {
+  EMAIL_GRACE_PERIOD_MS,
+  runEmailLifecycleTick,
+  suspendSiteMailboxesInboundOnly,
+  syncSiteEmailSeatsToStripe
+} from '@/lib/email-hosting';
+
+export { EMAIL_GRACE_PERIOD_MS, syncSiteEmailSeatsToStripe };
 
 export const GRACE_PERIOD_MS = 14 * 24 * 60 * 60 * 1000; // 14-day grace period
 
@@ -125,6 +133,7 @@ export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
           .set({ status: 'suspended', updatedAt: nowDate })
           .where(eq(sites.id, site.id))
           .run();
+        await suspendSiteMailboxesInboundOnly(site.id, nowMs);
         recordAuditLog({
           siteId: site.id,
           action: 'billing.grace_expired.suspended',
@@ -149,5 +158,29 @@ export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
     }
   }
 
-  return { suspendedSlugs, handedOffSlugs };
+  const emailLifecycle = await runEmailLifecycleTick(nowMs);
+
+  return {
+    suspendedSlugs,
+    handedOffSlugs,
+    ...emailLifecycle
+  };
+}
+
+const globalForScheduler = globalThis as unknown as {
+  __bcLifecycleTimer?: ReturnType<typeof setInterval>;
+};
+
+export function ensureLifecycleSchedulerStarted(intervalMs = 15 * 60 * 1000) {
+  if (process.env.NODE_ENV === 'test' || process.env.DISABLE_LIFECYCLE_SCHEDULER === 'true') {
+    return;
+  }
+  if (globalForScheduler.__bcLifecycleTimer) return;
+  const timer = setInterval(() => {
+    evaluateBillingGraceLifecycle().catch((err) => {
+      console.error('[bytecrushed lifecycle scheduler] error:', err);
+    });
+  }, intervalMs);
+  if (typeof timer.unref === 'function') timer.unref();
+  globalForScheduler.__bcLifecycleTimer = timer;
 }

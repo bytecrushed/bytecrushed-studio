@@ -11,6 +11,7 @@
     "packages/recipes",
     "packages/site-db",
     "core/cloudflare",
+    "core/email-hosting",
     "core/generator",
     "core/hosting"
   ],

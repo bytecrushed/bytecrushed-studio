@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Check, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Mail, Sparkles } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import {
@@ -9,6 +9,12 @@ import {
   StaggerItem
 } from '@/components/motion/MotionPrimitives';
 import {
+  ADDON_MODULES,
+  BASE_BUILD_GBP,
+  BASE_BUYOUT_GBP,
+  BASE_MONTHLY_GBP,
+  EMAIL_PRO_MONTHLY_GBP,
+  EMAIL_STANDARD_MONTHLY_GBP,
   INCLUDED_ESSENTIALS
 } from '@/lib/pricing';
 import { MaintenanceScreen } from '@/components/MaintenanceScreen';
@@ -214,6 +220,44 @@ export default function PricingPage() {
                 </div>
               </StaggerItem>
             </StaggerGrid>
+
+            {/* Business Email Add-on Strip */}
+            <Reveal delay={0.05}>
+              <div className="bc-surface mt-6 rounded-3xl p-8">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="max-w-2xl">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]">
+                      <Mail className="h-4 w-4" />
+                      <span>Business Email Hosting</span>
+                    </div>
+                    <h2 className="mt-2 text-xl font-semibold text-[var(--ink)]">
+                      Professional mailboxes on your domain — with zero-downtime switch-over.
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                      Full IMAP/SMTP mailboxes, branded webmail at <code>webmail.bytecrushed.com</code>, free aliases
+                      &amp; forwarders, Apple/Outlook setup profiles, and automated IMAP migration from Google Workspace,
+                      Microsoft 365, or cPanel.
+                    </p>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-5 py-4 text-center">
+                      <p className="text-xs font-semibold text-[var(--ink)]">Standard (10 GB)</p>
+                      <p className="font-display mt-1 text-3xl text-[var(--ink)] tabular-nums">
+                        {`£${EMAIL_STANDARD_MONTHLY_GBP}`}
+                      </p>
+                      <p className="text-[11px] text-[var(--ink-subtle)]">per mailbox / month</p>
+                    </div>
+                    <div className="rounded-2xl border border-[var(--accent-text)]/30 bg-[var(--accent-soft)]/50 px-5 py-4 text-center">
+                      <p className="text-xs font-semibold text-[var(--ink)]">Pro (50 GB)</p>
+                      <p className="font-display mt-1 text-3xl text-[var(--ink)] tabular-nums">
+                        {`£${EMAIL_PRO_MONTHLY_GBP}`}
+                      </p>
+                      <p className="text-[11px] text-[var(--ink-subtle)]">per mailbox / month</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
 
             {/* Ownership Strip */}
             <Reveal delay={0.08}>

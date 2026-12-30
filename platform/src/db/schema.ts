@@ -145,6 +145,8 @@ export const siteDomains = sqliteTable(
     resendDomainId: text('resend_domain_id'),
     turnstileSiteKey: text('turnstile_site_key'),
     analyticsSiteTag: text('analytics_site_tag'),
+    externalMxOverride: integer('external_mx_override', { mode: 'boolean' }).notNull().default(false),
+    emailEnabled: integer('email_enabled', { mode: 'boolean' }).notNull().default(false),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
@@ -220,6 +222,9 @@ export const projectOrders = sqliteTable(
     presetId: text('preset_id').notNull().default('swiss-minimal'),
     brandColor: text('brand_color').notNull().default(''),
     domainPreference: text('domain_preference').notNull().default(''),
+    emailSeatsStandard: integer('email_seats_standard').notNull().default(0),
+    emailSeatsPro: integer('email_seats_pro').notNull().default(0),
+    currentEmailProvider: text('current_email_provider').notNull().default(''),
     businessSummary: text('business_summary').notNull().default(''),
     selectedModulesJson: text('selected_modules_json').notNull().default('[]'),
     customRequest: text('custom_request').notNull().default(''),
@@ -320,4 +325,126 @@ export const studioMessages = sqliteTable(
   ]
 );
 
+// --- Business Email Hosting Tables ---
 
+export const emailDomains = sqliteTable(
+  'email_domains',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    siteDomainId: text('site_domain_id').references(() => siteDomains.id, { onDelete: 'set null' }),
+    domain: text('domain').notNull().unique(),
+    provider: text('provider').notNull().default('simulated'), // 'opensrs' | 'simulated'
+    providerDomainId: text('provider_domain_id'),
+    cluster: text('cluster').notNull().default('a'), // 'a' | 'b'
+    status: text('status').notNull().default('pending_dns'),
+    // pending_dns | dns_staged | migrating | active | reverted | external_override | suspended | grace_buyout | closed
+    dkimSelector: text('dkim_selector').notNull().default('bcmail'),
+    dkimPublicTxt: text('dkim_public_txt'),
+    webmailUrl: text('webmail_url').notNull().default('https://webmail.bytecrushed.com'),
+    detectedProvider: text('detected_provider').notNull().default('none'),
+    dnsSnapshotJson: text('dns_snapshot_json').notNull().default('{}'),
+    mxCutoverAt: integer('mx_cutover_at', { mode: 'timestamp_ms' }),
+    mxRevertedAt: integer('mx_reverted_at', { mode: 'timestamp_ms' }),
+    emailGraceEndsAt: integer('email_grace_ends_at', { mode: 'timestamp_ms' }),
+    buyoutKeepEmail: integer('buyout_keep_email', { mode: 'boolean' }).notNull().default(false),
+    stripeEmailItemStandardId: text('stripe_email_item_standard_id'),
+    stripeEmailItemProId: text('stripe_email_item_pro_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [
+    index('idx_email_domains_site').on(table.siteId),
+    index('idx_email_domains_status').on(table.status)
+  ]
+);
+
+export const mailboxes = sqliteTable(
+  'mailboxes',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    emailDomainId: text('email_domain_id')
+      .notNull()
+      .references(() => emailDomains.id, { onDelete: 'cascade' }),
+    localPart: text('local_part').notNull(),
+    email: text('email').notNull().unique(),
+    displayName: text('display_name').notNull().default(''),
+    tier: text('tier').notNull().default('standard'), // 'standard' | 'pro'
+    quotaMb: integer('quota_mb').notNull().default(10240),
+    status: text('status').notNull().default('active'), // 'active' | 'suspended_inbound_only' | 'deleted'
+    suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
+    graceDeletesAt: integer('grace_deletes_at', { mode: 'timestamp_ms' }),
+    stripeSubscriptionItemId: text('stripe_subscription_item_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [
+    index('idx_mailboxes_site').on(table.siteId),
+    index('idx_mailboxes_domain').on(table.emailDomainId),
+    index('idx_mailboxes_status').on(table.status)
+  ]
+);
+
+export const emailAliases = sqliteTable(
+  'email_aliases',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    emailDomainId: text('email_domain_id')
+      .notNull()
+      .references(() => emailDomains.id, { onDelete: 'cascade' }),
+    sourceLocalPart: text('source_local_part').notNull(),
+    sourceEmail: text('source_email').notNull().unique(),
+    targetsJson: text('targets_json').notNull().default('[]'),
+    isCatchAll: integer('is_catch_all', { mode: 'boolean' }).notNull().default(false),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [
+    index('idx_email_aliases_site').on(table.siteId),
+    index('idx_email_aliases_domain').on(table.emailDomainId)
+  ]
+);
+
+export const emailMigrations = sqliteTable(
+  'email_migrations',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    emailDomainId: text('email_domain_id')
+      .notNull()
+      .references(() => emailDomains.id, { onDelete: 'cascade' }),
+    mailboxId: text('mailbox_id').references(() => mailboxes.id, { onDelete: 'set null' }),
+    sourceProvider: text('source_provider').notNull().default('custom'),
+    sourceHost: text('source_host').notNull(),
+    sourcePort: integer('source_port').notNull().default(993),
+    sourceUsername: text('source_username').notNull(),
+    vaultSecretKey: text('vault_secret_key'),
+    phase: text('phase').notNull().default('pre_sync'), // 'pre_sync' | 'delta_2h' | 'delta_24h'
+    status: text('status').notNull().default('queued'), // 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
+    providerJobId: text('provider_job_id'),
+    migratedCount: integer('migrated_count').notNull().default(0),
+    skippedCount: integer('skipped_count').notNull().default(0),
+    errorCount: integer('error_count').notNull().default(0),
+    errorsJson: text('errors_json').notNull().default('[]'),
+    scheduledFor: integer('scheduled_for', { mode: 'timestamp_ms' }),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }),
+    completedAt: integer('completed_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [
+    index('idx_email_migrations_site').on(table.siteId),
+    index('idx_email_migrations_domain').on(table.emailDomainId),
+    index('idx_email_migrations_status').on(table.status)
+  ]
+);

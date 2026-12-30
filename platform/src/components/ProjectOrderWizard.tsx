@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   CreditCard,
   FileText,
+  Mail,
   Palette,
   ShieldCheck,
   ShoppingBag,
@@ -24,6 +25,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AnimatedPrice, BC_EASE, BC_SPRING } from '@/components/motion/MotionPrimitives';
 import {
   ADDON_MODULES,
+  EMAIL_PRO_MONTHLY_GBP,
+  EMAIL_STANDARD_MONTHLY_GBP,
   INCLUDED_ESSENTIALS,
   INDUSTRY_OPTIONS,
   STYLE_VIBES,
@@ -120,6 +123,9 @@ export function ProjectOrderWizard({
   // Step 2: Features & Quote
   const [selectedModules, setSelectedModules] = useState<AddonModuleId[]>(initialModules);
   const [customRequest, setCustomRequest] = useState('');
+  const [emailSeatsStandard, setEmailSeatsStandard] = useState(0);
+  const [emailSeatsPro, setEmailSeatsPro] = useState(0);
+  const [currentEmailProvider, setCurrentEmailProvider] = useState('none');
 
   // Step 3: Look & Feel
   const defaultPresetForIndustry =
@@ -135,8 +141,15 @@ export function ProjectOrderWizard({
   const [notes, setNotes] = useState('');
 
   const quote = useMemo(
-    () => calculateQuote({ selectedModules, customRequest, pricing: pricingConfig }),
-    [selectedModules, customRequest, pricingConfig]
+    () =>
+      calculateQuote({
+        selectedModules,
+        customRequest,
+        pricing: pricingConfig,
+        emailSeatsStandard,
+        emailSeatsPro
+      }),
+    [selectedModules, customRequest, pricingConfig, emailSeatsStandard, emailSeatsPro]
   );
 
   const selectedIndustryMeta = INDUSTRY_OPTIONS.find((i) => i.id === industry) || INDUSTRY_OPTIONS[0];
@@ -224,6 +237,9 @@ export function ProjectOrderWizard({
           presetId,
           brandColor,
           domainPreference,
+          emailSeatsStandard,
+          emailSeatsPro,
+          currentEmailProvider: currentEmailProvider === 'none' ? '' : currentEmailProvider,
           customerName,
           customerEmail,
           customerPhone,
@@ -631,6 +647,98 @@ export function ProjectOrderWizard({
                 </div>
               </div>
 
+              {/* Business Email Hosting */}
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-5 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                      <Mail className="h-4 w-4 text-[var(--accent-text)]" />
+                      <span>Business Email on your domain</span>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                      Switch your team onto managed IMAP/SMTP mailboxes with branded webmail and automated migration.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-medium text-[var(--ink-subtle)]">
+                    No setup fee
+                  </span>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--ink)]">Standard (10 GB)</p>
+                      <p className="text-[11px] text-[var(--ink-subtle)]">{`£${EMAIL_STANDARD_MONTHLY_GBP}/mailbox/mo`}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEmailSeatsStandard((n) => Math.max(0, n - 1))}
+                        className="h-7 w-7 rounded-md border border-[var(--border)] text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg)] cursor-pointer"
+                        aria-label="Decrease standard mailboxes"
+                      >
+                        −
+                      </button>
+                      <span className="w-6 text-center text-xs font-semibold tabular-nums text-[var(--ink)]">
+                        {emailSeatsStandard}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEmailSeatsStandard((n) => Math.min(200, n + 1))}
+                        className="h-7 w-7 rounded-md border border-[var(--border)] text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg)] cursor-pointer"
+                        aria-label="Increase standard mailboxes"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--ink)]">Pro (50 GB)</p>
+                      <p className="text-[11px] text-[var(--ink-subtle)]">{`£${EMAIL_PRO_MONTHLY_GBP}/mailbox/mo`}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEmailSeatsPro((n) => Math.max(0, n - 1))}
+                        className="h-7 w-7 rounded-md border border-[var(--border)] text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg)] cursor-pointer"
+                        aria-label="Decrease pro mailboxes"
+                      >
+                        −
+                      </button>
+                      <span className="w-6 text-center text-xs font-semibold tabular-nums text-[var(--ink)]">
+                        {emailSeatsPro}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEmailSeatsPro((n) => Math.min(200, n + 1))}
+                        className="h-7 w-7 rounded-md border border-[var(--border)] text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg)] cursor-pointer"
+                        aria-label="Increase pro mailboxes"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-medium text-[var(--ink-muted)]">
+                    Where is your business email hosted today?
+                  </label>
+                  <select
+                    value={currentEmailProvider}
+                    onChange={(e) => setCurrentEmailProvider(e.target.value)}
+                    className="bc-input mt-1 !py-2 !text-xs"
+                  >
+                    <option value="none">None / New domain</option>
+                    <option value="google_workspace">Google Workspace (we will migrate it over)</option>
+                    <option value="microsoft_365">Microsoft 365 (we will migrate it over)</option>
+                    <option value="custom">cPanel / Other IMAP provider</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Custom Feature Request Box */}
               <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-5">
                 <label className="block space-y-2">
@@ -921,6 +1029,17 @@ export function ProjectOrderWizard({
                       </dd>
                     </div>
                   ))}
+                  {quote.emailMonthlyGbp > 0 ? (
+                    <div className="flex justify-between">
+                      <dt className="text-[var(--ink-muted)]">
+                        Business Email ({quote.emailSeatsStandard} std
+                        {quote.emailSeatsPro > 0 ? `, ${quote.emailSeatsPro} pro` : ''})
+                      </dt>
+                      <dd className="font-semibold text-[var(--ink)] tabular-nums">
+                        £{quote.emailMonthlyGbp}/mo
+                      </dd>
+                    </div>
+                  ) : null}
                   <div className="flex justify-between border-t border-[var(--border)] pt-2.5">
                     <dt className="text-[var(--ink-muted)]">
                       Month 1 Care &amp; Workspace ({quote.planLabel})
@@ -1071,6 +1190,17 @@ export function ProjectOrderWizard({
                   className="font-semibold text-[var(--ink)]"
                 />
               </div>
+              {quote.emailMonthlyGbp > 0 ? (
+                <div className="flex justify-between text-xs">
+                  <span className="text-[var(--ink-muted)]">
+                    Includes email ({quote.emailSeatsStandard + quote.emailSeatsPro} seat
+                    {quote.emailSeatsStandard + quote.emailSeatsPro === 1 ? '' : 's'})
+                  </span>
+                  <span className="font-semibold text-[var(--accent-text)] tabular-nums">
+                    £{quote.emailMonthlyGbp}/mo
+                  </span>
+                </div>
+              ) : null}
               <div className="flex items-baseline justify-between border-t border-[var(--border)] pt-3">
                 <span className="font-semibold text-[var(--ink)]">Due today</span>
                 <AnimatedPrice

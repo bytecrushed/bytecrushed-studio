@@ -1,6 +1,17 @@
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
 
 const CF_API_BASE = 'https://api.cloudflare.com/client/v4';
+
+function getSimCfZoneStore(zoneId) {
+  if (!globalThis.__bcSimCfDns) {
+    globalThis.__bcSimCfDns = new Map();
+  }
+  if (!globalThis.__bcSimCfDns.has(zoneId)) {
+    globalThis.__bcSimCfDns.set(zoneId, []);
+  }
+  return globalThis.__bcSimCfDns.get(zoneId);
+}
 
 export function isCloudflareLiveConfigured(env = process.env) {
   return Boolean(env.CLOUDFLARE_API_TOKEN?.trim() && env.CLOUDFLARE_ACCOUNT_ID?.trim());
@@ -108,26 +119,84 @@ export async function checkNameserverDelegation(zoneId, opts = {}) {
   };
 }
 
+export async function listZoneDnsRecords(zoneId, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    return getSimCfZoneStore(zoneId).map((r) => ({ ...r }));
+  }
+  const params = new URLSearchParams();
+  if (opts.type) params.set('type', opts.type);
+  if (opts.name) params.set('name', opts.name);
+  const qs = params.toString();
+  const result = await cfRequest(`/zones/${zoneId}/dns_records${qs ? `?${qs}` : ''}`, opts);
+  return Array.isArray(result) ? result : [];
+}
+
+export async function deleteDnsRecord(zoneId, recordId, opts = {}) {
+  const env = opts.env || process.env;
+  if (!isCloudflareLiveConfigured(env)) {
+    const store = getSimCfZoneStore(zoneId);
+    const idx = store.findIndex((r) => r.id === recordId);
+    if (idx >= 0) store.splice(idx, 1);
+    return { mode: 'simulated', id: recordId, deleted: idx >= 0 };
+  }
+  return cfRequest(`/zones/${zoneId}/dns_records/${recordId}`, {
+    ...opts,
+    method: 'DELETE'
+  });
+}
+
 export async function upsertDnsRecord(zoneId, record, opts = {}) {
   const env = opts.env || process.env;
   if (!isCloudflareLiveConfigured(env)) {
-    return {
+    const store = getSimCfZoneStore(zoneId);
+    const allowMulti = record.type === 'MX' || record.type === 'TXT';
+    const isSpfTxt = record.type === 'TXT' && String(record.content || '').startsWith('v=spf1');
+    const existingIdx = store.findIndex((r) => {
+      if (r.type !== record.type || r.name !== record.name) return false;
+      if (!allowMulti) return true;
+      if (r.content === record.content) return true;
+      if (isSpfTxt && String(r.content || '').startsWith('v=spf1')) return true;
+      return false;
+    });
+    const saved = {
       mode: 'simulated',
-      id: deterministicId('dns', `${zoneId}:${record.type}:${record.name}`),
+      id:
+        existingIdx >= 0
+          ? store[existingIdx].id
+          : deterministicId(
+              'dns',
+              `${zoneId}:${record.type}:${record.name}:${allowMulti ? record.content : ''}`
+            ),
       ...record
     };
+    if (existingIdx >= 0) {
+      store[existingIdx] = saved;
+    } else {
+      store.push(saved);
+    }
+    return saved;
   }
 
   const existing = await cfRequest(
     `/zones/${zoneId}/dns_records?type=${encodeURIComponent(record.type)}&name=${encodeURIComponent(record.name)}`,
     opts
   );
-  if (Array.isArray(existing) && existing.length > 0) {
-    return cfRequest(`/zones/${zoneId}/dns_records/${existing[0].id}`, {
-      ...opts,
-      method: 'PUT',
-      body: record
-    });
+  if (Array.isArray(existing) && existing.length > 0 && record.type !== 'MX') {
+    const match =
+      record.type === 'TXT'
+        ? existing.find((e) => e.content === record.content) ||
+          (record.content?.startsWith('v=spf1')
+            ? existing.find((e) => String(e.content || '').startsWith('v=spf1'))
+            : existing[0])
+        : existing[0];
+    if (match) {
+      return cfRequest(`/zones/${zoneId}/dns_records/${match.id}`, {
+        ...opts,
+        method: 'PUT',
+        body: record
+      });
+    }
   }
 
   return cfRequest(`/zones/${zoneId}/dns_records`, {
@@ -398,18 +467,6 @@ export async function updateDnsRecord(zoneId, recordId, record, opts = {}) {
   return { mode: 'live', record: updated };
 }
 
-export async function deleteDnsRecord(zoneId, recordId, opts = {}) {
-  const env = opts.env || process.env;
-  if (!isCloudflareLiveConfigured(env)) {
-    return { mode: 'simulated', id: recordId };
-  }
-  const deleted = await cfRequest(`/zones/${zoneId}/dns_records/${recordId}`, {
-    ...opts,
-    method: 'DELETE'
-  });
-  return { mode: 'live', id: deleted?.id || recordId };
-}
-
 export async function getTunnelConfiguration(opts = {}) {
   const env = opts.env || process.env;
   const tunnelId = env.CLOUDFLARE_TUNNEL_ID?.trim() || '';
@@ -476,6 +533,291 @@ export async function putTunnelConfiguration(ingress, opts = {}) {
   return {
     mode: 'live',
     ingress: nextIngress
+  };
+}
+
+function detectProviderInline(mxRecords) {
+  if (!Array.isArray(mxRecords) || mxRecords.length === 0) return 'none';
+  const joined = mxRecords
+    .map((r) => String(typeof r === 'string' ? r : r?.exchange || r?.content || '').toLowerCase())
+    .join(' ');
+  if (!joined.trim()) return 'none';
+  if (joined.includes('google.com') || joined.includes('googlemail.com') || joined.includes('smtp.google.com')) {
+    return 'google_workspace';
+  }
+  if (joined.includes('outlook.com') || joined.includes('protection.outlook.com') || joined.includes('microsoft.com')) {
+    return 'microsoft_365';
+  }
+  if (joined.includes('zoho.com') || joined.includes('zoho.eu') || joined.includes('zohomail')) {
+    return 'zoho';
+  }
+  if (joined.includes('fastmail.com') || joined.includes('messagingengine.com')) {
+    return 'fastmail';
+  }
+  if (joined.includes('hostedemail.com')) {
+    return 'opensrs';
+  }
+  return 'custom';
+}
+
+function normalizeZoneDomain(domain) {
+  return String(domain || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/\.$/, '');
+}
+
+/**
+ * Discovers existing external DNS records (MX, TXT, A, AAAA) before changing nameservers or MX.
+ * Accepts opts.mockRecords for deterministic testing.
+ */
+export async function discoverExternalDnsRecords(domain, opts = {}) {
+  const cleanDomain = normalizeZoneDomain(domain);
+  let mx = [];
+  let txt = [];
+  let a = [];
+  let aaaa = [];
+
+  if (opts.mockRecords) {
+    mx = Array.isArray(opts.mockRecords.mx) ? opts.mockRecords.mx : [];
+    txt = Array.isArray(opts.mockRecords.txt) ? opts.mockRecords.txt : [];
+    a = Array.isArray(opts.mockRecords.a) ? opts.mockRecords.a : [];
+    aaaa = Array.isArray(opts.mockRecords.aaaa) ? opts.mockRecords.aaaa : [];
+  } else {
+    const [mxRes, txtRes, aRes, aaaaRes] = await Promise.allSettled([
+      dns.resolveMx(cleanDomain),
+      dns.resolveTxt(cleanDomain),
+      dns.resolve4(cleanDomain),
+      dns.resolve6(cleanDomain)
+    ]);
+    if (mxRes.status === 'fulfilled') mx = mxRes.value;
+    if (txtRes.status === 'fulfilled') txt = txtRes.value.map((chunks) => (Array.isArray(chunks) ? chunks.join('') : String(chunks)));
+    if (aRes.status === 'fulfilled') a = aRes.value;
+    if (aaaaRes.status === 'fulfilled') aaaa = aaaaRes.value;
+  }
+
+  const normalizedMx = mx.map((r) => ({
+    exchange: String(r.exchange || r.content || '').replace(/\.$/, ''),
+    priority: Number(r.priority ?? 10)
+  }));
+  const normalizedTxt = txt.map((t) => (Array.isArray(t) ? t.join('') : String(t)));
+
+  const records = [
+    ...a.map((ip) => ({ type: 'A', name: cleanDomain, content: String(ip), proxied: false, ttl: 1 })),
+    ...aaaa.map((ip) => ({ type: 'AAAA', name: cleanDomain, content: String(ip), proxied: false, ttl: 1 })),
+    ...normalizedMx.map((r) => ({
+      type: 'MX',
+      name: cleanDomain,
+      content: r.exchange,
+      priority: r.priority,
+      ttl: 1
+    })),
+    ...normalizedTxt.map((content) => ({
+      type: 'TXT',
+      name: cleanDomain,
+      content,
+      ttl: 1
+    }))
+  ];
+
+  return {
+    domain: cleanDomain,
+    capturedAt: new Date().toISOString(),
+    detectedProvider: detectProviderInline(normalizedMx),
+    mx: normalizedMx,
+    txt: normalizedTxt,
+    a: a.map(String),
+    aaaa: aaaa.map(String),
+    records
+  };
+}
+
+/**
+ * Snapshots external DNS records and imports them (including existing MX & SPF temporarily)
+ * into the Cloudflare zone so nothing breaks when nameservers are delegated prior to cutover.
+ */
+export async function snapshotAndImportExternalDns({ zoneId, domain }, opts = {}) {
+  const cleanDomain = normalizeZoneDomain(domain);
+  const snapshot = await discoverExternalDnsRecords(cleanDomain, opts);
+  let importedCount = 0;
+
+  for (const rec of snapshot.records) {
+    await upsertDnsRecord(zoneId, rec, opts);
+    importedCount += 1;
+  }
+
+  return {
+    snapshot,
+    importedCount
+  };
+}
+
+function mergeSpfInclude(existingSpf, includeHost) {
+  const base = String(existingSpf || '').trim();
+  const targetInclude = `include:${includeHost}`;
+  if (!base || !base.startsWith('v=spf1')) {
+    return `v=spf1 ${targetInclude} ~all`;
+  }
+  if (base.includes(targetInclude)) {
+    return base;
+  }
+  if (/\s[-~?+]all$/i.test(base)) {
+    return base.replace(/\s([-~?+]all)$/i, ` ${targetInclude} $1`);
+  }
+  return `${base} ${targetInclude} ~all`;
+}
+
+/**
+ * Stages OpenSRS Hosted Email DNS records on Cloudflare (SPF, DKIM, DMARC, mail/webmail/autoconfig/autodiscover CNAMEs).
+ * Leaves apex MX untouched unless includeMx is true.
+ */
+export async function provisionEmailDomainDns(
+  {
+    zoneId,
+    domain,
+    cluster = 'a',
+    dkimSelector = 'bcmail',
+    dkimPublicTxt,
+    webmailHost = 'webmail.bytecrushed.com',
+    includeMx = false
+  },
+  opts = {}
+) {
+  const cleanDomain = normalizeZoneDomain(domain);
+  const normCluster = String(cluster || 'a').toLowerCase() === 'b' ? 'b' : 'a';
+  const spfInclude = '_spf.hostedemail.com';
+
+  const existingRecords = await listZoneDnsRecords(zoneId, opts);
+  const existingSpf = existingRecords.find(
+    (r) => r.type === 'TXT' && r.name === cleanDomain && String(r.content || '').startsWith('v=spf1')
+  );
+  const spfValue = mergeSpfInclude(existingSpf?.content || '', spfInclude);
+
+  const recordsToUpsert = [
+    { type: 'TXT', name: cleanDomain, content: spfValue, proxied: false, ttl: 1 },
+    { type: 'TXT', name: `_dmarc.${cleanDomain}`, content: `v=DMARC1; p=quarantine; rua=mailto:dmarc@${cleanDomain}`, proxied: false, ttl: 1 },
+    { type: 'CNAME', name: `mail.${cleanDomain}`, content: `mail.${cleanDomain}.cust.${normCluster}.hostedemail.com`, proxied: false, ttl: 1 },
+    { type: 'CNAME', name: `webmail.${cleanDomain}`, content: webmailHost, proxied: false, ttl: 1 },
+    { type: 'CNAME', name: `autoconfig.${cleanDomain}`, content: webmailHost, proxied: false, ttl: 1 },
+    { type: 'CNAME', name: `autodiscover.${cleanDomain}`, content: webmailHost, proxied: false, ttl: 1 }
+  ];
+
+  if (dkimPublicTxt) {
+    recordsToUpsert.push({
+      type: 'TXT',
+      name: `${dkimSelector}._domainkey.${cleanDomain}`,
+      content: dkimPublicTxt,
+      proxied: false,
+      ttl: 1
+    });
+  }
+
+  const provisioned = [];
+  for (const rec of recordsToUpsert) {
+    provisioned.push(await upsertDnsRecord(zoneId, rec, opts));
+  }
+
+  if (includeMx) {
+    const mxResult = await cutoverDomainMxToOpenSrs({ zoneId, domain: cleanDomain, cluster: normCluster }, opts);
+    provisioned.push(mxResult.mxRecord);
+  }
+
+  return {
+    domain: cleanDomain,
+    cluster: normCluster,
+    mxIncluded: Boolean(includeMx),
+    records: provisioned
+  };
+}
+
+/**
+ * Replaces apex MX records in Cloudflare zone with OpenSRS Hosted Email MX (priority 10).
+ */
+export async function cutoverDomainMxToOpenSrs({ zoneId, domain, cluster = 'a' }, opts = {}) {
+  const cleanDomain = normalizeZoneDomain(domain);
+  const normCluster = String(cluster || 'a').toLowerCase() === 'b' ? 'b' : 'a';
+  const existing = await listZoneDnsRecords(zoneId, opts);
+  const apexMx = existing.filter((r) => r.type === 'MX' && (r.name === cleanDomain || r.name === '@'));
+
+  const deletedIds = [];
+  for (const rec of apexMx) {
+    if (rec.id) {
+      await deleteDnsRecord(zoneId, rec.id, opts);
+      deletedIds.push(rec.id);
+    }
+  }
+
+  const mxHost = `mx.${cleanDomain}.cust.${normCluster}.hostedemail.com`;
+  const mxRecord = await upsertDnsRecord(
+    zoneId,
+    { type: 'MX', name: cleanDomain, content: mxHost, priority: 10, ttl: 1 },
+    opts
+  );
+
+  return {
+    domain: cleanDomain,
+    cluster: normCluster,
+    deletedIds,
+    mxRecord
+  };
+}
+
+/**
+ * Reverts apex MX records (and apex SPF TXT if captured) back to the pre-cutover DNS snapshot.
+ */
+export async function revertDomainMxFromSnapshot({ zoneId, domain, dnsSnapshot }, opts = {}) {
+  const cleanDomain = normalizeZoneDomain(domain);
+  const snapshot = typeof dnsSnapshot === 'string' ? JSON.parse(dnsSnapshot || '{}') : dnsSnapshot || {};
+  const existing = await listZoneDnsRecords(zoneId, opts);
+  const currentMx = existing.filter((r) => r.type === 'MX' && (r.name === cleanDomain || r.name === '@'));
+
+  const deletedIds = [];
+  for (const rec of currentMx) {
+    if (rec.id) {
+      await deleteDnsRecord(zoneId, rec.id, opts);
+      deletedIds.push(rec.id);
+    }
+  }
+
+  const restored = [];
+  const snapMx = Array.isArray(snapshot.mx) ? snapshot.mx : [];
+  for (const mx of snapMx) {
+    const host = String(mx.exchange || mx.content || '').replace(/\.$/, '');
+    if (!host) continue;
+    restored.push(
+      await upsertDnsRecord(
+        zoneId,
+        { type: 'MX', name: cleanDomain, content: host, priority: Number(mx.priority ?? 10), ttl: 1 },
+        opts
+      )
+    );
+  }
+
+  const snapTxt = Array.isArray(snapshot.txt) ? snapshot.txt : [];
+  const snapSpf = snapTxt.find((t) => String(t).startsWith('v=spf1'));
+  if (snapSpf) {
+    // Delete current apex SPF TXT records before restoring snapshot SPF
+    const currentSpf = existing.filter(
+      (r) => r.type === 'TXT' && (r.name === cleanDomain || r.name === '@') && String(r.content || '').startsWith('v=spf1')
+    );
+    for (const rec of currentSpf) {
+      if (rec.id) await deleteDnsRecord(zoneId, rec.id, opts);
+    }
+    restored.push(
+      await upsertDnsRecord(
+        zoneId,
+        { type: 'TXT', name: cleanDomain, content: snapSpf, proxied: false, ttl: 1 },
+        opts
+      )
+    );
+  }
+
+  return {
+    domain: cleanDomain,
+    deletedIds,
+    restored
   };
 }
 

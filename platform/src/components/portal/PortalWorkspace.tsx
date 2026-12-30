@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   Inbox,
   LayoutDashboard,
+  Mail,
   MessageCircle,
   ShoppingBag,
   Sparkles,
@@ -34,6 +35,7 @@ import { BillingBuyoutTab } from './BillingBuyoutTab';
 import { CommandPalette, type CommandItemSpec } from './CommandPalette';
 import { CommerceWorkspaceTab } from './CommerceWorkspaceTab';
 import { ContentEditorTab } from './ContentEditorTab';
+import { EmailWorkspaceTab } from './EmailWorkspaceTab';
 import { IntegrationsWebhooksTab } from './IntegrationsWebhooksTab';
 import { MediaPickerModal } from './MediaPickerModal';
 import {
@@ -53,6 +55,7 @@ type TabId =
   | 'bookings'
   | 'events-jobs'
   | 'inbox'
+  | 'email'
   | 'webhooks'
   | 'team'
   | 'billing'
@@ -90,6 +93,7 @@ export function PortalWorkspace({
       { id: 'bookings', label: 'Bookings', icon: Calendar, show: can('bookings') },
       { id: 'events-jobs', label: 'Events & Jobs', icon: Sparkles, show: can('events') || can('jobs') },
       { id: 'inbox', label: 'Inbox & List', icon: Inbox, show: can('contact') || can('newsletter') },
+      { id: 'email', label: 'Business Email', icon: Mail, show: isOwner || can('email') },
       { id: 'webhooks', label: 'Webhooks & APIs', icon: Webhook, show: isOwner },
       { id: 'team', label: 'Team & Roles', icon: Users, show: isOwner || can('team') },
       { id: 'billing', label: 'Billing & Buyout', icon: CreditCard, show: isOwner },
@@ -258,6 +262,8 @@ export function PortalWorkspace({
             <EventsJobsTab slug={slug} canEvents={can('events')} canJobs={can('jobs')} />
           ) : activeTab === 'inbox' ? (
             <InboxNewsletterTab slug={slug} canContact={can('contact')} canNewsletter={can('newsletter')} />
+          ) : activeTab === 'email' ? (
+            <EmailWorkspaceTab slug={slug} isOwner={isOwner} />
           ) : activeTab === 'webhooks' ? (
             <IntegrationsWebhooksTab slug={slug} isOwner={isOwner} />
           ) : activeTab === 'team' ? (

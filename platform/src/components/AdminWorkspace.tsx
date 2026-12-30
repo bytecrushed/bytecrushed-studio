@@ -20,6 +20,7 @@ import {
   Layers,
   Link2,
   Loader2,
+  Mail,
   Palette,
   Play,
   Plus,
@@ -46,6 +47,7 @@ import { AdminDatabaseInspector } from '@/components/AdminDatabaseInspector';
 import { AdminBlockLibrary } from '@/components/AdminBlockLibrary';
 import { AdminGlobalSettings } from '@/components/AdminGlobalSettings';
 import { AdminWorkQueue } from '@/components/AdminWorkQueue';
+import { AdminEmailFleetTab } from '@/components/AdminEmailFleetTab';
 
 export interface SiteRuntime {
   slug: string;
@@ -119,7 +121,7 @@ interface SecretKeyRow {
   updatedAt: string;
 }
 
-type AdminTab = 'fleet' | 'settings' | 'builder' | 'style' | 'domains' | 'database' | 'queue' | 'blocks' | 'global_settings';
+type AdminTab = 'fleet' | 'settings' | 'builder' | 'style' | 'domains' | 'database' | 'queue' | 'blocks' | 'global_settings' | 'email';
 
 function formatUptime(startedAt: number | null | undefined): string {
   if (!startedAt) return '—';
@@ -646,6 +648,7 @@ export function AdminWorkspace({
   const GLOBAL_TABS: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
     { id: 'queue', label: 'Work Queue', icon: Inbox, badge: queueCount || undefined },
     { id: 'fleet', label: 'Sites', icon: Server },
+    { id: 'email', label: 'Email', icon: Mail },
     { id: 'blocks', label: 'Blocks', icon: Layers },
     { id: 'global_settings', label: 'Settings', icon: Settings }
   ];
@@ -898,7 +901,7 @@ export function AdminWorkspace({
       {/* Active Tab Content */}
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={`${activeTab}-${activeTab === 'fleet' || activeTab === 'queue' || activeTab === 'blocks' || activeTab === 'global_settings' ? 'global' : selectedSite?.slug || 'none'}`}
+          key={`${activeTab}-${activeTab === 'fleet' || activeTab === 'queue' || activeTab === 'blocks' || activeTab === 'global_settings' || activeTab === 'email' ? 'global' : selectedSite?.slug || 'none'}`}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
@@ -1447,6 +1450,9 @@ export function AdminWorkspace({
           {activeTab === 'global_settings' ? (
             <AdminGlobalSettings onFleetRefresh={() => refreshFleet(false)} />
           ) : null}
+
+          {/* TAB: BUSINESS EMAIL FLEET */}
+          {activeTab === 'email' ? <AdminEmailFleetTab /> : null}
         </motion.div>
       </AnimatePresence>
     </div>

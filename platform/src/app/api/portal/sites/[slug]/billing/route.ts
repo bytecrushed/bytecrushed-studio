@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { downloadObjectFromR2 } from '@bytecrushed/cloudflare';
 import { exportBuyoutZip, resolveSiteDir } from '@bytecrushed/generator';
-import { getDb, siteDomains, siteMemberships, sites } from '@/db';
+import { emailDomains, getDb, mailboxes, siteDomains, siteMemberships, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import {
+  EMAIL_GRACE_PERIOD_MS,
   GRACE_PERIOD_MS,
   createBuyoutDownloadToken,
   createStripeBillingPortalSession,
@@ -13,6 +14,7 @@ import {
   resolveBuyoutZipPath
 } from '@/lib/billing';
 import { sendPlatformEmail } from '@/lib/email';
+import { EMAIL_PRO_MONTHLY_GBP, EMAIL_STANDARD_MONTHLY_GBP } from '@/lib/pricing';
 import { checkPortalSiteAccess, ensureSiteDbReady } from '@/lib/site-access';
 
 export async function GET(
@@ -27,6 +29,16 @@ export async function GET(
 
   const db = getDb();
   const domainRow = db.select().from(siteDomains).where(eq(siteDomains.siteId, access.site.id)).get() || null;
+  const emailDomain = db.select().from(emailDomains).where(eq(emailDomains.siteId, access.site.id)).get() || null;
+  const billableMailboxes = db
+    .select()
+    .from(mailboxes)
+    .where(and(eq(mailboxes.siteId, access.site.id), inArray(mailboxes.status, ['active', 'suspended_inbound_only'])))
+    .all();
+  const standardSeats = billableMailboxes.filter((m) => m.tier !== 'pro').length;
+  const proSeats = billableMailboxes.filter((m) => m.tier === 'pro').length;
+  const emailMonthlyGbp = standardSeats * EMAIL_STANDARD_MONTHLY_GBP + proSeats * EMAIL_PRO_MONTHLY_GBP;
+
   const plan = getPlanInfo(access.site.planTier);
   const pastDueSince = access.site.pastDueSince ? access.site.pastDueSince.toISOString() : null;
   const graceEndsAt = access.site.pastDueSince
@@ -47,7 +59,18 @@ export async function GET(
       graceEndsAt,
       buyoutPaidAt: access.site.buyoutPaidAt ? access.site.buyoutPaidAt.toISOString() : null,
       buyoutGraceEndsAt: access.site.buyoutGraceEndsAt ? access.site.buyoutGraceEndsAt.toISOString() : null,
-      suspendedHoldingPath: `/suspended/${access.site.slug}`
+      suspendedHoldingPath: `/suspended/${access.site.slug}`,
+      email: emailDomain
+        ? {
+            domain: emailDomain.domain,
+            status: emailDomain.status,
+            standardSeats,
+            proSeats,
+            emailMonthlyGbp,
+            buyoutKeepEmail: emailDomain.buyoutKeepEmail,
+            emailGraceEndsAt: emailDomain.emailGraceEndsAt ? emailDomain.emailGraceEndsAt.toISOString() : null
+          }
+        : null
     },
     analytics: {
       domain: domainRow?.domain || null,
@@ -83,7 +106,7 @@ export async function POST(
   }
 
   if (action === 'activate-subscription') {
-    const nextPlan = ['starter', 'essential', 'commerce', 'growth'].includes(body.planTier)
+    const nextPlan = ['starter', 'essential', 'professional', 'commerce', 'growth'].includes(body.planTier)
       ? body.planTier
       : access.site.planTier;
     const customerId = access.site.stripeCustomerId || `cus_sim_${crypto.randomBytes(6).toString('hex')}`;
@@ -112,6 +135,7 @@ export async function POST(
   }
 
   if (action === 'complete-buyout') {
+    const keepEmail = Boolean(body?.keepEmail);
     // Ensure standalone project files & site.db exist before bundling
     ensureSiteDbReady(access.site);
     const projectDir = resolveSiteDir(access.site.slug);
@@ -141,6 +165,7 @@ export async function POST(
     });
 
     const graceEndsAt = new Date(now.getTime() + GRACE_PERIOD_MS);
+    const emailGraceEndsAt = new Date(now.getTime() + EMAIL_GRACE_PERIOD_MS);
     const downloadToken = createBuyoutDownloadToken(access.site.slug, graceEndsAt.getTime());
     const buyoutDownloadUrl = `${appUrl}/api/buyout/download?token=${encodeURIComponent(downloadToken)}`;
 
@@ -155,6 +180,30 @@ export async function POST(
       .where(eq(sites.id, access.site.id))
       .run();
 
+    // 1b. Handle Business Email post-buyout retention vs 30-day migration grace window
+    const emailDomain = db.select().from(emailDomains).where(eq(emailDomains.siteId, access.site.id)).get();
+    let emailOutcome: any = null;
+    if (emailDomain) {
+      if (keepEmail) {
+        db.update(emailDomains)
+          .set({ buyoutKeepEmail: true, emailGraceEndsAt: null, updatedAt: now })
+          .where(eq(emailDomains.id, emailDomain.id))
+          .run();
+        emailOutcome = { keepEmail: true, status: emailDomain.status, emailGraceEndsAt: null };
+      } else {
+        db.update(emailDomains)
+          .set({
+            buyoutKeepEmail: false,
+            status: 'grace_buyout',
+            emailGraceEndsAt,
+            updatedAt: now
+          })
+          .where(eq(emailDomains.id, emailDomain.id))
+          .run();
+        emailOutcome = { keepEmail: false, status: 'grace_buyout', emailGraceEndsAt: emailGraceEndsAt.toISOString() };
+      }
+    }
+
     // 2. Immediately revoke client /portal memberships (owner + staff) per V2 spec!
     db.delete(siteMemberships).where(eq(siteMemberships.siteId, access.site.id)).run();
 
@@ -167,15 +216,22 @@ export async function POST(
         sizeBytes: exported.sizeBytes,
         filesCount: exported.filesCount,
         rewrittenMediaCount: exported.rewrittenMediaCount,
-        graceEndsAt: graceEndsAt.toISOString()
+        graceEndsAt: graceEndsAt.toISOString(),
+        emailOutcome
       }
     });
+
+    const emailNote = emailOutcome
+      ? emailOutcome.keepEmail
+        ? '\n\nYour Business Email subscription remains active with no interruption.'
+        : `\n\nYour Business Email mailboxes remain active for a 30-day migration grace period until ${emailGraceEndsAt.toLocaleDateString('en-GB')}.`
+      : '';
 
     await sendPlatformEmail({
       to: access.user.email,
       subject: `Your Full-Code Buyout Archive for ${access.site.name} is Ready`,
-      text: `Thank you for completing your full-code buyout for ${access.site.name}.\n\nDownload your standalone Next.js website zip (valid for 14 days):\n${buyoutDownloadUrl}\n\nYour live website will remain hosted during your 14-day handover grace period until ${graceEndsAt.toLocaleDateString('en-GB')}. Workspace editing access has now closed cleanly.`,
-      html: `<p>Thank you for completing your full-code buyout for <strong>${access.site.name}</strong>.</p><p><a href="${buyoutDownloadUrl}">Download Standalone Next.js ZIP (${(exported.sizeBytes / 1024).toFixed(1)} KB)</a></p><p>Your live website stays online for 14 days (until ${graceEndsAt.toLocaleDateString('en-GB')}) while you migrate to your own server.</p>`
+      text: `Thank you for completing your full-code buyout for ${access.site.name}.\n\nDownload your standalone Next.js website zip (valid for 14 days):\n${buyoutDownloadUrl}\n\nYour live website will remain hosted during your 14-day handover grace period until ${graceEndsAt.toLocaleDateString('en-GB')}.${emailNote} Workspace editing access has now closed cleanly.`,
+      html: `<p>Thank you for completing your full-code buyout for <strong>${access.site.name}</strong>.</p><p><a href="${buyoutDownloadUrl}">Download Standalone Next.js ZIP (${(exported.sizeBytes / 1024).toFixed(1)} KB)</a></p><p>Your live website stays online for 14 days (until ${graceEndsAt.toLocaleDateString('en-GB')}) while you migrate to your own server.</p>${emailNote ? `<p>${emailNote.trim()}</p>` : ''}`
     });
 
     return NextResponse.json({
@@ -187,7 +243,8 @@ export async function POST(
       buyoutDownloadUrl,
       sizeBytes: exported.sizeBytes,
       filesCount: exported.filesCount,
-      rewrittenMediaCount: exported.rewrittenMediaCount
+      rewrittenMediaCount: exported.rewrittenMediaCount,
+      email: emailOutcome
     });
   }
 

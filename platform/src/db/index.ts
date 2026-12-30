@@ -110,6 +110,8 @@ CREATE TABLE IF NOT EXISTS site_domains (
   resend_domain_id TEXT,
   turnstile_site_key TEXT,
   analytics_site_tag TEXT,
+  external_mx_override INTEGER NOT NULL DEFAULT 0,
+  email_enabled INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -169,6 +171,9 @@ CREATE TABLE IF NOT EXISTS project_orders (
   preset_id TEXT NOT NULL DEFAULT 'swiss-minimal',
   brand_color TEXT NOT NULL DEFAULT '',
   domain_preference TEXT NOT NULL DEFAULT '',
+  email_seats_standard INTEGER NOT NULL DEFAULT 0,
+  email_seats_pro INTEGER NOT NULL DEFAULT 0,
+  current_email_provider TEXT NOT NULL DEFAULT '',
   business_summary TEXT NOT NULL DEFAULT '',
   selected_modules_json TEXT NOT NULL DEFAULT '[]',
   custom_request TEXT NOT NULL DEFAULT '',
@@ -245,6 +250,93 @@ CREATE TABLE IF NOT EXISTS studio_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_studio_messages_site ON studio_messages(site_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_studio_messages_order ON studio_messages(order_id, created_at);
+
+CREATE TABLE IF NOT EXISTS email_domains (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  site_domain_id TEXT REFERENCES site_domains(id) ON DELETE SET NULL,
+  domain TEXT NOT NULL UNIQUE,
+  provider TEXT NOT NULL DEFAULT 'simulated',
+  provider_domain_id TEXT,
+  cluster TEXT NOT NULL DEFAULT 'a',
+  status TEXT NOT NULL DEFAULT 'pending_dns',
+  dkim_selector TEXT NOT NULL DEFAULT 'bcmail',
+  dkim_public_txt TEXT,
+  webmail_url TEXT NOT NULL DEFAULT 'https://webmail.bytecrushed.com',
+  detected_provider TEXT NOT NULL DEFAULT 'none',
+  dns_snapshot_json TEXT NOT NULL DEFAULT '{}',
+  mx_cutover_at INTEGER,
+  mx_reverted_at INTEGER,
+  email_grace_ends_at INTEGER,
+  buyout_keep_email INTEGER NOT NULL DEFAULT 0,
+  stripe_email_item_standard_id TEXT,
+  stripe_email_item_pro_id TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_domains_site ON email_domains(site_id);
+CREATE INDEX IF NOT EXISTS idx_email_domains_status ON email_domains(status);
+
+CREATE TABLE IF NOT EXISTS mailboxes (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  email_domain_id TEXT NOT NULL REFERENCES email_domains(id) ON DELETE CASCADE,
+  local_part TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL DEFAULT '',
+  tier TEXT NOT NULL DEFAULT 'standard',
+  quota_mb INTEGER NOT NULL DEFAULT 10240,
+  status TEXT NOT NULL DEFAULT 'active',
+  suspended_at INTEGER,
+  grace_deletes_at INTEGER,
+  stripe_subscription_item_id TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mailboxes_site ON mailboxes(site_id);
+CREATE INDEX IF NOT EXISTS idx_mailboxes_domain ON mailboxes(email_domain_id);
+CREATE INDEX IF NOT EXISTS idx_mailboxes_status ON mailboxes(status);
+
+CREATE TABLE IF NOT EXISTS email_aliases (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  email_domain_id TEXT NOT NULL REFERENCES email_domains(id) ON DELETE CASCADE,
+  source_local_part TEXT NOT NULL,
+  source_email TEXT NOT NULL UNIQUE,
+  targets_json TEXT NOT NULL DEFAULT '[]',
+  is_catch_all INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_aliases_site ON email_aliases(site_id);
+CREATE INDEX IF NOT EXISTS idx_email_aliases_domain ON email_aliases(email_domain_id);
+
+CREATE TABLE IF NOT EXISTS email_migrations (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  email_domain_id TEXT NOT NULL REFERENCES email_domains(id) ON DELETE CASCADE,
+  mailbox_id TEXT REFERENCES mailboxes(id) ON DELETE SET NULL,
+  source_provider TEXT NOT NULL DEFAULT 'custom',
+  source_host TEXT NOT NULL,
+  source_port INTEGER NOT NULL DEFAULT 993,
+  source_username TEXT NOT NULL,
+  vault_secret_key TEXT,
+  phase TEXT NOT NULL DEFAULT 'pre_sync',
+  status TEXT NOT NULL DEFAULT 'queued',
+  provider_job_id TEXT,
+  migrated_count INTEGER NOT NULL DEFAULT 0,
+  skipped_count INTEGER NOT NULL DEFAULT 0,
+  error_count INTEGER NOT NULL DEFAULT 0,
+  errors_json TEXT NOT NULL DEFAULT '[]',
+  scheduled_for INTEGER,
+  started_at INTEGER,
+  completed_at INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_email_migrations_site ON email_migrations(site_id);
+CREATE INDEX IF NOT EXISTS idx_email_migrations_domain ON email_migrations(email_domain_id);
+CREATE INDEX IF NOT EXISTS idx_email_migrations_status ON email_migrations(status);
 `;
 
 export function resolvePlatformDbPath(): string {
@@ -269,10 +361,27 @@ export function getSqlite(): Database.Database {
     sqlite.pragma('journal_mode = WAL');
     sqlite.pragma('foreign_keys = ON');
     sqlite.exec(INIT_SQL);
-    // Safe additive column check for existing Phase 1 DBs
+    // Safe additive column checks for existing DBs
     const claimCols = sqlite.prepare('PRAGMA table_info(claim_tokens)').all() as Array<{ name: string }>;
     if (!claimCols.some((c) => c.name === 'permissions_json')) {
       sqlite.exec(`ALTER TABLE claim_tokens ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '["*"]'`);
+    }
+    const domainCols = sqlite.prepare('PRAGMA table_info(site_domains)').all() as Array<{ name: string }>;
+    if (!domainCols.some((c) => c.name === 'external_mx_override')) {
+      sqlite.exec(`ALTER TABLE site_domains ADD COLUMN external_mx_override INTEGER NOT NULL DEFAULT 0`);
+    }
+    if (!domainCols.some((c) => c.name === 'email_enabled')) {
+      sqlite.exec(`ALTER TABLE site_domains ADD COLUMN email_enabled INTEGER NOT NULL DEFAULT 0`);
+    }
+    const orderCols = sqlite.prepare('PRAGMA table_info(project_orders)').all() as Array<{ name: string }>;
+    if (!orderCols.some((c) => c.name === 'email_seats_standard')) {
+      sqlite.exec(`ALTER TABLE project_orders ADD COLUMN email_seats_standard INTEGER NOT NULL DEFAULT 0`);
+    }
+    if (!orderCols.some((c) => c.name === 'email_seats_pro')) {
+      sqlite.exec(`ALTER TABLE project_orders ADD COLUMN email_seats_pro INTEGER NOT NULL DEFAULT 0`);
+    }
+    if (!orderCols.some((c) => c.name === 'current_email_provider')) {
+      sqlite.exec(`ALTER TABLE project_orders ADD COLUMN current_email_provider TEXT NOT NULL DEFAULT ''`);
     }
     globalForDb.__bcSqlite = sqlite;
   }
