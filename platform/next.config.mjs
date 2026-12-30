@@ -11,6 +11,21 @@ const nextConfig = {
   ],
   images: {
     unoptimized: true
+  },
+  eslint: {
+    ignoreDuringBuilds: true
+  },
+  experimental: {
+    optimizePackageImports: [
+      'lucide-react',
+      'recharts',
+      '@radix-ui/react-alert-dialog',
+      '@tanstack/react-table',
+      'cmdk'
+    ],
+    webpackBuildWorker: true,
+    parallelServerCompiles: true,
+    parallelServerBuildTraces: true
   }
 };
 

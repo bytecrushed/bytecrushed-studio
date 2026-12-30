@@ -23,6 +23,7 @@
   "scripts": {
     "dev": "npm --workspace=platform run dev",
     "build": "npm --workspace=platform run build",
+    "build:fast": "npm --workspace=platform run build:fast",
     "start": "npm --workspace=platform run start",
     "db:push": "npm --workspace=platform run db:push",
     "db:seed-admin": "npm --workspace=platform run db:seed-admin",
