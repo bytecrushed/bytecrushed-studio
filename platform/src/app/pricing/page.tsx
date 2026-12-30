@@ -114,7 +114,7 @@ export default function PricingPage() {
                       <Sparkles className="h-3.5 w-3.5" />
                       Professional · Modular Add-Ons
                     </span>
-                    <span className="text-xs font-medium text-[#cfc5ff]">
+                    <span className="text-xs font-medium text-white/80">
                       Zero sales commissions
                     </span>
                   </div>
@@ -143,7 +143,7 @@ export default function PricingPage() {
                           <p className="text-sm font-semibold text-white">{mod.shortName}</p>
                           <div className="shrink-0 text-right tabular-nums">
                             <p className="text-xs font-semibold text-white">{`+£${mod.buildGbp}`}</p>
-                            <p className="text-[11px] text-[#cfc5ff]">{`+£${mod.monthlyGbp}/mo`}</p>
+                            <p className="text-[11px] text-white/80">{`+£${mod.monthlyGbp}/mo`}</p>
                           </div>
                         </div>
                         <p className="text-xs leading-relaxed text-white/75">{mod.description}</p>
@@ -152,7 +152,7 @@ export default function PricingPage() {
                     <div className="flex flex-col justify-between gap-2 rounded-2xl bg-white/15 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <p className="text-sm font-semibold text-white">Custom Requests</p>
-                        <span className="shrink-0 text-xs font-semibold text-[#cfc5ff]">
+                        <span className="shrink-0 text-xs font-semibold text-white/80">
                           Fixed quote
                         </span>
                       </div>

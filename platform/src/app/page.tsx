@@ -220,7 +220,7 @@ export default function HomePage() {
                   `Full website buyout available from £${BASE_BUYOUT_GBP}`
                 ].map((line) => (
                   <div key={line} className="flex items-start gap-2.5 text-sm text-white">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#cfc5ff]" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-white/85" />
                     <span>{line}</span>
                   </div>
                 ))}

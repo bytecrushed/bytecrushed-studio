@@ -114,7 +114,7 @@ export function StagingReviewShell({
           <div className="flex items-center gap-3 text-xs">
             <BrandIcon size={20} inverted />
             <strong>{siteName}</strong>
-            <span className="font-mono-label rounded border border-white/15 px-2 py-0.5 text-[10px] text-[#c4b5fd]">
+            <span className="font-mono-label rounded border border-white/15 px-2 py-0.5 text-[10px] text-white/80">
               Private Staging Preview
             </span>
           </div>
