@@ -22,7 +22,6 @@ import { recordAuditLog } from '@/lib/audit';
 import { provisionEmailDomainForSite } from '@/lib/email-hosting';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { ensureSiteDbReady, revalidateHostedClientSite } from '@/lib/site-access';
-import { hashStagingPasscode } from '@/lib/staging';
 import { encryptSecret } from '@/lib/vault';
 import { getNumberSetting, getRuntimeEnvOverlay, getSetting } from '@/lib/platform-settings';
 
@@ -86,7 +85,6 @@ export async function GET(
       name: site.name,
       status: site.status,
       port: site.port,
-      hasStagingPasscode: Boolean(site.stagingPasscodeHash),
       approvedForLaunchAt: site.approvedForLaunchAt ? site.approvedForLaunchAt.toISOString() : null,
       previewPath: `/preview/${site.slug}`,
       previewUrl: `${appUrl}/preview/${site.slug}`
@@ -148,34 +146,6 @@ export async function POST(
   const retentionDays = Math.max(1, Math.round(getNumberSetting('backups.maxAgeDays', 30)));
   const r2PublicBase = getSetting('r2.publicBaseUrl');
   const r2PublicHost = r2PublicBase ? r2PublicBase.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : process.env.R2_PUBLIC_HOST?.trim() || null;
-
-  if (action === 'set-staging-passcode') {
-    const passcode = String(body?.passcode || '').trim();
-    if (passcode.length < 4) {
-      return NextResponse.json({ error: 'Passcode must be at least 4 characters' }, { status: 400 });
-    }
-    const hash = hashStagingPasscode(passcode);
-    const nextStatus = site.status === 'draft' ? 'staging' : site.status;
-    db.update(sites)
-      .set({ stagingPasscodeHash: hash, status: nextStatus, updatedAt: now })
-      .where(eq(sites.id, site.id))
-      .run();
-
-    recordAuditLog({
-      actorUserId: guard.user.id,
-      siteId: site.id,
-      action: 'admin.staging.passcode_updated',
-      metadata: { slug: site.slug, status: nextStatus }
-    });
-
-    const appUrl = getSetting('site.appUrl') || 'http://localhost:3000';
-    return NextResponse.json({
-      ok: true,
-      status: nextStatus,
-      previewPath: `/preview/${site.slug}`,
-      previewUrl: `${appUrl}/preview/${site.slug}`
-    });
-  }
 
   if (action === 'create-zone') {
     const rawDomain = String(body?.domain || '').trim().toLowerCase();

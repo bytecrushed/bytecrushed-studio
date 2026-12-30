@@ -149,61 +149,58 @@ test('Phase 4 E2E: Passcode-protected staging preview, Client Approve for Launch
     assert.equal(createSite.status, 201);
     const { site } = await createSite.json();
 
-    // 2. Admin sets staging passcode -> site moves to 'staging'
-    const setPassRes = await fetch(`${baseUrl}/api/admin/sites/northgate-joinery/domain`, {
+    // 2. Unauthenticated client visits /preview/northgate-joinery -> redirected to /sign-in
+    const unauthRes = await fetch(`${baseUrl}/preview/northgate-joinery`, { redirect: 'manual' });
+    assert.ok(unauthRes.status === 302 || unauthRes.status === 307);
+    assert.ok((unauthRes.headers.get('location') || '').includes('/sign-in'));
+
+    // 3. Logged-in non-owner user sees Access Restricted (no preview content)
+    const otherSignUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
-      body: JSON.stringify({ action: 'set-staging-passcode', passcode: 'yorkshire2027' })
+      headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+      body: JSON.stringify({ name: 'Other User', email: 'other@example.co.uk', password: 'OtherPassword123!' })
     });
-    assert.equal(setPassRes.status, 200);
-    const setPassOut = await setPassRes.json();
-    assert.equal(setPassOut.status, 'staging');
-    assert.equal(setPassOut.previewPath, '/preview/northgate-joinery');
+    assert.equal(otherSignUp.status, 200);
+    const otherCookie = extractCookieHeader(otherSignUp);
 
-    // 3. Anonymous client visits /preview/northgate-joinery -> locked behind passcode gate
-    const lockedHtml = await (await fetch(`${baseUrl}/preview/northgate-joinery`)).text();
-    assert.ok(lockedHtml.includes('Private Client Staging'));
-    assert.ok(!lockedHtml.includes('Approve for Launch'));
-
-    // Wrong passcode rejected (401) & approving before unlock rejected (403)
-    const badUnlock = await fetch(`${baseUrl}/api/preview/northgate-joinery/unlock`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: 'wrongpass' })
-    });
-    assert.equal(badUnlock.status, 401);
-
-    const lockedApprove = await fetch(`${baseUrl}/api/preview/northgate-joinery/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ approverName: 'Intruder' })
-    });
-    assert.equal(lockedApprove.status, 403);
-
-    // 4. Correct passcode unlocks staging cookie -> client reviews & clicks 1-click Approve for Launch
-    const goodUnlock = await fetch(`${baseUrl}/api/preview/northgate-joinery/unlock`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode: 'yorkshire2027' })
-    });
-    assert.equal(goodUnlock.status, 200);
-    const stagingCookie = extractCookieHeader(goodUnlock);
-    assert.ok(stagingCookie.includes('bc_staging_northgate_joinery='));
-
-    const unlockedHtml = await (await fetch(`${baseUrl}/preview/northgate-joinery`, {
-      headers: { Cookie: stagingCookie }
+    const nonOwnerHtml = await (await fetch(`${baseUrl}/preview/northgate-joinery`, {
+      headers: { Cookie: otherCookie }
     })).text();
-    assert.ok(unlockedHtml.includes('Approve for Launch'));
-    assert.ok(unlockedHtml.includes('Northgate Joinery'));
+    assert.ok(nonOwnerHtml.includes('Access Restricted'));
+    assert.ok(!nonOwnerHtml.includes('bytecrushed studios preview'));
+    assert.ok(!nonOwnerHtml.includes('Unlock Staging Preview'));
+    assert.ok(!nonOwnerHtml.includes('Approve for Launch'));
 
-    const approveRes = await fetch(`${baseUrl}/api/preview/northgate-joinery/approve`, {
+    // 4. Logged-in site owner can view preview directly (no passcode, no Approve for Launch button)
+    const ownerSignUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: stagingCookie },
-      body: JSON.stringify({ approverName: 'Gareth Shaw', note: 'Looks spotless — ready to go live!' })
+      headers: { 'Content-Type': 'application/json', Origin: baseUrl },
+      body: JSON.stringify({ name: 'Gareth Shaw', email: 'gareth@northgatejoinery.co.uk', password: 'OwnerPassword123!' })
     });
-    assert.equal(approveRes.status, 200);
-    const approveOut = await approveRes.json();
-    assert.ok(approveOut.approvedForLaunchAt);
+    assert.equal(ownerSignUp.status, 200);
+    const ownerCookie = extractCookieHeader(ownerSignUp);
+    const ownerUser = platformDb.prepare('SELECT id FROM user WHERE email = ?').get('gareth@northgatejoinery.co.uk');
+    platformDb.prepare('INSERT INTO site_memberships (id, site_id, user_id, role, permissions_json, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+      `mem_ng_${crypto.randomUUID()}`, site.id, ownerUser.id, 'owner', '["*"]', Date.now()
+    );
+
+    const ownerRes = await fetch(`${baseUrl}/preview/northgate-joinery`, {
+      headers: { Cookie: ownerCookie }
+    });
+    assert.equal(ownerRes.status, 200);
+    const ownerHtml = await ownerRes.text();
+    assert.ok(ownerHtml.includes('Northgate Joinery'));
+    assert.ok(ownerHtml.includes('bytecrushed studios preview'));
+    assert.ok(!ownerHtml.includes('Approve for Launch'));
+    assert.ok(!ownerHtml.includes('Unlock Staging Preview'));
+
+    // Super-admin can also view preview directly
+    const adminPreviewRes = await fetch(`${baseUrl}/preview/northgate-joinery`, {
+      headers: { Cookie: adminCookie }
+    });
+    assert.equal(adminPreviewRes.status, 200);
+    const adminPreviewHtml = await adminPreviewRes.text();
+    assert.ok(adminPreviewHtml.includes('bytecrushed studios preview'));
 
     // 5. Admin Cloudflare Domain Manager: Create Zone -> Verify NS & Provision HTTPS/Tunnel/Resend/Turnstile/Analytics
     const zoneRes = await fetch(`${baseUrl}/api/admin/sites/northgate-joinery/domain`, {

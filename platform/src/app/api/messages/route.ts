@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkSuperAdminAccess, getServerAuthContext } from '@/lib/guards';
@@ -10,7 +9,6 @@ import {
   userCanAccessThread
 } from '@/lib/messages';
 import { sendPlatformEmail } from '@/lib/email';
-import { stagingCookieName, verifyStagingToken } from '@/lib/staging';
 
 const postSchema = z.object({
   body: z.string().trim().min(1, 'Write a message first').max(4000),
@@ -37,14 +35,6 @@ async function authorize(siteSlug?: string | null, orderId?: string | null) {
       return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
     }
     return { thread, role: 'client' as const, user };
-  }
-
-  if (thread.site) {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(stagingCookieName(thread.site.slug))?.value;
-    if (verifyStagingToken(token, thread.site.slug, thread.site.stagingPasscodeHash)) {
-      return { thread, role: 'client' as const, user: null };
-    }
   }
 
   return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };

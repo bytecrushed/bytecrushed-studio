@@ -29,7 +29,6 @@ export function AdminDomainControlPlane({
 }) {
   const [data, setData] = useState<any>(null);
   const [domainInput, setDomainInput] = useState('');
-  const [passcodeInput, setPasscodeInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<{ id: string; filename: string } | null>(null);
 
@@ -326,66 +325,32 @@ export function AdminDomainControlPlane({
           </div>
         </section>
 
-        {/* Right: Staging Passcode */}
+        {/* Right: Client Preview */}
         <aside className="lg:col-span-5">
           <div className="bc-surface space-y-3.5 rounded-2xl p-5">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
               <Lock className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-              <span>Staging Passcode</span>
+              <span>Client Preview</span>
             </div>
 
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await runAction(
-                  { action: 'set-staging-passcode', passcode: passcodeInput },
-                  'Staging passcode saved'
-                );
-                setPasscodeInput('');
-              }}
-              className="flex gap-2"
-            >
-              <input
-                type="text"
-                required
-                minLength={4}
-                value={passcodeInput}
-                onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="Passcode..."
-                className="bc-input flex-1 !py-1.5 !text-xs"
-              />
-              <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
-                Save
-              </button>
-            </form>
+            <p className="text-xs text-[var(--ink-muted)]">
+              Access requires signing in to an account that owns this site (or a studio admin account).
+            </p>
 
-            {site?.hasStagingPasscode ? (
-              <div className="space-y-2.5 rounded-xl bg-[var(--bg)] p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <code className="font-mono-label truncate text-[11px] text-[var(--ink)]">
-                    {site.previewUrl}
-                  </code>
-                  <Link
-                    href={site.previewPath}
-                    target="_blank"
-                    title="Open preview"
-                    className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
-                  >
-                    Open
-                    <ExternalLink className="h-3 w-3" />
-                  </Link>
-                </div>
-
-                <div className="border-t border-[var(--border)] pt-2">
-                  {site.approvedForLaunchAt ? (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--success)]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approved · {new Date(site.approvedForLaunchAt).toLocaleDateString('en-GB')}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-[var(--ink-subtle)]">Awaiting approval</span>
-                  )}
-                </div>
+            {site?.previewPath ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)] p-3.5 text-xs">
+                <code className="font-mono-label truncate text-[11px] text-[var(--ink)]">
+                  {site.previewUrl}
+                </code>
+                <Link
+                  href={site.previewPath}
+                  target="_blank"
+                  title="Open preview"
+                  className="inline-flex shrink-0 items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
+                >
+                  Open
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
               </div>
             ) : null}
           </div>
