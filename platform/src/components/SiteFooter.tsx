@@ -6,46 +6,57 @@ export function SiteFooter() {
     <footer className="w-full bg-[var(--footer-bg)]">
       <div className="w-full px-6 py-16 sm:px-10 lg:px-16">
         <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <BrandLockup href={null} />
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-              Friendly UK web and online shop studio helping small businesses get online fast —
-              with bytecrushed workspace, plain-English support, and full ownership anytime.
+              Independent UK web design, online shop, and managed hosting studio helping small
+              businesses get online fast — with bytecrushed workspace, plain-English support, and
+              full ownership anytime.
             </p>
           </div>
 
-          <div className="md:col-span-2">
-            <p className="text-xs font-semibold text-[var(--ink)]">Explore</p>
+          <div className="md:col-span-3">
+            <p className="text-xs font-semibold text-[var(--ink)]">Studio</p>
             <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
               <li>
-                <Link href="/#portal" className="transition-colors hover:text-[var(--accent-text)]">
-                  Workspace
+                <Link href="/hosting" className="transition-colors hover:text-[var(--accent-text)]">
+                  Managed Hosting &amp; Care
                 </Link>
               </li>
               <li>
-                <Link href="/#work" className="transition-colors hover:text-[var(--accent-text)]">
+                <Link href="/workspace" className="transition-colors hover:text-[var(--accent-text)]">
+                  bytecrushed workspace
+                </Link>
+              </li>
+              <li>
+                <Link href="/work" className="transition-colors hover:text-[var(--accent-text)]">
                   Client Work
                 </Link>
               </li>
               <li>
-                <Link href="/#pricing" className="transition-colors hover:text-[var(--accent-text)]">
+                <Link href="/pricing" className="transition-colors hover:text-[var(--accent-text)]">
                   Pricing
                 </Link>
               </li>
               <li>
-                <Link href="/start" className="transition-colors hover:text-[var(--accent-text)]">
-                  Build Your Quote
+                <Link href="/about" className="transition-colors hover:text-[var(--accent-text)]">
+                  About bytecrushed studios
                 </Link>
               </li>
             </ul>
           </div>
 
           <div className="md:col-span-2">
-            <p className="text-xs font-semibold text-[var(--ink)]">Account</p>
+            <p className="text-xs font-semibold text-[var(--ink)]">Get Started</p>
             <ul className="mt-3 space-y-2.5 text-sm text-[var(--ink-muted)]">
               <li>
+                <Link href="/start" className="transition-colors hover:text-[var(--accent-text)]">
+                  Build Your Quote
+                </Link>
+              </li>
+              <li>
                 <Link href="/portal" className="transition-colors hover:text-[var(--accent-text)]">
-                  bytecrushed workspace
+                  Open Workspace
                 </Link>
               </li>
               <li>
@@ -83,7 +94,7 @@ export function SiteFooter() {
         <div className="mt-14 flex flex-col justify-between gap-3 pt-4 text-xs text-[var(--ink-subtle)] sm:flex-row">
           <p>© {new Date().getFullYear()} bytecrushed studios. Made in the United Kingdom.</p>
           <p className="text-[var(--ink-muted)]">
-            Fixed upfront pricing · Zero sales commission · You own your website
+            Fixed upfront pricing · Managed UK hosting · Zero sales commission · You own your website
           </p>
         </div>
       </div>

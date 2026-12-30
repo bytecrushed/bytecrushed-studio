@@ -24,11 +24,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'bytecrushed studios — Bespoke Websites & Managed Commerce for UK Businesses',
+    default: 'bytecrushed studios — UK Websites, Online Shops & Managed Hosting',
     template: '%s — bytecrushed studios'
   },
   description:
-    'Custom UK websites and online shops from £149 — managed effortlessly from bytecrushed workspace, with zero sales commission and full ownership anytime.',
+    'Custom UK websites and zero-commission online shops from £149 — with fast managed hosting, daily backups, and bytecrushed workspace from £49/month.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
