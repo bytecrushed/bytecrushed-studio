@@ -17,6 +17,7 @@ import {
   Wand2
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandBadge, BrandWatermark } from '@/components/BrandMark';
 import { ChatThread } from '@/components/ChatThread';
 
 type TaskKind =
@@ -330,18 +331,22 @@ export function AdminWorkQueue({
   return (
     <div className="grid gap-4 lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-5">
-        <div>
-          <h2 className="font-display text-2xl text-[var(--ink)]">
-            {tasks.length ? `${tasks.length} thing${tasks.length === 1 ? '' : 's'} to do` : 'All caught up'}
-          </h2>
-          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-            Most urgent first. Work from the top.
-          </p>
+        <div className="bc-surface-cobalt relative overflow-hidden rounded-2xl p-5">
+          <BrandWatermark size={160} inverted className="absolute -bottom-8 -right-8" />
+          <div className="relative z-10">
+            <p className="text-[11px] font-medium text-white/75">bytecrushed studio queue</p>
+            <h2 className="font-display mt-1 text-2xl text-white">
+              {tasks.length ? `${tasks.length} thing${tasks.length === 1 ? '' : 's'} to do` : 'All caught up'}
+            </h2>
+            <p className="mt-0.5 text-xs text-white/80">
+              Most urgent first. Work from the top.
+            </p>
+          </div>
         </div>
 
         {tasks.length === 0 ? (
           <div className="bc-surface rounded-2xl p-8 text-center">
-            <Coffee className="mx-auto h-7 w-7 text-[var(--accent-text)]" />
+            <BrandBadge size={40} className="mx-auto" />
             <p className="mt-3 text-sm font-medium text-[var(--ink)]">Nothing needs you right now.</p>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">New orders and messages will show up here.</p>
           </div>

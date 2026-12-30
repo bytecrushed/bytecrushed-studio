@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { BrandWatermark } from '@/components/BrandMark';
 import { PortalAppShowcase } from '@/components/PortalAppShowcase';
 import { MaintenanceScreen } from '@/components/MaintenanceScreen';
 import { PublicAnnouncementBar } from '@/components/PublicAnnouncementBar';
@@ -90,6 +91,10 @@ export default function HomePage() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--bg)] to-transparent"
             />
+            <BrandWatermark
+              size={520}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-70"
+            />
 
             <StaggerGrid
               immediate
@@ -97,7 +102,7 @@ export default function HomePage() {
               className="relative z-10 mx-auto max-w-4xl text-center"
             >
               <StaggerItem y={14}>
-                <p className="bc-eyebrow justify-center">UK website, shop &amp; hosting studio</p>
+                <p className="bc-eyebrow justify-center">bytecrushed studios · UK websites, shops &amp; hosting</p>
               </StaggerItem>
               <StaggerItem y={20}>
                 <h1 className="font-display mt-4 text-5xl leading-[1.03] tracking-[-0.03em] text-[var(--ink)] sm:text-7xl">
@@ -279,9 +284,14 @@ export default function HomePage() {
                   <HoverLift className="h-full">
                     <Link
                       href="/pricing"
-                      className="bc-surface-cobalt group flex h-full flex-col justify-between rounded-3xl p-7"
+                      className="bc-surface-cobalt group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-7"
                     >
-                      <div>
+                      <BrandWatermark
+                        size={220}
+                        inverted
+                        className="absolute -bottom-12 -right-12"
+                      />
+                      <div className="relative z-10">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-medium text-white/80">
                             Transparent pricing
@@ -296,7 +306,7 @@ export default function HomePage() {
                           calendar when you need them.
                         </p>
                       </div>
-                      <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                      <span className="relative z-10 mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
                         Compare Plans
                         <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                       </span>

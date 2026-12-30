@@ -93,3 +93,55 @@ export function BrandLockup({
     </Link>
   );
 }
+
+/** Rounded Electric Cobalt square holding the crisp white v5 mark. */
+export function BrandBadge({
+  size = 32,
+  className = ''
+}: {
+  size?: number;
+  className?: string;
+}) {
+  const iconSize = Math.round(size * 0.56);
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[28%] bg-[var(--accent)] text-white shadow-[0_2px_10px_rgba(52,4,209,0.28)] ${className}`}
+    >
+      <BrandIcon size={iconSize} inverted />
+    </span>
+  );
+}
+
+/** Oversized decorative v5 geometric mark for subtle background texture. */
+export function BrandWatermark({
+  size = 360,
+  inverted = false,
+  className = ''
+}: {
+  size?: number;
+  inverted?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${
+        inverted ? 'text-white/[0.12]' : 'text-[var(--accent-text)]/[0.08]'
+      } ${className}`}
+    >
+      <BrandMarkPaths />
+    </svg>
+  );
+}
+

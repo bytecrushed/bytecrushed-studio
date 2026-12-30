@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { resolveTheme } from '@bytecrushed/design-system';
 import { SitePageRenderer } from '@bytecrushed/blocks';
 import { ChatThread } from '@/components/ChatThread';
-import { BrandIcon } from '@/components/BrandMark';
+import { BrandBadge, BrandLockup, BrandWatermark } from '@/components/BrandMark';
 import {
   ScaledViewportIframe,
   ViewportSwitcher,
@@ -38,16 +38,20 @@ export function StagingPasscodeGate({ slug, siteName }: { slug: string; siteName
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-5">
-      <div className="bc-surface w-full max-w-md rounded-2xl p-8">
-        <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
-          <Lock className="h-4 w-4" />
-          <span className="font-mono-label">Private Client Staging</span>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg)] px-5">
+      <BrandWatermark size={480} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
+      <div className="bc-surface relative z-10 w-full max-w-md rounded-2xl p-8">
+        <div className="mb-6 flex items-center justify-between border-b border-[var(--border)] pb-4">
+          <BrandLockup href={null} compact />
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
+            <Lock className="h-3 w-3" />
+            Private Client Staging
+          </span>
         </div>
-        <h1 className="font-display mt-3 text-3xl text-[var(--ink)]">{siteName}</h1>
+        <h1 className="font-display text-3xl text-[var(--ink)]">{siteName}</h1>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">
-          Enter the private preview passcode shared by bytecrushed to review your website before
-          launch.
+          Enter the private preview passcode shared by bytecrushed studios to review your website
+          before launch.
         </p>
 
         <form onSubmit={handleUnlock} className="mt-6 space-y-4">
@@ -127,11 +131,11 @@ export function StagingReviewShell({
       <div className="shrink-0 border-b border-[var(--border-strong)] bg-[#090a0c]/95 px-4 py-2.5 text-[#f4f2ee] backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-xs">
-            <BrandIcon size={20} inverted />
-            <strong>{siteName}</strong>
-            <span className="font-mono-label hidden rounded border border-white/15 px-2 py-0.5 text-[10px] text-white/80 sm:inline-block">
-              Private Staging Preview
-            </span>
+            <BrandBadge size={26} />
+            <div>
+              <strong className="block leading-tight">{siteName}</strong>
+              <span className="text-[10px] text-white/60">bytecrushed studios preview</span>
+            </div>
           </div>
 
           <ViewportSwitcher value={viewport} onChange={setViewport} dark />

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BrandLockup } from '@/components/BrandMark';
+import { BrandIcon, BrandLockup } from '@/components/BrandMark';
 import { getPublicWebsiteConfig } from '@/lib/platform-settings';
 
 export function SiteFooter() {
@@ -130,6 +130,18 @@ export function SiteFooter() {
           <p className="text-[var(--ink-muted)]">
             Fixed upfront pricing · Managed UK hosting · Zero sales commission · You own your website
           </p>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="mt-12 overflow-hidden border-t border-[var(--border)] pt-8 select-none"
+        >
+          <div className="flex items-center justify-between gap-6">
+            <span className="font-display text-[clamp(3.2rem,12.5vw,11rem)] font-medium leading-[0.82] tracking-[-0.045em] text-[var(--ink)]/[0.06] dark:text-white/[0.06]">
+              byte<span className="text-[var(--accent-text)]/[0.22]">crushed</span>
+            </span>
+            <BrandIcon size={110} className="hidden opacity-20 sm:block" />
+          </div>
         </div>
       </div>
     </footer>

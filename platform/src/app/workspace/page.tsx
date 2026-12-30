@@ -5,6 +5,7 @@ import { checkSuperAdminAccess, listUserSites, requireUser } from '@/lib/guards'
 import { StudioView } from './StudioView';
 import { syncGuestOrdersForUser } from '@/lib/orders';
 import { OrderChatToggle } from '@/components/OrderChatToggle';
+import { BrandWatermark } from '@/components/BrandMark';
 import { TwoFactorSetupCard } from '@/components/TwoFactorSetupCard';
 
 export const dynamic = 'force-dynamic';
@@ -219,18 +220,21 @@ function OwnerHome({ user }: { user: Awaited<ReturnType<typeof requireUser>> }) 
         </div>
 
         <aside className="space-y-5 lg:col-span-4">
-          <div className="bc-surface-cobalt rounded-2xl p-6">
-            <div className="flex items-center gap-2 text-xs font-semibold text-white/85">
-              <Smartphone className="h-4 w-4" />
-              <span>bytecrushed Mobile Apps</span>
+          <div className="bc-surface-cobalt relative overflow-hidden rounded-2xl p-6">
+            <BrandWatermark size={180} inverted className="absolute -bottom-10 -right-10" />
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 text-xs font-semibold text-white/85">
+                <Smartphone className="h-4 w-4" />
+                <span>bytecrushed Mobile Apps</span>
+              </div>
+              <h3 className="font-display mt-2 text-xl text-white">
+                iOS &amp; Android apps coming soon
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-white/80">
+                Manage your site from your phone browser right now — native App Store &amp; Google
+                Play apps are on the way and included free in your plan.
+              </p>
             </div>
-            <h3 className="font-display mt-2 text-xl text-white">
-              iOS &amp; Android apps coming soon
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-white/80">
-              Manage your site from your phone browser right now — native App Store &amp; Google
-              Play apps are on the way and included free in your plan.
-            </p>
           </div>
 
           <TwoFactorSetupCard alreadyEnabled={user.twoFactorEnabled} />

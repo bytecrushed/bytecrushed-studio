@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { BrandBadge } from '@/components/BrandMark';
 
 interface ChatMessage {
   id: string;
@@ -122,8 +123,10 @@ export function ChatThread({
         ) : (
           messages.map((m) => {
             const mine = m.senderRole === viewer;
+            const fromStudio = !mine && m.senderRole === 'admin';
             return (
-              <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+              <div key={m.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+                {fromStudio ? <BrandBadge size={26} className="mb-4" /> : null}
                 <div className="max-w-[85%]">
                   <div
                     className={`whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed ${
