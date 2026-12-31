@@ -329,3 +329,8 @@ export async function stopAllHostedSites() {
     await stopHostedSite(slug);
   }
 }
+
+export { DEFAULT_RUNTIME, validateRuntimeSpec, planCustomAppRegistration } from './runtime-spec.js';
+export { unitName, projectUser, renderUnit, healthUrl } from './systemd.js';
+export { reconcile } from './reconcile.js';
+export { verifyGithubSignature, evaluateDeploy, createDeliveryDeduper } from './deploy-gate.js';
