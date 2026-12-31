@@ -37,12 +37,16 @@ export function decrypt(key: Buffer, blob: Buffer): string {
  * Used by the migration importer only.
  */
 export function decryptLegacyFernet(password: string, salt: string, token: string): string {
+  return decryptLegacyFernetBytes(password, salt, Buffer.from(token, 'base64url')).toString('utf8');
+}
+
+/** Same as above for raw token bytes already base64url-decoded; also used for whole-file legacy encryption. */
+export function decryptLegacyFernetBytes(password: string, salt: string, raw: Buffer): Buffer {
   const key = crypto.pbkdf2Sync(password, Buffer.from(salt), 100000, 32, 'sha256');
-  const raw = Buffer.from(token, 'base64url');
   if (raw[0] !== 0x80) throw new Error('not a Fernet token');
   const signed = raw.subarray(0, raw.length - 32);
   const mac = crypto.createHmac('sha256', key.subarray(0, 16)).update(signed).digest();
   if (!crypto.timingSafeEqual(mac, raw.subarray(raw.length - 32))) throw new Error('Fernet signature mismatch');
   const d = crypto.createDecipheriv('aes-128-cbc', key.subarray(16), raw.subarray(9, 25));
-  return Buffer.concat([d.update(raw.subarray(25, raw.length - 32)), d.final()]).toString('utf8');
+  return Buffer.concat([d.update(raw.subarray(25, raw.length - 32)), d.final()]);
 }

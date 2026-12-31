@@ -18,5 +18,12 @@ Target: the `data/` directory of the new app. The legacy admin-UI importer write
 | attendance, location failures, notifications | `attendance`, `location_failures`, `notifications` | `legacy_id` unique for re-run safety. |
 | uploads / encrypted_uploads | `data/uploads/` | Missing files listed in the report; operator decides per item. |
 
+## Running the migration
+1. On the legacy server: `python migration/export_legacy.py --out /tmp/melcome-export` (read-only transaction; omits password hashes and FCM tokens; writes a checksum manifest).
+2. `ENCRYPTION_PASSWORD=… ENCRYPTION_SALT=… node src/migration/cli.ts --export /tmp/melcome-export --staging /srv/melcombe-staging --legacy-root <legacy app dir>` (secrets via environment only; the staging dir must be empty).
+3. Review `migration-report.json` (counts, skipped/warning items, follow-up lists), then install the staging dir as `data/`.
+
+Decisions encoded in the importer: `confirmed`/`reviewing`/`incomplete` profiles become `active` if `is_active`, else `pending`; admins that are inactive become `suspended`; live legacy shifts are linked to a rota only when that rota is published (so they stay visible to staff); unpublished rota shifts import only under a Monday-start rota; push history and face data are not carried over; Word/Zip uploads are reported and left in the legacy system.
+
 ## Procedure requirements
 Read-only source access; write freeze during final run; preflight inventory; staged output; reconciliation report (counts, relationships, files, approved skips); run `integrityCheck()` on the output before install.
