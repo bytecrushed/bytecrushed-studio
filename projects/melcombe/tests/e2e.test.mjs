@@ -42,4 +42,18 @@ test('setup -> login -> admin API -> staff API over HTTP', { timeout: 90000 }, a
   assert.equal((await call(`/api/admin/staff/${list.staff[0].id}`, 'PATCH', { status: 'active' }, cookie)).status, 409);
   assert.equal((await call('/api/admin/rotas', 'POST', { weekStart: '2026-01-06' }, cookie)).status, 400);
   assert.equal((await call('/api/admin/rotas', 'POST', { weekStart: '2026-01-05' }, cookie)).status, 201);
+
+  const rota = await (await call('/api/admin/rotas?weekStart=2026-01-05', 'GET', null, cookie)).json();
+  assert.equal(rota.rota.published, 0);
+  assert.equal((await call('/api/admin/rotas?weekStart=2026-01-05')).status, 401);
+  assert.equal((await call('/api/events')).status, 401);
+  assert.equal((await call('/api/admin/config', 'PUT', { appUrl: 'javascript:alert(1)' }, cookie)).status, 400);
+  assert.equal((await call('/api/admin/config', 'PUT', { appUrl: 'https://rota.example.com/', from: 'a@x.com', resendApiKey: 're_secret' }, cookie)).status, 200);
+  const cfg = await (await call('/api/admin/config', 'GET', null, cookie)).json();
+  assert.deepEqual(cfg, { from: 'a@x.com', appUrl: 'https://rota.example.com', hasApiKey: true });
+  const home = await fetch(base + '/', { redirect: 'manual', headers: { cookie } });
+  assert.match(home.headers.get('location') ?? '', /\/admin$/);
+  const sse = await fetch(base + '/api/events', { headers: { cookie } });
+  assert.equal(sse.headers.get('content-type'), 'text/event-stream');
+  await sse.body.cancel();
 });

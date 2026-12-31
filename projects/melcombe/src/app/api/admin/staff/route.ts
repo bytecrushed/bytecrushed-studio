@@ -11,7 +11,8 @@ export async function GET() {
     `SELECT u.id, u.email, u.status, p.full_name AS fullName FROM users u LEFT JOIN staff_profiles p ON p.user_id = u.id
      WHERE u.role = 'staff' ORDER BY p.full_name COLLATE NOCASE`
   ).all();
-  return NextResponse.json({ staff: rows });
+  const docs = getDb().prepare('SELECT id, user_id AS userId, kind, verified FROM documents').all() as { userId: string }[];
+  return NextResponse.json({ staff: (rows as { id: string }[]).map((r) => ({ ...r, documents: docs.filter((d) => d.userId === r.id) })) });
 }
 
 export async function POST(req: Request) {
