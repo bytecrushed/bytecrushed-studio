@@ -5,6 +5,7 @@ import {
   ensureR2Buckets,
   getCloudflareTunnelToken,
   listCloudflareAccounts,
+  provisionResendDomainOnCloudflare,
   verifyCloudflareToken
 } from '@bytecrushed/cloudflare';
 
@@ -144,4 +145,143 @@ test('Cloudflare auto-setup: ensureR2Buckets creates only missing buckets', asyn
   const posts = calls.filter((c) => c.method === 'POST');
   assert.equal(posts.length, 1);
   assert.equal(posts[0].body.name, 'bytecrushed-private');
+});
+
+test('Resend auto-setup: reuses existing alerts.<domain>, skips apex MX, and triggers verify', async () => {
+  const env = {
+    CLOUDFLARE_API_TOKEN: 'cf_tok',
+    CLOUDFLARE_ACCOUNT_ID: 'acc_1',
+    RESEND_API_KEY: 're_tok'
+  };
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const u = new URL(url);
+    const method = (init.method || 'GET').toUpperCase();
+    calls.push({ host: u.host, method, path: u.pathname, body: init.body ? JSON.parse(init.body) : null });
+
+    // Resend API
+    if (u.host === 'api.resend.com') {
+      if (method === 'GET' && u.pathname === '/domains') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: [{ id: 'dom_alerts', name: 'alerts.bytecrushed.com', status: 'pending' }]
+          })
+        };
+      }
+      if (method === 'GET' && u.pathname === '/domains/dom_alerts') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: 'dom_alerts',
+            name: 'alerts.bytecrushed.com',
+            status: 'pending',
+            records: [
+              { type: 'TXT', name: 'resend._domainkey.alerts', value: 'p=MIGf...' },
+              { type: 'CNAME', name: 'send.alerts.bytecrushed.com', value: 'send.forge.rmta.net' },
+              { type: 'MX', name: 'bytecrushed.com', value: 'feedback.smtp.com', priority: 10 }
+            ]
+          })
+        };
+      }
+      if (method === 'POST' && u.pathname === '/domains/dom_alerts/verify') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id: 'dom_alerts', status: 'verified' })
+        };
+      }
+    }
+
+    // Cloudflare API
+    if (u.host === 'api.cloudflare.com') {
+      if (method === 'GET') {
+        return { ok: true, status: 200, json: async () => ({ success: true, result: [] }) };
+      }
+      if (method === 'POST') {
+        const b = JSON.parse(init.body);
+        return { ok: true, status: 200, json: async () => ({ success: true, result: { id: 'dns_1', ...b } }) };
+      }
+    }
+
+    return { ok: false, status: 404, json: async () => ({ message: `Unexpected ${method} ${u.href}` }) };
+  };
+
+  const res = await provisionResendDomainOnCloudflare(
+    { zoneId: 'zone_1', domain: 'bytecrushed.com' },
+    { env, fetchImpl }
+  );
+  assert.equal(res.mode, 'live');
+  assert.equal(res.reused, true);
+  assert.equal(res.domain, 'alerts.bytecrushed.com');
+  assert.equal(res.verified, true);
+  assert.equal(res.clientRootMxPreserved, true);
+  assert.equal(calls.filter((c) => c.host === 'api.resend.com' && c.method === 'POST' && c.path === '/domains').length, 0);
+  const cfPosts = calls.filter((c) => c.host === 'api.cloudflare.com' && c.method === 'POST');
+  assert.ok(!cfPosts.some((c) => c.body.type === 'MX' && c.body.name === 'bytecrushed.com'));
+  assert.ok(cfPosts.some((c) => c.body.type === 'TXT' && c.body.name === '_dmarc.bytecrushed.com'));
+  assert.ok(cfPosts.some((c) => c.body.name === 'send.alerts.bytecrushed.com'));
+});
+
+test('Resend auto-setup: creates new sending domain when absent', async () => {
+  const env = {
+    CLOUDFLARE_API_TOKEN: 'cf_tok',
+    CLOUDFLARE_ACCOUNT_ID: 'acc_1',
+    RESEND_API_KEY: 're_tok'
+  };
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const u = new URL(url);
+    const method = (init.method || 'GET').toUpperCase();
+    calls.push({ host: u.host, method, path: u.pathname, body: init.body ? JSON.parse(init.body) : null });
+
+    if (u.host === 'api.resend.com') {
+      if (method === 'GET' && u.pathname === '/domains') {
+        return { ok: true, status: 200, json: async () => ({ data: [] }) };
+      }
+      if (method === 'POST' && u.pathname === '/domains') {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: 'dom_new',
+            name: 'example.co.uk',
+            status: 'pending',
+            records: [{ type: 'TXT', name: 'resend._domainkey', value: 'p=NEWKEY' }]
+          })
+        };
+      }
+      if (method === 'POST' && u.pathname === '/domains/dom_new/verify') {
+        return { ok: true, status: 200, json: async () => ({ id: 'dom_new', status: 'pending' }) };
+      }
+    }
+
+    if (u.host === 'api.cloudflare.com') {
+      if (method === 'GET') {
+        return { ok: true, status: 200, json: async () => ({ success: true, result: [] }) };
+      }
+      if (method === 'POST') {
+        const b = JSON.parse(init.body);
+        return { ok: true, status: 200, json: async () => ({ success: true, result: { id: 'dns_new', ...b } }) };
+      }
+    }
+
+    return { ok: false, status: 404, json: async () => ({ message: `Unexpected ${method} ${u.href}` }) };
+  };
+
+  const res = await provisionResendDomainOnCloudflare(
+    { zoneId: 'zone_2', domain: 'example.co.uk' },
+    { env, fetchImpl }
+  );
+  assert.equal(res.mode, 'live');
+  assert.equal(res.reused, false);
+  assert.equal(res.domain, 'example.co.uk');
+  assert.equal(res.verified, false);
+  const created = calls.find((c) => c.host === 'api.resend.com' && c.method === 'POST' && c.path === '/domains');
+  assert.ok(created);
+  assert.equal(created.body.name, 'example.co.uk');
+  const cfDkim = calls.find((c) => c.host === 'api.cloudflare.com' && c.method === 'POST' && c.body.name === 'resend._domainkey.example.co.uk');
+  assert.ok(cfDkim);
 });

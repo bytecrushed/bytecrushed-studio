@@ -6,9 +6,10 @@ import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { generateClientSite, resolveSiteDir } from '@bytecrushed/generator';
 import { getHostedSiteStatus } from '@bytecrushed/hosting';
-import { getDb, sites } from '@/db';
+import { enquiries, getDb, projectOrders, sites } from '@/db';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { recordAuditLog } from '@/lib/audit';
+import { getAdminThreadSummaries } from '@/lib/messages';
 
 const createSiteSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -41,6 +42,14 @@ function enrichSiteWithHosting(site: any) {
   const projectDir = resolveSiteDir(site.slug);
   return {
     ...site,
+    approvedForLaunchAt: site.approvedForLaunchAt instanceof Date
+      ? site.approvedForLaunchAt.toISOString()
+      : site.approvedForLaunchAt || null,
+    pastDueSince: site.pastDueSince instanceof Date
+      ? site.pastDueSince.toISOString()
+      : site.pastDueSince || null,
+    createdAt: site.createdAt instanceof Date ? site.createdAt.toISOString() : site.createdAt,
+    updatedAt: site.updatedAt instanceof Date ? site.updatedAt.toISOString() : site.updatedAt,
     runtime: getHostedSiteStatus(site.slug),
     hasBuild: fs.existsSync(path.join(projectDir, '.next')),
     hasProject: fs.existsSync(path.join(projectDir, 'package.json'))
@@ -58,7 +67,60 @@ export async function GET() {
 
   const db = getDb();
   const list = db.select().from(sites).orderBy(desc(sites.createdAt)).all().map(enrichSiteWithHosting);
-  return NextResponse.json({ ok: true, sites: list });
+  const siteStatusById = new Map(list.map((s) => [s.id, s.status]));
+  const orders = db
+    .select()
+    .from(projectOrders)
+    .orderBy(desc(projectOrders.createdAt))
+    .all()
+    .map((ord) => {
+      let selectedModules: string[] = [];
+      try {
+        selectedModules = JSON.parse(ord.selectedModulesJson || '[]');
+      } catch {
+        selectedModules = [];
+      }
+      return {
+        id: ord.id,
+        userId: ord.userId,
+        siteId: ord.siteId,
+        siteSlug: ord.siteSlug,
+        siteStatus: ord.siteId ? siteStatusById.get(ord.siteId) || null : null,
+        customerName: ord.customerName,
+        customerEmail: ord.customerEmail,
+        customerPhone: ord.customerPhone,
+        businessName: ord.businessName,
+        industry: ord.industry,
+        presetId: ord.presetId,
+        brandColor: ord.brandColor,
+        domainPreference: ord.domainPreference,
+        businessSummary: ord.businessSummary,
+        selectedModules,
+        customRequest: ord.customRequest,
+        planTier: ord.planTier,
+        buildPriceGbp: ord.buildPriceGbp,
+        monthlyPriceGbp: ord.monthlyPriceGbp,
+        dueTodayGbp: ord.dueTodayGbp,
+        paymentStatus: ord.paymentStatus,
+        paymentMode: ord.paymentMode,
+        claimUrl: ord.claimUrl,
+        notes: ord.notes,
+        createdAt: ord.createdAt.toISOString()
+      };
+    });
+
+  const enquiryRows = db
+    .select()
+    .from(enquiries)
+    .orderBy(desc(enquiries.createdAt))
+    .all()
+    .map((e) => ({
+      ...e,
+      createdAt: e.createdAt.toISOString()
+    }));
+
+  const threadSummaries = getAdminThreadSummaries();
+  return NextResponse.json({ ok: true, sites: list, orders, enquiries: enquiryRows, threadSummaries });
 }
 
 export async function POST(request: Request) {

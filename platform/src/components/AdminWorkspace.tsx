@@ -6,22 +6,21 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
   BookmarkPlus,
-  ArrowLeft,
   CheckCircle2,
-  ChevronRight,
+  ChevronDown,
   Copy,
   Database,
   ExternalLink,
-  EyeOff,
   Globe,
   Hammer,
-  Inbox,
   KeyRound,
   Layers,
   Link2,
   Loader2,
   Mail,
+  MessageCircle,
   Palette,
+  PanelLeft,
   Play,
   Plus,
   RefreshCw,
@@ -29,13 +28,12 @@ import {
   RotateCw,
   Save,
   Search,
-  Send,
   Server,
   Settings,
-  Sparkles,
   Square,
   Trash2,
-  Wand2
+  Wand2,
+  X
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BC_EASE, BC_SPRING } from '@/components/motion/MotionPrimitives';
@@ -46,8 +44,10 @@ import { AdminDomainControlPlane } from '@/components/AdminDomainControlPlane';
 import { AdminDatabaseInspector } from '@/components/AdminDatabaseInspector';
 import { AdminBlockLibrary } from '@/components/AdminBlockLibrary';
 import { AdminGlobalSettings } from '@/components/AdminGlobalSettings';
-import { AdminWorkQueue } from '@/components/AdminWorkQueue';
 import { AdminEmailFleetTab } from '@/components/AdminEmailFleetTab';
+import { AdminSiteChatView } from '@/components/AdminSiteChatView';
+import { ChatThread } from '@/components/ChatThread';
+import type { AdminThreadSummaries, ThreadSummary } from '@/lib/messages';
 
 export interface SiteRuntime {
   slug: string;
@@ -70,6 +70,10 @@ export interface SiteItem {
   planTier: string;
   isTemplate?: boolean;
   port?: number | null;
+  approvedForLaunchAt?: string | null;
+  pastDueSince?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   runtime?: SiteRuntime | null;
   hasBuild?: boolean;
   hasProject?: boolean;
@@ -87,7 +91,7 @@ interface EnquiryItem {
   createdAt: string;
 }
 
-interface ProjectOrderItem {
+export interface ProjectOrderItem {
   id: string;
   userId: string | null;
   siteId: string | null;
@@ -121,7 +125,28 @@ interface SecretKeyRow {
   updatedAt: string;
 }
 
-type AdminTab = 'fleet' | 'settings' | 'builder' | 'style' | 'domains' | 'database' | 'queue' | 'blocks' | 'global_settings' | 'email';
+type StudioSection = 'sites' | 'email' | 'blocks' | 'global_settings';
+type SiteTab = 'chat' | 'builder' | 'style' | 'domains' | 'database' | 'settings';
+
+interface UnifiedListItem {
+  key: string; // "site:<id>" or "order:<id>"
+  kind: 'site' | 'order';
+  site: SiteItem | null;
+  order: ProjectOrderItem | null;
+  title: string;
+  unreadCount: number;
+  actionLabel: string | null;
+  subtitle: string;
+  isLive: boolean;
+  isDraft: boolean;
+  sortTs: number;
+}
+
+const EMPTY_SUMMARIES: AdminThreadSummaries = {
+  bySiteId: {},
+  byOrderId: {},
+  totalUnread: 0
+};
 
 function formatUptime(startedAt: number | null | undefined): string {
   if (!startedAt) return '—';
@@ -132,6 +157,20 @@ function formatUptime(startedAt: number | null | undefined): string {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ${mins % 60}m`;
   return `${Math.floor(hrs / 24)}d ${hrs % 24}h`;
+}
+
+function getNextActionLabel(site: SiteItem | null, order: ProjectOrderItem | null): string | null {
+  if (order && !site) {
+    if (order.paymentStatus === 'pending_quote') return 'Quote';
+    if (order.paymentStatus === 'reserved') return 'Payment';
+    if (order.paymentStatus === 'paid') return 'Build';
+  }
+  if (site) {
+    if (site.status === 'draft' && order) return 'Preview';
+    if (site.status === 'staging' && site.approvedForLaunchAt) return 'Go live';
+    if (site.status === 'past_due') return 'Overdue';
+  }
+  return null;
 }
 
 function InlineBuilderTab({
@@ -223,23 +262,38 @@ function InlineBuilderTab({
 export function AdminWorkspace({
   initialSites,
   initialEnquiries,
-  initialOrders = []
+  initialOrders = [],
+  initialThreadSummaries = EMPTY_SUMMARIES
 }: {
   initialSites: SiteItem[];
   initialEnquiries: EnquiryItem[];
   initialOrders?: ProjectOrderItem[];
+  initialThreadSummaries?: AdminThreadSummaries;
 }) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('queue');
+  const [studioSection, setStudioSection] = useState<StudioSection>('sites');
+  const [siteTab, setSiteTab] = useState<SiteTab>('chat');
   const [sites, setSites] = useState<SiteItem[]>(initialSites);
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>(initialEnquiries);
   const [orders, setOrders] = useState<ProjectOrderItem[]>(initialOrders);
-  const [selectedSiteId, setSelectedSiteId] = useState<string>(initialSites[0]?.id || '');
+  const [threadSummaries, setThreadSummaries] = useState<AdminThreadSummaries>(initialThreadSummaries);
+
+  const [selectedKey, setSelectedKey] = useState<string>(() => {
+    if (initialSites[0]) return `site:${initialSites[0].id}`;
+    const firstOrder = initialOrders.find((o) => !o.siteId && o.paymentStatus !== 'cancelled');
+    if (firstOrder) return `order:${firstOrder.id}`;
+    return '';
+  });
+  const [selectedEnquiryId, setSelectedEnquiryId] = useState<string | null>(null);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
+  const [enquiriesOpen, setEnquiriesOpen] = useState(false);
   const [builderViewport, setBuilderViewport] = useState<ViewportDevice>('desktop');
   const [builderControls, setBuilderControls] = useState<BuilderBridgeControls | null>(null);
 
-  // Fleet filters & runtime busy map
-  const [fleetFilter, setFleetFilter] = useState<'all' | 'running' | 'stopped' | 'needs_build'>('all');
-  const [fleetSearch, setFleetSearch] = useState('');
+  // Sidebar filters & runtime busy map
+  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'live' | 'drafts'>('all');
+  const [listSearch, setListSearch] = useState('');
   const [runtimeBusy, setRuntimeBusy] = useState<Record<string, string>>({});
   const [refreshingFleet, setRefreshingFleet] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -250,17 +304,6 @@ export function AdminWorkspace({
   const [sitePreset, setSitePreset] = useState('');
   const [sitePlan, setSitePlan] = useState<'starter' | 'essential' | 'professional' | 'commerce' | 'growth'>('essential');
 
-  // Inline site settings state (synced to selectedSite)
-  const selectedSite = useMemo(
-    () => sites.find((s) => s.id === selectedSiteId) || sites[0] || null,
-    [sites, selectedSiteId]
-  );
-
-  const [editName, setEditName] = useState(selectedSite?.name || '');
-  const [editStatus, setEditStatus] = useState(selectedSite?.status || 'draft');
-  const [editPlanTier, setEditPlanTier] = useState(selectedSite?.planTier || 'essential');
-  const [editIsTemplate, setEditIsTemplate] = useState(Boolean(selectedSite?.isTemplate));
-
   // Secrets & claims
   const [secretKeys, setSecretKeys] = useState<SecretKeyRow[]>([]);
   const [claimEmail, setClaimEmail] = useState('');
@@ -268,11 +311,150 @@ export function AdminWorkspace({
   const [latestClaimUrl, setLatestClaimUrl] = useState('');
   const [secretName, setSecretName] = useState('STRIPE_CONNECT_ACCOUNT_ID');
   const [secretVal, setSecretVal] = useState('');
-
-  // Misc action busy states
   const [busy, setBusy] = useState(false);
-  const [queueCount, setQueueCount] = useState(0);
-  const [provisioningOrderId, setProvisioningOrderId] = useState<string | null>(null);
+
+  // Map orders to sites
+  const orderBySiteId = useMemo(() => {
+    const map = new Map<string, ProjectOrderItem>();
+    for (const o of orders) {
+      if (o.siteId && o.paymentStatus !== 'cancelled' && !map.has(o.siteId)) {
+        map.set(o.siteId, o);
+      }
+    }
+    return map;
+  }, [orders]);
+
+  // Build unified sites + pre-site orders list, sorted by unread > pending action > latest activity
+  const unifiedItems = useMemo<UnifiedListItem[]>(() => {
+    const items: UnifiedListItem[] = [];
+
+    for (const s of sites) {
+      const ord = orderBySiteId.get(s.id) || null;
+      const sum: ThreadSummary | undefined =
+        threadSummaries.bySiteId[s.id] || (ord ? threadSummaries.byOrderId[ord.id] : undefined);
+      const unreadCount = sum?.unreadCount || 0;
+      const actionLabel = getNextActionLabel(s, ord);
+      const isLive = s.runtime?.state === 'running';
+      const isDraft = s.status === 'draft' || s.status === 'staging';
+      const subtitle = sum?.lastMessageBody
+        ? `${sum.lastSenderRole === 'admin' ? 'You: ' : ''}${sum.lastMessageBody}`
+        : actionLabel === 'Preview'
+          ? 'Draft hidden · ready to share'
+          : actionLabel === 'Go live'
+            ? 'Client approved for launch'
+            : isLive && s.runtime?.port
+              ? `Live · :${s.runtime.port}`
+              : `${s.status} · ${s.industry}`;
+      const tsStr = sum?.lastMessageAt || s.updatedAt || s.createdAt || ord?.createdAt || '';
+      const sortTs = tsStr ? Date.parse(tsStr) || 0 : 0;
+
+      items.push({
+        key: `site:${s.id}`,
+        kind: 'site',
+        site: s,
+        order: ord,
+        title: s.name,
+        unreadCount,
+        actionLabel,
+        subtitle,
+        isLive,
+        isDraft,
+        sortTs
+      });
+    }
+
+    for (const o of orders) {
+      if (o.siteId || o.paymentStatus === 'cancelled') continue;
+      const sum: ThreadSummary | undefined = threadSummaries.byOrderId[o.id];
+      const unreadCount = sum?.unreadCount || 0;
+      const actionLabel = getNextActionLabel(null, o);
+      const subtitle = sum?.lastMessageBody
+        ? `${sum.lastSenderRole === 'admin' ? 'You: ' : ''}${sum.lastMessageBody}`
+        : o.paymentStatus === 'paid'
+          ? `Paid £${o.dueTodayGbp} · Ready to build`
+          : o.paymentStatus === 'reserved'
+            ? `£${o.dueTodayGbp} due · Reserved`
+            : o.customRequest
+              ? o.customRequest
+              : 'Custom quote requested';
+      const tsStr = sum?.lastMessageAt || o.createdAt || '';
+      const sortTs = tsStr ? Date.parse(tsStr) || 0 : 0;
+
+      items.push({
+        key: `order:${o.id}`,
+        kind: 'order',
+        site: null,
+        order: o,
+        title: o.businessName,
+        unreadCount,
+        actionLabel,
+        subtitle,
+        isLive: false,
+        isDraft: true,
+        sortTs
+      });
+    }
+
+    items.sort((a, b) => {
+      const aUnread = a.unreadCount > 0 ? 1 : 0;
+      const bUnread = b.unreadCount > 0 ? 1 : 0;
+      if (aUnread !== bUnread) return bUnread - aUnread;
+      const aAct = a.actionLabel ? 1 : 0;
+      const bAct = b.actionLabel ? 1 : 0;
+      if (aAct !== bAct) return bAct - aAct;
+      return b.sortTs - a.sortTs;
+    });
+
+    return items;
+  }, [sites, orders, orderBySiteId, threadSummaries]);
+
+  const filteredItems = useMemo(() => {
+    const q = listSearch.trim().toLowerCase();
+    return unifiedItems.filter((item) => {
+      if (listFilter === 'unread' && item.unreadCount === 0 && !item.actionLabel) return false;
+      if (listFilter === 'live' && !item.isLive) return false;
+      if (listFilter === 'drafts' && !item.isDraft) return false;
+      if (q) {
+        const hay = `${item.title} ${item.site?.slug || ''} ${item.order?.customerName || ''} ${item.order?.customerEmail || ''} ${item.subtitle}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [unifiedItems, listFilter, listSearch]);
+
+  const selectedItem = useMemo(
+    () => unifiedItems.find((i) => i.key === selectedKey) || unifiedItems[0] || null,
+    [unifiedItems, selectedKey]
+  );
+
+  // Pick initial highest-priority item on first render
+  useEffect(() => {
+    if (!selectedKey && unifiedItems[0]) {
+      setSelectedKey(unifiedItems[0].key);
+    }
+  }, [selectedKey, unifiedItems]);
+
+  const selectedSite = selectedItem?.site || null;
+  const selectedOrder = selectedItem?.order || null;
+
+  const plainEnquiries = useMemo(() => {
+    const orderIds = new Set(orders.map((o) => o.id));
+    return enquiries.filter((e) => {
+      if (e.status !== 'new') return false;
+      return !Array.from(orderIds).some((id) => e.message.includes(id));
+    });
+  }, [enquiries, orders]);
+
+  const selectedEnquiry = useMemo(
+    () => (selectedEnquiryId ? enquiries.find((e) => e.id === selectedEnquiryId) || null : null),
+    [enquiries, selectedEnquiryId]
+  );
+
+  // Inline site settings state synced to selectedSite
+  const [editName, setEditName] = useState(selectedSite?.name || '');
+  const [editStatus, setEditStatus] = useState(selectedSite?.status || 'draft');
+  const [editPlanTier, setEditPlanTier] = useState(selectedSite?.planTier || 'essential');
+  const [editIsTemplate, setEditIsTemplate] = useState(Boolean(selectedSite?.isTemplate));
 
   useEffect(() => {
     if (!selectedSite) return;
@@ -290,18 +472,21 @@ export function AdminWorkspace({
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'settings' && selectedSite?.id) {
+    if (studioSection === 'sites' && siteTab === 'settings' && selectedSite?.id) {
       refreshSecrets(selectedSite.id);
     }
-  }, [activeTab, selectedSite?.id, refreshSecrets]);
+  }, [studioSection, siteTab, selectedSite?.id, refreshSecrets]);
 
   const refreshFleet = useCallback(async (silent = false) => {
     if (!silent) setRefreshingFleet(true);
     try {
-      const res = await fetch('/api/admin/sites');
+      const res = await fetch('/api/admin/sites', { cache: 'no-store' });
       const out = await res.json();
-      if (res.ok && Array.isArray(out.sites)) {
-        setSites(out.sites);
+      if (res.ok) {
+        if (Array.isArray(out.sites)) setSites(out.sites);
+        if (Array.isArray(out.orders)) setOrders(out.orders);
+        if (Array.isArray(out.enquiries)) setEnquiries(out.enquiries);
+        if (out.threadSummaries) setThreadSummaries(out.threadSummaries);
       }
     } catch {
       // ignore transient poll failure
@@ -310,14 +495,46 @@ export function AdminWorkspace({
     }
   }, []);
 
-  // Poll live fleet runtime every 15s while on Fleet tab
+  // Poll live fleet runtime, orders, and unread counts every 15s
   useEffect(() => {
-    if (activeTab !== 'fleet') return;
     const timer = setInterval(() => {
       refreshFleet(true);
     }, 15000);
     return () => clearInterval(timer);
-  }, [activeTab, refreshFleet]);
+  }, [refreshFleet]);
+
+  function selectProjectItem(item: UnifiedListItem, tab: SiteTab = 'chat') {
+    setSelectedEnquiryId(null);
+    setSelectedKey(item.key);
+    const nextTab = item.site ? tab : 'chat';
+    setSiteTab(nextTab);
+    if (nextTab === 'chat') {
+      setChatDrawerOpen(false);
+      setSidebarCollapsed(false);
+    }
+  }
+
+  function openSiteTab(tab: SiteTab) {
+    if (!selectedSite && tab !== 'chat') return;
+    setSiteTab(tab);
+    if (tab === 'builder' || tab === 'style') {
+      setSidebarCollapsed(true);
+    } else if (tab === 'chat') {
+      setChatDrawerOpen(false);
+      setSidebarCollapsed(false);
+    }
+  }
+
+  function jumpToSiteTab(siteIdOrSlug: string, tab: SiteTab) {
+    const match = sites.find((s) => s.id === siteIdOrSlug || s.slug === siteIdOrSlug);
+    if (match) {
+      setSelectedEnquiryId(null);
+      setSelectedKey(`site:${match.id}`);
+    }
+    setStudioSection('sites');
+    setSiteTab(tab);
+    if (tab === 'builder' || tab === 'style') setSidebarCollapsed(true);
+  }
 
   function updateSiteRuntimeLocal(slug: string, runtime: SiteRuntime | null, hasBuild?: boolean) {
     setSites((prev) =>
@@ -342,7 +559,7 @@ export function AdminWorkspace({
     try {
       if (
         (action === 'build' || action === 'build-and-launch') &&
-        (activeTab === 'builder' || activeTab === 'style') &&
+        (siteTab === 'builder' || siteTab === 'style') &&
         selectedSite?.id === site.id &&
         builderControls?.dirty
       ) {
@@ -394,12 +611,6 @@ export function AdminWorkspace({
     }
   }
 
-  function jumpToSiteTab(siteIdOrSlug: string, tab: AdminTab) {
-    const match = sites.find((s) => s.id === siteIdOrSlug || s.slug === siteIdOrSlug);
-    if (match) setSelectedSiteId(match.id);
-    setActiveTab(tab);
-  }
-
   async function handleSaveSiteSettings(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedSite) return;
@@ -418,7 +629,7 @@ export function AdminWorkspace({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Could not update settings');
       if (out.site) {
-        setSites((prev) => prev.map((s) => (s.id === selectedSite.id ? out.site : s)));
+        setSites((prev) => prev.map((s) => (s.id === selectedSite.id ? { ...s, ...out.site } : s)));
       }
       toast.success(`Saved settings for ${editName}`);
     } catch (err) {
@@ -426,6 +637,21 @@ export function AdminWorkspace({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleGoLive(siteSlug: string) {
+    const res = await fetch(`/api/admin/sites/${encodeURIComponent(siteSlug)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'active' })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(out.error || 'Could not take site live');
+      return;
+    }
+    toast.success('Site is live');
+    await refreshFleet(true);
   }
 
   async function handleCreateSite(e: React.FormEvent) {
@@ -445,10 +671,12 @@ export function AdminWorkspace({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Could not create site');
       setSites((prev) => [out.site, ...prev]);
-      setSelectedSiteId(out.site.id);
+      setSelectedEnquiryId(null);
+      setSelectedKey(`site:${out.site.id}`);
+      setSiteTab('chat');
       setSiteName('');
       setShowCreateForm(false);
-      toast.success(`Provisioned "${out.site.name}" from UK ${siteIndustry} recipe`);
+      toast.success(`Created "${out.site.name}"`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed');
     } finally {
@@ -472,11 +700,12 @@ export function AdminWorkspace({
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Clone failed');
       setSites((prev) => [out.site, ...prev]);
-      setSelectedSiteId(out.site.id);
+      setSelectedEnquiryId(null);
+      setSelectedKey(`site:${out.site.id}`);
       toast.success(
         isTemplate
           ? `Saved sanitized Agency Template "${out.site.name}"`
-          : `Duplicated "${out.site.name}" (all private client data wiped)`
+          : `Duplicated "${out.site.name}"`
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed');
@@ -487,7 +716,7 @@ export function AdminWorkspace({
 
   async function handleIssueClaim(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedSite) return toast.error('Select a site first');
+    if (!selectedSite) return;
     setBusy(true);
     try {
       const res = await fetch('/api/admin/claims', {
@@ -513,7 +742,7 @@ export function AdminWorkspace({
 
   async function handleSaveSecret(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedSite) return toast.error('Select a site first');
+    if (!selectedSite) return;
     setBusy(true);
     try {
       const res = await fetch('/api/admin/secrets', {
@@ -545,54 +774,51 @@ export function AdminWorkspace({
     }
   }
 
-  async function handleProvisionFromOrder(order: ProjectOrderItem, shareWithCustomer: boolean) {
-    setProvisioningOrderId(order.id);
-    try {
-      const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/provision`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shareWithCustomer })
-      });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error || 'Could not update site from specification');
-
-      setSites((prev) => {
-        const exists = prev.some((s) => s.id === out.site.id);
-        if (exists) {
-          return prev.map((s) => (s.id === out.site.id ? { ...s, status: out.site.status } : s));
-        }
-        return [out.site, ...prev];
-      });
-      setSelectedSiteId(out.site.id);
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === order.id
-            ? {
-                ...o,
-                siteId: out.site.id,
-                siteSlug: out.site.slug,
-                siteStatus: out.site.status,
-                claimUrl: out.claimUrl || o.claimUrl
-              }
-            : o
-        )
-      );
-      if (out.claimUrl) setLatestClaimUrl(out.claimUrl);
-
-      if (!shareWithCustomer) {
-        toast.success(`Created hidden internal draft "${out.site.name}" — ready in Builder`);
-      } else {
-        toast.success(
-          out.linkedOwner
-            ? `Sent "${out.site.name}" to ${order.customerEmail} (now visible in bytecrushed workspace)`
-            : `Promoted "${out.site.name}" to staging & generated 1-click claim link for ${order.customerEmail}`
-        );
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Provisioning failed');
-    } finally {
-      setProvisioningOrderId(null);
+  async function handleProvisionFromOrder(
+    order: ProjectOrderItem,
+    shareWithCustomer: boolean,
+    message?: string
+  ) {
+    const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/provision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shareWithCustomer, message })
+    });
+    const out = await res.json();
+    if (!res.ok) {
+      toast.error(out.error || 'Could not update site from brief');
+      return;
     }
+
+    setSites((prev) => {
+      const exists = prev.some((s) => s.id === out.site.id);
+      if (exists) {
+        return prev.map((s) => (s.id === out.site.id ? { ...s, ...out.site } : s));
+      }
+      return [out.site, ...prev];
+    });
+    setSelectedKey(`site:${out.site.id}`);
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === order.id
+          ? {
+              ...o,
+              siteId: out.site.id,
+              siteSlug: out.site.slug,
+              siteStatus: out.site.status,
+              claimUrl: out.claimUrl || o.claimUrl
+            }
+          : o
+      )
+    );
+    if (out.claimUrl) setLatestClaimUrl(out.claimUrl);
+
+    if (!shareWithCustomer) {
+      toast.success(`Created draft "${out.site.name}" — Builder & Style unlocked`);
+    } else {
+      toast.success(`Preview shared & message sent to ${order.customerEmail}`);
+    }
+    await refreshFleet(true);
   }
 
   async function handleUpdateOrderStatus(orderId: string, paymentStatus: string) {
@@ -601,10 +827,14 @@ export function AdminWorkspace({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paymentStatus })
     });
-    if (res.ok) {
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, paymentStatus } : o)));
-      toast.success(`Order marked ${paymentStatus}`);
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(out.error || 'Could not update order');
+      return;
     }
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, paymentStatus } : o)));
+    toast.success(`Order marked ${paymentStatus}`);
+    await refreshFleet(true);
   }
 
   async function updateEnquiryStatus(id: string, status: string) {
@@ -615,69 +845,51 @@ export function AdminWorkspace({
     });
     if (res.ok) {
       setEnquiries((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
+      if (selectedEnquiryId === id) setSelectedEnquiryId(null);
       toast.success(`Enquiry marked ${status}`);
     }
   }
 
-  // Computed fleet stats
-  const runningSites = useMemo(
-    () => sites.filter((s) => s.runtime?.state === 'running'),
-    [sites]
-  );
+  const runningSites = useMemo(() => sites.filter((s) => s.runtime?.state === 'running'), [sites]);
   const builtSitesCount = useMemo(() => sites.filter((s) => s.hasBuild).length, [sites]);
-  const openOrdersCount = useMemo(
-    () => orders.filter((o) => o.paymentStatus !== 'cancelled' && (!o.siteStatus || o.siteStatus === 'draft')).length,
-    [orders]
+  const actionCount = useMemo(
+    () => unifiedItems.filter((i) => i.unreadCount > 0 || Boolean(i.actionLabel)).length + plainEnquiries.length,
+    [unifiedItems, plainEnquiries.length]
   );
 
-  const filteredFleet = useMemo(() => {
-    const q = fleetSearch.trim().toLowerCase();
-    return sites.filter((s) => {
-      const isRunning = s.runtime?.state === 'running';
-      if (fleetFilter === 'running' && !isRunning) return false;
-      if (fleetFilter === 'stopped' && isRunning) return false;
-      if (fleetFilter === 'needs_build' && s.hasBuild) return false;
-      if (q) {
-        const hay = `${s.name} ${s.slug} ${s.industry} ${s.status} ${s.planTier} ${s.runtime?.port || s.port || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [sites, fleetFilter, fleetSearch]);
-
-  const GLOBAL_TABS: Array<{ id: AdminTab; label: string; icon: any; badge?: number }> = [
-    { id: 'queue', label: 'Work Queue', icon: Inbox, badge: queueCount || undefined },
-    { id: 'fleet', label: 'Sites', icon: Server },
+  const GLOBAL_TABS: Array<{ id: StudioSection; label: string; icon: any; badge?: number }> = [
+    { id: 'sites', label: 'Sites', icon: Server, badge: actionCount || undefined },
     { id: 'email', label: 'Email', icon: Mail },
     { id: 'blocks', label: 'Blocks', icon: Layers },
     { id: 'global_settings', label: 'Settings', icon: Settings }
   ];
-  const SITE_TABS: Array<{ id: AdminTab; label: string; icon: any }> = [
-    { id: 'settings', label: 'Settings', icon: Settings },
+
+  const SITE_TABS: Array<{ id: SiteTab; label: string; icon: any; badge?: number }> = [
+    { id: 'chat', label: 'Chat', icon: MessageCircle, badge: selectedItem?.unreadCount || undefined },
     { id: 'builder', label: 'Builder', icon: Wand2 },
     { id: 'style', label: 'Style', icon: Palette },
     { id: 'domains', label: 'Domains', icon: Globe },
-    { id: 'database', label: 'Database', icon: Database }
+    { id: 'database', label: 'Database', icon: Database },
+    { id: 'settings', label: 'Settings', icon: Settings }
   ];
-  const isSiteScope = SITE_TABS.some((t) => t.id === activeTab);
-  const isVisualEditorTab = activeTab === 'builder' || activeTab === 'style';
 
+  const isVisualEditorTab = siteTab === 'builder' || siteTab === 'style';
   const selectedRunning = selectedSite?.runtime?.state === 'running';
   const selectedBusyAction = selectedSite ? runtimeBusy[selectedSite.slug] : undefined;
 
   return (
     <div className="space-y-4">
-      {/* Global navigation (studio-wide) */}
+      {/* Studio Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Studio" className="flex items-center gap-1">
           {GLOBAL_TABS.map((tab) => {
             const Icon = tab.icon;
-            const active = tab.id === 'fleet' ? activeTab === 'fleet' || isSiteScope : activeTab === tab.id;
+            const active = studioSection === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => setStudioSection(tab.id)}
                 className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active ? 'text-white' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                 }`}
@@ -705,8 +917,8 @@ export function AdminWorkspace({
           })}
         </nav>
 
-        <div className="hidden items-center gap-3 text-[11px] text-[var(--ink-muted)] sm:flex">
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
+        <div className="flex items-center gap-3 text-[11px] text-[var(--ink-muted)]">
+          <span className="hidden items-center gap-1.5 tabular-nums sm:inline-flex">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 runningSites.length > 0 ? 'bg-[var(--success)]' : 'bg-[var(--ink-subtle)]/50'
@@ -714,7 +926,7 @@ export function AdminWorkspace({
             />
             <strong className="text-[var(--ink)]">{runningSites.length}/{sites.length}</strong> live
           </span>
-          <span className="inline-flex items-center gap-1 tabular-nums">
+          <span className="hidden items-center gap-1 tabular-nums sm:inline-flex">
             <Hammer className="h-3 w-3 text-[var(--ink-subtle)]" />
             <strong className="text-[var(--ink)]">{builtSitesCount}/{sites.length}</strong> built
           </span>
@@ -724,737 +936,829 @@ export function AdminWorkspace({
               {runningSites.map((s) => `:${s.runtime?.port}`).join(' ')}
             </span>
           ) : null}
+          <Link
+            href="/workspace?view=mine"
+            className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+          >
+            My websites
+          </Link>
         </div>
       </div>
 
-      {/* Site context (only inside a site) */}
-      {isSiteScope && selectedSite ? (
-        <div className="bc-surface rounded-2xl px-3.5 pt-3 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('fleet')}
-                title="All sites"
-                className="bc-btn-outline !p-1.5"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-              </button>
-              <select
-                aria-label="Switch site"
-                value={selectedSite.id}
-                onChange={(e) => setSelectedSiteId(e.target.value)}
-                className="max-w-[14rem] truncate rounded-xl bg-transparent px-1 py-1 text-sm font-semibold text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)]"
-              >
-                {sites.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <span
-                title={
-                  selectedSite.runtime?.pid
-                    ? `PID ${selectedSite.runtime.pid} · up ${formatUptime(selectedSite.runtime.startedAt)}`
-                    : undefined
-                }
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  selectedRunning
-                    ? 'bg-[var(--accent-soft)] text-[var(--success)]'
-                    : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    selectedRunning ? 'animate-pulse bg-[var(--success)]' : 'bg-[var(--ink-subtle)]'
-                  }`}
-                />
-                {selectedRunning
-                  ? `:${selectedSite.runtime?.port}`
-                  : selectedSite.runtime?.state === 'sleeping'
-                    ? 'Sleeping'
-                    : 'Stopped'}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {isVisualEditorTab && builderControls ? (
-                <button
-                  type="button"
-                  disabled={builderControls.saving || Boolean(selectedBusyAction)}
-                  onClick={() => builderControls.save()}
-                  title="Save (⌘S)"
-                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                >
-                  {builderControls.saving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Save className="h-3.5 w-3.5" />
-                  )}
-                  <span>{builderControls.saving ? 'Saving' : 'Save'}</span>
-                  {builderControls.dirty && !builderControls.saving ? (
-                    <span
-                      aria-label="Unsaved changes"
-                      className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]"
-                    />
-                  ) : null}
-                </button>
-              ) : null}
-              {selectedRunning ? (
-                <>
-                  <a
-                    href={selectedSite.runtime?.url || `/preview/${selectedSite.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="Open live"
+      {/* SECTION: SITES (Site-first, Chat-centered Master–Detail) */}
+      {studioSection === 'sites' ? (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          {/* Left Unified Sites & Chat Sidebar */}
+          {!sidebarCollapsed ? (
+            <aside className="bc-surface flex w-full shrink-0 flex-col overflow-hidden rounded-2xl lg:w-72 xl:w-80 lg:max-h-[calc(100dvh-10rem)]">
+              {/* Sidebar header */}
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3.5 py-2.5">
+                <span className="text-xs font-semibold text-[var(--ink)]">
+                  Sites ({unifiedItems.length})
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => refreshFleet(false)}
+                    disabled={refreshingFleet}
+                    title="Refresh"
                     className="bc-btn-outline !p-1.5"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    disabled={Boolean(selectedBusyAction)}
-                    onClick={() => handleRuntimeAction(selectedSite, 'restart')}
-                    title="Restart"
-                    className="bc-btn-outline !p-1.5"
-                  >
-                    <RotateCw className={`h-3.5 w-3.5 ${selectedBusyAction === 'restart' ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3 w-3 ${refreshingFleet ? 'animate-spin' : ''}`} />
                   </button>
                   <button
                     type="button"
-                    disabled={Boolean(selectedBusyAction)}
-                    onClick={() => handleRuntimeAction(selectedSite, 'stop')}
-                    title="Stop"
-                    className="bc-btn-outline !p-1.5 text-[var(--danger)]"
+                    onClick={() => setShowCreateForm((v) => !v)}
+                    className="bc-btn-primary !px-2 !py-1 !text-[11px]"
                   >
-                    <Square className="h-3.5 w-3.5" />
+                    <Plus className="h-3 w-3" />
+                    New
                   </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  disabled={Boolean(selectedBusyAction)}
-                  onClick={() => handleRuntimeAction(selectedSite, 'start')}
-                  title="Start"
-                  className="bc-btn-outline !p-1.5"
-                >
-                  {selectedBusyAction === 'start' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Play className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={Boolean(selectedBusyAction)}
-                onClick={() => handleRuntimeAction(selectedSite, 'build-and-launch')}
-                className="bc-btn-primary !px-3 !py-1.5 !text-xs"
-              >
-                {selectedBusyAction === 'build-and-launch' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Rocket className="h-3.5 w-3.5" />
-                )}
-                <span>{selectedBusyAction === 'build-and-launch' ? 'Building' : 'Build'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-1.5 flex min-h-9 items-center justify-between gap-2">
-            <nav aria-label="Site" className="flex items-center gap-1 self-end overflow-x-auto">
-              {SITE_TABS.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`relative inline-flex cursor-pointer items-center gap-1.5 px-3 pb-2.5 pt-1.5 text-xs font-semibold transition-colors ${
-                      active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-text)]' : ''}`} />
-                    {tab.label}
-                    {active ? (
-                      <motion.span
-                        layoutId="bc-admin-site-pill"
-                        transition={BC_SPRING}
-                        className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)]"
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {isVisualEditorTab ? (
-              <div className="mb-1.5 hidden sm:block">
-                <ViewportSwitcher value={builderViewport} onChange={setBuilderViewport} compact />
+                </div>
               </div>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
 
-      {/* Active Tab Content */}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={`${activeTab}-${activeTab === 'fleet' || activeTab === 'queue' || activeTab === 'blocks' || activeTab === 'global_settings' || activeTab === 'email' ? 'global' : selectedSite?.slug || 'none'}`}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18, ease: BC_EASE }}
-        >
-          {/* TAB 1: SITES & HOSTING FLEET */}
-          {activeTab === 'fleet' ? (
-            <div className="space-y-3.5">
-              {/* Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
+              {/* Inline Create Site Form */}
+              <AnimatePresence initial={false}>
+                {showCreateForm ? (
+                  <motion.form
+                    key="sidebar-create-form"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.16, ease: BC_EASE }}
+                    onSubmit={handleCreateSite}
+                    className="space-y-2 overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]/60 p-3"
+                  >
+                    <input
+                      required
+                      value={siteName}
+                      onChange={(e) => setSiteName(e.target.value)}
+                      placeholder="Oak & Hearth Bakery"
+                      className="bc-input w-full !py-1.5 !text-xs"
+                    />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <select
+                        value={siteIndustry}
+                        onChange={(e) => setSiteIndustry(e.target.value)}
+                        className="bc-input !py-1 !text-[11px]"
+                      >
+                        <option value="trade">Trade</option>
+                        <option value="shop">Shop</option>
+                        <option value="salon">Salon</option>
+                        <option value="cafe">Café</option>
+                        <option value="agency">Studio</option>
+                      </select>
+                      <select
+                        value={sitePlan}
+                        onChange={(e) => setSitePlan(e.target.value as any)}
+                        className="bc-input !py-1 !text-[11px]"
+                      >
+                        <option value="essential">Essential</option>
+                        <option value="professional">Professional</option>
+                        <option value="commerce">Shop</option>
+                        <option value="growth">Growth</option>
+                      </select>
+                    </div>
+                    <div className="flex justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateForm(false)}
+                        className="bc-btn-outline !px-2 !py-1 !text-[11px]"
+                      >
+                        Cancel
+                      </button>
+                      <button type="submit" disabled={busy} className="bc-btn-primary !px-2.5 !py-1 !text-[11px]">
+                        Create
+                      </button>
+                    </div>
+                  </motion.form>
+                ) : null}
+              </AnimatePresence>
+
+              {/* Search & filters */}
+              <div className="space-y-2 border-b border-[var(--border)] p-2.5">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-subtle)]" />
+                  <input
+                    type="text"
+                    value={listSearch}
+                    onChange={(e) => setListSearch(e.target.value)}
+                    placeholder="Search sites or clients..."
+                    className="bc-input w-full !py-1.5 !pl-8 !text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1">
                   {(
                     [
-                      { id: 'all', label: `All · ${sites.length}` },
-                      { id: 'running', label: `Live · ${runningSites.length}` },
-                      { id: 'stopped', label: `Stopped · ${sites.length - runningSites.length}` },
-                      { id: 'needs_build', label: `Unbuilt · ${sites.length - builtSitesCount}` }
+                      { id: 'all', label: 'All' },
+                      { id: 'unread', label: 'Action' },
+                      { id: 'live', label: 'Live' },
+                      { id: 'drafts', label: 'Drafts' }
                     ] as const
                   ).map((f) => (
                     <button
                       key={f.id}
                       type="button"
-                      onClick={() => setFleetFilter(f.id)}
-                      className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold tabular-nums transition-colors ${
-                        fleetFilter === f.id
+                      onClick={() => setListFilter(f.id)}
+                      className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                        listFilter === f.id
                           ? 'bg-[var(--accent)] text-white'
-                          : 'bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                          : 'bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {f.label}
                     </button>
                   ))}
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-subtle)]" />
-                    <input
-                      type="text"
-                      value={fleetSearch}
-                      onChange={(e) => setFleetSearch(e.target.value)}
-                      placeholder="Filter..."
-                      className="w-40 rounded-xl bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--accent-text)] sm:w-52"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => refreshFleet(false)}
-                    disabled={refreshingFleet}
-                    title="Refresh"
-                    className="bc-btn-outline !p-1.5 !text-xs"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${refreshingFleet ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateForm((v) => !v)}
-                    className="bc-btn-primary !px-3 !py-1.5 !text-xs"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    New
-                  </button>
-                </div>
               </div>
 
-              {/* Create Site Drawer */}
-              <AnimatePresence initial={false}>
-                {showCreateForm ? (
-                  <motion.div
-                    key="create-site-drawer"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2, ease: BC_EASE }}
-                    className="overflow-hidden"
-                  >
-                    <form
-                      onSubmit={handleCreateSite}
-                      className="bc-surface grid gap-2.5 rounded-2xl p-4 sm:grid-cols-12 sm:items-end"
-                    >
-                      <label className="space-y-1 sm:col-span-4">
-                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Name</span>
-                        <input
-                          required
-                          value={siteName}
-                          onChange={(e) => setSiteName(e.target.value)}
-                          placeholder="Oak & Hearth Bakery"
-                          className="bc-input !py-1.5 !text-xs"
-                        />
-                      </label>
-                      <label className="space-y-1 sm:col-span-2">
-                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Industry</span>
-                        <select
-                          value={siteIndustry}
-                          onChange={(e) => setSiteIndustry(e.target.value)}
-                          className="bc-input !py-1.5 !text-xs"
-                        >
-                          <option value="trade">Trade</option>
-                          <option value="shop">Shop</option>
-                          <option value="salon">Salon</option>
-                          <option value="cafe">Café</option>
-                          <option value="agency">Studio</option>
-                        </select>
-                      </label>
-                      <label className="space-y-1 sm:col-span-2">
-                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Preset</span>
-                        <select
-                          value={sitePreset}
-                          onChange={(e) => setSitePreset(e.target.value)}
-                          className="bc-input !py-1.5 !text-xs"
-                        >
-                          <option value="">Default</option>
-                          <option value="editorial-light">Editorial</option>
-                          <option value="warm-craft">Warm Craft</option>
-                          <option value="swiss-minimal">Swiss</option>
-                          <option value="modern-saas">Modern</option>
-                          <option value="dark-studio">Dark</option>
-                          <option value="bold-brutalist">Bold</option>
-                        </select>
-                      </label>
-                      <label className="space-y-1 sm:col-span-2">
-                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Plan</span>
-                        <select
-                          value={sitePlan}
-                          onChange={(e) => setSitePlan(e.target.value as any)}
-                          className="bc-input !py-1.5 !text-xs"
-                        >
-                          <option value="essential">Essential</option>
-                          <option value="professional">Professional</option>
-                          <option value="commerce">Shop</option>
-                          <option value="growth">Growth</option>
-                        </select>
-                      </label>
-                      <div className="sm:col-span-2">
-                        <button type="submit" disabled={busy} className="bc-btn-primary w-full !py-1.5 !text-xs">
-                          Create
-                        </button>
-                      </div>
-                    </form>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              {/* Dense Hosting List */}
-              {filteredFleet.length === 0 ? (
-                <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
-                  No sites found.
-                </div>
-              ) : (
-                <div className="bc-surface divide-y divide-[var(--border)] overflow-hidden rounded-2xl">
-                  {filteredFleet.map((site) => {
-                    const isRunning = site.runtime?.state === 'running';
-                    const isSelected = selectedSite?.id === site.id;
-                    const livePort = site.runtime?.port || site.port;
-
+              {/* Site & Order List */}
+              <div className="flex-1 divide-y divide-[var(--border)] overflow-y-auto">
+                {filteredItems.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-xs text-[var(--ink-subtle)]">
+                    No matching sites.
+                  </p>
+                ) : (
+                  filteredItems.map((item) => {
+                    const active = !selectedEnquiryId && selectedItem?.key === item.key;
                     return (
-                      <div
-                        key={site.id}
-                        onClick={() => jumpToSiteTab(site.id, 'settings')}
-                        className={`flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors ${
-                          isSelected
-                            ? 'bg-[var(--accent-soft)]/50'
-                            : 'hover:bg-[var(--surface-elevated)]/60'
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => selectProjectItem(item, 'chat')}
+                        className={`flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors ${
+                          active ? 'bg-[var(--accent-soft)]' : 'hover:bg-[var(--surface-elevated)]/60'
                         }`}
                       >
-                        {/* Left: Status dot + Name + compact badges */}
-                        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                          <span
-                            title={isRunning ? `Running (${formatUptime(site.runtime?.startedAt)})` : site.runtime?.state || 'stopped'}
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              isRunning
+                        <span
+                          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                            item.kind === 'order'
+                              ? 'bg-[var(--warning)]'
+                              : item.isLive
                                 ? 'animate-pulse bg-[var(--success)]'
-                                : site.runtime?.state === 'errored'
+                                : item.site?.runtime?.state === 'errored'
                                   ? 'bg-[var(--danger)]'
                                   : 'bg-[var(--ink-subtle)]/40'
-                            }`}
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate text-sm font-semibold text-[var(--ink)]">
-                                {site.name}
+                          }`}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                              {item.title}
+                            </span>
+                            {item.unreadCount > 0 ? (
+                              <span className="shrink-0 rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums">
+                                {item.unreadCount}
                               </span>
-                              <span className="font-mono-label hidden text-[11px] text-[var(--ink-subtle)] sm:inline">
-                                /{site.slug}
-                              </span>
-                              {site.isTemplate ? (
-                                <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
-                                  Template
-                                </span>
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 text-[11px]">
-                            <span className="font-mono-label rounded-md bg-[var(--bg)] px-2 py-0.5 text-[var(--ink-muted)]">
-                              {livePort ? `:${livePort}` : '—'}
-                            </span>
-                            <span
-                              className={`rounded-md px-2 py-0.5 font-medium ${
-                                site.hasBuild
-                                  ? 'bg-[var(--bg)] text-[var(--success)]'
-                                  : 'bg-[var(--bg)] text-[var(--warning)]'
-                              }`}
-                            >
-                              {site.hasBuild ? 'Built' : 'Unbuilt'}
-                            </span>
-                            <span className="hidden rounded-md bg-[var(--bg)] px-2 py-0.5 text-[var(--ink-muted)] md:inline">
-                              {site.status}
-                            </span>
-                            <span className="hidden rounded-md bg-[var(--bg)] px-2 py-0.5 text-[var(--ink-subtle)] lg:inline">
-                              {site.planTier}
-                            </span>
-                            {isRunning && site.runtime?.startedAt ? (
-                              <span className="hidden font-mono-label text-[10px] text-[var(--ink-subtle)] xl:inline">
-                                {formatUptime(site.runtime.startedAt)}
+                            ) : item.actionLabel ? (
+                              <span className="shrink-0 rounded-md bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)]">
+                                {item.actionLabel}
                               </span>
                             ) : null}
                           </div>
+                          <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
+                            {item.subtitle}
+                          </p>
                         </div>
-
-                        <ChevronRight className="h-4 w-4 shrink-0 text-[var(--ink-subtle)]" />
-                      </div>
+                      </button>
                     );
-                  })}
+                  })
+                )}
+              </div>
+
+              {/* Plain Contact Enquiries */}
+              {plainEnquiries.length > 0 ? (
+                <div className="border-t border-[var(--border)] bg-[var(--bg)]/40">
+                  <button
+                    type="button"
+                    onClick={() => setEnquiriesOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2 text-[11px] font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  >
+                    <span>Enquiries ({plainEnquiries.length})</span>
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform ${enquiriesOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {enquiriesOpen ? (
+                    <div className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
+                      {plainEnquiries.map((enq) => (
+                        <button
+                          key={enq.id}
+                          type="button"
+                          onClick={() => setSelectedEnquiryId(enq.id)}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-left text-xs ${
+                            selectedEnquiryId === enq.id
+                              ? 'bg-[var(--accent-soft)]'
+                              : 'hover:bg-[var(--surface-elevated)]/60'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-[var(--ink)]">
+                              {enq.businessName || enq.name}
+                            </div>
+                            <div className="truncate text-[10px] text-[var(--ink-subtle)]">{enq.message}</div>
+                          </div>
+                          <Mail className="h-3 w-3 shrink-0 text-[var(--ink-subtle)]" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              )}
-            </div>
+              ) : null}
+            </aside>
           ) : null}
 
-          {/* TAB: INLINE BUILDER */}
-          {activeTab === 'builder' ? (
-            selectedSite ? (
-              <InlineBuilderTab
-                site={selectedSite}
-                viewport={builderViewport}
-                onViewportChange={setBuilderViewport}
-                onRegisterControls={setBuilderControls}
-                onOpenBlocks={() => setActiveTab('blocks')}
-                onRuntimeChange={updateSiteRuntimeLocal}
-              />
-            ) : (
-              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
-                Select a site first.
-              </div>
-            )
-          ) : null}
-
-          {/* TAB: INLINE STYLE */}
-          {activeTab === 'style' ? (
-            selectedSite ? (
-              <SiteStyleTab
-                key={selectedSite.slug}
-                siteSlug={selectedSite.slug}
-                siteName={selectedSite.name}
-                viewport={builderViewport}
-                onViewportChange={setBuilderViewport}
-                onRegisterControls={setBuilderControls}
-                onSiteNameChange={(nextName) => {
-                  setSites((prev) =>
-                    prev.map((s) => (s.id === selectedSite.id ? { ...s, name: nextName } : s))
-                  );
-                  setEditName(nextName);
-                }}
-              />
-            ) : (
-              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
-                Select a site first.
-              </div>
-            )
-          ) : null}
-
-          {/* TAB 3: INLINE DOMAINS */}
-          {activeTab === 'domains' ? (
-            selectedSite ? (
-              <AdminDomainControlPlane
-                key={selectedSite.slug}
-                slug={selectedSite.slug}
-                siteName={selectedSite.name}
-                embedded
-              />
-            ) : (
-              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
-                Select a site first.
-              </div>
-            )
-          ) : null}
-
-          {/* TAB 4: INLINE DATABASE */}
-          {activeTab === 'database' ? (
-            selectedSite ? (
-              <AdminDatabaseInspector
-                key={selectedSite.slug}
-                site={{ id: selectedSite.id, slug: selectedSite.slug, name: selectedSite.name }}
-                embedded
-              />
-            ) : (
-              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
-                Select a site first.
-              </div>
-            )
-          ) : null}
-
-          {/* TAB 5: INLINE SETTINGS */}
-          {activeTab === 'settings' ? (
-            selectedSite ? (
-              <div className="grid gap-4 lg:grid-cols-12">
-                {/* Left: Site Config & Claim */}
-                <div className="space-y-4 lg:col-span-6">
-                  <form onSubmit={handleSaveSiteSettings} className="bc-surface space-y-3.5 rounded-2xl p-5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-                        <Settings className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                        <span>General</span>
-                      </div>
-                      <Link
-                        href={`/preview/${selectedSite.slug}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--accent-text)]"
+          {/* Right Active Site Workspace */}
+          <div className="min-w-0 flex-1 space-y-3">
+            {selectedEnquiry ? (
+              <div className="bc-surface space-y-4 rounded-2xl p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    {sidebarCollapsed ? (
+                      <button
+                        type="button"
+                        onClick={() => setSidebarCollapsed(false)}
+                        title="Show sites sidebar"
+                        className="bc-btn-outline !p-1.5"
                       >
-                        Preview <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    </div>
-
-                    <label className="block space-y-1">
-                      <span className="text-[11px] font-medium text-[var(--ink-muted)]">Name</span>
-                      <input
-                        required
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="bc-input !py-1.5 !text-xs"
-                      />
-                    </label>
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="space-y-1">
-                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Status</span>
-                        <select
-                          value={editStatus}
-                          onChange={(e) => setEditStatus(e.target.value)}
-                          className="bc-input !py-1.5 !text-xs"
-                        >
-                          <option value="draft">Draft</option>
-                          <option value="staging">Staging</option>
-                          <option value="active">Active (Always-On)</option>
-                          <option value="past_due">Past due</option>
-                          <option value="buyout_grace">Buyout grace</option>
-                          <option value="suspended">Suspended</option>
-                        </select>
-                      </label>
-
-                      <label className="space-y-1">
-                        <span className="text-[11px] font-medium text-[var(--ink-muted)]">Plan</span>
-                        <select
-                          value={editPlanTier}
-                          onChange={(e) => setEditPlanTier(e.target.value)}
-                          className="bc-input !py-1.5 !text-xs"
-                        >
-                          <option value="starter">Starter</option>
-                          <option value="essential">Essential</option>
-                          <option value="professional">Professional</option>
-                          <option value="commerce">Shop</option>
-                          <option value="growth">Growth</option>
-                        </select>
-                      </label>
-                    </div>
-
-                    <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-muted)]">
-                      <input
-                        type="checkbox"
-                        checked={editIsTemplate}
-                        onChange={(e) => setEditIsTemplate(e.target.checked)}
-                        className="h-3.5 w-3.5 rounded accent-[var(--accent)]"
-                      />
-                      <span>Template</span>
-                    </label>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
-                        Save
+                        <PanelLeft className="h-3.5 w-3.5" />
                       </button>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleCloneSite(selectedSite, false)}
-                          className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                          Clone
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleCloneSite(selectedSite, true)}
-                          className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
-                        >
-                          <BookmarkPlus className="h-3.5 w-3.5" />
-                          Template
-                        </button>
-                      </div>
+                    ) : null}
+                    <div>
+                      <p className="font-mono-label text-[10px] uppercase text-[var(--accent-text)]">
+                        Contact Enquiry
+                      </p>
+                      <h2 className="font-display mt-1 text-2xl text-[var(--ink)]">
+                        {selectedEnquiry.businessName || selectedEnquiry.name}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                        {selectedEnquiry.name} · {selectedEnquiry.email}
+                        {selectedEnquiry.budget ? ` · ${selectedEnquiry.budget}` : ''}
+                      </p>
                     </div>
-                  </form>
-
-                  {/* Client Claim Link */}
-                  <div className="bc-surface space-y-3 rounded-2xl p-5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-                      <Link2 className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                      <span>Client Claim Link</span>
-                    </div>
-                    <form onSubmit={handleIssueClaim} className="flex flex-wrap gap-2">
-                      <input
-                        type="email"
-                        required
-                        value={claimEmail}
-                        onChange={(e) => setClaimEmail(e.target.value)}
-                        placeholder="client@business.co.uk"
-                        className="bc-input flex-1 !py-1.5 !text-xs"
-                      />
-                      <select
-                        value={claimRole}
-                        onChange={(e) => setClaimRole(e.target.value as 'owner' | 'staff')}
-                        className="bc-input w-28 !py-1.5 !text-xs"
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={`mailto:${selectedEnquiry.email}`}
+                      className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+                    >
+                      <Mail className="h-3.5 w-3.5" /> Email
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => updateEnquiryStatus(selectedEnquiry.id, 'contacted')}
+                      className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Mark contacted
+                    </button>
+                  </div>
+                </div>
+                <p className="whitespace-pre-wrap rounded-xl bg-[var(--bg)] p-4 text-sm leading-relaxed text-[var(--ink)]">
+                  {selectedEnquiry.message}
+                </p>
+              </div>
+            ) : selectedItem ? (
+              <>
+                {/* Compact Site Header */}
+                <div className="bc-surface rounded-2xl px-3.5 pt-3 sm:px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSidebarCollapsed((v) => !v)}
+                        title={sidebarCollapsed ? 'Show sites sidebar' : 'Collapse sidebar'}
+                        className="bc-btn-outline hidden !p-1.5 lg:inline-flex"
                       >
-                        <option value="owner">Owner</option>
-                        <option value="staff">Staff</option>
-                      </select>
-                      <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
-                        Generate
+                        <PanelLeft className="h-3.5 w-3.5" />
                       </button>
-                    </form>
-
-                    {latestClaimUrl ? (
-                      <div className="flex items-center gap-2 rounded-xl bg-[var(--bg)] p-2.5">
-                        <input
-                          readOnly
-                          value={latestClaimUrl}
-                          className="bc-input !py-1 font-mono-label !text-[11px]"
+                      <h2 className="truncate text-sm font-semibold text-[var(--ink)]">
+                        {selectedItem.title}
+                      </h2>
+                      <span
+                        title={
+                          selectedSite?.runtime?.pid
+                            ? `PID ${selectedSite.runtime.pid} · up ${formatUptime(selectedSite.runtime.startedAt)}`
+                            : undefined
+                        }
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          selectedRunning
+                            ? 'bg-[var(--accent-soft)] text-[var(--success)]'
+                            : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            selectedRunning
+                              ? 'animate-pulse bg-[var(--success)]'
+                              : selectedItem.kind === 'order'
+                                ? 'bg-[var(--warning)]'
+                                : 'bg-[var(--ink-subtle)]'
+                          }`}
                         />
+                        {selectedItem.kind === 'order'
+                          ? selectedOrder?.paymentStatus.replace('_', ' ')
+                          : selectedRunning
+                            ? `:${selectedSite?.runtime?.port}`
+                            : selectedSite?.runtime?.state === 'sleeping'
+                              ? 'Sleeping'
+                              : selectedSite?.status || 'Stopped'}
+                      </span>
+                      {selectedOrder ? (
+                        <span className="hidden truncate text-[11px] text-[var(--ink-subtle)] md:inline">
+                          {selectedOrder.customerName}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {isVisualEditorTab && builderControls && selectedSite ? (
                         <button
                           type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(latestClaimUrl);
-                            toast.success('Copied claim URL');
-                          }}
-                          title="Copy"
-                          className="bc-btn-outline shrink-0 !p-1.5"
+                          disabled={builderControls.saving || Boolean(selectedBusyAction)}
+                          onClick={() => builderControls.save()}
+                          title="Save (⌘S)"
+                          className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
                         >
-                          <Copy className="h-3.5 w-3.5" />
+                          {builderControls.saving ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Save className="h-3.5 w-3.5" />
+                          )}
+                          <span>{builderControls.saving ? 'Saving' : 'Save'}</span>
+                          {builderControls.dirty && !builderControls.saving ? (
+                            <span
+                              aria-label="Unsaved changes"
+                              className="h-1.5 w-1.5 rounded-full bg-[var(--accent-text)]"
+                            />
+                          ) : null}
                         </button>
+                      ) : null}
+
+                      {siteTab !== 'chat' && selectedSite ? (
+                        <button
+                          type="button"
+                          onClick={() => setChatDrawerOpen((v) => !v)}
+                          title="Toggle chat drawer"
+                          className={`!px-2.5 !py-1.5 !text-xs ${
+                            chatDrawerOpen ? 'bc-btn-primary' : 'bc-btn-outline'
+                          }`}
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">Chat</span>
+                          {selectedItem.unreadCount > 0 ? (
+                            <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] leading-none text-white tabular-nums">
+                              {selectedItem.unreadCount}
+                            </span>
+                          ) : null}
+                        </button>
+                      ) : null}
+
+                      {selectedSite ? (
+                        <>
+                          {selectedRunning ? (
+                            <>
+                              <a
+                                href={selectedSite.runtime?.url || `/preview/${selectedSite.slug}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Open live"
+                                className="bc-btn-outline !p-1.5"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                              <button
+                                type="button"
+                                disabled={Boolean(selectedBusyAction)}
+                                onClick={() => handleRuntimeAction(selectedSite, 'restart')}
+                                title="Restart"
+                                className="bc-btn-outline !p-1.5"
+                              >
+                                <RotateCw className={`h-3.5 w-3.5 ${selectedBusyAction === 'restart' ? 'animate-spin' : ''}`} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={Boolean(selectedBusyAction)}
+                                onClick={() => handleRuntimeAction(selectedSite, 'stop')}
+                                title="Stop"
+                                className="bc-btn-outline !p-1.5 text-[var(--danger)]"
+                              >
+                                <Square className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={Boolean(selectedBusyAction)}
+                              onClick={() => handleRuntimeAction(selectedSite, 'start')}
+                              title="Start"
+                              className="bc-btn-outline !p-1.5"
+                            >
+                              {selectedBusyAction === 'start' ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Play className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={Boolean(selectedBusyAction)}
+                            onClick={() => handleRuntimeAction(selectedSite, 'build-and-launch')}
+                            className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                          >
+                            {selectedBusyAction === 'build-and-launch' ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Rocket className="h-3.5 w-3.5" />
+                            )}
+                            <span>{selectedBusyAction === 'build-and-launch' ? 'Building' : 'Build'}</span>
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Site Sub-Tabs (Chat first & default) */}
+                  <div className="mt-1.5 flex min-h-9 items-center justify-between gap-2">
+                    <nav aria-label="Site" className="flex items-center gap-1 self-end overflow-x-auto">
+                      {(selectedSite ? SITE_TABS : [SITE_TABS[0]]).map((t) => {
+                        const Icon = t.icon;
+                        const active = siteTab === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => openSiteTab(t.id)}
+                            className={`relative inline-flex cursor-pointer items-center gap-1.5 px-3 pb-2.5 pt-1.5 text-xs font-semibold transition-colors ${
+                              active ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                            }`}
+                          >
+                            <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-text)]' : ''}`} />
+                            {t.label}
+                            {t.badge ? (
+                              <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] leading-none text-white tabular-nums">
+                                {t.badge}
+                              </span>
+                            ) : null}
+                            {active ? (
+                              <motion.span
+                                layoutId="bc-admin-site-pill"
+                                transition={BC_SPRING}
+                                className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)]"
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                      {!selectedSite ? (
+                        <span className="ml-2 pb-2.5 pt-1.5 text-[11px] text-[var(--ink-subtle)]">
+                          Builder &amp; Settings unlock once draft is created
+                        </span>
+                      ) : null}
+                    </nav>
+
+                    {isVisualEditorTab && selectedSite ? (
+                      <div className="mb-1.5 hidden sm:block">
+                        <ViewportSwitcher value={builderViewport} onChange={setBuilderViewport} compact />
                       </div>
                     ) : null}
                   </div>
                 </div>
 
-                {/* Right: Secrets + Lifecycle Sweep */}
-                <div className="space-y-4 lg:col-span-6">
-                  <div className="bc-surface space-y-3 rounded-2xl p-5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-                        <KeyRound className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                        <span>Secrets</span>
-                      </div>
-                      <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
-                        AES-256
-                      </span>
-                    </div>
+                {/* Active Site Tab + Optional Docked Chat Drawer */}
+                <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
+                  <div className="min-w-0 flex-1">
+                    {siteTab === 'chat' ? (
+                      <AdminSiteChatView
+                        site={selectedSite}
+                        order={selectedOrder}
+                        onOpenTab={(t) => openSiteTab(t)}
+                        onProvisionOrder={handleProvisionFromOrder}
+                        onUpdateOrderStatus={handleUpdateOrderStatus}
+                        onGoLive={handleGoLive}
+                        onChatActivity={() => refreshFleet(true)}
+                      />
+                    ) : null}
 
-                    <form onSubmit={handleSaveSecret} className="space-y-2.5">
-                      <select
-                        value={secretName}
-                        onChange={(e) => setSecretName(e.target.value)}
-                        className="bc-input !py-1.5 !text-xs"
-                      >
-                        <option value="STRIPE_CONNECT_ACCOUNT_ID">STRIPE_CONNECT_ACCOUNT_ID</option>
-                        <option value="RESEND_API_KEY">RESEND_API_KEY</option>
-                        <option value="SHIPPO_API_KEY">SHIPPO_API_KEY</option>
-                        <option value="TURNSTILE_SECRET_KEY">TURNSTILE_SECRET_KEY</option>
-                        <option value="CLOUDFLARE_ANALYTICS_TOKEN">CLOUDFLARE_ANALYTICS_TOKEN</option>
-                      </select>
-                      <div className="flex gap-2">
-                        <input
-                          type="password"
-                          required
-                          value={secretVal}
-                          onChange={(e) => setSecretVal(e.target.value)}
-                          placeholder="Secret value..."
-                          className="bc-input flex-1 !py-1.5 !text-xs"
-                        />
-                        <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
-                          Store
+                    {siteTab === 'builder' && selectedSite ? (
+                      <InlineBuilderTab
+                        site={selectedSite}
+                        viewport={builderViewport}
+                        onViewportChange={setBuilderViewport}
+                        onRegisterControls={setBuilderControls}
+                        onOpenBlocks={() => setStudioSection('blocks')}
+                        onRuntimeChange={updateSiteRuntimeLocal}
+                      />
+                    ) : null}
+
+                    {siteTab === 'style' && selectedSite ? (
+                      <SiteStyleTab
+                        key={selectedSite.slug}
+                        siteSlug={selectedSite.slug}
+                        siteName={selectedSite.name}
+                        viewport={builderViewport}
+                        onViewportChange={setBuilderViewport}
+                        onRegisterControls={setBuilderControls}
+                        onSiteNameChange={(nextName) => {
+                          setSites((prev) =>
+                            prev.map((s) => (s.id === selectedSite.id ? { ...s, name: nextName } : s))
+                          );
+                          setEditName(nextName);
+                        }}
+                      />
+                    ) : null}
+
+                    {siteTab === 'domains' && selectedSite ? (
+                      <AdminDomainControlPlane
+                        key={selectedSite.slug}
+                        slug={selectedSite.slug}
+                        siteName={selectedSite.name}
+                        embedded
+                      />
+                    ) : null}
+
+                    {siteTab === 'database' && selectedSite ? (
+                      <AdminDatabaseInspector
+                        key={selectedSite.slug}
+                        site={{ id: selectedSite.id, slug: selectedSite.slug, name: selectedSite.name }}
+                        embedded
+                      />
+                    ) : null}
+
+                    {siteTab === 'settings' && selectedSite ? (
+                      <div className="grid gap-4 lg:grid-cols-12">
+                        {/* Left: Site Config & Claim */}
+                        <div className="space-y-4 lg:col-span-6">
+                          <form onSubmit={handleSaveSiteSettings} className="bc-surface space-y-3.5 rounded-2xl p-5">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                                <Settings className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                                <span>General</span>
+                              </div>
+                              <Link
+                                href={`/preview/${selectedSite.slug}`}
+                                target="_blank"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--accent-text)]"
+                              >
+                                Preview <ExternalLink className="h-3 w-3" />
+                              </Link>
+                            </div>
+
+                            <label className="block space-y-1">
+                              <span className="text-[11px] font-medium text-[var(--ink-muted)]">Name</span>
+                              <input
+                                required
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                className="bc-input !py-1.5 !text-xs"
+                              />
+                            </label>
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="space-y-1">
+                                <span className="text-[11px] font-medium text-[var(--ink-muted)]">Status</span>
+                                <select
+                                  value={editStatus}
+                                  onChange={(e) => setEditStatus(e.target.value)}
+                                  className="bc-input !py-1.5 !text-xs"
+                                >
+                                  <option value="draft">Draft</option>
+                                  <option value="staging">Staging</option>
+                                  <option value="active">Active (Always-On)</option>
+                                  <option value="past_due">Past due</option>
+                                  <option value="buyout_grace">Buyout grace</option>
+                                  <option value="suspended">Suspended</option>
+                                </select>
+                              </label>
+
+                              <label className="space-y-1">
+                                <span className="text-[11px] font-medium text-[var(--ink-muted)]">Plan</span>
+                                <select
+                                  value={editPlanTier}
+                                  onChange={(e) => setEditPlanTier(e.target.value)}
+                                  className="bc-input !py-1.5 !text-xs"
+                                >
+                                  <option value="starter">Starter</option>
+                                  <option value="essential">Essential</option>
+                                  <option value="professional">Professional</option>
+                                  <option value="commerce">Shop</option>
+                                  <option value="growth">Growth</option>
+                                </select>
+                              </label>
+                            </div>
+
+                            <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-muted)]">
+                              <input
+                                type="checkbox"
+                                checked={editIsTemplate}
+                                onChange={(e) => setEditIsTemplate(e.target.checked)}
+                                className="h-3.5 w-3.5 rounded accent-[var(--accent)]"
+                              />
+                              <span>Template</span>
+                            </label>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                              <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                                Save
+                              </button>
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => handleCloneSite(selectedSite, false)}
+                                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                  Clone
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => handleCloneSite(selectedSite, true)}
+                                  className="bc-btn-outline !px-2.5 !py-1.5 !text-xs"
+                                >
+                                  <BookmarkPlus className="h-3.5 w-3.5" />
+                                  Template
+                                </button>
+                              </div>
+                            </div>
+                          </form>
+
+                          {/* Client Claim Link */}
+                          <div className="bc-surface space-y-3 rounded-2xl p-5">
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                              <Link2 className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                              <span>Client Claim Link</span>
+                            </div>
+                            <form onSubmit={handleIssueClaim} className="flex flex-wrap gap-2">
+                              <input
+                                type="email"
+                                required
+                                value={claimEmail}
+                                onChange={(e) => setClaimEmail(e.target.value)}
+                                placeholder="client@business.co.uk"
+                                className="bc-input flex-1 !py-1.5 !text-xs"
+                              />
+                              <select
+                                value={claimRole}
+                                onChange={(e) => setClaimRole(e.target.value as 'owner' | 'staff')}
+                                className="bc-input w-28 !py-1.5 !text-xs"
+                              >
+                                <option value="owner">Owner</option>
+                                <option value="staff">Staff</option>
+                              </select>
+                              <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                                Generate
+                              </button>
+                            </form>
+
+                            {latestClaimUrl ? (
+                              <div className="flex items-center gap-2 rounded-xl bg-[var(--bg)] p-2.5">
+                                <input
+                                  readOnly
+                                  value={latestClaimUrl}
+                                  className="bc-input !py-1 font-mono-label !text-[11px]"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(latestClaimUrl);
+                                    toast.success('Copied claim URL');
+                                  }}
+                                  title="Copy"
+                                  className="bc-btn-outline shrink-0 !p-1.5"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Right: Secrets */}
+                        <div className="space-y-4 lg:col-span-6">
+                          <div className="bc-surface space-y-3 rounded-2xl p-5">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                                <KeyRound className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                                <span>Secrets</span>
+                              </div>
+                              <span className="font-mono-label text-[10px] text-[var(--ink-subtle)]">
+                                AES-256
+                              </span>
+                            </div>
+
+                            <form onSubmit={handleSaveSecret} className="space-y-2.5">
+                              <select
+                                value={secretName}
+                                onChange={(e) => setSecretName(e.target.value)}
+                                className="bc-input !py-1.5 !text-xs"
+                              >
+                                <option value="STRIPE_CONNECT_ACCOUNT_ID">STRIPE_CONNECT_ACCOUNT_ID</option>
+                                <option value="RESEND_API_KEY">RESEND_API_KEY</option>
+                                <option value="SHIPPO_API_KEY">SHIPPO_API_KEY</option>
+                                <option value="TURNSTILE_SECRET_KEY">TURNSTILE_SECRET_KEY</option>
+                                <option value="CLOUDFLARE_ANALYTICS_TOKEN">CLOUDFLARE_ANALYTICS_TOKEN</option>
+                              </select>
+                              <div className="flex gap-2">
+                                <input
+                                  type="password"
+                                  required
+                                  value={secretVal}
+                                  onChange={(e) => setSecretVal(e.target.value)}
+                                  placeholder="Secret value..."
+                                  className="bc-input flex-1 !py-1.5 !text-xs"
+                                />
+                                <button type="submit" disabled={busy} className="bc-btn-primary !px-3.5 !py-1.5 !text-xs">
+                                  Store
+                                </button>
+                              </div>
+                            </form>
+
+                            {secretKeys.length > 0 ? (
+                              <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
+                                {secretKeys.map((row) => (
+                                  <div
+                                    key={row.id}
+                                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)] px-3 py-2 text-xs"
+                                  >
+                                    <span className="font-mono-label text-[var(--ink)]">{row.keyName}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSecret(row.keyName)}
+                                      title="Remove"
+                                      className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--danger)]"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-[var(--ink-subtle)]">No keys stored.</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {/* Docked Chat Drawer while editing */}
+                  {chatDrawerOpen && siteTab !== 'chat' && selectedSite ? (
+                    <aside className="bc-surface flex h-[480px] w-full shrink-0 flex-col rounded-2xl p-4 xl:h-[calc(100dvh-16rem)] xl:w-80">
+                      <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
+                          <MessageCircle className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                          <span>Client Chat</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setChatDrawerOpen(false)}
+                          className="cursor-pointer rounded-md p-1 text-[var(--ink-subtle)] hover:bg-[var(--bg)] hover:text-[var(--ink)]"
+                          title="Close chat drawer"
+                        >
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                    </form>
-
-                    {secretKeys.length > 0 ? (
-                      <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
-                        {secretKeys.map((row) => (
-                          <div
-                            key={row.id}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)] px-3 py-2 text-xs"
-                          >
-                            <span className="font-mono-label text-[var(--ink)]">{row.keyName}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSecret(row.keyName)}
-                              title="Remove"
-                              className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--danger)]"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-[var(--ink-subtle)]">No keys stored.</p>
-                    )}
-                  </div>
+                      <ChatThread
+                        key={`drawer:${selectedSite.slug}:${selectedOrder?.id || ''}`}
+                        siteSlug={selectedSite.slug}
+                        orderId={selectedOrder?.id}
+                        viewer="admin"
+                        className="flex-1"
+                        onActivity={() => refreshFleet(true)}
+                      />
+                    </aside>
+                  ) : null}
                 </div>
-              </div>
+              </>
             ) : (
-              <div className="bc-surface rounded-2xl p-8 text-center text-xs text-[var(--ink-muted)]">
-                Select a site first.
+              <div className="bc-surface rounded-2xl p-12 text-center">
+                <Server className="mx-auto h-8 w-8 text-[var(--accent-text)]" />
+                <p className="mt-3 text-sm font-semibold text-[var(--ink)]">No sites yet</p>
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                  Click <strong>New</strong> in the sidebar to create your first site.
+                </p>
               </div>
-            )
-          ) : null}
+            )}
+          </div>
+        </div>
+      ) : null}
 
-          {/* TAB: WORK QUEUE (guided to-do list + client chat) */}
-          {activeTab === 'queue' ? (
-            <AdminWorkQueue
-              onOpenSite={(slug, tab) => jumpToSiteTab(slug, tab)}
-              onChanged={() => refreshFleet(true)}
-              onCount={setQueueCount}
-            />
-          ) : null}
+      {/* SECTION: BLOCK LIBRARY */}
+      {studioSection === 'blocks' ? (
+        <AdminBlockLibrary
+          embedded
+          sites={sites.map((s) => ({ slug: s.slug, name: s.name }))}
+          onOpenBuilder={(slug) => jumpToSiteTab(slug, 'builder')}
+        />
+      ) : null}
 
-          {/* TAB: INLINE BLOCK LIBRARY */}
-          {activeTab === 'blocks' ? (
-            <AdminBlockLibrary
-              embedded
-              sites={sites.map((s) => ({ slug: s.slug, name: s.name }))}
-              onOpenBuilder={(slug) => jumpToSiteTab(slug, 'builder')}
-            />
-          ) : null}
+      {/* SECTION: GLOBAL SETTINGS */}
+      {studioSection === 'global_settings' ? (
+        <AdminGlobalSettings onFleetRefresh={() => refreshFleet(false)} />
+      ) : null}
 
-          {/* TAB: GLOBAL SETTINGS */}
-          {activeTab === 'global_settings' ? (
-            <AdminGlobalSettings onFleetRefresh={() => refreshFleet(false)} />
-          ) : null}
-
-          {/* TAB: BUSINESS EMAIL FLEET */}
-          {activeTab === 'email' ? <AdminEmailFleetTab /> : null}
-        </motion.div>
-      </AnimatePresence>
+      {/* SECTION: BUSINESS EMAIL FLEET */}
+      {studioSection === 'email' ? <AdminEmailFleetTab /> : null}
     </div>
   );
 }

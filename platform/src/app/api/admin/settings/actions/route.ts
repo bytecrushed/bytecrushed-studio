@@ -7,11 +7,15 @@ import {
   stopHostedSite
 } from '@bytecrushed/hosting';
 import {
+  createCloudflareZone,
   ensureCloudflareTunnel,
   ensureR2Buckets,
   getCloudflareTunnelToken,
+  isCloudflareLiveConfigured,
   listCloudflareAccounts,
   listCloudflareTunnels,
+  listCloudflareZones,
+  provisionResendDomainOnCloudflare,
   provisionTurnstileWidget,
   provisionWebAnalyticsBeacon,
   testR2Connection,
@@ -417,6 +421,91 @@ export async function POST(request: Request) {
     if (action === 'test-r2') {
       const result = await testR2Connection({ env });
       return NextResponse.json({ ok: true, result });
+    }
+
+    if (action === 'email-auto-setup') {
+      const keyInput = String(body?.resendApiKey || '').trim();
+      if (keyInput) {
+        setPlatformSettings({ 'email.resendApiKey': keyInput }, [], guard.user.id);
+        env = getRuntimeEnvOverlay();
+      }
+      const key = getSetting('email.resendApiKey');
+      if (!key) {
+        return NextResponse.json({ error: 'Resend API Key is required.' }, { status: 400 });
+      }
+
+      const canonicalDomain = normalizeDomainInput(getSetting('site.canonicalDomain'));
+      if (canonicalDomain && canonicalDomain.includes('.') && isCloudflareLiveConfigured(env)) {
+        const zonesRes = await listCloudflareZones({ env });
+        const existingZone = (zonesRes.zones || []).find(
+          (z: any) => String(z.name || '').toLowerCase() === canonicalDomain
+        );
+        const zoneId = existingZone?.id || (await createCloudflareZone(canonicalDomain, { env })).zoneId;
+
+        const resend = await provisionResendDomainOnCloudflare(
+          {
+            zoneId,
+            domain: canonicalDomain,
+            sendingDomain: body?.sendingDomain ? String(body.sendingDomain).trim() : undefined
+          },
+          { env }
+        );
+
+        const currentFrom = getSetting('email.fromAddress');
+        if (
+          resend?.domain &&
+          (!currentFrom ||
+            currentFrom === 'bytecrushed <noreply@bytecrushed.com>' ||
+            currentFrom === `bytecrushed <noreply@${canonicalDomain}>`)
+        ) {
+          setPlatformSettings(
+            { 'email.fromAddress': `bytecrushed <noreply@${resend.domain}>` },
+            [],
+            guard.user.id
+          );
+        }
+
+        recordAuditLog({
+          actorUserId: guard.user.id,
+          action: 'admin.email.auto_setup',
+          metadata: {
+            mode: resend.mode,
+            domain: resend.domain,
+            reused: Boolean(resend.reused),
+            verified: Boolean(resend.verified),
+            recordsInserted: resend.recordsInserted
+          }
+        });
+
+        return NextResponse.json({
+          ok: true,
+          resend,
+          snapshot: getAdminSettingsSnapshot()
+        });
+      }
+
+      // No Cloudflare or no Primary Domain yet: just validate the Resend API key
+      const verifyRes = await fetch('https://api.resend.com/domains', {
+        headers: { Authorization: `Bearer ${key}` }
+      });
+      const verifyJson = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok) {
+        return NextResponse.json(
+          { error: verifyJson?.message || `Resend API key check failed (HTTP ${verifyRes.status})` },
+          { status: 400 }
+        );
+      }
+      const domainsCount = Array.isArray(verifyJson?.data) ? verifyJson.data.length : 0;
+      recordAuditLog({
+        actorUserId: guard.user.id,
+        action: 'admin.email.auto_setup',
+        metadata: { mode: 'key_only', domainsCount }
+      });
+      return NextResponse.json({
+        ok: true,
+        resend: { mode: 'key_only', verified: false, domainsCount },
+        snapshot: getAdminSettingsSnapshot()
+      });
     }
 
     if (action === 'test-email') {

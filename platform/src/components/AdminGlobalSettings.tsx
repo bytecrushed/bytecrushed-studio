@@ -247,6 +247,16 @@ export function AdminGlobalSettings({
       } else if (action === 'test-r2') {
         const r = out.result;
         toast.success(r.mode === 'live' ? `R2 connected · ${r.bucket}` : 'R2 simulated (local mirror ready)');
+      } else if (action === 'email-auto-setup') {
+        if (out.snapshot) applySnapshot(out.snapshot, { clearSecretInputKeys: ['email.resendApiKey'] });
+        const r = out.resend;
+        if (r?.mode === 'key_only') {
+          toast.success(`Resend API key verified (${r.domainsCount || 0} domain(s) in Resend). Pick a Platform Domain to auto-sync DNS.`);
+        } else if (r?.verified) {
+          toast.success(`Resend verified · ${r.domain} DNS synced${r.reused ? ' (reused existing)' : ''}`);
+        } else {
+          toast.info(`Resend DNS synced for ${r?.domain || 'domain'} · verification pending`);
+        }
       } else if (action === 'test-email') {
         const r = out.result;
         toast.success(
@@ -1117,9 +1127,31 @@ export function AdminGlobalSettings({
           <div className="space-y-4 lg:col-span-6">
             {/* Resend Email */}
             <div className="bc-surface space-y-3 rounded-2xl p-5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
-                <Mail className="h-3.5 w-3.5 text-[var(--accent-text)]" />
-                <span>Email (Resend)</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+                  <Mail className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+                  <span>Email (Resend)</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={
+                    actionBusy === 'email-auto-setup' ||
+                    !(secrets['email.resendApiKey']?.configured || secretInputs['email.resendApiKey']?.trim())
+                  }
+                  onClick={() =>
+                    runAction('email-auto-setup', {
+                      resendApiKey: secretInputs['email.resendApiKey'] || undefined
+                    })
+                  }
+                  className="bc-btn-primary !px-2.5 !py-1 !text-[11px]"
+                >
+                  {actionBusy === 'email-auto-setup' ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Zap className="h-3 w-3" />
+                  )}
+                  Connect &amp; Setup
+                </button>
               </div>
               <SecretField
                 label="Resend API Key"

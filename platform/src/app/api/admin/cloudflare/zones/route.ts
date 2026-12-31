@@ -7,6 +7,7 @@ import {
   isCloudflareLiveConfigured,
   listCloudflareZones,
   listDnsRecords,
+  provisionResendDomainOnCloudflare,
   provisionSiteEdgeSecurity,
   provisionTurnstileWidget,
   provisionWebAnalyticsBeacon,
@@ -127,6 +128,26 @@ export async function POST(request: Request) {
         }
         if (Object.keys(extraUpdates).length > 0) {
           setPlatformSettings(extraUpdates, [], guard.user.id);
+        }
+        if (getSetting('email.resendApiKey')) {
+          const resend = await provisionResendDomainOnCloudflare(
+            { zoneId: zone.zoneId, domain: zone.domain },
+            { env }
+          ).catch(() => null);
+          if (resend?.domain && resend.domain !== zone.domain) {
+            const currentFrom = getSetting('email.fromAddress');
+            if (
+              !currentFrom ||
+              currentFrom === 'bytecrushed <noreply@bytecrushed.com>' ||
+              currentFrom === `bytecrushed <noreply@${zone.domain}>`
+            ) {
+              setPlatformSettings(
+                { 'email.fromAddress': `bytecrushed <noreply@${resend.domain}>` },
+                [],
+                guard.user.id
+              );
+            }
+          }
         }
       }
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
+  Copy,
   Download,
   Globe,
   Loader2,
@@ -698,7 +699,15 @@ export function GlobalDomainsPanel({
   const [records, setRecords] = useState<DnsRecord[]>([]);
   const [loadingRecords, setLoadingRecords] = useState(false);
   const [provisioning, setProvisioning] = useState(false);
+  const [manualDomainMode, setManualDomainMode] = useState(false);
+  const [pickerDomain, setPickerDomain] = useState(values['site.canonicalDomain'] || '');
   const [newRec, setNewRec] = useState({ type: 'CNAME', name: '', content: '', proxied: true, ttl: '1' });
+
+  useEffect(() => {
+    if (values['site.canonicalDomain']) {
+      setPickerDomain(values['site.canonicalDomain']);
+    }
+  }, [values['site.canonicalDomain']]);
 
   const loadZones = useCallback(async () => {
     setLoadingZones(true);
@@ -706,17 +715,26 @@ export function GlobalDomainsPanel({
       const res = await fetch('/api/admin/cloudflare/zones');
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Could not load zones');
+      const loaded: CfZone[] = out.zones || [];
       setZoneMode(out.mode || 'simulated');
-      setZones(out.zones || []);
-      if (!selectedZoneId && out.zones?.[0]?.id) {
-        setSelectedZoneId(out.zones[0].id);
+      setZones(loaded);
+      if (!selectedZoneId && loaded[0]?.id) {
+        const preferred =
+          loaded.find((z) => z.isPlatform) ||
+          loaded.find((z) => z.status === 'active') ||
+          loaded[0];
+        setSelectedZoneId(preferred.id);
+      }
+      if (!values['site.canonicalDomain'] && loaded.length > 0) {
+        const best = loaded.find((z) => z.status === 'active') || loaded[0];
+        setPickerDomain((prev) => prev || best.name);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Zones load failed');
     } finally {
       setLoadingZones(false);
     }
-  }, [selectedZoneId]);
+  }, [selectedZoneId, values['site.canonicalDomain']]);
 
   const loadRecords = useCallback(async (zoneId: string) => {
     if (!zoneId) return;
@@ -741,21 +759,27 @@ export function GlobalDomainsPanel({
     if (selectedZoneId) loadRecords(selectedZoneId);
   }, [selectedZoneId, loadRecords]);
 
-  async function provisionPlatformDomain() {
+  async function provisionPlatformDomain(overrideDomain?: string) {
+    const targetDomain = (overrideDomain ?? pickerDomain ?? values['site.canonicalDomain'] ?? '').trim();
+    if (!targetDomain) {
+      toast.error('Select or enter a domain first');
+      return;
+    }
     setProvisioning(true);
     try {
+      onValue('site.canonicalDomain', targetDomain);
       const res = await fetch('/api/admin/cloudflare/zones', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'provision-platform-domain',
-          domain: values['site.canonicalDomain']
+          domain: targetDomain
         })
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Provision failed');
       if (out.snapshot && onApplySnapshot) onApplySnapshot(out.snapshot);
-      toast.success(`Provisioned ${out.zone.domain} (${out.edge.mode})`);
+      toast.success(`Set ${out.zone.domain} & synced DNS, SSL, Tunnel (${out.edge.mode})`);
       loadZones();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Provision failed');
@@ -831,197 +855,303 @@ export function GlobalDomainsPanel({
   }
 
   const selectedZone = zones.find((z) => z.id === selectedZoneId) || null;
+  const activePickerZone =
+    zones.find((z) => z.name.toLowerCase() === pickerDomain.trim().toLowerCase()) || selectedZone;
+  const showPicker = zones.length > 0 && !manualDomainMode;
 
   return (
     <div className="space-y-4">
       {/* Platform Domain */}
-      <div className="bc-surface grid gap-3 rounded-2xl p-5 sm:grid-cols-12 sm:items-end">
-        <Field label="Platform Domain" className="sm:col-span-5">
-          <input
-            value={values['site.canonicalDomain'] || ''}
-            onChange={(e) => onValue('site.canonicalDomain', e.target.value)}
-            placeholder="bytecrushed.com"
-            className="bc-input !py-1.5 font-mono-label !text-xs"
-          />
-        </Field>
-        <div className="sm:col-span-4">
-          <ToggleRow
-            label="Include www."
-            checked={values['site.wwwRedirect'] === 'true'}
-            onChange={(v) => onValue('site.wwwRedirect', v ? 'true' : 'false')}
-          />
+      <div className="bc-surface space-y-3.5 rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink)]">
+            <Globe className="h-3.5 w-3.5 text-[var(--accent-text)]" />
+            <span>Platform Domain</span>
+            <span className="font-mono-label rounded bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--ink-subtle)]">
+              {zoneMode}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            {zones.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setManualDomainMode((v) => !v)}
+                className="cursor-pointer text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--accent-text)]"
+              >
+                {manualDomainMode ? 'Pick from Cloudflare' : 'Type another'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={loadZones}
+              className="bc-btn-outline !p-1.5"
+              title="Refresh Cloudflare zones"
+            >
+              <RefreshCw className={`h-3 w-3 ${loadingZones ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         </div>
-        <div className="sm:col-span-3">
-          <button
-            type="button"
-            disabled={provisioning || !values['site.canonicalDomain']}
-            onClick={provisionPlatformDomain}
-            className="bc-btn-primary w-full !py-2 !text-xs"
+
+        <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+          <Field
+            label={showPicker ? 'Cloudflare Domain' : 'Domain Name'}
+            hint={values['site.canonicalDomain'] ? `active: ${values['site.canonicalDomain']}` : 'auto-syncs @, www, SSL, Turnstile & Resend'}
+            className="sm:col-span-6"
           >
-            {provisioning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
-            Provision &amp; Sync
-          </button>
+            {showPicker ? (
+              <select
+                value={pickerDomain}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setPickerDomain(next);
+                  const match = zones.find((z) => z.name === next);
+                  if (match) setSelectedZoneId(match.id);
+                }}
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              >
+                {zones.map((z) => (
+                  <option key={z.id} value={z.name}>
+                    {z.name} ({z.status})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                value={pickerDomain}
+                onChange={(e) => setPickerDomain(e.target.value)}
+                placeholder="bytecrushed.com"
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            )}
+          </Field>
+          <div className="sm:col-span-3">
+            <ToggleRow
+              label="Include www."
+              checked={values['site.wwwRedirect'] === 'true'}
+              onChange={(v) => onValue('site.wwwRedirect', v ? 'true' : 'false')}
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <button
+              type="button"
+              disabled={provisioning || !pickerDomain.trim()}
+              onClick={() => provisionPlatformDomain(pickerDomain)}
+              className="bc-btn-primary w-full !py-2 !text-xs"
+            >
+              {provisioning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+              Set &amp; Sync All Records
+            </button>
+          </div>
         </div>
+
+        {activePickerZone && activePickerZone.status !== 'active' && activePickerZone.nameservers?.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-3.5 py-2.5 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-[var(--warning)]">
+                Zone &ldquo;{activePickerZone.name}&rdquo; is {activePickerZone.status}
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                Point your registrar nameservers to:{' '}
+                <span className="font-mono-label text-[var(--ink)]">
+                  {activePickerZone.nameservers.join(', ')}
+                </span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(activePickerZone.nameservers.join('\n'));
+                toast.success('Copied nameservers');
+              }}
+              className="bc-btn-outline shrink-0 !px-2.5 !py-1 !text-[11px]"
+            >
+              <Copy className="h-3 w-3" />
+              Copy NS
+            </button>
+          </div>
+        ) : null}
+
+        {zones.length === 0 && !loadingZones ? (
+          <p className="text-[11px] text-[var(--ink-subtle)]">
+            {zoneMode === 'simulated'
+              ? 'Connect your Cloudflare API Token first to pick from your domains automatically.'
+              : 'No zones found on this Cloudflare account yet. Type a domain above to add it.'}
+          </p>
+        ) : null}
       </div>
 
-      {/* Zones & DNS */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="bc-surface space-y-3 rounded-2xl p-4 lg:col-span-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[var(--ink)]">
-              Zones ({zones.length})
-            </span>
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono-label rounded bg-[var(--bg)] px-1.5 py-0.5 text-[10px] text-[var(--ink-subtle)]">
-                {zoneMode}
+      {/* Zones & Manual DNS Records (collapsed by default) */}
+      <AdvancedDisclosure
+        title="Manual DNS Records"
+        summary={`${zones.length} zone(s)${records.length ? ` · ${records.length} record(s)` : ''}`}
+      >
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="space-y-2.5 lg:col-span-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--ink)]">
+                Zones ({zones.length})
               </span>
               <button type="button" onClick={loadZones} className="bc-btn-outline !p-1.5" title="Refresh zones">
                 <RefreshCw className={`h-3 w-3 ${loadingZones ? 'animate-spin' : ''}`} />
               </button>
             </div>
-          </div>
 
-          {zones.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[var(--ink-subtle)]">
-              {zoneMode === 'simulated' ? 'Add Cloudflare API credentials first.' : 'No zones found.'}
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              {zones.map((z) => {
-                const active = z.id === selectedZoneId;
-                return (
-                  <button
-                    key={z.id}
-                    type="button"
-                    onClick={() => setSelectedZoneId(z.id)}
-                    className={`w-full cursor-pointer rounded-xl px-3 py-2 text-left transition-colors ${
-                      active ? 'bg-[var(--accent-soft)]' : 'bg-[var(--bg)] hover:bg-[var(--surface-elevated)]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-semibold text-[var(--ink)]">{z.name}</span>
-                      <span className={`text-[10px] font-medium ${z.status === 'active' ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`}>
-                        {z.status}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 truncate text-[10px] text-[var(--ink-subtle)]">
-                      {z.isPlatform ? 'Platform' : z.linkedSite ? `/${z.linkedSite.slug}` : 'Unlinked'}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="bc-surface space-y-3 rounded-2xl p-4 lg:col-span-8">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[var(--ink)]">
-              DNS Records {selectedZone ? `· ${selectedZone.name}` : ''}
-            </span>
-            {selectedZoneId ? (
-              <button type="button" onClick={() => loadRecords(selectedZoneId)} className="bc-btn-outline !p-1.5" title="Refresh records">
-                <RefreshCw className={`h-3 w-3 ${loadingRecords ? 'animate-spin' : ''}`} />
-              </button>
-            ) : null}
-          </div>
-
-          {selectedZoneId ? (
-            <form onSubmit={handleAddRecord} className="grid gap-2 sm:grid-cols-12">
-              <select
-                value={newRec.type}
-                onChange={(e) => setNewRec((p) => ({ ...p, type: e.target.value }))}
-                className="bc-input !py-1.5 !text-xs sm:col-span-2"
-              >
-                <option value="A">A</option>
-                <option value="AAAA">AAAA</option>
-                <option value="CNAME">CNAME</option>
-                <option value="TXT">TXT</option>
-                <option value="MX">MX</option>
-              </select>
-              <input
-                required
-                value={newRec.name}
-                onChange={(e) => setNewRec((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Name (@, www)"
-                className="bc-input !py-1.5 font-mono-label !text-xs sm:col-span-3"
-              />
-              <input
-                required
-                value={newRec.content}
-                onChange={(e) => setNewRec((p) => ({ ...p, content: e.target.value }))}
-                placeholder="Target / Value"
-                className="bc-input !py-1.5 font-mono-label !text-xs sm:col-span-4"
-              />
-              <label className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:col-span-1">
-                <input
-                  type="checkbox"
-                  checked={newRec.proxied}
-                  onChange={(e) => setNewRec((p) => ({ ...p, proxied: e.target.checked }))}
-                  className="accent-[var(--accent)]"
-                />
-                CF
-              </label>
-              <button type="submit" className="bc-btn-primary !py-1.5 !text-xs sm:col-span-2">
-                <Plus className="h-3.5 w-3.5" />
-                Add
-              </button>
-            </form>
-          ) : null}
-
-          <div className="max-h-[340px] overflow-auto">
-            {records.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[var(--ink-subtle)]">
-                {selectedZoneId ? 'No DNS records loaded.' : 'Select a zone.'}
+            {zones.length === 0 ? (
+              <p className="py-4 text-center text-xs text-[var(--ink-subtle)]">
+                {zoneMode === 'simulated' ? 'Add Cloudflare API credentials first.' : 'No zones found.'}
               </p>
             ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="text-[10px] text-[var(--ink-subtle)]">
-                  <tr className="border-b border-[var(--border)]">
-                    <th className="py-1.5 pr-2">Type</th>
-                    <th className="py-1.5 pr-2">Name</th>
-                    <th className="py-1.5 pr-2">Content</th>
-                    <th className="py-1.5 pr-2">Proxy</th>
-                    <th className="py-1.5 text-right"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {records.map((r) => (
-                    <tr key={r.id}>
-                      <td className="py-2 pr-2 font-mono-label text-[11px] text-[var(--accent-text)]">{r.type}</td>
-                      <td className="py-2 pr-2 font-mono-label text-[11px] text-[var(--ink)]">{r.name}</td>
-                      <td className="max-w-[220px] truncate py-2 pr-2 font-mono-label text-[11px] text-[var(--ink-muted)]" title={r.content}>
-                        {r.content}
-                      </td>
-                      <td className="py-2 pr-2">
+              <div className="space-y-1.5">
+                {zones.map((z) => {
+                  const active = z.id === selectedZoneId;
+                  return (
+                    <div
+                      key={z.id}
+                      onClick={() => setSelectedZoneId(z.id)}
+                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors ${
+                        active ? 'bg-[var(--accent-soft)]' : 'bg-[var(--surface)] hover:bg-[var(--surface-elevated)]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-xs font-semibold text-[var(--ink)]">{z.name}</span>
+                          <span className={`text-[10px] font-medium ${z.status === 'active' ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`}>
+                            {z.status}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 truncate text-[10px] text-[var(--ink-subtle)]">
+                          {z.isPlatform ? 'Platform' : z.linkedSite ? `/${z.linkedSite.slug}` : 'Unlinked'}
+                        </div>
+                      </div>
+                      {!z.isPlatform ? (
                         <button
                           type="button"
-                          onClick={() => toggleProxy(r)}
-                          className={`cursor-pointer rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                            r.proxied ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]' : 'bg-[var(--bg)] text-[var(--ink-subtle)]'
-                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPickerDomain(z.name);
+                            provisionPlatformDomain(z.name);
+                          }}
+                          className="bc-btn-outline shrink-0 !px-2 !py-0.5 !text-[10px]"
                         >
-                          {r.proxied ? 'Proxied' : 'DNS'}
+                          Use
                         </button>
-                      </td>
-                      <td className="py-2 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteRecord(r.id)}
-                          className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--danger)]"
-                          title="Delete"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
+
+          <div className="space-y-3 lg:col-span-8">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--ink)]">
+                DNS Records {selectedZone ? `· ${selectedZone.name}` : ''}
+              </span>
+              {selectedZoneId ? (
+                <button type="button" onClick={() => loadRecords(selectedZoneId)} className="bc-btn-outline !p-1.5" title="Refresh records">
+                  <RefreshCw className={`h-3 w-3 ${loadingRecords ? 'animate-spin' : ''}`} />
+                </button>
+              ) : null}
+            </div>
+
+            {selectedZoneId ? (
+              <form onSubmit={handleAddRecord} className="grid gap-2 sm:grid-cols-12">
+                <select
+                  value={newRec.type}
+                  onChange={(e) => setNewRec((p) => ({ ...p, type: e.target.value }))}
+                  className="bc-input !py-1.5 !text-xs sm:col-span-2"
+                >
+                  <option value="A">A</option>
+                  <option value="AAAA">AAAA</option>
+                  <option value="CNAME">CNAME</option>
+                  <option value="TXT">TXT</option>
+                  <option value="MX">MX</option>
+                </select>
+                <input
+                  required
+                  value={newRec.name}
+                  onChange={(e) => setNewRec((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Name (@, www)"
+                  className="bc-input !py-1.5 font-mono-label !text-xs sm:col-span-3"
+                />
+                <input
+                  required
+                  value={newRec.content}
+                  onChange={(e) => setNewRec((p) => ({ ...p, content: e.target.value }))}
+                  placeholder="Target / Value"
+                  className="bc-input !py-1.5 font-mono-label !text-xs sm:col-span-4"
+                />
+                <label className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:col-span-1">
+                  <input
+                    type="checkbox"
+                    checked={newRec.proxied}
+                    onChange={(e) => setNewRec((p) => ({ ...p, proxied: e.target.checked }))}
+                    className="accent-[var(--accent)]"
+                  />
+                  CF
+                </label>
+                <button type="submit" className="bc-btn-primary !py-1.5 !text-xs sm:col-span-2">
+                  <Plus className="h-3.5 w-3.5" />
+                  Add
+                </button>
+              </form>
+            ) : null}
+
+            <div className="max-h-[340px] overflow-auto">
+              {records.length === 0 ? (
+                <p className="py-6 text-center text-xs text-[var(--ink-subtle)]">
+                  {selectedZoneId ? 'No DNS records loaded.' : 'Select a zone.'}
+                </p>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[10px] text-[var(--ink-subtle)]">
+                    <tr className="border-b border-[var(--border)]">
+                      <th className="py-1.5 pr-2">Type</th>
+                      <th className="py-1.5 pr-2">Name</th>
+                      <th className="py-1.5 pr-2">Content</th>
+                      <th className="py-1.5 pr-2">Proxy</th>
+                      <th className="py-1.5 text-right"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {records.map((r) => (
+                      <tr key={r.id}>
+                        <td className="py-2 pr-2 font-mono-label text-[11px] text-[var(--accent-text)]">{r.type}</td>
+                        <td className="py-2 pr-2 font-mono-label text-[11px] text-[var(--ink)]">{r.name}</td>
+                        <td className="max-w-[220px] truncate py-2 pr-2 font-mono-label text-[11px] text-[var(--ink-muted)]" title={r.content}>
+                          {r.content}
+                        </td>
+                        <td className="py-2 pr-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleProxy(r)}
+                            className={`cursor-pointer rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                              r.proxied ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]' : 'bg-[var(--bg)] text-[var(--ink-subtle)]'
+                            }`}
+                          >
+                            {r.proxied ? 'Proxied' : 'DNS'}
+                          </button>
+                        </td>
+                        <td className="py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRecord(r.id)}
+                            className="cursor-pointer text-[var(--ink-subtle)] hover:text-[var(--danger)]"
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      </AdvancedDisclosure>
     </div>
   );
 }

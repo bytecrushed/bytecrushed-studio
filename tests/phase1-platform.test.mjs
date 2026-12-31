@@ -295,9 +295,10 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     });
     assert.equal(claimReplay.status, 410);
 
-    const portalAfterClaim = await (await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } })).text();
+    const portalAfterClaimRes = await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } });
+    assert.ok(portalAfterClaimRes.url.includes('/workspace/morgan-bakery'));
+    const portalAfterClaim = await portalAfterClaimRes.text();
     assert.ok(portalAfterClaim.includes('Morgan Bakery'));
-    assert.ok(portalAfterClaim.includes('Full access'));
 
     // 7. Interactive Multi-Step Order -> Test Payment Groundwork keeps internal draft hidden from buyer until admin sends it
     const paidOrderRes = await fetch(`${baseUrl}/api/orders`, {
@@ -326,7 +327,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.equal(paidOrderOut.site, undefined);
     assert.equal(paidOrderOut.claimUrl, undefined);
 
-    const portalBeforeSend = await (await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } })).text();
+    const portalBeforeSend = await (await fetch(`${baseUrl}/workspace?view=account`, { headers: { Cookie: buyerCookie } })).text();
     assert.ok(portalBeforeSend.includes('Harrogate Roasters'));
     assert.ok(portalBeforeSend.includes('In studio design'));
     assert.ok(!portalBeforeSend.includes('/workspace/harrogate-roasters'));
@@ -345,7 +346,7 @@ test('Phase 1 E2E: Dark Studio bytecrushed.com, Better Auth signup/portal, manda
     assert.equal(adminShareOut.site.status, 'staging');
     assert.equal(adminShareOut.linkedOwner, true);
 
-    const portalAfterSend = await (await fetch(`${baseUrl}/workspace`, { headers: { Cookie: buyerCookie } })).text();
+    const portalAfterSend = await (await fetch(`${baseUrl}/workspace?view=account`, { headers: { Cookie: buyerCookie } })).text();
     assert.ok(portalAfterSend.includes('/workspace/harrogate-roasters'));
 
     // 8. Guest Reserve Order -> Super-Admin 1-click Create & Send generates claim link

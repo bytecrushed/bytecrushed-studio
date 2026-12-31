@@ -9,6 +9,7 @@ import {
   userCanAccessThread
 } from '@/lib/messages';
 import { sendPlatformEmail } from '@/lib/email';
+import { getSetting } from '@/lib/platform-settings';
 
 const postSchema = z.object({
   body: z.string().trim().min(1, 'Write a message first').max(4000),
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
   const to =
     role === 'admin'
       ? thread.order?.customerEmail
-      : process.env.ADMIN_EMAIL?.trim() || 'hello@bytecrushed.com';
+      : getSetting('site.notificationEmail') || process.env.ADMIN_EMAIL?.trim() || 'hello@bytecrushed.com';
   if (to) {
     void sendPlatformEmail({
       to,

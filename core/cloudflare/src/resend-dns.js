@@ -29,16 +29,21 @@ async function resendRequest(path, { method = 'GET', body = null, env = process.
  * 2. Inserts DKIM, SPF, and DMARC records into Cloudflare DNS (never touching client root MX records!)
  * 3. Triggers Resend verification
  */
-export async function provisionResendDomainOnCloudflare({ zoneId, domain }, opts = {}) {
+export async function provisionResendDomainOnCloudflare({ zoneId, domain, sendingDomain }, opts = {}) {
   const env = opts.env || process.env;
-  const cleanDomain = String(domain || '').trim().toLowerCase();
+  const cleanDomain = String(domain || '').trim().toLowerCase().replace(/\.$/, '');
+  const requestedSending = String(sendingDomain || '').trim().toLowerCase().replace(/\.$/, '');
   const hasResendKey = Boolean(env.RESEND_API_KEY?.trim());
 
   let domainId;
+  let effectiveSendingDomain = requestedSending || cleanDomain;
+  let reused = false;
+  let domainStatus = 'pending';
   let recordsToInsert = [];
 
   if (!hasResendKey) {
     domainId = `rsd_${crypto.createHash('sha256').update(cleanDomain).digest('hex').slice(0, 14)}`;
+    domainStatus = 'verified';
     recordsToInsert = [
       {
         type: 'TXT',
@@ -63,33 +68,79 @@ export async function provisionResendDomainOnCloudflare({ zoneId, domain }, opts
       }
     ];
   } else {
-    const created = await resendRequest('/domains', {
-      ...opts,
-      method: 'POST',
-      body: { name: cleanDomain, region: 'eu-west-1' }
-    });
-    domainId = created.id;
-    const rawRecords = Array.isArray(created.records) ? created.records : [];
+    const listRes = await resendRequest('/domains', opts).catch(() => null);
+    const existingList = Array.isArray(listRes?.data)
+      ? listRes.data
+      : Array.isArray(listRes)
+        ? listRes
+        : [];
+
+    const existing = requestedSending
+      ? existingList.find((d) => String(d?.name || '').trim().toLowerCase() === requestedSending)
+      : existingList.find((d) => {
+          const n = String(d?.name || '').trim().toLowerCase();
+          return n === cleanDomain || n === `alerts.${cleanDomain}`;
+        });
+
+    let detail = null;
+    if (existing?.id) {
+      reused = true;
+      domainId = existing.id;
+      effectiveSendingDomain = String(existing.name || effectiveSendingDomain).trim().toLowerCase();
+      detail = await resendRequest(`/domains/${existing.id}`, opts).catch(() => existing);
+      domainStatus = String(detail?.status || existing.status || 'pending').toLowerCase();
+    } else {
+      const targetName = requestedSending || cleanDomain;
+      const created = await resendRequest('/domains', {
+        ...opts,
+        method: 'POST',
+        body: { name: targetName, region: 'eu-west-1' }
+      });
+      domainId = created.id;
+      effectiveSendingDomain = String(created.name || targetName).trim().toLowerCase();
+      detail = created;
+      domainStatus = String(created.status || 'pending').toLowerCase();
+    }
+
+    const rawRecords = Array.isArray(detail?.records) ? detail.records : [];
     for (const r of rawRecords) {
+      const rName = String(r.name || '').trim().toLowerCase().replace(/\.$/, '');
+      const rType = String(r.type || '').trim().toUpperCase();
       // Never overwrite client root MX records (skip apex MX, allow subdomain send.* MX/TXT/DKIM)
-      if (r.type === 'MX' && (r.name === cleanDomain || r.name === '@')) continue;
-      const fqdn = r.name.endsWith(cleanDomain) ? r.name : `${r.name}.${cleanDomain}`;
-      recordsToInsert.push({
-        type: r.type,
+      if (rType === 'MX' && (rName === cleanDomain || rName === '@')) continue;
+      let fqdn;
+      if (rName === '@' || !rName) {
+        fqdn = effectiveSendingDomain;
+      } else if (rName.endsWith(cleanDomain) || (effectiveSendingDomain !== cleanDomain && rName.endsWith(effectiveSendingDomain))) {
+        fqdn = rName;
+      } else {
+        fqdn = `${rName}.${effectiveSendingDomain}`;
+      }
+      const rec = {
+        type: rType,
         name: fqdn,
         content: r.value,
-        priority: r.priority,
+        proxied: false,
+        ttl: 1
+      };
+      if (r.priority !== undefined && r.priority !== null && r.priority !== '') {
+        rec.priority = Number(r.priority);
+      }
+      recordsToInsert.push(rec);
+    }
+
+    const hasDmarc = recordsToInsert.some(
+      (r) => r.type === 'TXT' && r.name === `_dmarc.${cleanDomain}`
+    );
+    if (!hasDmarc) {
+      recordsToInsert.push({
+        type: 'TXT',
+        name: `_dmarc.${cleanDomain}`,
+        content: `v=DMARC1; p=quarantine; rua=mailto:dmarc@${cleanDomain}`,
         proxied: false,
         ttl: 1
       });
     }
-    recordsToInsert.push({
-      type: 'TXT',
-      name: `_dmarc.${cleanDomain}`,
-      content: `v=DMARC1; p=quarantine; rua=mailto:dmarc@${cleanDomain}`,
-      proxied: false,
-      ttl: 1
-    });
   }
 
   const insertedRecords = [];
@@ -97,19 +148,23 @@ export async function provisionResendDomainOnCloudflare({ zoneId, domain }, opts
     insertedRecords.push(await upsertDnsRecord(zoneId, rec, opts));
   }
 
-  let verified = !hasResendKey;
-  if (hasResendKey && domainId) {
+  let verified = !hasResendKey || domainStatus === 'verified';
+  if (hasResendKey && domainId && !verified) {
     const verifyOut = await resendRequest(`/domains/${domainId}/verify`, {
       ...opts,
       method: 'POST'
-    }).catch(() => ({ status: 'pending' }));
-    verified = verifyOut?.status === 'verified' || Boolean(verifyOut?.id);
+    }).catch(() => ({ status: domainStatus }));
+    const nextStatus = String(verifyOut?.status || '').toLowerCase();
+    if (nextStatus) domainStatus = nextStatus;
+    verified = domainStatus === 'verified';
   }
 
   return {
     mode: hasResendKey ? 'live' : 'simulated',
     resendDomainId: domainId,
-    domain: cleanDomain,
+    domain: effectiveSendingDomain,
+    reused,
+    status: domainStatus,
     recordsInserted: insertedRecords.length,
     records: insertedRecords,
     verified,

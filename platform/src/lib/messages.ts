@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, asc, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, or } from 'drizzle-orm';
 import { getDb, projectOrders, siteMemberships, sites, studioMessages } from '@/db';
 
 export interface ThreadRef {
@@ -107,4 +107,119 @@ export function userCanAccessThread(
     .where(and(eq(siteMemberships.siteId, ref.site.id), eq(siteMemberships.userId, userId)))
     .get();
   return Boolean(m);
+}
+
+export interface ThreadSummary {
+  unreadCount: number;
+  totalCount: number;
+  lastMessageBody: string;
+  lastMessageAt: string;
+  lastSenderRole: 'admin' | 'client';
+  lastSenderName: string;
+}
+
+export interface AdminThreadSummaries {
+  bySiteId: Record<string, ThreadSummary>;
+  byOrderId: Record<string, ThreadSummary>;
+  totalUnread: number;
+}
+
+function recordSummary(
+  map: Record<string, ThreadSummary>,
+  id: string,
+  msg: {
+    senderRole: string;
+    senderName: string;
+    body: string;
+    readByAdminAt: Date | null;
+    createdAt: Date;
+  }
+) {
+  const isUnread = msg.senderRole === 'client' && !msg.readByAdminAt;
+  const iso = msg.createdAt.toISOString();
+  const existing = map[id];
+  if (!existing) {
+    map[id] = {
+      unreadCount: isUnread ? 1 : 0,
+      totalCount: 1,
+      lastMessageBody: msg.body,
+      lastMessageAt: iso,
+      lastSenderRole: msg.senderRole === 'admin' ? 'admin' : 'client',
+      lastSenderName: msg.senderName
+    };
+  } else {
+    existing.totalCount += 1;
+    if (isUnread) existing.unreadCount += 1;
+    if (iso > existing.lastMessageAt) {
+      existing.lastMessageAt = iso;
+      existing.lastMessageBody = msg.body;
+      existing.lastSenderRole = msg.senderRole === 'admin' ? 'admin' : 'client';
+      existing.lastSenderName = msg.senderName;
+    }
+  }
+}
+
+/** Aggregates unread counts & latest message snippets per site and per order for the Studio sidebar. */
+export function getAdminThreadSummaries(): AdminThreadSummaries {
+  const db = getDb();
+  const orders = db
+    .select({ id: projectOrders.id, siteId: projectOrders.siteId })
+    .from(projectOrders)
+    .all();
+
+  const orderToSite = new Map<string, string>();
+  const siteToOrders = new Map<string, string[]>();
+  for (const o of orders) {
+    if (o.siteId) {
+      orderToSite.set(o.id, o.siteId);
+      const arr = siteToOrders.get(o.siteId) || [];
+      arr.push(o.id);
+      siteToOrders.set(o.siteId, arr);
+    }
+  }
+
+  const msgs = db
+    .select({
+      siteId: studioMessages.siteId,
+      orderId: studioMessages.orderId,
+      senderRole: studioMessages.senderRole,
+      senderName: studioMessages.senderName,
+      body: studioMessages.body,
+      readByAdminAt: studioMessages.readByAdminAt,
+      createdAt: studioMessages.createdAt
+    })
+    .from(studioMessages)
+    .orderBy(desc(studioMessages.createdAt))
+    .all();
+
+  const bySiteId: Record<string, ThreadSummary> = {};
+  const byOrderId: Record<string, ThreadSummary> = {};
+  let totalUnread = 0;
+
+  for (const m of msgs) {
+    if (m.senderRole === 'client' && !m.readByAdminAt) {
+      totalUnread += 1;
+    }
+
+    const linkedSiteIds = new Set<string>();
+    const linkedOrderIds = new Set<string>();
+    if (m.siteId) {
+      linkedSiteIds.add(m.siteId);
+      for (const oid of siteToOrders.get(m.siteId) || []) linkedOrderIds.add(oid);
+    }
+    if (m.orderId) {
+      linkedOrderIds.add(m.orderId);
+      const sid = orderToSite.get(m.orderId);
+      if (sid) linkedSiteIds.add(sid);
+    }
+
+    for (const sid of linkedSiteIds) {
+      recordSummary(bySiteId, sid, m);
+    }
+    for (const oid of linkedOrderIds) {
+      recordSummary(byOrderId, oid, m);
+    }
+  }
+
+  return { bySiteId, byOrderId, totalUnread };
 }

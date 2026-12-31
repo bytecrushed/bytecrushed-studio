@@ -4,6 +4,7 @@ import { desc } from 'drizzle-orm';
 import { resolveSiteDir } from '@bytecrushed/generator';
 import { getHostedSiteStatus } from '@bytecrushed/hosting';
 import { enquiries, getDb, projectOrders, sites } from '@/db';
+import { getAdminThreadSummaries } from '@/lib/messages';
 import { AdminWorkspace } from '@/components/AdminWorkspace';
 
 /** Staff-only studio tools, rendered inside the shared workspace shell. */
@@ -14,6 +15,10 @@ export function StudioView() {
     const projectDir = resolveSiteDir(s.slug);
     return {
       ...s,
+      approvedForLaunchAt: s.approvedForLaunchAt ? s.approvedForLaunchAt.toISOString() : null,
+      pastDueSince: s.pastDueSince ? s.pastDueSince.toISOString() : null,
+      createdAt: s.createdAt.toISOString(),
+      updatedAt: s.updatedAt.toISOString(),
       runtime: getHostedSiteStatus(s.slug),
       hasBuild: fs.existsSync(path.join(projectDir, '.next')),
       hasProject: fs.existsSync(path.join(projectDir, 'package.json'))
@@ -73,11 +78,14 @@ export function StudioView() {
       };
     });
 
+  const threadSummaries = getAdminThreadSummaries();
+
   return (
     <AdminWorkspace
       initialSites={siteRows}
       initialEnquiries={enquiryRows}
       initialOrders={orderRows}
+      initialThreadSummaries={threadSummaries}
     />
   );
 }

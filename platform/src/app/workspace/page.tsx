@@ -22,7 +22,14 @@ export default async function PortalHomePage({
   if (user.role === 'super_admin') {
     const guard = await checkSuperAdminAccess();
     if (guard.reason === 'two-factor-required') redirect('/admin/security-setup');
-    if (guard.ok && view !== 'mine' && view !== 'account') return <StudioView />;
+    if (guard.ok && view !== 'mine' && view !== 'account') {
+      return (
+        <div>
+          <h1 className="sr-only">bytecrushed studios Admin</h1>
+          <StudioView />
+        </div>
+      );
+    }
   }
 
   const userOrders = syncGuestOrdersForUser(user.id, user.email);
