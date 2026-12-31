@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/guard';
 import { getDb } from '@/lib/server';
 import { inviteStaff } from '@/lib/services/staff';
+import { inviteMessage, loadMailConfig, sendEmail } from '@/lib/email';
 
 export async function GET() {
   const a = await requireUser('admin');
@@ -19,9 +20,11 @@ export async function POST(req: Request) {
   const { email, fullName } = await req.json().catch(() => ({}));
   if (!email || !fullName) return NextResponse.json({ error: 'email and fullName required' }, { status: 400 });
   try {
-    const { userId } = inviteStaff(getDb(), String(email), String(fullName));
-    // The invitation token is delivered by email once a provider is configured; never returned to the browser.
-    return NextResponse.json({ id: userId }, { status: 201 });
+    const { userId, inviteToken } = inviteStaff(getDb(), String(email), String(fullName));
+    // The token is only ever emailed, never returned to the browser.
+    const cfg = loadMailConfig();
+    const mail = cfg ? await sendEmail(cfg, { to: String(email).trim(), ...inviteMessage(cfg, inviteToken, String(fullName)) }) : { sent: false, reason: 'email provider not configured' };
+    return NextResponse.json({ id: userId, emailSent: mail.sent, emailNote: mail.reason }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Email already in use' }, { status: 409 });
   }
