@@ -37,18 +37,22 @@ export function inspectInstallation(dir: string = resolveDataDir()): Installatio
   }
 }
 
-let setupCode: string | null = null;
+// Held on globalThis: Next bundles instrumentation and route handlers separately, so a module variable would not be shared.
+const state = globalThis as unknown as { __melSetupCode?: string | null };
+const getCode = () => state.__melSetupCode ?? null;
+const setCode = (c: string | null) => { state.__melSetupCode = c; };
 
 /** One-time code printed to the server console; only exists while uninitialised. */
 export function issueSetupCode(dir: string = resolveDataDir()): string | null {
   if (inspectInstallation(dir).status !== 'uninitialized') return null;
-  if (!setupCode) setupCode = crypto.randomBytes(5).toString('hex').toUpperCase();
-  return setupCode;
+  if (!getCode()) setCode(crypto.randomBytes(5).toString('hex').toUpperCase());
+  return getCode();
 }
 
 export function verifySetupCode(candidate: string, dir: string = resolveDataDir()): boolean {
-  if (!setupCode || inspectInstallation(dir).status !== 'uninitialized') return false;
-  const a = Buffer.from(setupCode);
+  const code = getCode();
+  if (!code || inspectInstallation(dir).status !== 'uninitialized') return false;
+  const a = Buffer.from(code);
   const b = Buffer.from(String(candidate).trim().toUpperCase());
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
@@ -62,6 +66,6 @@ export function initializeInstallation(dir: string = resolveDataDir()): string {
     JSON.stringify({ installId, schemaVersion: SUPPORTED_SCHEMA_VERSION, createdAt: new Date().toISOString() }),
     { flag: 'wx', mode: 0o600 }
   );
-  setupCode = null;
+  setCode(null);
   return installId;
 }
