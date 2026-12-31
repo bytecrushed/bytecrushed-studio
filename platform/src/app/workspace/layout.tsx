@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BrandIcon, BrandLockup } from '@/components/BrandMark';
-import { Lock, Plus } from 'lucide-react';
+import { Lock, Plus, User } from 'lucide-react';
 import { requireUser } from '@/lib/guards';
 import { PortalProviders } from '@/components/PortalProviders';
 import { SignOutButton } from '@/components/SignOutButton';
@@ -22,22 +22,29 @@ export default async function PortalLayout({ children }: { children: React.React
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Link href={user.role === 'super_admin' ? '/workspace?view=mine' : '/workspace'} className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                My workspace
-              </Link>
-              <Link href="/workspace?view=account" className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                Orders &amp; account
-              </Link>
               {user.role === 'super_admin' ? (
-                <Link href="/workspace" className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                  Studio
-                </Link>
+                <>
+                  <Link href="/workspace" className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+                    Studio
+                  </Link>
+                  <Link href="/workspace?view=mine" className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+                    My workspace
+                  </Link>
+                </>
               ) : null}
               <Link href="/workspace/new" className="hidden bc-btn-outline !px-3.5 !py-1.5 !text-xs sm:inline-flex">
                 <Plus className="h-3.5 w-3.5" />
                 New Website
               </Link>
-              <span className="hidden text-xs text-[var(--ink-muted)] md:inline">{user.email}</span>
+              <Link
+                href="/workspace?view=account"
+                title="Account & orders"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+              >
+                <User className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden md:inline">{user.email}</span>
+                <span className="md:hidden">Account</span>
+              </Link>
               {user.role === 'super_admin' ? (
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white shadow-sm">
                   <Lock className="h-3 w-3" />

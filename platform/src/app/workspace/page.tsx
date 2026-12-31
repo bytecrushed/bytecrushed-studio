@@ -3,8 +3,11 @@ import { ArrowRight, Clock, Globe, Plus, Shield, Smartphone } from 'lucide-react
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { checkSuperAdminAccess, listUserSites, requireUser } from '@/lib/guards';
+import { checkPortalSiteAccess } from '@/lib/site-access';
+import { loadPortalSiteOverview, serializeClientOrders, type ClientOrderSummary } from '@/lib/portal-overview';
+import { PortalWorkspace } from '@/components/portal/PortalWorkspace';
 import { StudioView } from './StudioView';
-import { syncGuestOrdersForUser } from '@/lib/orders';
+import { ChatThread } from '@/components/ChatThread';
 import { OrderChatToggle } from '@/components/OrderChatToggle';
 import { BrandWatermark } from '@/components/BrandMark';
 import { TwoFactorSetupCard } from '@/components/TwoFactorSetupCard';
@@ -14,10 +17,10 @@ export const dynamic = 'force-dynamic';
 export default async function PortalHomePage({
   searchParams
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; order?: string }>;
 }) {
   const user = await requireUser('/sign-in?next=/workspace');
-  const { view } = await searchParams;
+  const { view, order } = await searchParams;
 
   if (user.role === 'super_admin') {
     const guard = await checkSuperAdminAccess();
@@ -32,22 +35,55 @@ export default async function PortalHomePage({
     }
   }
 
-  const userOrders = syncGuestOrdersForUser(user.id, user.email);
+  const userOrders = serializeClientOrders(user.id, user.email);
   const assignedSites = listUserSites(user.id, false);
-  if (view !== 'account' && assignedSites.length > 0) {
+
+  if (assignedSites.length > 0) {
     const lastSite = (await cookies()).get('workspace-site')?.value;
     const site = assignedSites.find((item) => item.slug === lastSite) ?? assignedSites[0];
-    redirect(`/workspace/${encodeURIComponent(site.slug)}`);
+
+    if (view === 'account') {
+      const access = await checkPortalSiteAccess(site.slug);
+      if (access.ok) {
+        return (
+          <PortalWorkspace
+            key={`account:${access.site.slug}`}
+            slug={access.site.slug}
+            sites={assignedSites.map(({ slug: siteSlug, name }) => ({ slug: siteSlug, name }))}
+            initialOverview={loadPortalSiteOverview(access)}
+            orders={userOrders}
+            accountUser={{
+              name: access.user.name,
+              email: access.user.email,
+              emailVerified: Boolean(access.user.emailVerified),
+              role: access.user.role,
+              twoFactorEnabled: Boolean(access.user.twoFactorEnabled)
+            }}
+            initialTab="account"
+            initialOrderId={order || null}
+          />
+        );
+      }
+    } else {
+      redirect(`/workspace/${encodeURIComponent(site.slug)}`);
+    }
   }
 
   return <OwnerHome user={user} userOrders={userOrders} hasSites={assignedSites.length > 0} />;
 }
 
-function OwnerHome({ user, userOrders, hasSites }: {
+function OwnerHome({
+  user,
+  userOrders,
+  hasSites
+}: {
   user: Awaited<ReturnType<typeof requireUser>>;
-  userOrders: ReturnType<typeof syncGuestOrdersForUser>;
+  userOrders: ClientOrderSummary[];
   hasSites: boolean;
 }) {
+  const pendingOrders = userOrders.filter((o) => !o.isShared && o.paymentStatus !== 'cancelled');
+  const primaryPending = pendingOrders[0] || null;
+
   return (
     <div className="space-y-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -55,7 +91,7 @@ function OwnerHome({ user, userOrders, hasSites }: {
           <p className="bc-eyebrow">Welcome back</p>
           <h1 className="font-display mt-2 text-4xl text-[var(--ink)]">{user.name}</h1>
           <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-            Track your website orders and manage your account.
+            Track your website orders, chat with the studio, and manage your account.
           </p>
         </div>
         <Link href="/workspace/new" className="bc-btn-primary shrink-0">
@@ -66,15 +102,16 @@ function OwnerHome({ user, userOrders, hasSites }: {
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-8">
-          {!hasSites ? <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[var(--ink)]">
-                Your Website
-              </h2>
-              <span className="text-xs text-[var(--ink-subtle)]">
-                bytecrushed workspace
-              </span>
-            </div>
+          {!hasSites && userOrders.length === 0 ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold text-[var(--ink)]">
+                  Your Website
+                </h2>
+                <span className="text-xs text-[var(--ink-subtle)]">
+                  bytecrushed workspace
+                </span>
+              </div>
 
               <div className="bc-surface rounded-2xl p-10 text-center">
                 <Globe className="mx-auto h-8 w-8 text-[var(--accent-text)]" />
@@ -92,10 +129,52 @@ function OwnerHome({ user, userOrders, hasSites }: {
                   </Link>
                 </div>
               </div>
-          </div> : null}
+            </div>
+          ) : null}
 
-          {/* Customer Orders & Specifications */}
-          {userOrders.length > 0 ? (
+          {/* Chat-first active build for clients with 0 live sites yet */}
+          {!hasSites && primaryPending ? (
+            <div className="bc-surface flex h-[460px] flex-col gap-3 rounded-2xl p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-2xl text-[var(--ink)]">
+                      {primaryPending.businessName}
+                    </h2>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        primaryPending.paymentStatus === 'paid'
+                          ? 'bg-[var(--accent-soft)] text-[var(--success)]'
+                          : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {primaryPending.paymentStatus === 'paid'
+                        ? 'In studio design · Preview coming soon'
+                        : primaryPending.paymentStatus === 'pending_quote'
+                          ? 'Quote in review'
+                          : 'Slot reserved'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    £{primaryPending.buildPriceGbp} build + £{primaryPending.monthlyPriceGbp}/mo
+                    {primaryPending.selectedModules.length > 0
+                      ? ` · Add-ons: ${primaryPending.selectedModules.join(', ')}`
+                      : ' · Essential Website'}
+                  </p>
+                </div>
+              </div>
+
+              <ChatThread
+                orderId={primaryPending.id}
+                viewer="client"
+                emptyHint={`Chat with the bytecrushed team about ${primaryPending.businessName}.`}
+                className="flex-1"
+              />
+            </div>
+          ) : null}
+
+          {/* All Website Orders & Specifications */}
+          {userOrders.length > (!hasSites && primaryPending ? 1 : 0) ? (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-[var(--accent-text)]" />

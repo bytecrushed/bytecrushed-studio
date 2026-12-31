@@ -4,9 +4,11 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowLeft,
   BarChart3,
   BookOpen,
   Calendar,
+  Clock,
   Command as CommandIcon,
   CreditCard,
   Download,
@@ -18,6 +20,7 @@ import {
   MessageCircle,
   ShoppingBag,
   Sparkles,
+  User,
   Users,
   Webhook
 } from 'lucide-react';
@@ -31,6 +34,7 @@ import {
   YAxis
 } from 'recharts';
 import { ChatThread } from '@/components/ChatThread';
+import type { AccountUserSummary, ClientOrderSummary } from '@/lib/portal-overview';
 import { BillingBuyoutTab } from './BillingBuyoutTab';
 import { CommandPalette, type CommandItemSpec } from './CommandPalette';
 import { CommerceWorkspaceTab } from './CommerceWorkspaceTab';
@@ -44,6 +48,7 @@ import {
   EventsJobsTab,
   InboxNewsletterTab
 } from './OperationsTabs';
+import { PortalAccountTab } from './PortalAccountTab';
 import { ExportsBackupsTab, PushAlertsCard, TeamPermissionsTab } from './TeamExportsTab';
 import { SiteSwitcher } from './SiteSwitcher';
 
@@ -60,16 +65,25 @@ type TabId =
   | 'webhooks'
   | 'team'
   | 'billing'
-  | 'exports';
+  | 'exports'
+  | 'account';
 
 export function PortalWorkspace({
   slug,
   sites,
-  initialOverview
+  initialOverview,
+  orders = [],
+  accountUser = null,
+  initialTab = 'overview',
+  initialOrderId = null
 }: {
   slug: string;
   sites: Array<{ slug: string; name: string }>;
   initialOverview: any;
+  orders?: ClientOrderSummary[];
+  accountUser?: AccountUserSummary | null;
+  initialTab?: TabId;
+  initialOrderId?: string | null;
 }) {
   const { data, refetch } = useQuery({
     queryKey: ['portal-overview', slug],
@@ -105,9 +119,26 @@ export function PortalWorkspace({
     return items.filter((i) => i.show);
   }, [isOwner, permissions]);
 
-  const [activeTab, setActiveTab] = useState<TabId>(navItems[0]?.id || 'overview');
+  const pendingOrders = useMemo(
+    () => orders.filter((o) => !o.isShared && o.paymentStatus !== 'cancelled'),
+    [orders]
+  );
+
+  const [activeTab, setActiveTab] = useState<TabId>(
+    initialTab === 'account' || navItems.some((i) => i.id === initialTab)
+      ? initialTab
+      : navItems[0]?.id || 'overview'
+  );
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(
+    initialOrderId && pendingOrders.some((o) => o.id === initialOrderId) ? initialOrderId : null
+  );
   const [cmdOpen, setCmdOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
+
+  const activeOrder = useMemo(
+    () => (selectedOrderId ? pendingOrders.find((o) => o.id === selectedOrderId) || null : null),
+    [selectedOrderId, pendingOrders]
+  );
 
   const commandItems: CommandItemSpec[] = useMemo(
     () => [
@@ -115,7 +146,25 @@ export function PortalWorkspace({
         id: `nav-${item.id}`,
         label: `Go to ${item.label}`,
         group: 'Navigation',
-        onSelect: () => setActiveTab(item.id)
+        onSelect: () => {
+          setSelectedOrderId(null);
+          setActiveTab(item.id);
+        }
+      })),
+      {
+        id: 'nav-account',
+        label: 'Go to Account & Orders',
+        group: 'Navigation',
+        onSelect: () => {
+          setSelectedOrderId(null);
+          setActiveTab('account');
+        }
+      },
+      ...pendingOrders.map((ord) => ({
+        id: `order-${ord.id}`,
+        label: `Open build: ${ord.businessName}`,
+        group: 'Builds in progress',
+        onSelect: () => setSelectedOrderId(ord.id)
       })),
       {
         id: 'open-media',
@@ -124,7 +173,7 @@ export function PortalWorkspace({
         onSelect: () => setMediaOpen(true)
       }
     ],
-    [navItems]
+    [navItems, pendingOrders]
   );
 
   const counts = data?.counts || {};
@@ -136,25 +185,64 @@ export function PortalWorkspace({
       {/* Top Site Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
         <div>
-          <SiteSwitcher slug={slug} name={site.name} sites={sites} />
-          <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">{site.name}</h1>
+          <SiteSwitcher
+            slug={slug}
+            name={site.name}
+            sites={sites}
+            pendingOrders={pendingOrders}
+            selectedOrderId={selectedOrderId}
+            onSelectOrder={(id) => {
+              setSelectedOrderId(id);
+              if (!id && activeTab === 'account') setActiveTab('overview');
+            }}
+          />
+          <h1 className="font-display mt-1 text-3xl text-[var(--ink)] sm:text-4xl">
+            {activeOrder
+              ? activeOrder.businessName
+              : activeTab === 'account'
+                ? 'Account & Orders'
+                : site.name}
+          </h1>
           <p className="font-mono-label mt-1 text-[11px] text-[var(--ink-subtle)]">
-            {site.planTier} plan · {site.status} · role: {role}
+            {activeOrder
+              ? `${activeOrder.planTier} plan · ${
+                  activeOrder.paymentStatus === 'paid'
+                    ? 'In studio design'
+                    : activeOrder.paymentStatus === 'pending_quote'
+                      ? 'Custom quote in review'
+                      : 'Slot reserved'
+                }`
+              : activeTab === 'account'
+                ? `${accountUser?.email || ''}${orders.length ? ` · ${orders.length} order(s)` : ''}`
+                : `${site.planTier} plan · ${site.status} · role: ${role}`}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
-            Preview site
-          </Link>
-          <button
-            type="button"
-            onClick={() => setMediaOpen(true)}
-            className="bc-btn-outline !px-3 !py-1.5 !text-xs"
-          >
-            <ImageIcon className="h-3.5 w-3.5" />
-            Media ({counts.mediaAssets || 0})
-          </button>
+          {activeOrder ? (
+            <button
+              type="button"
+              onClick={() => setSelectedOrderId(null)}
+              className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to {site.name}
+            </button>
+          ) : (
+            <>
+              <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+                Preview site
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMediaOpen(true)}
+                className="bc-btn-outline !px-3 !py-1.5 !text-xs"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                Media ({counts.mediaAssets || 0})
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
@@ -172,12 +260,15 @@ export function PortalWorkspace({
         <nav className="hidden space-y-1 lg:col-span-3 lg:block xl:col-span-2">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.id;
+            const active = !activeOrder && activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setSelectedOrderId(null);
+                  setActiveTab(item.id);
+                }}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
                   active
                     ? 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)]'
@@ -189,11 +280,126 @@ export function PortalWorkspace({
               </button>
             );
           })}
+
+          <div className="pt-3 mt-3 border-t border-[var(--border)]">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOrderId(null);
+                setActiveTab('account');
+              }}
+              className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
+                !activeOrder && activeTab === 'account'
+                  ? 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)]'
+                  : 'text-[var(--ink-muted)] hover:bg-[var(--surface)]/50 hover:text-[var(--ink)]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <User
+                  className={`h-4 w-4 ${
+                    !activeOrder && activeTab === 'account'
+                      ? 'text-[var(--accent-text)]'
+                      : 'text-[var(--ink-subtle)]'
+                  }`}
+                />
+                <span>Account</span>
+              </span>
+              {pendingOrders.length > 0 ? (
+                <span className="rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-text)] tabular-nums">
+                  {pendingOrders.length}
+                </span>
+              ) : null}
+            </button>
+          </div>
         </nav>
 
         <div className="min-w-0 lg:col-span-9 xl:col-span-10">
-          {activeTab === 'overview' ? (
+          {activeOrder ? (
+            <div className="bc-surface flex h-[calc(100dvh-16rem)] min-h-[460px] flex-col gap-3 rounded-xl p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        activeOrder.paymentStatus === 'paid'
+                          ? 'bg-[var(--accent-soft)] text-[var(--success)]'
+                          : 'bg-[var(--surface-elevated)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {activeOrder.paymentStatus === 'paid'
+                        ? 'Paid · In studio design'
+                        : activeOrder.paymentStatus === 'pending_quote'
+                          ? 'Quote in review'
+                          : 'Slot reserved'}
+                    </span>
+                    <span className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
+                      £{activeOrder.buildPriceGbp} build + £{activeOrder.monthlyPriceGbp}/mo
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
+                    {activeOrder.selectedModules.length > 0
+                      ? `Modules: ${activeOrder.selectedModules.join(', ')}`
+                      : 'Essential Website'}
+                    {activeOrder.domainPreference ? ` · Domain: ${activeOrder.domainPreference}` : ''}
+                  </p>
+                  {activeOrder.businessSummary ? (
+                    <p className="mt-1 max-w-2xl text-xs text-[var(--ink-subtle)]">
+                      {activeOrder.businessSummary}
+                    </p>
+                  ) : null}
+                </div>
+                <span className="text-[11px] text-[var(--ink-subtle)]">
+                  Preview coming soon — chat with us below
+                </span>
+              </div>
+
+              <ChatThread
+                key={`pending-order:${activeOrder.id}`}
+                orderId={activeOrder.id}
+                viewer="client"
+                emptyHint={`Chat with the bytecrushed team about ${activeOrder.businessName}.`}
+                className="flex-1"
+              />
+            </div>
+          ) : activeTab === 'account' ? (
+            <PortalAccountTab
+              orders={orders}
+              accountUser={accountUser}
+              onSelectPendingOrder={(id) => setSelectedOrderId(id)}
+            />
+          ) : activeTab === 'overview' ? (
             <div className="space-y-6">
+              {pendingOrders.length > 0 ? (
+                <div className="space-y-2">
+                  {pendingOrders.map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="bc-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent)]/25 bg-[var(--accent-soft)]/50 px-4 py-3"
+                    >
+                      <div className="flex items-center gap-2.5 text-xs text-[var(--ink)]">
+                        <Clock className="h-4 w-4 shrink-0 text-[var(--accent-text)]" />
+                        <span>
+                          <strong>{ord.businessName}</strong> ·{' '}
+                          {ord.paymentStatus === 'paid'
+                            ? 'In studio design · Preview coming soon'
+                            : ord.paymentStatus === 'pending_quote'
+                              ? 'Custom quote in review'
+                              : 'Slot reserved'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrderId(ord.id)}
+                        className="bc-btn-primary !px-3 !py-1.5 !text-xs"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Open &amp; Chat
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   { label: 'Paid Revenue', value: `£${Number(counts.revenueGbp || 0).toFixed(2)}`, sub: `${counts.orders || 0} orders` },
@@ -278,14 +484,17 @@ export function PortalWorkspace({
 
       {/* Mobile Bottom Navigation Bar (PWA-friendly thumb bar) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-[var(--border-strong)] bg-[var(--surface)]/95 px-2 py-2 backdrop-blur-md lg:hidden">
-        {navItems.slice(0, 5).map((item) => {
+        {navItems.slice(0, 4).map((item) => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
+          const active = !activeOrder && activeTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => {
+                setSelectedOrderId(null);
+                setActiveTab(item.id);
+              }}
               className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium cursor-pointer ${
                 active ? 'text-[var(--accent-text)]' : 'text-[var(--ink-muted)]'
               }`}
@@ -295,6 +504,19 @@ export function PortalWorkspace({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedOrderId(null);
+            setActiveTab('account');
+          }}
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium cursor-pointer ${
+            !activeOrder && activeTab === 'account' ? 'text-[var(--accent-text)]' : 'text-[var(--ink-muted)]'
+          }`}
+        >
+          <User className="h-4 w-4" />
+          <span className="truncate max-w-[64px]">Account</span>
+        </button>
       </nav>
 
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} items={commandItems} />
