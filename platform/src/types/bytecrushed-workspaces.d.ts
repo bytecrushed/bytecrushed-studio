@@ -66,6 +66,9 @@ declare module '@bytecrushed/hosting' {
   export function getHostedSiteStatus(slug: string): any;
   export function listHostedSites(): Array<any>;
   export function stopAllHostedSites(): Promise<void>;
+  export function isInside(root: string, child: string): boolean;
+  export function prepareCustomApp(input: any, opts?: any): any;
+  export function startOptionsForApp(row: any, opts?: any): any;
 }
 
 declare module '@bytecrushed/cloudflare' {

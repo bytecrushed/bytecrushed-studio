@@ -390,3 +390,4 @@ export { unitName, projectUser, renderUnit, healthUrl } from './systemd.js';
 export { reconcile } from './reconcile.js';
 export { verifyGithubSignature, evaluateDeploy, createDeliveryDeduper } from './deploy-gate.js';
 export { planBackup, snapshotSqlite } from './backup.js';
+export { isInside, prepareCustomApp, startOptionsForApp } from './custom-app.js';

@@ -337,6 +337,23 @@ CREATE TABLE IF NOT EXISTS email_migrations (
 CREATE INDEX IF NOT EXISTS idx_email_migrations_site ON email_migrations(site_id);
 CREATE INDEX IF NOT EXISTS idx_email_migrations_domain ON email_migrations(email_domain_id);
 CREATE INDEX IF NOT EXISTS idx_email_migrations_status ON email_migrations(status);
+CREATE TABLE IF NOT EXISTS custom_apps (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  project_dir TEXT NOT NULL,
+  start_command TEXT NOT NULL,
+  build_command TEXT,
+  health_path TEXT NOT NULL DEFAULT '/api/health',
+  node_version TEXT NOT NULL,
+  port INTEGER,
+  restart_burst INTEGER NOT NULL DEFAULT 5,
+  restart_window_sec INTEGER NOT NULL DEFAULT 300,
+  desired_run INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_custom_apps_desired ON custom_apps(desired_run);
 `;
 
 export function resolvePlatformDbPath(): string {

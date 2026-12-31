@@ -448,3 +448,25 @@ export const emailMigrations = sqliteTable(
     index('idx_email_migrations_status').on(table.status)
   ]
 );
+
+export const customApps = sqliteTable(
+  'custom_apps',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    projectDir: text('project_dir').notNull(),
+    startCommand: text('start_command').notNull(),
+    buildCommand: text('build_command'),
+    healthPath: text('health_path').notNull().default('/api/health'),
+    nodeVersion: text('node_version').notNull(),
+    port: integer('port'),
+    restartBurst: integer('restart_burst').notNull().default(5),
+    restartWindowSec: integer('restart_window_sec').notNull().default(300),
+    // Desired state: apps with desiredRun=true are started again when the platform boots.
+    desiredRun: integer('desired_run', { mode: 'boolean' }).notNull().default(false),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [index('idx_custom_apps_desired').on(table.desiredRun)]
+);
