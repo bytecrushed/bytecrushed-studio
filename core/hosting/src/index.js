@@ -99,11 +99,11 @@ export async function allocatePort(preferredPort = null) {
   });
 }
 
-async function waitForHealth(port, timeoutMs = 20000) {
+async function waitForHealth(port, timeoutMs = 20000, healthPath = '/api/health') {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+      const res = await fetch(`http://127.0.0.1:${port}${healthPath}`);
       if (res.ok) return true;
     } catch {
       // retry until ready
@@ -182,7 +182,8 @@ function serializeEntry(entry) {
     url: entry.port ? `http://127.0.0.1:${entry.port}` : null,
     startedAt: entry.startedAt,
     lastActivityAt: entry.lastActivityAt,
-    idleTimeoutMs: entry.idleTimeoutMs
+    idleTimeoutMs: entry.idleTimeoutMs,
+    restarts: entry.restarts ?? 0
   };
 }
 
@@ -194,14 +195,18 @@ export async function startHostedSite(
     port = null,
     idleTimeoutMs = getHostingDefaults().idleTimeoutMs,
     rootNodeModulesDir = null,
-    readyTimeoutMs = 20000
+    readyTimeoutMs = 20000,
+    // Custom apps: a validated runtime spec (see validateRuntimeSpec) replaces the built-in `next start`.
+    runtime = null,
+    env = {},
+    alwaysOn = undefined
   } = {}
 ) {
   const registry = getRegistry();
   const existing = registry.get(slug);
   if (existing && existing.state === 'running' && existing.child && existing.child.exitCode === null) {
     existing.status = status;
-    existing.alwaysOn = isAlwaysOnStatus(status);
+    existing.alwaysOn = alwaysOn ?? (runtime ? true : isAlwaysOnStatus(status));
     existing.idleTimeoutMs = idleTimeoutMs;
     existing.lastActivityAt = Date.now();
     scheduleIdleCheck(existing);
@@ -213,68 +218,114 @@ export async function startHostedSite(
     throw new Error(`Project directory not found for ${slug}: ${absDir}`);
   }
 
-  const nodeModulesPath = path.join(absDir, 'node_modules');
-  if (!fs.existsSync(nodeModulesPath)) {
-    const srcNm = rootNodeModulesDir ? path.resolve(rootNodeModulesDir) : path.join(STUDIO_ROOT, 'node_modules');
-    if (fs.existsSync(srcNm)) {
-      fs.symlinkSync(srcNm, nodeModulesPath, 'dir');
+  if (!runtime) {
+    const nodeModulesPath = path.join(absDir, 'node_modules');
+    if (!fs.existsSync(nodeModulesPath)) {
+      const srcNm = rootNodeModulesDir ? path.resolve(rootNodeModulesDir) : path.join(STUDIO_ROOT, 'node_modules');
+      if (fs.existsSync(srcNm)) {
+        fs.symlinkSync(srcNm, nodeModulesPath, 'dir');
+      }
     }
   }
 
-  const nextBin = path.join(absDir, 'node_modules', '.bin', 'next');
-  const assignedPort = await allocatePort(port || existing?.port || null);
-
-  const child = spawn(nextBin, ['start', '-H', '127.0.0.1', '-p', String(assignedPort)], {
-    cwd: absDir,
-    env: {
-      ...process.env,
-      NODE_ENV: 'production',
-      PORT: String(assignedPort),
-      NEXT_TELEMETRY_DISABLED: '1'
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
-
-  let stderr = '';
-  child.stderr.on('data', (chunk) => {
-    stderr += chunk.toString();
-  });
-
+  const assignedPort = await allocatePort(port || runtime?.port || existing?.port || null);
   const entry = {
     slug,
     projectDir: absDir,
     status,
-    alwaysOn: isAlwaysOnStatus(status),
+    // Custom apps are long-running services, so they are always-on unless the caller says otherwise.
+    alwaysOn: alwaysOn ?? (runtime ? true : isAlwaysOnStatus(status)),
     state: 'starting',
     port: assignedPort,
-    pid: child.pid,
-    child,
+    pid: null,
+    child: null,
     startedAt: Date.now(),
     lastActivityAt: Date.now(),
     idleTimeoutMs,
-    idleTimer: null
+    idleTimer: null,
+    runtime,
+    env,
+    restarts: 0,
+    restartTimes: [],
+    stopping: false,
+    stderr: ''
   };
   registry.set(slug, entry);
 
-  child.once('exit', () => {
-    if (entry.state === 'running') {
-      entry.state = 'stopped';
-      entry.child = null;
-      entry.pid = null;
-    }
-  });
-
   try {
-    await waitForHealth(assignedPort, readyTimeoutMs);
+    await launch(entry);
+    await waitForHealth(assignedPort, readyTimeoutMs, runtime?.healthPath);
     entry.state = 'running';
     entry.lastActivityAt = Date.now();
     scheduleIdleCheck(entry);
     return serializeEntry(entry);
   } catch (err) {
     entry.state = 'errored';
-    await terminateChild(child);
-    throw new Error(`${err.message}\n${stderr}`);
+    entry.stopping = true;
+    await terminateChild(entry.child);
+    throw new Error(`${err.message}\n${entry.stderr}`);
   }
+}
+
+function launch(entry) {
+  const argv = entry.runtime ? entry.runtime.startArgv : [path.join(entry.projectDir, 'node_modules', '.bin', 'next'), 'start', '-H', '127.0.0.1', '-p', String(entry.port)];
+  const child = spawn(argv[0], argv.slice(1), {
+    cwd: entry.projectDir,
+    env: { ...process.env, ...entry.env, NODE_ENV: 'production', PORT: String(entry.port), HOSTNAME: '127.0.0.1', NEXT_TELEMETRY_DISABLED: '1' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  entry.child = child;
+  entry.pid = child.pid ?? null;
+  child.stdout.resume();
+  child.stderr.on('data', (chunk) => {
+    entry.stderr = (entry.stderr + chunk.toString()).slice(-4000);
+  });
+  child.once('error', (err) => {
+    entry.stderr += String(err.message);
+  });
+  child.once('exit', () => onChildExit(entry, child));
+  return Promise.resolve();
+}
+
+/** Always-on apps are restarted after a crash, at most restartBurst times per restartWindowSec; then they are marked failed. */
+function onChildExit(entry, child) {
+  if (entry.child !== child) return; // an old process we already replaced or put to sleep
+  entry.child = null;
+  entry.pid = null;
+  if (entry.stopping || entry.state !== 'running') {
+    if (entry.state === 'running') entry.state = 'stopped';
+    return;
+  }
+  if (!entry.alwaysOn) {
+    entry.state = 'stopped';
+    return;
+  }
+  const windowMs = (entry.runtime?.restartWindowSec ?? 300) * 1000;
+  const burst = entry.runtime?.restartBurst ?? 5;
+  const now = Date.now();
+  entry.restartTimes = entry.restartTimes.filter((t) => now - t < windowMs);
+  if (entry.restartTimes.length >= burst) {
+    entry.state = 'failed';
+    return;
+  }
+  entry.restartTimes.push(now);
+  entry.restarts += 1;
+  entry.state = 'restarting';
+  const delay = Math.min(30000, 500 * 2 ** (entry.restartTimes.length - 1));
+  const timer = setTimeout(async () => {
+    if (entry.stopping) return;
+    try {
+      await launch(entry);
+      await waitForHealth(entry.port, 20000, entry.runtime?.healthPath);
+      if (!entry.stopping) entry.state = 'running';
+    } catch {
+      if (!entry.stopping) {
+        await terminateChild(entry.child);
+        entry.state = 'failed';
+      }
+    }
+  }, delay);
+  timer.unref?.();
 }
 
 export function touchHostedSite(slug) {
@@ -295,7 +346,10 @@ export async function ensureHostedSiteRunning(slug, opts = {}) {
     status: opts.status || entry?.status || 'draft',
     port: opts.port || entry?.port || null,
     idleTimeoutMs: opts.idleTimeoutMs ?? entry?.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
-    rootNodeModulesDir: opts.rootNodeModulesDir || null
+    rootNodeModulesDir: opts.rootNodeModulesDir || null,
+    runtime: opts.runtime ?? entry?.runtime ?? null,
+    env: opts.env ?? entry?.env ?? {},
+    alwaysOn: opts.alwaysOn ?? (entry?.runtime ? entry.alwaysOn : undefined)
   });
 }
 
@@ -307,6 +361,7 @@ export async function stopHostedSite(slug) {
     clearInterval(entry.idleTimer);
     entry.idleTimer = null;
   }
+  entry.stopping = true;
   const child = entry.child;
   entry.child = null;
   entry.pid = null;
@@ -334,3 +389,4 @@ export { DEFAULT_RUNTIME, validateRuntimeSpec, planCustomAppRegistration } from 
 export { unitName, projectUser, renderUnit, healthUrl } from './systemd.js';
 export { reconcile } from './reconcile.js';
 export { verifyGithubSignature, evaluateDeploy, createDeliveryDeduper } from './deploy-gate.js';
+export { planBackup, snapshotSqlite } from './backup.js';
