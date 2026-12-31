@@ -121,5 +121,17 @@ ALTER TABLE shifts ADD COLUMN parent_id TEXT REFERENCES shifts(id) ON DELETE SET
 ALTER TABLE shifts ADD COLUMN is_recurring INTEGER NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX shifts_parent_start ON shifts(parent_id, starts_at) WHERE parent_id IS NOT NULL;
 `
+  },
+  {
+    version: 3,
+    sql: `
+CREATE TABLE password_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose TEXT NOT NULL CHECK (purpose IN ('invite','reset')),
+  expires_at TEXT NOT NULL,
+  used_at TEXT
+);
+`
   }
 ];
