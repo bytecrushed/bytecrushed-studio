@@ -113,5 +113,13 @@ CREATE TABLE documents (
   legacy_id INTEGER UNIQUE
 );
 `
+  },
+  {
+    version: 2,
+    sql: `
+ALTER TABLE shifts ADD COLUMN parent_id TEXT REFERENCES shifts(id) ON DELETE SET NULL;
+ALTER TABLE shifts ADD COLUMN is_recurring INTEGER NOT NULL DEFAULT 0;
+CREATE UNIQUE INDEX shifts_parent_start ON shifts(parent_id, starts_at) WHERE parent_id IS NOT NULL;
+`
   }
 ];

@@ -9,8 +9,8 @@ test('migrations apply idempotently with WAL and foreign keys', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meldb-'));
   const db = openDatabase(path.join(dir, 'data', 'app.db'));
   assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'wal');
-  assert.equal(migrate(db), 1);
-  assert.equal(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c, 1);
+  assert.equal(migrate(db), 2);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c, 2);
   assert.deepEqual(integrityCheck(db), { ok: true, foreignKeyViolations: 0 });
 });
 
