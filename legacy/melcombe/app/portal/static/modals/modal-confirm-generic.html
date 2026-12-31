@@ -1,0 +1,26 @@
+<div class="modal-backdrop" id="modal-confirm-generic">
+  <div class="modal modal--compact" role="dialog" aria-modal="true" aria-labelledby="generic-confirm-title">
+
+    <div class="modal-header">
+      <div class="confirm-heading">
+        <div id="generic-confirm-icon" class="confirm-icon"></div>
+        <span class="modal-title" id="generic-confirm-title">Confirm action</span>
+      </div>
+      <button class="close-btn" onclick="closeModal('modal-confirm-generic')" title="Close">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p id="generic-confirm-message" class="generic-confirm-message"></p>
+      <p id="generic-confirm-detail" class="generic-confirm-detail" hidden></p>
+      <div style="padding-bottom:8px"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modal-confirm-generic')">Cancel</button>
+      <button class="btn" id="generic-confirm-btn" onclick="window.executeGenericConfirm()">Confirm</button>
+    </div>
+
+  </div>
+</div>

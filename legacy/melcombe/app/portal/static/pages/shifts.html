@@ -1,0 +1,46 @@
+<!-- List view (date selectors + table) -->
+<div id="shifts-list-view">
+
+  <div id="schedule-view-tabs"></div>
+
+  <!-- Date selector -->
+  <div class="date-selector-wrap">
+    <div id="shift-date-selector"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">One-off shifts</div>
+        <div class="card-sub">Create and assign individual shifts. Use the weekly rota for recurring coverage.</div>
+        <div class="card-sub" id="shifts-pg-info">Loading shifts…</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="window.openShiftCreate()">+ Create shift</button>
+    </div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
+        <input type="text" id="shifts-search" placeholder="Search venue, company, postcode…" aria-label="Search shifts">
+      </div>
+      <select id="shifts-status-filter" aria-label="Filter shifts by status">
+        <option value="all">All statuses</option>
+        <option value="upcoming">Upcoming</option>
+        <option value="ongoing">Ongoing</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div id="shifts-tile-grid" class="tile-grid"></div>
+
+    <div id="shifts-load-more-spinner" class="shifts-load-more-spinner">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" class="shifts-spinner-icon">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+      </svg>
+      Loading more…
+    </div>
+    <div id="shifts-scroll-sentinel" class="shifts-scroll-sentinel"></div>
+
+  </div>
+
+</div><!-- /#shifts-list-view -->
