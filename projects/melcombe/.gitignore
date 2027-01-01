@@ -1,0 +1,13 @@
+# Persistent deployment data: database, uploads, keys, config. Never tracked.
+/data/*
+!/data/.gitkeep
+node_modules/
+.next/
+out/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+next-env.d.ts

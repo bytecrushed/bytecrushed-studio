@@ -14,8 +14,18 @@ data/*.db-wal
 data/*.db-shm
 projects/*
 !projects/.gitkeep
+!projects/melcombe/
 /backups/
 /data/backups/
 /data/r2-mirror/
 /data/buyouts/
 .studio-runtime/
+
+# Legacy Melcombe copy: never track secrets, uploads or runtime data
+legacy/**/.env*
+legacy/**/firebase_credentials.json
+legacy/**/uploads/
+legacy/**/encrypted_uploads/
+legacy/**/secure_uploads/
+legacy/**/__pycache__/
+legacy/**/.venv/

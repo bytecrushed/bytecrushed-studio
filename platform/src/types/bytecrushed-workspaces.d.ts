@@ -26,6 +26,7 @@ declare module '@bytecrushed/recipes' {
   export function getIndustryRecipe(industry: string): any;
   export function buildSiteSeedFromRecipe(opts?: any): any;
   export function buildLegalDocs(opts?: any): Array<any>;
+  export function buildAddonModulePatch(opts?: any): { pages: any[]; seedRecords: Record<string, any[]> };
 }
 
 declare module '@bytecrushed/site-db' {
@@ -33,6 +34,7 @@ declare module '@bytecrushed/site-db' {
   export function openSiteDb(dbPath: string): { sqlite: any; db: any; close: () => void };
   export function seedSiteFromSeedData(handle: any, seedData: any): { seeded: boolean };
   export function readFullSiteState(handle: any): any;
+  export function addModulePagesToSiteDb(handle: any, patch: any): { pagesAdded: number };
   export function saveBuilderState(handle: any, payload: any): any;
   export function cloneAndSanitizeSiteDb(sourceDbPath: string, targetDbPath: string, opts?: any): any;
 }
@@ -66,6 +68,16 @@ declare module '@bytecrushed/hosting' {
   export function getHostedSiteStatus(slug: string): any;
   export function listHostedSites(): Array<any>;
   export function stopAllHostedSites(): Promise<void>;
+  export function isInside(root: string, child: string): boolean;
+  export function prepareCustomApp(input: any, opts?: any): any;
+  export function startOptionsForApp(row: any, opts?: any): any;
+  export function createAppJwt(opts: any): string;
+  export function getInstallationToken(opts: any): Promise<{ token: string; expiresAt: string }>;
+  export function isValidRepo(fullName: string): boolean;
+  export function parsePushEvent(payload: any): { repo: string; branch: string; sha: string } | null;
+  export function verifyGithubSignature(secret: string, rawBody: Buffer | string, header: string | null): boolean;
+  export function planBackup(opts: any): any;
+  export function snapshotSqlite(dbPath: string, destPath: string): string;
 }
 
 declare module '@bytecrushed/cloudflare' {

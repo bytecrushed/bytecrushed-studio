@@ -1,0 +1,26 @@
+<!-- LIST VIEW -->
+<div id="loc-list-view">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Location directory</div>
+        <div class="card-sub" id="loc-count-label">Loading...</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="window.openLocationCreate()">+ Add location</button>
+    </div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/></svg>
+        <input type="text" id="loc-search" placeholder="Search by name, address, postcode, company…">
+      </div>
+      <select id="loc-company-filter" aria-label="Filter locations by company">
+        <option value="all">All companies</option>
+      </select>
+    </div>
+    <div id="loc-grid" class="tile-grid"></div>
+    <div class="pagination" style="margin-top:16px">
+      <span id="loc-pg-info" style="color:var(--text-3)"></span>
+      <div class="pg-btns" id="loc-pg-btns"></div>
+    </div>
+  </div>
+</div>

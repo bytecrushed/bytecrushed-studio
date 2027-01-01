@@ -1,0 +1,18 @@
+/* ── Entry point — import order matters ──────────────────────── */
+
+@import './variables.css';
+@import './base.css';
+@import './layout.css';
+@import './components.css';
+@import './animations.css';
+@import './skeletons.css';
+@import './login.css';
+
+/* Page-specific styles */
+@import './pages/staff.css';
+@import './pages/locations.css';
+@import './pages/notifications.css';
+@import './pages/shifts.css';
+@import './pages/assignments.css';
+@import './pages/rota.css';
+@import './pages/operations.css';

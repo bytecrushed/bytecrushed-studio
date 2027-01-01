@@ -10,9 +10,10 @@ import {
   GRACE_PERIOD_MS,
   createBuyoutDownloadToken,
   createStripeBillingPortalSession,
-  getPlanInfo,
   resolveBuyoutZipPath
 } from '@/lib/billing';
+import { exportCustomHandoff } from '@/lib/custom-handoff';
+import { getPlanPricing, getProjectBilling, getSiteAddons, listPendingAddonRequests } from '@/lib/project-billing';
 import { sendPlatformEmail } from '@/lib/email';
 import { EMAIL_PRO_MONTHLY_GBP, EMAIL_STANDARD_MONTHLY_GBP } from '@/lib/pricing';
 import { checkPortalSiteAccess, ensureSiteDbReady } from '@/lib/site-access';
@@ -39,7 +40,8 @@ export async function GET(
   const proSeats = billableMailboxes.filter((m) => m.tier === 'pro').length;
   const emailMonthlyGbp = standardSeats * EMAIL_STANDARD_MONTHLY_GBP + proSeats * EMAIL_PRO_MONTHLY_GBP;
 
-  const plan = getPlanInfo(access.site.planTier);
+  const plan = getProjectBilling(access.site);
+  const addonIds = getSiteAddons(access.site.id).ids;
   const pastDueSince = access.site.pastDueSince ? access.site.pastDueSince.toISOString() : null;
   const graceEndsAt = access.site.pastDueSince
     ? new Date(access.site.pastDueSince.getTime() + GRACE_PERIOD_MS).toISOString()
@@ -50,9 +52,20 @@ export async function GET(
     billing: {
       status: access.site.status,
       planTier: access.site.planTier,
-      planName: plan.name,
+      projectKind: access.site.projectKind,
+      planName: plan.planName,
       monthlyGbp: plan.monthlyGbp,
       buyoutGbp: plan.buyoutGbp,
+      setupGbp: plan.setupGbp,
+      priceConfigured: plan.configured,
+      lines: plan.lines,
+      note: plan.note,
+      addons: addonIds,
+      availableAddons:
+        access.site.projectKind === 'custom'
+          ? []
+          : getPlanPricing().addons.filter((a) => !addonIds.includes(a.id as (typeof addonIds)[number])),
+      pendingAddonRequests: listPendingAddonRequests(access.site.id).map((r) => r.addonId),
       stripeCustomerId: access.site.stripeCustomerId || null,
       stripeSubscriptionId: access.site.stripeSubscriptionId || null,
       pastDueSince,
@@ -106,9 +119,11 @@ export async function POST(
   }
 
   if (action === 'activate-subscription') {
-    const nextPlan = ['starter', 'essential', 'professional', 'commerce', 'growth'].includes(body.planTier)
-      ? body.planTier
-      : access.site.planTier;
+    // The plan is never chosen here: builder prices follow staff-managed add-ons, custom prices are staff-set.
+    if (access.site.projectKind === 'custom' && !getProjectBilling(access.site).configured) {
+      return NextResponse.json({ error: 'Bytecrushed has not set a price for this project yet.' }, { status: 409 });
+    }
+    const nextPlan = access.site.planTier;
     const customerId = access.site.stripeCustomerId || `cus_sim_${crypto.randomBytes(6).toString('hex')}`;
     const subId = access.site.stripeSubscriptionId || `sub_sim_${crypto.randomBytes(6).toString('hex')}`;
 
@@ -137,12 +152,22 @@ export async function POST(
   if (action === 'complete-buyout') {
     const keepEmail = Boolean(body?.keepEmail);
     // Ensure standalone project files & site.db exist before bundling
-    ensureSiteDbReady(access.site);
+    const isCustom = access.site.projectKind === 'custom';
+    if (isCustom && access.site.customBuyoutPence == null) {
+      return NextResponse.json({ error: 'Bytecrushed has not set a buyout price for this project yet.' }, { status: 409 });
+    }
+    if (!isCustom) ensureSiteDbReady(access.site);
     const projectDir = resolveSiteDir(access.site.slug);
     const outputZipPath = resolveBuyoutZipPath(access.site.slug);
 
-    // Download & localise any R2/CDN images into public/uploads/ inside the exported zip
-    const exported = await exportBuyoutZip({
+    // Custom apps hand over source, data and an env template. Builder sites get the standalone export.
+    const exported = isCustom
+      ? await exportCustomHandoff(access.site.slug, projectDir).then((h) => ({
+          sizeBytes: h.sizeBytes,
+          filesCount: h.envVarCount,
+          rewrittenMediaCount: 0
+        }))
+      : await exportBuyoutZip({
       slug: access.site.slug,
       businessName: access.site.name,
       projectDir,

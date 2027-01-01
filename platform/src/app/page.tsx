@@ -302,7 +302,7 @@ export default function HomePage() {
                           {`£${BASE_BUILD_GBP} + £${BASE_MONTHLY_GBP}/mo`}
                         </h3>
                         <p className="mt-2 text-sm leading-relaxed text-white/85">
-                          Start with Essential and only add extras like an online shop or booking
+                          Start with one plan and only add extras like an online shop or booking
                           calendar when you need them.
                         </p>
                       </div>

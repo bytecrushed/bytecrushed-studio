@@ -548,6 +548,89 @@ export function seedSiteFromSeedData(handle, seedData) {
   return { seeded: true };
 }
 
+/** Adds pages and starter records for add-ons enabled after generation. Never touches existing pages. */
+export function addModulePagesToSiteDb(handle, patch = {}) {
+  const { sqlite } = handle;
+  const now = Date.now();
+  const pages = patch.pages || [];
+  const records = patch.seedRecords || {};
+  let pagesAdded = 0;
+
+  const tx = sqlite.transaction(() => {
+    let nav = Number(sqlite.prepare('SELECT COALESCE(MAX(nav_order), -1) AS n FROM pages').get().n) + 1;
+    for (const page of pages) {
+      if (sqlite.prepare('SELECT 1 FROM pages WHERE slug = ?').get(page.slug)) continue;
+      const pageId = newId('pg');
+      sqlite
+        .prepare(
+          `INSERT INTO pages (id, slug, title, seo_title, seo_description, nav_order, visible, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`
+        )
+        .run(pageId, page.slug, page.title, page.seoTitle || page.title, page.seoDescription || '', nav++, now, now);
+      for (const [i, sec] of (page.sections || []).entries()) {
+        sqlite
+          .prepare(
+            `INSERT INTO page_sections (id, page_id, module_id, layout_id, sort_order, visible, data_json, updated_at)
+             VALUES (?, ?, ?, ?, ?, 1, ?, ?)`
+          )
+          .run(newId('sec'), pageId, sec.moduleId, sec.layoutId, i, JSON.stringify(sec.data || {}), now);
+      }
+      pagesAdded += 1;
+    }
+
+    const empty = (table) => !sqlite.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
+    if (empty('products')) {
+      for (const p of records.products || []) {
+        sqlite
+          .prepare(
+            `INSERT OR IGNORE INTO products (id, slug, name, category, description, price, stock, image_url, active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
+          )
+          .run(newId('prod'), p.slug, p.name, p.category || 'General', p.description || '', Number(p.price || 0), Number(p.stock || 0), p.imageUrl || '', now, now);
+      }
+    }
+    if (empty('blog_posts')) {
+      for (const post of records.blogPosts || []) {
+        sqlite
+          .prepare(
+            `INSERT OR IGNORE INTO blog_posts (id, slug, title, excerpt, body, category, cover_image, status, published_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?)`
+          )
+          .run(newId('post'), post.slug, post.title, post.excerpt || '', post.body || post.excerpt || '', post.category || 'Journal', post.coverImage || '', post.publishedAt || new Date().toISOString().slice(0, 10), now, now);
+      }
+    }
+    if (empty('booking_services')) {
+      for (const srv of records.bookingServices || []) {
+        sqlite
+          .prepare(`INSERT INTO booking_services (id, name, description, duration_mins, price, active) VALUES (?, ?, ?, ?, ?, 1)`)
+          .run(newId('srv'), srv.name, srv.description || '', Number(srv.durationMins || 60), Number(srv.price || 0));
+      }
+    }
+    if (empty('events')) {
+      for (const ev of records.events || []) {
+        sqlite
+          .prepare(
+            `INSERT INTO events (id, title, date, time, location, description, capacity, price, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .run(newId('evt'), ev.title, ev.date, ev.time || '10:00', ev.location || '', ev.description || '', Number(ev.capacity || 20), Number(ev.price || 0), now);
+      }
+    }
+    if (empty('jobs')) {
+      for (const job of records.jobs || []) {
+        sqlite
+          .prepare(
+            `INSERT INTO jobs (id, title, location, type, salary, description, active, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
+          )
+          .run(newId('job'), job.title, job.location || 'United Kingdom', job.type || 'Full-time', job.salary || '', job.description || '', now);
+      }
+    }
+  });
+  tx();
+  return { pagesAdded };
+}
+
 export function readFullSiteState(handle) {
   const { sqlite } = handle;
   const settingsRow = sqlite.prepare('SELECT * FROM site_settings WHERE id = ?').get('default') || {};

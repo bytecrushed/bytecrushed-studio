@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { and, desc, eq, or } from 'drizzle-orm';
 import { generateClientSite } from '@bytecrushed/generator';
-import { claimTokens, getDb, projectOrders, siteMemberships, sites, user } from '@/db';
+import { claimTokens, getDb, projectOrders, siteAddons, siteMemberships, sites, user } from '@/db';
+import { normalizeAddonIds } from '@/lib/plan';
 import { recordAuditLog } from '@/lib/audit';
 import { getSetting } from '@/lib/platform-settings';
 
@@ -110,6 +111,13 @@ export function provisionSiteFromOrder({
       buyoutGraceEndsAt: null,
       isTemplate: false,
       port: null,
+      projectKind: 'builder',
+      capabilityOverridesJson: '{}',
+      appUrl: null,
+      customMonthlyPence: null,
+      customSetupPence: null,
+      customBuyoutPence: null,
+      billingNote: null,
       createdAt: now,
       updatedAt: now
     };
@@ -127,6 +135,13 @@ export function provisionSiteFromOrder({
         updatedAt: now
       })
       .run();
+
+    // Ordered modules become staff-managed add-on rows from the start.
+    for (const addonId of normalizeAddonIds(selectedModules)) {
+      db.insert(siteAddons)
+        .values({ id: `sad_${crypto.randomUUID()}`, siteId: siteRecord.id, addonId, status: 'active', createdAt: now, updatedAt: now })
+        .run();
+    }
 
     db.update(projectOrders)
       .set({

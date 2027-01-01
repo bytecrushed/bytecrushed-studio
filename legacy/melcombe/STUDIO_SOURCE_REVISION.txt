@@ -1,0 +1,2 @@
+Reference copy of legacy Melcombe (bytecrushed/Melcome-Fork, branch main).
+Pinned revision: acbb675508e368029abd7bbc33f9c1e1ce126a4d (tracked files only, via git archive).

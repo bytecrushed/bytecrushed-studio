@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import AdminSiteCapabilities from '@/components/AdminSiteCapabilities';
+import AdminSitePlan from '@/components/AdminSitePlan';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -302,7 +304,6 @@ export function AdminWorkspace({
   const [siteName, setSiteName] = useState('');
   const [siteIndustry, setSiteIndustry] = useState('trade');
   const [sitePreset, setSitePreset] = useState('');
-  const [sitePlan, setSitePlan] = useState<'starter' | 'essential' | 'professional' | 'commerce' | 'growth'>('essential');
 
   // Secrets & claims
   const [secretKeys, setSecretKeys] = useState<SecretKeyRow[]>([]);
@@ -453,16 +454,14 @@ export function AdminWorkspace({
   // Inline site settings state synced to selectedSite
   const [editName, setEditName] = useState(selectedSite?.name || '');
   const [editStatus, setEditStatus] = useState(selectedSite?.status || 'draft');
-  const [editPlanTier, setEditPlanTier] = useState(selectedSite?.planTier || 'essential');
   const [editIsTemplate, setEditIsTemplate] = useState(Boolean(selectedSite?.isTemplate));
 
   useEffect(() => {
     if (!selectedSite) return;
     setEditName(selectedSite.name);
     setEditStatus(selectedSite.status);
-    setEditPlanTier(selectedSite.planTier);
     setEditIsTemplate(Boolean(selectedSite.isTemplate));
-  }, [selectedSite?.id, selectedSite?.name, selectedSite?.status, selectedSite?.planTier, selectedSite?.isTemplate]);
+  }, [selectedSite?.id, selectedSite?.name, selectedSite?.status, selectedSite?.isTemplate]);
 
   const refreshSecrets = useCallback(async (siteId: string) => {
     if (!siteId) return setSecretKeys([]);
@@ -622,7 +621,6 @@ export function AdminWorkspace({
         body: JSON.stringify({
           name: editName,
           status: editStatus,
-          planTier: editPlanTier,
           isTemplate: editIsTemplate
         })
       });
@@ -664,8 +662,7 @@ export function AdminWorkspace({
         body: JSON.stringify({
           name: siteName,
           industry: siteIndustry,
-          presetId: sitePreset || undefined,
-          planTier: sitePlan
+          presetId: sitePreset || undefined
         })
       });
       const out = await res.json();
@@ -937,6 +934,12 @@ export function AdminWorkspace({
             </span>
           ) : null}
           <Link
+            href="/admin/apps"
+            className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+          >
+            Custom apps
+          </Link>
+          <Link
             href="/workspace?view=mine"
             className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
           >
@@ -1007,16 +1010,6 @@ export function AdminWorkspace({
                         <option value="salon">Salon</option>
                         <option value="cafe">Café</option>
                         <option value="agency">Studio</option>
-                      </select>
-                      <select
-                        value={sitePlan}
-                        onChange={(e) => setSitePlan(e.target.value as any)}
-                        className="bc-input !py-1 !text-[11px]"
-                      >
-                        <option value="essential">Essential</option>
-                        <option value="professional">Professional</option>
-                        <option value="commerce">Shop</option>
-                        <option value="growth">Growth</option>
                       </select>
                     </div>
                     <div className="flex justify-end gap-1.5">
@@ -1528,21 +1521,6 @@ export function AdminWorkspace({
                                   <option value="suspended">Suspended</option>
                                 </select>
                               </label>
-
-                              <label className="space-y-1">
-                                <span className="text-[11px] font-medium text-[var(--ink-muted)]">Plan</span>
-                                <select
-                                  value={editPlanTier}
-                                  onChange={(e) => setEditPlanTier(e.target.value)}
-                                  className="bc-input !py-1.5 !text-xs"
-                                >
-                                  <option value="starter">Starter</option>
-                                  <option value="essential">Essential</option>
-                                  <option value="professional">Professional</option>
-                                  <option value="commerce">Shop</option>
-                                  <option value="growth">Growth</option>
-                                </select>
-                              </label>
                             </div>
 
                             <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-muted)]">
@@ -1581,6 +1559,10 @@ export function AdminWorkspace({
                               </div>
                             </div>
                           </form>
+
+                          <AdminSitePlan slug={selectedSite.slug} />
+
+                          <AdminSiteCapabilities slug={selectedSite.slug} />
 
                           {/* Client Claim Link */}
                           <div className="bc-surface space-y-3 rounded-2xl p-5">

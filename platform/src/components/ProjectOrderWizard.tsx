@@ -547,7 +547,7 @@ export function ProjectOrderWizard({
                   Pick the features you need
                 </h2>
                 <p className="mt-2 text-sm text-[var(--ink-muted)]">
-                  Every website starts with our Essential foundation (£149 build + £49/month). Add
+                  Every website starts with our Bytecrushed Website foundation (£149 build + £49/month). Add
                   extra features only if you need them — your price updates instantly.
                 </p>
               </div>
@@ -556,7 +556,7 @@ export function ProjectOrderWizard({
               <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--ink)]">
-                    Already included in every Essential website
+                    Already included in every Bytecrushed Website
                   </span>
                   <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-text)]">
                     £149 build · £49/mo
@@ -989,7 +989,7 @@ export function ProjectOrderWizard({
                   <p className="mt-0.5 text-sm font-semibold text-[var(--ink)]">
                     {quote.selectedAddons.length > 0
                       ? quote.selectedAddons.map((a) => a.shortName).join(', ')
-                      : 'Essential Website (all core features)'}
+                      : 'Bytecrushed Website (all core features)'}
                   </p>
                 </div>
               </div>
@@ -1014,7 +1014,7 @@ export function ProjectOrderWizard({
                 <h3 className="text-xs font-semibold text-[var(--ink)]">Price breakdown</h3>
                 <dl className="mt-4 space-y-2.5 text-sm">
                   <div className="flex justify-between">
-                    <dt className="text-[var(--ink-muted)]">Essential website build (one-off)</dt>
+                    <dt className="text-[var(--ink-muted)]">Website build (one-off)</dt>
                     <dd className="font-semibold text-[var(--ink)] tabular-nums">
                       £{quote.baseBuildGbp}
                     </dd>

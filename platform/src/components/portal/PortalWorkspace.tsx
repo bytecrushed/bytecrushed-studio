@@ -98,26 +98,29 @@ export function PortalWorkspace({
   const permissions: string[] = data?.access?.permissions || [];
   const role: string = data?.access?.role || 'staff';
   const isOwner = role === 'owner' || role === 'super_admin';
-  const can = (perm: string) => isOwner || permissions.includes('*') || permissions.includes(perm);
+  // Older responses carry no capability list; treat everything as enabled then.
+  const capabilities: string[] | null = data?.access?.capabilities ?? null;
+  const enabled = (cap: string) => !capabilities || capabilities.includes(cap);
+  const can = (perm: string) => enabled(perm) && (isOwner || permissions.includes('*') || permissions.includes(perm));
 
   const navItems = useMemo(() => {
     const items: Array<{ id: TabId; label: string; icon: any; show: boolean }> = [
       { id: 'overview', label: 'Overview', icon: LayoutDashboard, show: true },
-      { id: 'messages', label: 'Messages', icon: MessageCircle, show: true },
+      { id: 'messages', label: 'Messages', icon: MessageCircle, show: enabled('chat') },
       { id: 'content', label: 'Page Content', icon: FileEdit, show: can('content') },
       { id: 'store', label: 'Store & Orders', icon: ShoppingBag, show: can('store') },
       { id: 'blog', label: 'Blog & Journal', icon: BookOpen, show: can('blog') },
       { id: 'bookings', label: 'Bookings', icon: Calendar, show: can('bookings') },
       { id: 'events-jobs', label: 'Events & Jobs', icon: Sparkles, show: can('events') || can('jobs') },
       { id: 'inbox', label: 'Inbox & List', icon: Inbox, show: can('contact') || can('newsletter') },
-      { id: 'email', label: 'Business Email', icon: Mail, show: isOwner || can('email') },
-      { id: 'webhooks', label: 'Webhooks & APIs', icon: Webhook, show: isOwner },
-      { id: 'team', label: 'Team & Roles', icon: Users, show: isOwner || can('team') },
-      { id: 'billing', label: 'Billing & Buyout', icon: CreditCard, show: isOwner },
-      { id: 'exports', label: 'Exports & Backups', icon: Download, show: can('exports') || isOwner }
+      { id: 'email', label: 'Business Email', icon: Mail, show: can('email') },
+      { id: 'webhooks', label: 'Webhooks & APIs', icon: Webhook, show: isOwner && data?.site?.projectKind !== 'custom' },
+      { id: 'team', label: 'Team & Roles', icon: Users, show: can('team') },
+      { id: 'billing', label: 'Billing & Buyout', icon: CreditCard, show: isOwner && enabled('billing') },
+      { id: 'exports', label: 'Exports & Backups', icon: Download, show: can('exports') }
     ];
     return items.filter((i) => i.show);
-  }, [isOwner, permissions]);
+  }, [isOwner, permissions, capabilities, data?.site?.projectKind]);
 
   const pendingOrders = useMemo(
     () => orders.filter((o) => !o.isShared && o.paymentStatus !== 'cancelled'),
@@ -205,7 +208,7 @@ export function PortalWorkspace({
           </h1>
           <p className="font-mono-label mt-1 text-[11px] text-[var(--ink-subtle)]">
             {activeOrder
-              ? `${activeOrder.planTier} plan · ${
+              ? `Bytecrushed Website · ${
                   activeOrder.paymentStatus === 'paid'
                     ? 'In studio design'
                     : activeOrder.paymentStatus === 'pending_quote'
@@ -214,7 +217,7 @@ export function PortalWorkspace({
                 }`
               : activeTab === 'account'
                 ? `${accountUser?.email || ''}${orders.length ? ` · ${orders.length} order(s)` : ''}`
-                : `${site.planTier} plan · ${site.status} · role: ${role}`}
+                : `${site.projectKind === 'custom' ? 'Custom project' : 'Bytecrushed Website'} · ${site.status} · role: ${role}`}
           </p>
         </div>
 
@@ -230,9 +233,15 @@ export function PortalWorkspace({
             </button>
           ) : (
             <>
-              <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
-                Preview site
-              </Link>
+              {site.projectKind === 'custom' && site.appUrl ? (
+                <a href={site.appUrl} target="_blank" rel="noreferrer" className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+                  Open app
+                </a>
+              ) : (
+                <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+                  Preview site
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setMediaOpen(true)}
@@ -339,7 +348,7 @@ export function PortalWorkspace({
                   <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
                     {activeOrder.selectedModules.length > 0
                       ? `Modules: ${activeOrder.selectedModules.join(', ')}`
-                      : 'Essential Website'}
+                      : 'Bytecrushed Website'}
                     {activeOrder.domainPreference ? ` · Domain: ${activeOrder.domainPreference}` : ''}
                   </p>
                   {activeOrder.businessSummary ? (

@@ -5,6 +5,8 @@ import { generateClientSite, resolveSiteDir } from '@bytecrushed/generator';
 import { getHostedSiteStatus } from '@bytecrushed/hosting';
 import { openSiteDb } from '@bytecrushed/site-db';
 import { getDb, siteMemberships, sites } from '@/db';
+import { isCapabilityId } from '@/lib/capabilities';
+import { getSiteCapabilities } from '@/lib/site-capabilities';
 import { getServerAuthContext, hasModulePermission, parsePermissions, type PlatformUser } from '@/lib/guards';
 
 export { PORTAL_PERMISSION_OPTIONS } from './portal-permissions';
@@ -15,6 +17,8 @@ export interface SiteAccessContext {
   site: typeof sites.$inferSelect;
   role: 'super_admin' | 'owner' | 'staff';
   permissions: string[];
+  /** Capabilities enabled for this project (see lib/capabilities.ts). */
+  capabilities: string[];
   can: (moduleId: string) => boolean;
 }
 
@@ -55,6 +59,7 @@ export async function checkPortalSiteAccess(
       site,
       role: 'super_admin',
       permissions: ['*'],
+      capabilities: getSiteCapabilities(site).enabled,
       can: () => true
     };
   }
@@ -73,6 +78,11 @@ export async function checkPortalSiteAccess(
     return { ok: false, status: 403, error: 'Only the website owner can perform this action.' };
   }
 
+  const capabilities = getSiteCapabilities(site).enabled as string[];
+  if (requiredPermission && isCapabilityId(requiredPermission) && !capabilities.includes(requiredPermission)) {
+    return { ok: false, status: 403, error: 'This feature is not enabled for this website.' };
+  }
+
   if (requiredPermission && !hasModulePermission(membership, requiredPermission)) {
     return {
       ok: false,
@@ -88,7 +98,9 @@ export async function checkPortalSiteAccess(
     site,
     role: membership.role === 'owner' ? 'owner' : 'staff',
     permissions: membership.role === 'owner' ? ['*'] : perms,
-    can: (moduleId: string) => hasModulePermission(membership, moduleId)
+    capabilities,
+    can: (moduleId: string) =>
+      (!isCapabilityId(moduleId) || capabilities.includes(moduleId)) && hasModulePermission(membership, moduleId)
   };
 }
 

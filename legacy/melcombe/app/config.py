@@ -1,0 +1,28 @@
+
+from dotenv import load_dotenv
+load_dotenv()  # must be before settings = Settings()
+from pydantic_settings import BaseSettings
+import os
+
+
+
+class Settings(BaseSettings):
+    DATABASE_URL: str
+    ASYNC_DATABASE_URL: str
+    POSTGRES_DB: str
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    CLOCKIN_RADIUS_METERS: float=200
+    class Config:
+        env_file = ".env"
+        extra = "ignore"
+settings = Settings()
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+
+# Ensure directory exists at startup
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+
+

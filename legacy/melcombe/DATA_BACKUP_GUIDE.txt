@@ -1,0 +1,14 @@
+  --dump PATH        Create backup archive at PATH (file or directory)
+  --restore ARCHIVE  Verify SHA-256 checksums and restore from ARCHIVE
+  --inspect ARCHIVE  Verify SHA-256 checksums and print summary (read-only)
+  --root DIR         Override repo root (default: folder containing ./data)
+  --encrypt          Encrypt archive with OpenSSL AES-256-CBC (PBKDF2)
+  --clean            Drop & recreate DB objects during pg_restore
+  --keep-db-url      Restore .env encryption keys but keep target DB URL/creds
+  --dry-run          Verify and preview --restore without modifying anything
+  --no-pre-backup    Skip automatic pre-restore safety snapshot
+  --skip-db          Skip PostgreSQL dump or restore
+  --skip-files       Skip uploads and website enquiries log
+  --skip-secrets     Skip .env, firebase_credentials.json, and alembic.ini
+  --pg-sudo          Run pg_dump / pg_restore / psql via `sudo -u postgres`
+  -y, --yes          Skip interactive confirmation prompt on --restore

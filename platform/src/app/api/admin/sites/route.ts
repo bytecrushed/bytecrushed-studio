@@ -21,10 +21,6 @@ const createSiteSchema = z.object({
     .optional(),
   industry: z.string().trim().max(60).optional().default('trade'),
   presetId: z.string().trim().max(60).optional(),
-  planTier: z
-    .enum(['starter', 'essential', 'professional', 'commerce', 'growth'])
-    .optional()
-    .default('essential'),
   isTemplate: z.boolean().optional().default(false)
 });
 
@@ -166,7 +162,7 @@ export async function POST(request: Request) {
     name: parsed.data.name,
     industry: recipeIndustry,
     status: 'draft',
-    planTier: parsed.data.planTier,
+    planTier: 'essential', // derived from add-ons afterwards
     isTemplate: parsed.data.isTemplate,
     createdAt: now,
     updatedAt: now

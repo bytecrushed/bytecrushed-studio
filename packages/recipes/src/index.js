@@ -1288,3 +1288,45 @@ export function buildSiteSeedFromRecipe({
     seedRecords
   };
 }
+
+const ADDON_RECORD_KEYS = {
+  store: 'products',
+  booking: 'bookingServices',
+  events: 'events',
+  blog: 'blogPosts',
+  jobs: 'jobs'
+};
+
+/**
+ * Pages and starter records for add-ons switched on after a site was generated.
+ * Skips modules the site already has and pages whose slug is taken, so it is safe to re-run.
+ */
+export function buildAddonModulePatch({
+  slug,
+  name,
+  industry = 'trade',
+  email = null,
+  phone = null,
+  address = null,
+  moduleIds = [],
+  existingPageSlugs = [],
+  existingModuleIds = []
+} = {}) {
+  const wanted = (Array.isArray(moduleIds) ? moduleIds : []).filter(
+    (id) => id in ADDON_RECORD_KEYS && !existingModuleIds.includes(id)
+  );
+  if (!wanted.length) return { pages: [], seedRecords: {} };
+
+  const seed = buildSiteSeedFromRecipe({ slug, name, industry, email, phone, address, selectedModules: wanted });
+  const taken = new Set(existingPageSlugs);
+  const pages = seed.pages.filter(
+    (p) => !taken.has(p.slug) && (p.sections || []).some((s) => wanted.includes(s.moduleId))
+  );
+  const seedRecords = {};
+  for (const id of wanted) {
+    const key = ADDON_RECORD_KEYS[id];
+    const hasPage = pages.some((p) => (p.sections || []).some((s) => s.moduleId === id));
+    if (hasPage && seed.seedRecords[key]?.length) seedRecords[key] = seed.seedRecords[key];
+  }
+  return { pages, seedRecords };
+}

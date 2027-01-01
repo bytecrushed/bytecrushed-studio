@@ -84,6 +84,13 @@ CREATE TABLE IF NOT EXISTS sites (
   buyout_grace_ends_at INTEGER,
   is_template INTEGER NOT NULL DEFAULT 0,
   port INTEGER,
+  project_kind TEXT NOT NULL DEFAULT 'builder',
+  capability_overrides_json TEXT NOT NULL DEFAULT '{}',
+  app_url TEXT,
+  custom_monthly_pence INTEGER,
+  custom_setup_pence INTEGER,
+  custom_buyout_pence INTEGER,
+  billing_note TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -337,6 +344,49 @@ CREATE TABLE IF NOT EXISTS email_migrations (
 CREATE INDEX IF NOT EXISTS idx_email_migrations_site ON email_migrations(site_id);
 CREATE INDEX IF NOT EXISTS idx_email_migrations_domain ON email_migrations(email_domain_id);
 CREATE INDEX IF NOT EXISTS idx_email_migrations_status ON email_migrations(status);
+CREATE TABLE IF NOT EXISTS custom_apps (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  project_dir TEXT NOT NULL,
+  start_command TEXT NOT NULL,
+  build_command TEXT,
+  health_path TEXT NOT NULL DEFAULT '/api/health',
+  node_version TEXT NOT NULL,
+  port INTEGER,
+  restart_burst INTEGER NOT NULL DEFAULT 5,
+  restart_window_sec INTEGER NOT NULL DEFAULT 300,
+  repo TEXT,
+  branch TEXT NOT NULL DEFAULT 'main',
+  auto_deploy INTEGER NOT NULL DEFAULT 0,
+  deployed_sha TEXT,
+  desired_run INTEGER NOT NULL DEFAULT 0,
+  site_id TEXT REFERENCES sites(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_custom_apps_desired ON custom_apps(desired_run);
+CREATE TABLE IF NOT EXISTS site_addons (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  addon_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  stripe_item_id TEXT,
+  changed_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_site_addons_unique ON site_addons(site_id, addon_id);
+CREATE TABLE IF NOT EXISTS addon_requests (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  addon_id TEXT NOT NULL,
+  requested_by_user_id TEXT REFERENCES user(id) ON DELETE SET NULL,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_addon_requests_site ON addon_requests(site_id, status);
 `;
 
 export function resolvePlatformDbPath(): string {
@@ -352,6 +402,24 @@ const globalForDb = globalThis as unknown as {
   __bcSqlite?: Database.Database;
   __bcDb?: ReturnType<typeof drizzle<typeof schema>>;
 };
+
+/** Idempotent data backfills for the unified project model. */
+function backfillProjectModel(sqlite: Database.Database) {
+  // Order modules become explicit add-on rows (staff-managed from here on).
+  sqlite.exec(`
+    INSERT OR IGNORE INTO site_addons (id, site_id, addon_id, status, created_at, updated_at)
+    SELECT 'sad_' || o.site_id || '_' || j.value, o.site_id, j.value, 'active', o.created_at, o.updated_at
+    FROM project_orders o, json_each(o.selected_modules_json) j
+    WHERE o.site_id IS NOT NULL AND j.type = 'text'
+      AND j.value IN ('store', 'booking', 'events', 'blog', 'jobs')
+      AND EXISTS (SELECT 1 FROM sites s WHERE s.id = o.site_id)
+  `);
+  // Apps registered under a site's slug are that site's runtime.
+  sqlite.exec(`
+    UPDATE custom_apps SET site_id = (SELECT s.id FROM sites s WHERE s.slug = custom_apps.slug)
+    WHERE site_id IS NULL AND EXISTS (SELECT 1 FROM sites s WHERE s.slug = custom_apps.slug)
+  `);
+}
 
 export function getSqlite(): Database.Database {
   if (!globalForDb.__bcSqlite) {
@@ -383,6 +451,31 @@ export function getSqlite(): Database.Database {
     if (!orderCols.some((c) => c.name === 'current_email_provider')) {
       sqlite.exec(`ALTER TABLE project_orders ADD COLUMN current_email_provider TEXT NOT NULL DEFAULT ''`);
     }
+    const siteCols = sqlite.prepare('PRAGMA table_info(sites)').all() as Array<{ name: string }>;
+    const siteAdds: Array<[string, string]> = [
+      ['project_kind', "TEXT NOT NULL DEFAULT 'builder'"],
+      ['capability_overrides_json', "TEXT NOT NULL DEFAULT '{}'"],
+      ['app_url', 'TEXT'],
+      ['custom_monthly_pence', 'INTEGER'],
+      ['custom_setup_pence', 'INTEGER'],
+      ['custom_buyout_pence', 'INTEGER'],
+      ['billing_note', 'TEXT']
+    ];
+    for (const [name, ddl] of siteAdds) {
+      if (!siteCols.some((c) => c.name === name)) sqlite.exec(`ALTER TABLE sites ADD COLUMN ${name} ${ddl}`);
+    }
+    const appCols = sqlite.prepare('PRAGMA table_info(custom_apps)').all() as Array<{ name: string }>;
+    const appAdds: Array<[string, string]> = [
+      ['repo', 'TEXT'],
+      ['branch', "TEXT NOT NULL DEFAULT 'main'"],
+      ['auto_deploy', 'INTEGER NOT NULL DEFAULT 0'],
+      ['deployed_sha', 'TEXT'],
+      ['site_id', 'TEXT REFERENCES sites(id) ON DELETE SET NULL']
+    ];
+    for (const [name, ddl] of appAdds) {
+      if (!appCols.some((c) => c.name === name)) sqlite.exec(`ALTER TABLE custom_apps ADD COLUMN ${name} ${ddl}`);
+    }
+    backfillProjectModel(sqlite);
     globalForDb.__bcSqlite = sqlite;
   }
   return globalForDb.__bcSqlite;

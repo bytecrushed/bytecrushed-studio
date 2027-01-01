@@ -1,0 +1,49 @@
+import httpx
+import asyncio
+import os
+from math import radians, cos, sin, asin, sqrt
+
+POSTCODES_IO_URL = "https://api.postcodes.io/postcodes/"
+
+async def get_lat_lon_postcodes_io(postcode: str):
+    async with httpx.AsyncClient() as client:
+        url = f"{POSTCODES_IO_URL}{postcode.replace(' ', '')}"
+        r = await client.get(url)
+        if r.status_code == 200:
+            data = r.json()
+            if data["status"] == 200 and data["result"]:
+                return data["result"]["latitude"], data["result"]["longitude"]
+    return None, None
+
+async def get_lat_lon(postcode: str):
+    return await get_lat_lon_postcodes_io(postcode)
+
+def haversine(lat1, lon1, lat2, lon2):
+    # convert decimal degrees to radians 
+    lon1, lat1, lon2, lat2 = map(radians, [lon1, lat1, lon2, lat2])
+    # haversine formula 
+    dlon = lon2 - lon1 
+    dlat = lat2 - lat1 
+    a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
+    c = 2 * asin(sqrt(a)) 
+    r = 6371000 # Radius of earth in meters
+    return c * r
+
+
+
+
+
+from zoneinfo import ZoneInfo
+from datetime import datetime
+
+UK_TZ = ZoneInfo("Europe/London")
+
+def to_uk_time(dt: datetime) -> datetime:
+    """Convert any datetime to UK timezone."""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=ZoneInfo("UTC"))  # assume UTC if naive
+    return dt.astimezone(UK_TZ)
+
+def utc_now_uk() -> datetime:
+    """Get current time as UK local time."""
+    return datetime.now(UK_TZ)

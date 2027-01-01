@@ -105,6 +105,15 @@ export const sites = sqliteTable(
     buyoutGraceEndsAt: integer('buyout_grace_ends_at', { mode: 'timestamp_ms' }),
     isTemplate: integer('is_template', { mode: 'boolean' }).notNull().default(false),
     port: integer('port'),
+    // builder | custom. Custom apps keep their own management portal; Workspace only links to it.
+    projectKind: text('project_kind').notNull().default('builder'),
+    capabilityOverridesJson: text('capability_overrides_json').notNull().default('{}'),
+    appUrl: text('app_url'),
+    // Custom projects only: price set by Bytecrushed staff. Builder prices are always computed from add-ons.
+    customMonthlyPence: integer('custom_monthly_pence'),
+    customSetupPence: integer('custom_setup_pence'),
+    customBuyoutPence: integer('custom_buyout_pence'),
+    billingNote: text('billing_note'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
@@ -447,4 +456,66 @@ export const emailMigrations = sqliteTable(
     index('idx_email_migrations_domain').on(table.emailDomainId),
     index('idx_email_migrations_status').on(table.status)
   ]
+);
+
+export const customApps = sqliteTable(
+  'custom_apps',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    projectDir: text('project_dir').notNull(),
+    startCommand: text('start_command').notNull(),
+    buildCommand: text('build_command'),
+    healthPath: text('health_path').notNull().default('/api/health'),
+    nodeVersion: text('node_version').notNull(),
+    port: integer('port'),
+    restartBurst: integer('restart_burst').notNull().default(5),
+    restartWindowSec: integer('restart_window_sec').notNull().default(300),
+    // Desired state: apps with desiredRun=true are started again when the platform boots.
+    // Optional GitHub link: pushes to `branch` redeploy the app when autoDeploy is on.
+    siteId: text('site_id').references(() => sites.id, { onDelete: 'set null' }),
+    repo: text('repo'),
+    branch: text('branch').notNull().default('main'),
+    autoDeploy: integer('auto_deploy', { mode: 'boolean' }).notNull().default(false),
+    deployedSha: text('deployed_sha'),
+    desiredRun: integer('desired_run', { mode: 'boolean' }).notNull().default(false),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [index('idx_custom_apps_desired').on(table.desiredRun)]
+);
+
+// Builder add-ons. Only Bytecrushed staff change these; customers can only request them.
+export const siteAddons = sqliteTable(
+  'site_addons',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    addonId: text('addon_id').notNull(), // store | booking | events | blog | jobs
+    status: text('status').notNull().default('active'), // active | removed
+    stripeItemId: text('stripe_item_id'),
+    changedByUserId: text('changed_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [uniqueIndex('idx_site_addons_unique').on(table.siteId, table.addonId)]
+);
+
+export const addonRequests = sqliteTable(
+  'addon_requests',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    addonId: text('addon_id').notNull(),
+    requestedByUserId: text('requested_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    note: text('note').notNull().default(''),
+    status: text('status').notNull().default('pending'), // pending | approved | declined
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [index('idx_addon_requests_site').on(table.siteId, table.status)]
 );
