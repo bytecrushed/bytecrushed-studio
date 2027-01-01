@@ -349,6 +349,10 @@ CREATE TABLE IF NOT EXISTS custom_apps (
   port INTEGER,
   restart_burst INTEGER NOT NULL DEFAULT 5,
   restart_window_sec INTEGER NOT NULL DEFAULT 300,
+  repo TEXT,
+  branch TEXT NOT NULL DEFAULT 'main',
+  auto_deploy INTEGER NOT NULL DEFAULT 0,
+  deployed_sha TEXT,
   desired_run INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -399,6 +403,16 @@ export function getSqlite(): Database.Database {
     }
     if (!orderCols.some((c) => c.name === 'current_email_provider')) {
       sqlite.exec(`ALTER TABLE project_orders ADD COLUMN current_email_provider TEXT NOT NULL DEFAULT ''`);
+    }
+    const appCols = sqlite.prepare('PRAGMA table_info(custom_apps)').all() as Array<{ name: string }>;
+    const appAdds: Array<[string, string]> = [
+      ['repo', 'TEXT'],
+      ['branch', "TEXT NOT NULL DEFAULT 'main'"],
+      ['auto_deploy', 'INTEGER NOT NULL DEFAULT 0'],
+      ['deployed_sha', 'TEXT']
+    ];
+    for (const [name, ddl] of appAdds) {
+      if (!appCols.some((c) => c.name === name)) sqlite.exec(`ALTER TABLE custom_apps ADD COLUMN ${name} ${ddl}`);
     }
     globalForDb.__bcSqlite = sqlite;
   }

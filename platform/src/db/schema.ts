@@ -464,6 +464,11 @@ export const customApps = sqliteTable(
     restartBurst: integer('restart_burst').notNull().default(5),
     restartWindowSec: integer('restart_window_sec').notNull().default(300),
     // Desired state: apps with desiredRun=true are started again when the platform boots.
+    // Optional GitHub link: pushes to `branch` redeploy the app when autoDeploy is on.
+    repo: text('repo'),
+    branch: text('branch').notNull().default('main'),
+    autoDeploy: integer('auto_deploy', { mode: 'boolean' }).notNull().default(false),
+    deployedSha: text('deployed_sha'),
     desiredRun: integer('desired_run', { mode: 'boolean' }).notNull().default(false),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()

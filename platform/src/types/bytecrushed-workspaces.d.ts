@@ -69,6 +69,13 @@ declare module '@bytecrushed/hosting' {
   export function isInside(root: string, child: string): boolean;
   export function prepareCustomApp(input: any, opts?: any): any;
   export function startOptionsForApp(row: any, opts?: any): any;
+  export function createAppJwt(opts: any): string;
+  export function getInstallationToken(opts: any): Promise<{ token: string; expiresAt: string }>;
+  export function isValidRepo(fullName: string): boolean;
+  export function parsePushEvent(payload: any): { repo: string; branch: string; sha: string } | null;
+  export function verifyGithubSignature(secret: string, rawBody: Buffer | string, header: string | null): boolean;
+  export function planBackup(opts: any): any;
+  export function snapshotSqlite(dbPath: string, destPath: string): string;
 }
 
 declare module '@bytecrushed/cloudflare' {

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isValidRepo } from './github-app.js';
 import { validateRuntimeSpec, planCustomAppRegistration } from './runtime-spec.js';
 
 /** True when `child` is `root` itself or inside it, after resolving symlinks where the path exists. */
@@ -44,6 +45,12 @@ export function prepareCustomApp(input, { appsRoot, existingSlugs = [], availabl
   );
   if (!specResult.ok) errors.push(...specResult.errors);
 
+  const repo = input?.repo ? String(input.repo).trim() : null;
+  const branch = input?.branch ? String(input.branch).trim() : 'main';
+  if (repo && !isValidRepo(repo)) errors.push('repo must look like owner/name');
+  if (!/^[A-Za-z0-9._/-]{1,100}$/.test(branch) || branch.includes('..') || branch.startsWith('-')) errors.push('invalid branch name');
+  if (input?.autoDeploy && !repo) errors.push('autoDeploy requires a repo');
+
   if (errors.length) return { ok: false, errors };
 
   const plan = planCustomAppRegistration({ slug: input.slug, projectDir, existingSlugs });
@@ -63,7 +70,10 @@ export function prepareCustomApp(input, { appsRoot, existingSlugs = [], availabl
       nodeVersion: String(s.nodeMajor),
       port: s.port,
       restartBurst: s.restartBurst,
-      restartWindowSec: s.restartWindowSec
+      restartWindowSec: s.restartWindowSec,
+      repo,
+      branch,
+      autoDeploy: Boolean(input?.autoDeploy)
     }
   };
 }

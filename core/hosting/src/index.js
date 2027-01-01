@@ -391,3 +391,4 @@ export { reconcile } from './reconcile.js';
 export { verifyGithubSignature, evaluateDeploy, createDeliveryDeduper } from './deploy-gate.js';
 export { planBackup, snapshotSqlite } from './backup.js';
 export { isInside, prepareCustomApp, startOptionsForApp } from './custom-app.js';
+export { createAppJwt, getInstallationToken, isValidRepo, parsePushEvent } from './github-app.js';

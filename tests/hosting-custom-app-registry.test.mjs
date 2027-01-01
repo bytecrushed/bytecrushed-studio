@@ -53,3 +53,13 @@ test('startOptionsForApp revalidates rows and enforces the apps root', () => {
   assert.equal(startOptionsForApp({ ...row, projectDir: os.tmpdir() }, { appsRoot: root }).ok, false);
   assert.equal(isInside(root, path.join(root, '..')), false);
 });
+
+test('prepareCustomApp validates the optional GitHub link', () => {
+  const { root } = makeRoot();
+  const ok = prepareCustomApp({ ...base, repo: 'bytecrushed/melcombe', branch: 'release', autoDeploy: true }, { appsRoot: root });
+  assert.equal(ok.ok, true);
+  assert.deepEqual([ok.row.repo, ok.row.branch, ok.row.autoDeploy], ['bytecrushed/melcombe', 'release', true]);
+  assert.equal(prepareCustomApp({ ...base, repo: 'not a repo' }, { appsRoot: root }).ok, false);
+  assert.equal(prepareCustomApp({ ...base, branch: '--upload-pack=x' }, { appsRoot: root }).ok, false);
+  assert.equal(prepareCustomApp({ ...base, autoDeploy: true }, { appsRoot: root }).ok, false);
+});
