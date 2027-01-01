@@ -5,5 +5,7 @@ export async function register() {
   ) {
     const { maybeAutoStartCloudflared } = await import('@/lib/cloudflared-daemon');
     void maybeAutoStartCloudflared().catch(() => {});
+    const { resumeDesiredApps } = await import('@/lib/custom-apps');
+    void resumeDesiredApps().catch(() => {});
   }
 }
