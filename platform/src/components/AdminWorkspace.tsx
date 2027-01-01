@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import AdminSiteCapabilities from '@/components/AdminSiteCapabilities';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -1587,6 +1588,8 @@ export function AdminWorkspace({
                               </div>
                             </div>
                           </form>
+
+                          <AdminSiteCapabilities slug={selectedSite.slug} />
 
                           {/* Client Claim Link */}
                           <div className="bc-surface space-y-3 rounded-2xl p-5">

@@ -105,6 +105,10 @@ export const sites = sqliteTable(
     buyoutGraceEndsAt: integer('buyout_grace_ends_at', { mode: 'timestamp_ms' }),
     isTemplate: integer('is_template', { mode: 'boolean' }).notNull().default(false),
     port: integer('port'),
+    // builder | custom. Custom apps keep their own management portal; Workspace only links to it.
+    projectKind: text('project_kind').notNull().default('builder'),
+    capabilityOverridesJson: text('capability_overrides_json').notNull().default('{}'),
+    appUrl: text('app_url'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },

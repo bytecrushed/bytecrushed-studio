@@ -88,11 +88,14 @@ export async function GET(
       name: access.site.name,
       industry: access.site.industry,
       status: access.site.status,
-      planTier: access.site.planTier
+      planTier: access.site.planTier,
+      projectKind: access.site.projectKind,
+      appUrl: access.site.appUrl
     },
     access: {
       role: access.role,
-      permissions: access.permissions
+      permissions: access.permissions,
+      capabilities: access.capabilities
     },
     state: data.state,
     counts: data.counts,

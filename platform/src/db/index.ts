@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS sites (
   buyout_grace_ends_at INTEGER,
   is_template INTEGER NOT NULL DEFAULT 0,
   port INTEGER,
+  project_kind TEXT NOT NULL DEFAULT 'builder',
+  capability_overrides_json TEXT NOT NULL DEFAULT '{}',
+  app_url TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -403,6 +406,15 @@ export function getSqlite(): Database.Database {
     }
     if (!orderCols.some((c) => c.name === 'current_email_provider')) {
       sqlite.exec(`ALTER TABLE project_orders ADD COLUMN current_email_provider TEXT NOT NULL DEFAULT ''`);
+    }
+    const siteCols = sqlite.prepare('PRAGMA table_info(sites)').all() as Array<{ name: string }>;
+    const siteAdds: Array<[string, string]> = [
+      ['project_kind', "TEXT NOT NULL DEFAULT 'builder'"],
+      ['capability_overrides_json', "TEXT NOT NULL DEFAULT '{}'"],
+      ['app_url', 'TEXT']
+    ];
+    for (const [name, ddl] of siteAdds) {
+      if (!siteCols.some((c) => c.name === name)) sqlite.exec(`ALTER TABLE sites ADD COLUMN ${name} ${ddl}`);
     }
     const appCols = sqlite.prepare('PRAGMA table_info(custom_apps)').all() as Array<{ name: string }>;
     const appAdds: Array<[string, string]> = [
