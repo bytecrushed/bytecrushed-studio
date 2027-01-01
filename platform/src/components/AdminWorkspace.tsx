@@ -937,6 +937,12 @@ export function AdminWorkspace({
             </span>
           ) : null}
           <Link
+            href="/admin/apps"
+            className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+          >
+            Custom apps
+          </Link>
+          <Link
             href="/workspace?view=mine"
             className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
           >

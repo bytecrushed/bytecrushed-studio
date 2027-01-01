@@ -15,15 +15,20 @@ interface AppRow {
   projectDir: string;
   startCommand: string;
   healthPath: string;
+  repo: string | null;
+  branch: string;
+  autoDeploy: boolean;
+  deployedSha: string | null;
   runtime: AppRuntime | null;
 }
 
-const EMPTY = { slug: '', name: '', projectDir: '', startCommand: 'npm start', healthPath: '/api/health' };
+const EMPTY = { slug: '', name: '', projectDir: '', startCommand: 'npm start', healthPath: '/api/health', repo: '', branch: 'main' };
 
 export function AdminCustomApps() {
   const [apps, setApps] = useState<AppRow[]>([]);
   const [root, setRoot] = useState('');
   const [form, setForm] = useState(EMPTY);
+  const [autoDeploy, setAutoDeploy] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState('');
 
@@ -50,7 +55,7 @@ export function AdminCustomApps() {
     const res = await fetch('/api/admin/apps', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(form)
+      body: JSON.stringify({ ...form, repo: form.repo || undefined, autoDeploy })
     });
     const data = await res.json().catch(() => ({}));
     setBusy('');
@@ -60,6 +65,7 @@ export function AdminCustomApps() {
     }
     setMessage(data.warnings?.length ? `Registered. ${data.warnings.join(' ')}` : 'Registered.');
     setForm(EMPTY);
+    setAutoDeploy(false);
     await load();
   }
 
@@ -76,13 +82,24 @@ export function AdminCustomApps() {
     await load();
   }
 
+  async function toggleAutoDeploy(app: AppRow) {
+    const res = await fetch(`/api/admin/apps/${app.slug}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ autoDeploy: !app.autoDeploy })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) setMessage(data.error || 'Could not update auto-deploy');
+    await load();
+  }
+
   async function unregister(slug: string) {
     if (!window.confirm(`Unregister ${slug}? Its files and data are kept.`)) return;
     await fetch(`/api/admin/apps/${slug}`, { method: 'DELETE' });
     await load();
   }
 
-  const field = (key: keyof typeof EMPTY, label: string, placeholder = '') => (
+  const field = (key: keyof typeof EMPTY, label: string, placeholder = '', required = true) => (
     <label className="block text-sm">
       <span className="text-[var(--ink-muted)]">{label}</span>
       <input
@@ -90,7 +107,7 @@ export function AdminCustomApps() {
         value={form[key]}
         placeholder={placeholder}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        required
+        required={required}
       />
     </label>
   );
@@ -128,6 +145,13 @@ export function AdminCustomApps() {
               <div className="mt-2 font-mono-label text-xs text-[var(--ink-muted)]">
                 {app.projectDir} · {app.startCommand} · {app.healthPath}
               </div>
+              {app.repo ? (
+                <label className="mt-2 flex items-center gap-2 text-xs text-[var(--ink-muted)]">
+                  <input type="checkbox" checked={app.autoDeploy} onChange={() => toggleAutoDeploy(app)} />
+                  Deploy on push to {app.repo}@{app.branch}
+                  {app.deployedSha ? ` · deployed ${app.deployedSha.slice(0, 7)}` : ''}
+                </label>
+              ) : null}
             </div>
           );
         })}
@@ -144,7 +168,13 @@ export function AdminCustomApps() {
           {field('projectDir', 'Folder (relative to apps root)', 'melcombe')}
           {field('startCommand', 'Start command', 'npm start')}
           {field('healthPath', 'Health path', '/api/health')}
+          {field('repo', 'GitHub repo (optional)', 'bytecrushed/melcombe', false)}
+          {field('branch', 'Branch', 'main')}
         </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={autoDeploy} disabled={!form.repo} onChange={(e) => setAutoDeploy(e.target.checked)} />
+          Deploy automatically on push (needs the GitHub App configured in settings)
+        </label>
         <button className="bc-btn" disabled={busy === 'register'} type="submit">
           Register
         </button>

@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getHostedSiteStatus } from '@bytecrushed/hosting';
+import { getHostedSiteStatus, isValidRepo } from '@bytecrushed/hosting';
 import { checkSuperAdminAccess } from '@/lib/guards';
 import { recordAuditLog } from '@/lib/audit';
 import {
   buildCustomApp,
   getCustomApp,
+  updateCustomAppLink,
   removeCustomApp,
   startCustomApp,
   stopCustomApp
@@ -85,4 +86,20 @@ export async function DELETE(_request: Request, context: Ctx) {
     metadata: { slug: loaded.app!.slug }
   });
   return NextResponse.json({ ok: true });
+}
+
+/** body: { repo?: string | null, branch?: string, autoDeploy?: boolean } */
+export async function PATCH(request: Request, context: Ctx) {
+  const loaded = await load(context);
+  if (loaded.response) return loaded.response;
+
+  const body = await request.json().catch(() => null);
+  const repo = body?.repo === undefined ? undefined : body.repo ? String(body.repo).trim() : null;
+  if (repo && !isValidRepo(repo)) return NextResponse.json({ error: 'repo must look like owner/name' }, { status: 400 });
+
+  const result = updateCustomAppLink(loaded.app!, { repo, branch: body?.branch, autoDeploy: body?.autoDeploy });
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+
+  recordAuditLog({ actorUserId: loaded.user!.id, action: 'admin.custom_app.link_updated', metadata: { slug: loaded.app!.slug } });
+  return NextResponse.json({ ok: true, app: result.app });
 }

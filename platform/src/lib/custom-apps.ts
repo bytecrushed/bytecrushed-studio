@@ -98,3 +98,21 @@ export async function resumeDesiredApps() {
     await startCustomApp(row).catch(() => {});
   }
 }
+
+export function updateCustomAppLink(
+  row: CustomAppRow,
+  patch: { repo?: string | null; branch?: unknown; autoDeploy?: unknown }
+): { ok: true; app: CustomAppRow } | { ok: false; error: string } {
+  const repo = patch.repo === undefined ? row.repo : patch.repo;
+  const branch = patch.branch === undefined ? row.branch : String(patch.branch).trim();
+  const autoDeploy = patch.autoDeploy === undefined ? row.autoDeploy : Boolean(patch.autoDeploy);
+
+  if (!/^[A-Za-z0-9._/-]{1,100}$/.test(branch) || branch.includes('..') || branch.startsWith('-')) {
+    return { ok: false, error: 'invalid branch name' };
+  }
+  if (autoDeploy && !repo) return { ok: false, error: 'autoDeploy requires a repo' };
+
+  const db = getDb();
+  db.update(customApps).set({ repo, branch, autoDeploy, updatedAt: new Date() }).where(eq(customApps.id, row.id)).run();
+  return { ok: true, app: db.select().from(customApps).where(eq(customApps.id, row.id)).get()! };
+}

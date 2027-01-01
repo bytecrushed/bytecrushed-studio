@@ -2,13 +2,25 @@ import crypto from 'node:crypto';
 
 const b64url = (input) => Buffer.from(input).toString('base64url');
 
+/**
+ * Accepts a PEM pasted into a single-line field or stored in an env var: literal "\\n" sequences and
+ * collapsed whitespace are restored to proper PEM line breaks.
+ */
+export function normalizePrivateKey(input) {
+  const text = String(input ?? '').trim().replace(/\\n/g, '\n');
+  const match = text.match(/^(-----BEGIN ([A-Z ]+)-----)([\s\S]*?)(-----END \2-----)$/);
+  if (!match) return text;
+  const body = match[3].replace(/\s+/g, '');
+  return `${match[1]}\n${body.match(/.{1,64}/g)?.join('\n') ?? ''}\n${match[4]}\n`;
+}
+
 /** GitHub App JWT (RS256). Valid for at most 10 minutes; `iat` is backdated to tolerate clock drift. */
 export function createAppJwt({ appId, privateKey, now = Date.now() }) {
   if (!appId || !privateKey) throw new Error('GitHub App id and private key are required');
   const seconds = Math.floor(now / 1000);
   const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const payload = b64url(JSON.stringify({ iat: seconds - 60, exp: seconds + 9 * 60, iss: String(appId) }));
-  const signature = crypto.sign('RSA-SHA256', Buffer.from(`${header}.${payload}`), privateKey).toString('base64url');
+  const signature = crypto.sign('RSA-SHA256', Buffer.from(`${header}.${payload}`), normalizePrivateKey(privateKey)).toString('base64url');
   return `${header}.${payload}.${signature}`;
 }
 

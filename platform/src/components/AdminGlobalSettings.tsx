@@ -1112,6 +1112,15 @@ export function AdminGlobalSettings({
                 />
               </Field>
             </div>
+            <SecretField
+              label="Restic Password (custom app backups)"
+              settingKey="backups.resticPassword"
+              value={secretInputs['backups.resticPassword'] || ''}
+              status={secrets['backups.resticPassword']}
+              markedClear={clearSecrets.has('backups.resticPassword')}
+              onChange={(v) => setSecretInput('backups.resticPassword', v)}
+              onToggleClear={toggleClearSecret}
+            />
             <AdvancedDisclosure title="Advanced (Override R2 Account ID)">
               <Field label="R2 Account ID Override" hint="defaults to Cloudflare Account ID">
                 <input
@@ -1186,6 +1195,48 @@ export function AdminGlobalSettings({
                 >
                   {actionBusy === 'test-email' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Send Test'}
                 </button>
+              </div>
+            </div>
+
+            {/* GitHub App (push-to-deploy) */}
+            <div className="bc-surface space-y-3 rounded-2xl p-5">
+              <div className="text-xs font-semibold text-[var(--ink)]">GitHub App (push-to-deploy)</div>
+              <p className="font-mono-label text-[11px] text-[var(--ink-subtle)]">
+                Webhook URL: {(values['site.appUrl'] || '').replace(/\/$/, '')}/api/webhooks/github
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="App ID">
+                  <input
+                    value={values['github.appId'] || ''}
+                    onChange={(e) => setVal('github.appId', e.target.value)}
+                    className="bc-input !py-1.5 font-mono-label !text-xs"
+                  />
+                </Field>
+                <Field label="Installation ID">
+                  <input
+                    value={values['github.installationId'] || ''}
+                    onChange={(e) => setVal('github.installationId', e.target.value)}
+                    className="bc-input !py-1.5 font-mono-label !text-xs"
+                  />
+                </Field>
+                <SecretField
+                  label="Private Key (PEM)"
+                  settingKey="github.privateKey"
+                  value={secretInputs['github.privateKey'] || ''}
+                  status={secrets['github.privateKey']}
+                  markedClear={clearSecrets.has('github.privateKey')}
+                  onChange={(v) => setSecretInput('github.privateKey', v)}
+                  onToggleClear={toggleClearSecret}
+                />
+                <SecretField
+                  label="Webhook Secret"
+                  settingKey="github.webhookSecret"
+                  value={secretInputs['github.webhookSecret'] || ''}
+                  status={secrets['github.webhookSecret']}
+                  markedClear={clearSecrets.has('github.webhookSecret')}
+                  onChange={(v) => setSecretInput('github.webhookSecret', v)}
+                  onToggleClear={toggleClearSecret}
+                />
               </div>
             </div>
 

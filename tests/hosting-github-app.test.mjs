@@ -51,3 +51,12 @@ test('push events are reduced to branch pushes on valid repos', () => {
   assert.equal(parsePushEvent({ ...base, after: 'nope' }), null);
   assert.equal(isValidRepo('a/../b'), false);
 });
+
+test('private keys pasted on one line or with literal \\n still sign', () => {
+  const oneLine = privateKey.trim().replace(/\n/g, ' ');
+  const escaped = privateKey.trim().replace(/\n/g, '\\n');
+  for (const key of [oneLine, escaped]) {
+    const [h, p, s] = createAppJwt({ appId: 1, privateKey: key }).split('.');
+    assert.equal(crypto.verify('RSA-SHA256', Buffer.from(`${h}.${p}`), publicKey, Buffer.from(s, 'base64url')), true);
+  }
+});
