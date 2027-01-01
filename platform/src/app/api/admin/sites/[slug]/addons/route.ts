@@ -49,11 +49,12 @@ export async function PUT(request: Request, context: Ctx) {
   if (loaded.response) return loaded.response;
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
+  let result;
   try {
-    await applyAddonChanges({ site: loaded.site!, add: body.add, remove: body.remove, actorUserId: loaded.user!.id });
+    result = await applyAddonChanges({ site: loaded.site!, add: body.add, remove: body.remove, actorUserId: loaded.user!.id });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not update add-ons' }, { status: 400 });
   }
   const fresh = getDb().select().from(sites).where(eq(sites.id, loaded.site!.id)).get()!;
-  return NextResponse.json(payload(fresh));
+  return NextResponse.json({ ...payload(fresh), pagesAdded: result.pagesAdded, pageError: result.pageError });
 }

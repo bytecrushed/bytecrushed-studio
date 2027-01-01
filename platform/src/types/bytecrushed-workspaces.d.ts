@@ -26,6 +26,7 @@ declare module '@bytecrushed/recipes' {
   export function getIndustryRecipe(industry: string): any;
   export function buildSiteSeedFromRecipe(opts?: any): any;
   export function buildLegalDocs(opts?: any): Array<any>;
+  export function buildAddonModulePatch(opts?: any): { pages: any[]; seedRecords: Record<string, any[]> };
 }
 
 declare module '@bytecrushed/site-db' {
@@ -33,6 +34,7 @@ declare module '@bytecrushed/site-db' {
   export function openSiteDb(dbPath: string): { sqlite: any; db: any; close: () => void };
   export function seedSiteFromSeedData(handle: any, seedData: any): { seeded: boolean };
   export function readFullSiteState(handle: any): any;
+  export function addModulePagesToSiteDb(handle: any, patch: any): { pagesAdded: number };
   export function saveBuilderState(handle: any, payload: any): any;
   export function cloneAndSanitizeSiteDb(sourceDbPath: string, targetDbPath: string, opts?: any): any;
 }

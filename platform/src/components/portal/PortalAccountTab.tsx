@@ -73,7 +73,7 @@ export function PortalAccountTab({
                     £{ord.buildPriceGbp} build + £{ord.monthlyPriceGbp}/mo
                     {ord.selectedModules.length > 0
                       ? ` · Add-ons: ${ord.selectedModules.join(', ')}`
-                      : ' · Essential Website'}
+                      : ' · Bytecrushed Website'}
                   </p>
                   {!ord.isShared ? (
                     <p className="mt-1 text-[11px] text-[var(--ink-subtle)]">

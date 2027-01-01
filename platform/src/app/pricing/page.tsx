@@ -58,11 +58,11 @@ export default function PricingPage() {
     },
     {
       q: 'Can I add extra features like a shop or booking calendar later?',
-      a: 'Yes! You can start with an Essential Website today and switch on extra modules whenever your business grows.'
+      a: 'Yes! You can start with a Bytecrushed Website today and switch on extra modules whenever your business grows.'
     },
     {
       q: 'What if I want to own my website outright?',
-      a: `There is zero lock-in. You can buy out your complete standalone website anytime (starting from £${BASE_BUYOUT_GBP} for an Essential Website) and move it to any host you choose.`
+      a: `There is zero lock-in. You can buy out your complete standalone website anytime (starting from £${BASE_BUYOUT_GBP} for the base plan) and move it to any host you choose.`
     }
   ];
 
@@ -87,7 +87,7 @@ export default function PricingPage() {
             </StaggerItem>
             <StaggerItem y={18}>
               <h1 className="font-display mt-4 text-5xl leading-[1.05] tracking-[-0.03em] text-[var(--ink)] sm:text-6xl">
-                Start with Essential, add{' '}
+                Start with one plan, add{' '}
                 <span className="text-[var(--accent-text)]">only what you need</span>.
               </h1>
             </StaggerItem>
@@ -109,7 +109,7 @@ export default function PricingPage() {
                 <div className="bc-surface flex h-full flex-col justify-between rounded-3xl p-8 sm:p-10">
                   <div>
                     <span className="inline-flex rounded-full bg-[var(--accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--accent-text)]">
-                      Essential Website
+                      Bytecrushed Website
                     </span>
 
                     <div className="mt-6 flex items-baseline gap-2">
@@ -142,7 +142,7 @@ export default function PricingPage() {
 
                   <div className="mt-8">
                     <Link href="/start" className="bc-btn-primary w-full">
-                      Order Essential Website
+                      Order Bytecrushed Website
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
@@ -156,7 +156,7 @@ export default function PricingPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white">
                         <Sparkles className="h-3.5 w-3.5" />
-                        Professional · Modular Add-Ons
+                        Optional Add-Ons
                       </span>
                       <span className="text-xs font-medium text-white/80">
                         Zero sales commissions

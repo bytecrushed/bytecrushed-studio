@@ -927,7 +927,7 @@ export function AdminGlobalSettings({
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
                   <tr>
-                    <td className="py-2 pr-3 font-semibold text-[var(--ink)]">Base Essential</td>
+                    <td className="py-2 pr-3 font-semibold text-[var(--ink)]">Base plan</td>
                     <td className="py-2 pr-3">
                       <input
                         type="number"

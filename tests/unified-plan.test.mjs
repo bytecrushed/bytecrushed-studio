@@ -67,3 +67,21 @@ test('order modules backfill into site_addons idempotently', () => {
   db.exec(sql);
   assert.deepEqual(db.prepare('SELECT addon_id FROM site_addons ORDER BY addon_id').all().map((r) => r.addon_id), ['blog', 'store']);
 });
+
+test('add-on patch adds only missing module pages and starter records', async () => {
+  const { buildAddonModulePatch } = await import('../packages/recipes/src/index.js');
+  const patch = buildAddonModulePatch({
+    slug: 'demo',
+    name: 'Demo Co',
+    industry: 'trade',
+    moduleIds: ['booking', 'blog', 'nonsense'],
+    existingPageSlugs: ['home', 'legal'],
+    existingModuleIds: ['blog']
+  });
+  assert.deepEqual(patch.pages.map((p) => p.slug), ['book']);
+  assert.ok(patch.seedRecords.bookingServices.length > 0);
+  assert.equal(patch.seedRecords.blogPosts, undefined);
+
+  const again = buildAddonModulePatch({ slug: 'demo', name: 'Demo Co', moduleIds: ['booking'], existingPageSlugs: ['book'], existingModuleIds: ['booking'] });
+  assert.deepEqual(again.pages, []);
+});

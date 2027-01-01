@@ -208,7 +208,7 @@ export function PortalWorkspace({
           </h1>
           <p className="font-mono-label mt-1 text-[11px] text-[var(--ink-subtle)]">
             {activeOrder
-              ? `${activeOrder.planTier} plan · ${
+              ? `Bytecrushed Website · ${
                   activeOrder.paymentStatus === 'paid'
                     ? 'In studio design'
                     : activeOrder.paymentStatus === 'pending_quote'
@@ -348,7 +348,7 @@ export function PortalWorkspace({
                   <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
                     {activeOrder.selectedModules.length > 0
                       ? `Modules: ${activeOrder.selectedModules.join(', ')}`
-                      : 'Essential Website'}
+                      : 'Bytecrushed Website'}
                     {activeOrder.domainPreference ? ` · Domain: ${activeOrder.domainPreference}` : ''}
                   </p>
                   {activeOrder.businessSummary ? (

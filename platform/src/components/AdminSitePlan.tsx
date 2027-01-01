@@ -78,7 +78,8 @@ export default function AdminSitePlan({ slug }: { slug: string }) {
       setError(json?.error || 'Request failed');
       return false;
     }
-    setMessage(done);
+    setMessage(json?.pagesAdded ? `${done} — ${json.pagesAdded} page(s) added to the site` : done);
+    if (json?.pageError) setError(`Add-on enabled, but pages could not be added: ${json.pageError}`);
     await load();
     return true;
   }

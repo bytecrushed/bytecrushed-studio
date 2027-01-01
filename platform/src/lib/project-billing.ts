@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { and, eq, inArray } from 'drizzle-orm';
 import { addonRequests, getDb, mailboxes, siteAddons, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
+import { provisionAddonPages } from '@/lib/addon-pages';
 import { getEffectivePricing } from '@/lib/platform-settings';
 import { EMAIL_PRO_MONTHLY_GBP, EMAIL_STANDARD_MONTHLY_GBP } from '@/lib/pricing';
 import {
@@ -143,7 +144,15 @@ export async function applyAddonChanges({
     action: 'admin.site.addons_changed',
     metadata: { added: toAdd, removed: toRemove, active: ids }
   });
-  return { addons: ids, billing: getProjectBilling({ ...site, planTier: derivePlanTier(ids) }) };
+  // Best effort: billing and capabilities are already updated, so a page failure must not undo them.
+  let pagesAdded = 0;
+  let pageError: string | null = null;
+  try {
+    pagesAdded = provisionAddonPages(site.slug, toAdd).pagesAdded;
+  } catch (error) {
+    pageError = error instanceof Error ? error.message : 'Could not add pages';
+  }
+  return { addons: ids, pagesAdded, pageError, billing: getProjectBilling({ ...site, planTier: derivePlanTier(ids) }) };
 }
 
 /** Customer-facing: records a request for staff. Never changes add-ons or price. */

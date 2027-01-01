@@ -159,7 +159,7 @@ function OwnerHome({
                     £{primaryPending.buildPriceGbp} build + £{primaryPending.monthlyPriceGbp}/mo
                     {primaryPending.selectedModules.length > 0
                       ? ` · Add-ons: ${primaryPending.selectedModules.join(', ')}`
-                      : ' · Essential Website'}
+                      : ' · Bytecrushed Website'}
                   </p>
                 </div>
               </div>
@@ -212,7 +212,7 @@ function OwnerHome({
                         £{ord.buildPriceGbp} build + £{ord.monthlyPriceGbp}/mo
                         {ord.selectedModules.length > 0
                           ? ` · Add-ons: ${ord.selectedModules.join(', ')}`
-                          : ' · Essential Website'}
+                          : ' · Bytecrushed Website'}
                       </p>
                     </div>
 
