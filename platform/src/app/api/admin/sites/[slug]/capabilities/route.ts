@@ -25,7 +25,7 @@ async function load(context: Ctx) {
 }
 
 function payload(site: typeof sites.$inferSelect) {
-  return { ok: true, all: CAPABILITY_IDS, projectKind: site.projectKind, appUrl: site.appUrl, ...getSiteCapabilities(site) };
+  return { ok: true, all: CAPABILITY_IDS, appUrl: site.appUrl, ...getSiteCapabilities(site) };
 }
 
 export async function GET(_request: Request, context: Ctx) {
