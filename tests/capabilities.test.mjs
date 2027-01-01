@@ -9,9 +9,9 @@ test('builder projects hide shop and other modules they did not buy', () => {
   for (const cap of ['store', 'bookings', 'events', 'jobs', 'email']) assert.equal(enabled.includes(cap), false, cap);
 });
 
-test('store module or commerce plan unlocks the shop; email follows the mailbox setup', () => {
+test('store module unlocks the shop (a plan tier alone does not); email follows the mailbox setup', () => {
   assert.ok(resolveCapabilities({ modules: ['store'] }).enabled.includes('store'));
-  assert.ok(resolveCapabilities({ modules: [], planTier: 'commerce' }).enabled.includes('store'));
+  assert.ok(!resolveCapabilities({ modules: [], planTier: 'commerce' }).enabled.includes('store'));
   assert.ok(resolveCapabilities({ modules: [], emailEnabled: true }).enabled.includes('email'));
 });
 

@@ -11,7 +11,6 @@ const createClaimSchema = z.object({
   siteId: z.string().min(1),
   invitedEmail: z.string().trim().email(),
   role: z.enum(['owner', 'staff']).optional().default('owner'),
-  planTier: z.enum(['starter', 'essential', 'commerce', 'growth']).optional().default('essential'),
   expiresInDays: z.number().int().min(1).max(30).optional().default(7)
 });
 
@@ -52,7 +51,7 @@ export async function POST(request: Request) {
       siteId: site.id,
       invitedEmail: parsed.data.invitedEmail.toLowerCase(),
       role: parsed.data.role,
-      planTier: parsed.data.planTier,
+      planTier: site.planTier, // derived from add-ons; never chosen per claim
       expiresAt,
       createdByUserId: guard.user.id,
       createdAt: now

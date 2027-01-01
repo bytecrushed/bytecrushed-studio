@@ -3,7 +3,7 @@ import path from 'node:path';
 import Stripe from 'stripe';
 import { eq } from 'drizzle-orm';
 import { stopHostedSite } from '@bytecrushed/hosting';
-import { getDb, resolvePlatformDbPath, sites } from '@/db';
+import { customApps, getDb, resolvePlatformDbPath, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { getBoolSetting, getNumberSetting, getSetting } from '@/lib/platform-settings';
 import {
@@ -17,49 +17,14 @@ export { EMAIL_GRACE_PERIOD_MS, syncSiteEmailSeatsToStripe };
 
 export const GRACE_PERIOD_MS = 14 * 24 * 60 * 60 * 1000; // 14-day grace period
 
-export const PLAN_CATALOG: Record<
-  string,
-  { name: string; monthlyGbp: number; buyoutGbp: number; summary: string }
-> = {
-  starter: {
-    name: 'Essential Managed Care',
-    monthlyGbp: 49,
-    buyoutGbp: 395,
-    summary: 'Managed UK hosting, security, backups & bytecrushed workspace'
-  },
-  essential: {
-    name: 'Essential Managed Care',
-    monthlyGbp: 49,
-    buyoutGbp: 395,
-    summary: 'Managed UK hosting, security, daily backups & bytecrushed workspace'
-  },
-  professional: {
-    name: 'Professional Managed Care',
-    monthlyGbp: 59,
-    buyoutGbp: 470,
-    summary: 'Essential hosting & bytecrushed workspace plus your selected business modules'
-  },
-  commerce: {
-    name: 'Professional Shop Care',
-    monthlyGbp: 74,
-    buyoutGbp: 645,
-    summary: 'Full online shop, customer accounts, UK shipping & bytecrushed workspace'
-  },
-  growth: {
-    name: 'Growth Managed Care',
-    monthlyGbp: 129,
-    buyoutGbp: 895,
-    summary: 'High-traffic hosting, custom features & priority studio support'
-  }
-};
-
-export function getPlanInfo(planTier: string) {
-  return PLAN_CATALOG[planTier] || PLAN_CATALOG.essential;
-}
-
 export function resolveBuyoutZipPath(slug: string): string {
   const dataDir = path.dirname(resolvePlatformDbPath());
   return path.join(dataDir, 'buyouts', `${slug}-buyout.zip`);
+}
+
+export function resolveHandoffArchivePath(slug: string): string {
+  const dataDir = path.dirname(resolvePlatformDbPath());
+  return path.join(dataDir, 'buyouts', `${slug}-handoff.tar.gz`);
 }
 
 function getBuyoutSigningSecret(): string {
@@ -148,6 +113,8 @@ export async function evaluateBillingGraceLifecycle(nowMs = Date.now()) {
           .set({ status: 'handed_off', port: null, updatedAt: nowDate })
           .where(eq(sites.id, site.id))
           .run();
+        // A handed-off custom app must not be resumed on the next platform boot.
+        db.update(customApps).set({ desiredRun: false, updatedAt: nowDate }).where(eq(customApps.siteId, site.id)).run();
         recordAuditLog({
           siteId: site.id,
           action: 'buyout.grace_ended.handed_off',

@@ -11,6 +11,8 @@ import {
   stopCustomApp
 } from '@/lib/custom-apps';
 
+import { attachCustomAppToAccount } from '@/lib/projects';
+
 type Ctx = { params: Promise<{ slug: string }> };
 
 async function load(context: Ctx) {
@@ -94,6 +96,14 @@ export async function PATCH(request: Request, context: Ctx) {
   if (loaded.response) return loaded.response;
 
   const body = await request.json().catch(() => null);
+
+  // Attach a standalone app to a customer account (creates its project).
+  if (body?.ownerEmail) {
+    const attached = attachCustomAppToAccount({ app: loaded.app!, ownerEmail: String(body.ownerEmail), actorUserId: loaded.user!.id });
+    if (!attached.ok) return NextResponse.json({ error: attached.error }, { status: 400 });
+    return NextResponse.json({ ok: true, app: getCustomApp(loaded.app!.slug), owner: attached.owner });
+  }
+
   const repo = body?.repo === undefined ? undefined : body.repo ? String(body.repo).trim() : null;
   if (repo && !isValidRepo(repo)) return NextResponse.json({ error: 'repo must look like owner/name' }, { status: 400 });
 

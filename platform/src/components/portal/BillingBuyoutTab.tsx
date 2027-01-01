@@ -61,12 +61,31 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
     }
   }
 
-  async function handleActivatePlan(planTier: string) {
-    const out = await runBillingAction({ action: 'activate-subscription', planTier });
+  async function handleActivatePlan() {
+    const out = await runBillingAction({ action: 'activate-subscription' });
     if (out) {
-      toast.success(`Managed plan set to ${planTier}`);
+      toast.success('Your plan is active again');
       qc.invalidateQueries({ queryKey: ['portal-billing', slug] });
       qc.invalidateQueries({ queryKey: ['portal-overview', slug] });
+    }
+  }
+
+  async function handleRequestAddon(addonId: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/portal/sites/${encodeURIComponent(slug)}/addons`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ addonId })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Could not send the request');
+      toast.success('Request sent to Bytecrushed');
+      qc.invalidateQueries({ queryKey: ['portal-billing', slug] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Request failed');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -108,7 +127,8 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
               <span className="font-mono-label">Managed Hosting &amp; Billing</span>
             </div>
             <h3 className="mt-1 text-lg font-semibold text-[var(--ink)]">
-              {billing.planName || 'Essential Managed Care'} — £{billing.monthlyGbp || 49}/month
+              {billing.planName || 'Bytecrushed Website'}
+              {billing.priceConfigured === false ? ' — price being set by Bytecrushed' : ` — £${billing.monthlyGbp}/month`}
               {emailBilling && emailBilling.emailMonthlyGbp > 0
                 ? ` + £${emailBilling.emailMonthlyGbp}/mo email`
                 : ''}
@@ -133,7 +153,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
               {billing.status !== 'active' ? (
                 <button
                   type="button"
-                  onClick={() => handleActivatePlan(billing.planTier || 'essential')}
+                  onClick={handleActivatePlan}
                   disabled={busy}
                   className="bc-btn-accent !text-xs"
                 >
@@ -143,6 +163,43 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
             </div>
           ) : null}
         </div>
+      </div>
+
+      {/* Read-only plan breakdown. Only Bytecrushed staff change add-ons; the price follows automatically. */}
+      <div className="bc-surface rounded-xl p-6 space-y-3">
+        <div className="font-mono-label text-xs text-[var(--accent-text)]">Your plan</div>
+        <ul className="space-y-1 text-xs text-[var(--ink-muted)]">
+          {(billing.lines || []).map((line: { label: string; monthlyGbp: number }) => (
+            <li key={line.label} className="flex justify-between gap-3">
+              <span>{line.label}</span>
+              <span className="text-[var(--ink)]">£{line.monthlyGbp}/mo</span>
+            </li>
+          ))}
+        </ul>
+        {billing.note ? <p className="text-xs text-[var(--ink-muted)]">{billing.note}</p> : null}
+        {billing.projectKind === 'custom' ? (
+          <p className="text-xs text-[var(--ink-muted)]">Your plan is set up by Bytecrushed. Message us in chat to change it.</p>
+        ) : (billing.availableAddons || []).length ? (
+          <div className="space-y-2 border-t border-[var(--border)] pt-3">
+            <p className="text-xs text-[var(--ink-muted)]">Want more? Request an add-on and Bytecrushed will switch it on. Your price updates automatically.</p>
+            <div className="flex flex-wrap gap-2">
+              {billing.availableAddons.map((a: { id: string; name: string; monthlyGbp: number }) => {
+                const pending = (billing.pendingAddonRequests || []).includes(a.id);
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    disabled={!isOwner || pending || busy}
+                    onClick={() => handleRequestAddon(a.id)}
+                    className="bc-btn-outline !text-xs"
+                  >
+                    {pending ? `${a.name} requested` : `Request ${a.name} (+£${a.monthlyGbp}/mo)`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Embedded Privacy-First Web Analytics & Automatic SEO */}
@@ -180,19 +237,29 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
         </div>
       </div>
 
-      {/* One-Click Full-Code Zip Buyout */}
-      {isOwner ? (
+      {/* One-Click Full-Code Zip Buyout. Custom projects need a staff-set buyout price first. */}
+      {isOwner && (billing.projectKind !== 'custom' || billing.buyoutGbp > 0) ? (
         <div className="bc-surface rounded-xl p-6 space-y-4">
           <div className="flex items-center gap-2 text-xs text-[var(--accent-text)]">
             <Archive className="h-4 w-4" />
             <span className="font-mono-label">One-Click Full-Code Zip Buyout</span>
           </div>
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-            Want to self-host independently? Complete a one-time buyout (£{billing.buyoutGbp || 695}) to download a
-            100% standalone plain-JavaScript Next.js archive containing your full website, SQLite{' '}
-            <code>data/site.db</code>, all R2 images localised into <code>public/uploads/</code>, and a handover{' '}
-            <code>README.md</code> &amp; <code>.env.example</code>. Workspace editing closes immediately while your live
-            site stays online for a <strong>14-day migration grace period</strong>.
+            Want to self-host independently? Complete a one-time buyout (£{billing.buyoutGbp}) to download{' '}
+            {billing.projectKind === 'custom' ? (
+              <>
+                your application source, <code>data/</code> folder and an environment template listing the settings to
+                configure (secrets are never included).
+              </>
+            ) : (
+              <>
+                a 100% standalone plain-JavaScript Next.js archive containing your full website, SQLite{' '}
+                <code>data/site.db</code>, all R2 images localised into <code>public/uploads/</code>, and a handover{' '}
+                <code>README.md</code> &amp; <code>.env.example</code>.
+              </>
+            )}{' '}
+            Workspace editing closes immediately while your live site stays online for a{' '}
+            <strong>14-day migration grace period</strong>.
           </p>
 
           {emailBilling ? (
@@ -231,7 +298,7 @@ export function BillingBuyoutTab({ slug, isOwner }: { slug: string; isOwner: boo
               className="bc-btn-outline !text-xs"
             >
               <Archive className="h-3.5 w-3.5" />
-              Complete One-Click Code Buyout (£{billing.buyoutGbp || 695})
+              Complete One-Click Code Buyout (£{billing.buyoutGbp})
             </button>
           )}
         </div>

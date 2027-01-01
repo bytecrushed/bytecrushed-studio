@@ -86,7 +86,6 @@ export function resolveCapabilities(input: CapabilityInput): ResolvedCapabilitie
         const cap = MODULE_CAPABILITY[id];
         if (cap) auto.add(cap);
       }
-      if (input.planTier === 'commerce') auto.add('store');
       if (input.emailEnabled) auto.add('email');
     }
   }

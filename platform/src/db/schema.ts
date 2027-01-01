@@ -109,6 +109,11 @@ export const sites = sqliteTable(
     projectKind: text('project_kind').notNull().default('builder'),
     capabilityOverridesJson: text('capability_overrides_json').notNull().default('{}'),
     appUrl: text('app_url'),
+    // Custom projects only: price set by Bytecrushed staff. Builder prices are always computed from add-ons.
+    customMonthlyPence: integer('custom_monthly_pence'),
+    customSetupPence: integer('custom_setup_pence'),
+    customBuyoutPence: integer('custom_buyout_pence'),
+    billingNote: text('billing_note'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
@@ -469,6 +474,7 @@ export const customApps = sqliteTable(
     restartWindowSec: integer('restart_window_sec').notNull().default(300),
     // Desired state: apps with desiredRun=true are started again when the platform boots.
     // Optional GitHub link: pushes to `branch` redeploy the app when autoDeploy is on.
+    siteId: text('site_id').references(() => sites.id, { onDelete: 'set null' }),
     repo: text('repo'),
     branch: text('branch').notNull().default('main'),
     autoDeploy: integer('auto_deploy', { mode: 'boolean' }).notNull().default(false),
@@ -478,4 +484,38 @@ export const customApps = sqliteTable(
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
   },
   (table) => [index('idx_custom_apps_desired').on(table.desiredRun)]
+);
+
+// Builder add-ons. Only Bytecrushed staff change these; customers can only request them.
+export const siteAddons = sqliteTable(
+  'site_addons',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    addonId: text('addon_id').notNull(), // store | booking | events | blog | jobs
+    status: text('status').notNull().default('active'), // active | removed
+    stripeItemId: text('stripe_item_id'),
+    changedByUserId: text('changed_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [uniqueIndex('idx_site_addons_unique').on(table.siteId, table.addonId)]
+);
+
+export const addonRequests = sqliteTable(
+  'addon_requests',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    addonId: text('addon_id').notNull(),
+    requestedByUserId: text('requested_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    note: text('note').notNull().default(''),
+    status: text('status').notNull().default('pending'), // pending | approved | declined
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (table) => [index('idx_addon_requests_site').on(table.siteId, table.status)]
 );

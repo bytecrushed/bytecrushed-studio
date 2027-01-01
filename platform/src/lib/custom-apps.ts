@@ -32,17 +32,18 @@ export function getCustomApp(slug: string) {
   return getDb().select().from(customApps).where(eq(customApps.slug, slug)).get();
 }
 
-export function registerCustomApp(input: unknown) {
+/** `linkedSiteSlug`: the project this app belongs to, whose slug the app is allowed to share. */
+export function registerCustomApp(input: unknown, options: { linkedSiteSlug?: string; siteId?: string } = {}) {
   const db = getDb();
   const existingSlugs = [
     ...db.select({ slug: customApps.slug }).from(customApps).all().map((r) => r.slug),
     ...db.select({ slug: sites.slug }).from(sites).all().map((r) => r.slug)
-  ];
+  ].filter((slug) => slug !== options.linkedSiteSlug);
   const prepared = prepareCustomApp(input, { appsRoot: customAppsRoot(), existingSlugs });
   if (!prepared.ok) return { ok: false as const, errors: prepared.errors as string[] };
 
   const now = new Date();
-  const row = { id: `app_${crypto.randomUUID()}`, ...prepared.row, desiredRun: false, createdAt: now, updatedAt: now };
+  const row = { id: `app_${crypto.randomUUID()}`, ...prepared.row, desiredRun: false, siteId: options.siteId ?? null, createdAt: now, updatedAt: now };
   db.insert(customApps).values(row).run();
   return { ok: true as const, app: withRuntime(row as CustomAppRow), warnings: prepared.warnings as string[] };
 }

@@ -128,7 +128,7 @@ export async function POST(
 
   if (row.site.status === 'draft' || row.site.status === 'staging') {
     db.update(sites)
-      .set({ status: 'active', planTier: row.claim.planTier, updatedAt: now })
+      .set({ status: 'active', updatedAt: now })
       .where(eq(sites.id, row.site.id))
       .run();
   }

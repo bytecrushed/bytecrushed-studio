@@ -12,7 +12,6 @@ import { recordAuditLog } from '@/lib/audit';
 const updateSiteSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   status: z.enum(['draft', 'staging', 'active', 'past_due', 'suspended', 'buyout_grace']).optional(),
-  planTier: z.enum(['starter', 'essential', 'professional', 'commerce', 'growth']).optional(),
   isTemplate: z.boolean().optional()
 });
 
@@ -47,7 +46,6 @@ export async function PATCH(
   const updates: Record<string, any> = { updatedAt: new Date() };
   if (parsed.data.name !== undefined) updates.name = parsed.data.name;
   if (parsed.data.status !== undefined) updates.status = parsed.data.status;
-  if (parsed.data.planTier !== undefined) updates.planTier = parsed.data.planTier;
   if (parsed.data.isTemplate !== undefined) updates.isTemplate = parsed.data.isTemplate;
 
   if (parsed.data.status === 'suspended') {

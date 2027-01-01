@@ -18,11 +18,12 @@ interface AppRow {
   repo: string | null;
   branch: string;
   autoDeploy: boolean;
+  siteId: string | null;
   deployedSha: string | null;
   runtime: AppRuntime | null;
 }
 
-const EMPTY = { slug: '', name: '', projectDir: '', startCommand: 'npm start', healthPath: '/api/health', repo: '', branch: 'main' };
+const EMPTY = { slug: '', name: '', projectDir: '', startCommand: 'npm start', healthPath: '/api/health', repo: '', branch: 'main', ownerEmail: '' };
 
 export function AdminCustomApps() {
   const [apps, setApps] = useState<AppRow[]>([]);
@@ -93,6 +94,17 @@ export function AdminCustomApps() {
     await load();
   }
 
+  async function attachOwner(slug: string, ownerEmail: string) {
+    const res = await fetch(`/api/admin/apps/${slug}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ownerEmail })
+    });
+    const data = await res.json().catch(() => ({}));
+    setMessage(res.ok ? `${slug}: linked to ${ownerEmail}.` : data.error || 'Could not link account');
+    await load();
+  }
+
   async function unregister(slug: string) {
     if (!window.confirm(`Unregister ${slug}? Its files and data are kept.`)) return;
     await fetch(`/api/admin/apps/${slug}`, { method: 'DELETE' });
@@ -145,6 +157,21 @@ export function AdminCustomApps() {
               <div className="mt-2 font-mono-label text-xs text-[var(--ink-muted)]">
                 {app.projectDir} · {app.startCommand} · {app.healthPath}
               </div>
+              {app.siteId ? (
+                <div className="mt-2 text-xs text-emerald-600">Linked to a customer account (project {app.siteId.slice(0, 8)})</div>
+              ) : (
+                <form
+                  className="mt-2 flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const input = e.currentTarget.elements.namedItem('owner') as HTMLInputElement;
+                    void attachOwner(app.slug, input.value);
+                  }}
+                >
+                  <input name="owner" type="email" required placeholder="No account — attach owner email" className="bc-input !py-1 !text-xs" />
+                  <button className="bc-btn-outline !text-xs" type="submit">Attach</button>
+                </form>
+              )}
               {app.repo ? (
                 <label className="mt-2 flex items-center gap-2 text-xs text-[var(--ink-muted)]">
                   <input type="checkbox" checked={app.autoDeploy} onChange={() => toggleAutoDeploy(app)} />
@@ -170,6 +197,7 @@ export function AdminCustomApps() {
           {field('healthPath', 'Health path', '/api/health')}
           {field('repo', 'GitHub repo (optional)', 'bytecrushed/melcombe', false)}
           {field('branch', 'Branch', 'main')}
+          {field('ownerEmail', 'Customer account email', 'owner@example.com')}
         </div>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={autoDeploy} disabled={!form.repo} onChange={(e) => setAutoDeploy(e.target.checked)} />

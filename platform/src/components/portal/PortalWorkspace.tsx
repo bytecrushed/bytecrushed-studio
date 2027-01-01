@@ -217,7 +217,7 @@ export function PortalWorkspace({
                 }`
               : activeTab === 'account'
                 ? `${accountUser?.email || ''}${orders.length ? ` · ${orders.length} order(s)` : ''}`
-                : `${site.planTier} plan · ${site.status} · role: ${role}`}
+                : `${site.projectKind === 'custom' ? 'Custom project' : 'Bytecrushed Website'} · ${site.status} · role: ${role}`}
           </p>
         </div>
 
@@ -233,9 +233,15 @@ export function PortalWorkspace({
             </button>
           ) : (
             <>
-              <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
-                Preview site
-              </Link>
+              {site.projectKind === 'custom' && site.appUrl ? (
+                <a href={site.appUrl} target="_blank" rel="noreferrer" className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+                  Open app
+                </a>
+              ) : (
+                <Link href={`/preview/${encodeURIComponent(slug)}`} className="bc-btn-outline !px-3 !py-1.5 !text-xs">
+                  Preview site
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setMediaOpen(true)}
