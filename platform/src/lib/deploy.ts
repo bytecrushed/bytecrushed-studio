@@ -10,7 +10,7 @@ export function isGithubAppConfigured() {
   return Boolean(getSetting('github.appId') && getSetting('github.privateKey') && getSetting('github.installationId'));
 }
 
-function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}): Promise<string> {
+function git(cwd: string, args: string[], env: Record<string, string> = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile('git', args, { cwd, timeout: 5 * 60 * 1000, env: { ...process.env, ...env, GIT_TERMINAL_PROMPT: '0' } }, (error, stdout, stderr) => {
       if (error) reject(new Error(`git ${args[0]} failed: ${stderr.trim().slice(-500) || error.message}`));
