@@ -25,7 +25,9 @@ function resolveMasterKey(explicitKey?: string): Buffer {
   }
 
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('PLATFORM_MASTER_KEY is required in production to encrypt/decrypt secrets.');
+    throw new Error(
+      'PLATFORM_MASTER_KEY is required in production to encrypt/decrypt secrets. Run `npm run env:init` or set it in .env.'
+    );
   }
 
   if (!warnedDevFallback) {

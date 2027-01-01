@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
+import { loadWorkspaceEnv } from '../../../scripts/load-env.mjs';
+
+loadWorkspaceEnv();
 
 const email = (process.env.ADMIN_EMAIL || 'admin@bytecrushed.com').trim().toLowerCase();
 const name = (process.env.ADMIN_NAME || 'bytecrushed Admin').trim();

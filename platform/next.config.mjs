@@ -1,3 +1,7 @@
+import { loadWorkspaceEnv } from '../scripts/load-env.mjs';
+
+loadWorkspaceEnv();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@bytecrushed/design-system', '@bytecrushed/blocks', '@bytecrushed/recipes'],

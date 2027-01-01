@@ -16,7 +16,9 @@ function resolveAuthSecret(): string {
     process.env.NODE_ENV === 'production' &&
     process.env.NEXT_PHASE !== 'phase-production-build'
   ) {
-    throw new Error('BETTER_AUTH_SECRET (min 32 chars) is required in production.');
+    throw new Error(
+      'BETTER_AUTH_SECRET (min 32 chars) is required in production. Run `npm run env:init` or set it in .env.'
+    );
   }
   return crypto
     .createHash('sha256')

@@ -8,7 +8,7 @@ if ! command -v apt-get >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "[1/4] Installing system dependencies (curl, git, build-essential)..."
+echo "[1/5] Installing system dependencies (curl, git, build-essential)..."
 sudo apt-get update -y
 sudo apt-get install -y curl ca-certificates gnupg git build-essential
 
@@ -31,17 +31,20 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-echo "[2/4] Installing V2 workspace dependencies..."
+echo "[2/5] Installing V2 workspace dependencies..."
 npm install
 
-echo "[3/4] Building bytecrushed V2 platform..."
+echo "[3/5] Initializing .env with BETTER_AUTH_SECRET & PLATFORM_MASTER_KEY..."
+npm run env:init
+
+echo "[4/5] Building bytecrushed V2 platform..."
 npm run build
 
-echo "[4/4] Running verification tests..."
+echo "[5/5] Running verification tests..."
 npm test
 
 echo ""
 echo "=== Setup complete! ==="
-echo "1. Copy .env.example to .env and configure BETTER_AUTH_SECRET & PLATFORM_MASTER_KEY"
+echo "1. .env is initialized with BETTER_AUTH_SECRET & PLATFORM_MASTER_KEY (customize optional integrations in .env)"
 echo "2. Bootstrap your admin account: ADMIN_EMAIL=you@bytecrushed.com ADMIN_PASSWORD=... npm run db:seed-admin"
 echo "3. Start platform: npm start (http://localhost:3000)"

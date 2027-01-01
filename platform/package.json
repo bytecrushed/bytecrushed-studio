@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --turbopack -p 3000",
-    "build": "next build",
-    "build:fast": "next build --turbopack",
-    "start": "next start -p 3000",
+    "dev": "node ../scripts/run-platform.mjs next dev --turbopack",
+    "build": "node ../scripts/run-platform.mjs next build",
+    "build:fast": "node ../scripts/run-platform.mjs next build --turbopack",
+    "start": "node ../scripts/run-platform.mjs next start",
     "lint": "next lint",
-    "db:push": "drizzle-kit push",
+    "db:push": "node ../scripts/run-platform.mjs drizzle-kit push",
     "db:seed-admin": "node src/db/seed-admin.mjs"
   },
   "dependencies": {

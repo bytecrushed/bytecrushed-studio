@@ -14,8 +14,8 @@ See [`docs/V2_PLAN.md`](./docs/V2_PLAN.md) for the full 7-phase architecture blu
 # 1. Install workspace dependencies
 npm install
 
-# 2. Configure environment variables
-cp .env.example .env
+# 2. Create .env from .env.example and generate BETTER_AUTH_SECRET & PLATFORM_MASTER_KEY
+npm run env:init
 
 # 3. Bootstrap your Super-Admin account
 ADMIN_EMAIL=admin@bytecrushed.com ADMIN_PASSWORD=YourStrongPassword123 npm run db:seed-admin
