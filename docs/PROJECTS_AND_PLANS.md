@@ -13,8 +13,8 @@ Both kinds must belong to a customer account (an owner membership, or a pending 
 - Enabling an add-on updates the Stripe subscription item, the Workspace capabilities, and adds the module's
   public page and starter content to the site (`platform/src/lib/addon-pages.ts`). Existing pages are never changed.
   Disabling an add-on hides its Workspace tab but leaves pages and content in place.
-- Live Stripe item sync needs `STRIPE_ADDON_<ID>_PRICE_ID` per add-on (for example `STRIPE_ADDON_STORE_PRICE_ID`).
-  Without it, Stripe is simulated.
+- Live Stripe item sync needs a monthly recurring Stripe price ID per add-on. Set them in Admin → Settings → Stripe →
+  "Advanced & Stripe Connect" (or via `STRIPE_ADDON_<ID>_PRICE_ID` env vars). Without them, Stripe is simulated.
 - Going live still needs staff approval.
 
 ## Custom projects

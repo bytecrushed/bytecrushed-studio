@@ -10,11 +10,13 @@ import {
   stopHostedSite
 } from '@bytecrushed/hosting';
 import { customApps, getDb, sites } from '@/db';
+import { getSetting } from '@/lib/platform-settings';
 
 export type CustomAppRow = typeof customApps.$inferSelect;
 
 export function customAppsRoot(): string {
-  if (process.env.CUSTOM_APPS_ROOT) return path.resolve(process.env.CUSTOM_APPS_ROOT);
+  const configured = getSetting('hosting.customAppsRoot');
+  if (configured) return path.resolve(configured);
   const cwd = process.cwd();
   const base = path.basename(cwd) === 'platform' ? path.resolve(cwd, '..') : cwd;
   return path.join(base, 'projects');

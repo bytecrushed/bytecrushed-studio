@@ -76,6 +76,11 @@ export const PLATFORM_SETTING_DEFS = {
   'stripe.starterPriceId': { env: 'STRIPE_STARTER_PRICE_ID', defaultValue: '' },
   'stripe.careEssentialPriceId': { env: 'STRIPE_CARE_ESSENTIAL_PRICE_ID', defaultValue: '' },
   'stripe.careCommercePriceId': { env: 'STRIPE_CARE_COMMERCE_PRICE_ID', defaultValue: '' },
+  'stripe.addonPriceId.store': { env: 'STRIPE_ADDON_STORE_PRICE_ID', defaultValue: '' },
+  'stripe.addonPriceId.booking': { env: 'STRIPE_ADDON_BOOKING_PRICE_ID', defaultValue: '' },
+  'stripe.addonPriceId.events': { env: 'STRIPE_ADDON_EVENTS_PRICE_ID', defaultValue: '' },
+  'stripe.addonPriceId.blog': { env: 'STRIPE_ADDON_BLOG_PRICE_ID', defaultValue: '' },
+  'stripe.addonPriceId.jobs': { env: 'STRIPE_ADDON_JOBS_PRICE_ID', defaultValue: '' },
   'stripe.gracePeriodDays': { defaultValue: '14' },
   'stripe.autoSuspendEnabled': { defaultValue: 'true' },
   'pricing.baseBuildGbp': { defaultValue: String(BASE_BUILD_GBP) },
@@ -107,6 +112,7 @@ export const PLATFORM_SETTING_DEFS = {
   'push.vapidSubject': { env: 'VAPID_SUBJECT', defaultValue: 'mailto:support@bytecrushed.com' },
 
   // System (Hosting & Security)
+  'hosting.customAppsRoot': { env: 'CUSTOM_APPS_ROOT', defaultValue: '' },
   'hosting.portRangeStart': { defaultValue: '4100' },
   'hosting.portRangeEnd': { defaultValue: '4900' },
   'hosting.idleTimeoutMins': { defaultValue: '15' },

@@ -4,7 +4,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { addonRequests, getDb, mailboxes, siteAddons, sites } from '@/db';
 import { recordAuditLog } from '@/lib/audit';
 import { provisionAddonPages } from '@/lib/addon-pages';
-import { getEffectivePricing } from '@/lib/platform-settings';
+import { getEffectivePricing, getSetting, type PlatformSettingKey } from '@/lib/platform-settings';
 import { EMAIL_PRO_MONTHLY_GBP, EMAIL_STANDARD_MONTHLY_GBP } from '@/lib/pricing';
 import {
   computeBuilderBilling,
@@ -65,14 +65,14 @@ export function getProjectBilling(site: SiteRow): ProjectBilling {
   });
 }
 
-function addonPriceEnvKey(addonId: string) {
-  return `STRIPE_ADDON_${addonId.toUpperCase()}_PRICE_ID`;
+function addonPriceId(addonId: string) {
+  return getSetting(`stripe.addonPriceId.${addonId}` as PlatformSettingKey).trim();
 }
 
 /** Adds or removes one Stripe subscription item. Simulated when no live subscription or price id exists. */
 async function syncAddonItem(site: SiteRow, addonId: string, existingItemId: string | null, present: boolean) {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
-  const priceId = process.env[addonPriceEnvKey(addonId)]?.trim();
+  const priceId = addonPriceId(addonId);
   const live = Boolean(secretKey && priceId && site.stripeSubscriptionId && !site.stripeSubscriptionId.startsWith('sub_sim_'));
   if (!live) return present ? existingItemId || `si_sim_${addonId}_${site.id.slice(-8)}` : null;
 

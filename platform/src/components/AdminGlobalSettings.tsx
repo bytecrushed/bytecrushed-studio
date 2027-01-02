@@ -852,6 +852,24 @@ export function AdminGlobalSettings({
                 </Field>
 
                 <div className="space-y-2 border-t border-[var(--border)] pt-2">
+                  <span className="text-[10px] font-medium text-[var(--ink-subtle)]">
+                    Add-on Stripe Price IDs (monthly, recurring). Needed to bill add-ons on live subscriptions.
+                  </span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {['store', 'booking', 'events', 'blog', 'jobs'].map((id) => (
+                      <Field key={id} label={`${id[0].toUpperCase()}${id.slice(1)} add-on`}>
+                        <input
+                          value={values[`stripe.addonPriceId.${id}`] || ''}
+                          onChange={(e) => setVal(`stripe.addonPriceId.${id}` as any, e.target.value)}
+                          placeholder="price_..."
+                          className="bc-input !py-1.5 font-mono-label !text-xs"
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2 border-t border-[var(--border)] pt-2">
                   {[
                     { label: 'Billing Webhook URL', url: webhooks.platformBilling },
                     { label: 'Connect Callback URL', url: webhooks.stripeConnect }

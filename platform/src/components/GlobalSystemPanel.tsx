@@ -184,6 +184,15 @@ export function GlobalSystemPanel({
               </Field>
             </div>
 
+            <Field label="Custom Apps Folder" hint="where custom projects live; blank = ./projects">
+              <input
+                value={values['hosting.customAppsRoot'] || ''}
+                onChange={(e) => onValue('hosting.customAppsRoot', e.target.value)}
+                placeholder="/srv/bytecrushed/projects"
+                className="bc-input !py-1.5 font-mono-label !text-xs"
+              />
+            </Field>
+
             <Field label="Always-On Statuses" hint="comma-separated">
               <input
                 value={values['hosting.alwaysOnStatuses'] || 'active,buyout_grace'}
